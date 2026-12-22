@@ -9,7 +9,7 @@ const volumeListeners = new Set<() => void>();
 
 export function getVolume(volumeType: VolumeType) {
     const volume = parseFloat(localStorage.getItem(volumeType) || `${DEFAULT_VOLUME}`);
-    if (isNaN(volume)) {
+    if (Number.isNaN(volume)) {
         return DEFAULT_VOLUME;
     }
 

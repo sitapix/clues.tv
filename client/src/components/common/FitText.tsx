@@ -17,6 +17,7 @@ export default function FitText({ text, maxFontSizeEm, minFontSizeEm, className,
     const containerRef = useRef<HTMLDivElement>(null);
     const textRef = useRef<HTMLDivElement>(null);
 
+    // biome-ignore lint/correctness/useExhaustiveDependencies: the text isn't used in here, but it needs to be measured again whenever it changes
     useLayoutEffect(() => {
         const container = containerRef.current;
         const textElement = textRef.current;

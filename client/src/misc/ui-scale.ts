@@ -18,9 +18,9 @@ export function setIsBigScreen(isBig: boolean) {
 const getStorageKey = () => (isBigScreen ? LocalStorageKey.BigScreenUIScale : LocalStorageKey.UIScale);
 
 export function getUIScale(): number {
-    const storedScale = parseInt(localStorage[getStorageKey()]);
+    const storedScale = parseInt(localStorage[getStorageKey()], 10);
 
-    if (!isNaN(storedScale) && storedScale >= MIN_UI_SCALE && storedScale <= MAX_UI_SCALE) {
+    if (!Number.isNaN(storedScale) && storedScale >= MIN_UI_SCALE && storedScale <= MAX_UI_SCALE) {
         return storedScale;
     }
 

@@ -14,7 +14,7 @@ export function getRandomChoice<Type>(a: readonly Type[]): Type {
         throw new Error("getRandomChoice: empty input");
     }
 
-    return a[Math.floor(Math.random() * a.length)]!;
+    return a[Math.floor(Math.random() * a.length)] as Type;
 }
 
 const lastChoiceIndices = new WeakMap<readonly unknown[], number>();
@@ -35,11 +35,11 @@ export function getRandomChoiceNoRepeat<Type>(a: readonly Type[]): Type {
     }
 
     lastChoiceIndices.set(a, index);
-    return a[index]!;
+    return a[index] as Type;
 }
 
 export function getWeightedRandomNum<Key extends number>(distribution: Readonly<Record<Key, number>>): Key {
-    return parseInt(getWeightedRandomKey(distribution)) as Key;
+    return parseInt(getWeightedRandomKey(distribution), 10) as Key;
 }
 
 export function getWeightedRandomKey(distribution: Readonly<Record<string, number>>): string {

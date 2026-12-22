@@ -18,7 +18,7 @@ import { generate as generateRandomWord } from "random-words";
 
 import { SocketAudience } from "./audience.js";
 import { emitLeaderboardUpdate, getSocketGame, joinAsHost, leaveRoom, runSafely } from "./client-connections.js";
-import { GameFlow } from "./game-flow.js";
+import type { GameFlow } from "./game-flow.js";
 import { createSession, deleteSession, getGame } from "./sessions.js";
 import type { GameSocket } from "./sockets.js";
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
@@ -194,7 +194,7 @@ async function handleGenerateCustomGame(
         if (cleanGameSettings.isInvalid()) {
             throw new Error("invalid custom game settings");
         }
-    } catch (e) {
+    } catch {
         socket.emit(ServerSocket.Message, new ServerSocketMessage("Those custom game settings are invalid", true));
         callback(false);
         return;
@@ -302,6 +302,7 @@ const creatorHandlers: { [E in CreatorEvent]: (socket: GameSocket, game: GameFlo
 };
 
 // these arguments could be anything (literally), so it's up to each handler to check its own
+// biome-ignore lint/suspicious/noExplicitAny: there's no way to check the type of a callback
 export default function handleHostEvent(socket: GameSocket, event: HostSocket, ...args: any[]) {
     runSafely(socket, () => {
         // these could occur before this host has joined a session
@@ -327,6 +328,7 @@ export default function handleHostEvent(socket: GameSocket, event: HostSocket, .
             return undefined;
         }
 
+        // biome-ignore lint/suspicious/noExplicitAny: same as above
         const handler: (socket: GameSocket, game: GameFlow, ...args: any[]) => unknown = creatorHandlers[event];
         return handler(socket, game, ...args);
     });

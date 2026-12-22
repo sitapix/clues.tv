@@ -98,7 +98,7 @@ export function getSpeechSynthesisVoices(): SpeechSynthesisVoice[] {
 
     try {
         return window.speechSynthesis.getVoices() || [];
-    } catch (e) {
+    } catch {
         return [];
     }
 }

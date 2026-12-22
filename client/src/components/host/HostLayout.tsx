@@ -54,36 +54,38 @@ export default function HostLayout() {
     const { isMuted, unlockAudio } = useHostAudio(context.sessionState, triviaClue?.bonus, isResponseWindowOpen);
 
     // returns both the JSX component and a state representing the specific component that was returned. each announcement has a state of its own
-    const getHostComponent = (): [ReactNode, HostComponentState | string] => {
+    const getHostComponent = (): { component: ReactNode; state: HostComponentState | string } => {
         const isClueBonusAnnouncement = announcement !== undefined && CLUE_BONUS_ANNOUNCEMENTS.includes(announcement);
         if (announcement !== undefined && !(isClueBonusAnnouncement && context.triviaRound)) {
-            return [<Announcement announcement={announcement} />, getEnumName(SessionAnnouncement, announcement)];
+            return { component: <Announcement announcement={announcement} />, state: getEnumName(SessionAnnouncement, announcement) };
         }
 
         if (context.sessionState === SessionState.Lobby) {
             return context.sessionName
-                ? [<HostLobby openCustomGameMenu={() => setMenuSection(HostMenuSection.CustomGame)} />, HostComponentState.Lobby]
-                : [<></>, HostComponentState.None];
+                ? { component: <HostLobby openCustomGameMenu={() => setMenuSection(HostMenuSection.CustomGame)} />, state: HostComponentState.Lobby }
+                : { component: null, state: HostComponentState.None };
         }
 
         if (!context.triviaRound) {
             // it's on its way
-            return [<Spinner size={"xl"} color={"white"} />, HostComponentState.None];
+            return { component: <Spinner size={"xl"} color={"white"} />, state: HostComponentState.None };
         }
 
         if (context.sessionState === SessionState.GameOver) {
-            return [<HostGameOver />, HostComponentState.GameOver];
+            return { component: <HostGameOver />, state: HostComponentState.GameOver };
         }
 
-        return [
-            <HostRound
-                triviaRound={context.triviaRound}
-                readingCategoryIndex={readingCategoryIndex}
-                card={getRoundCard()}
-                hideBoard={triviaClue?.bonus === TriviaClueBonus.AllWager}
-            />,
-            HostComponentState.Round
-        ];
+        return {
+            component: (
+                <HostRound
+                    triviaRound={context.triviaRound}
+                    readingCategoryIndex={readingCategoryIndex}
+                    card={getRoundCard()}
+                    hideBoard={triviaClue?.bonus === TriviaClueBonus.AllWager}
+                />
+            ),
+            state: HostComponentState.Round
+        };
     };
 
     // whatever is covering the board right now
@@ -127,7 +129,7 @@ export default function HostLayout() {
         }
     };
 
-    const [HostComponent, componentState] = getHostComponent();
+    const { component, state: componentState } = getHostComponent();
 
     // the lobby and the final scores take their time sliding around. everything on the board is a lot snappier
     const isSlowTransition = componentState === HostComponentState.Lobby || componentState === HostComponentState.GameOver;
@@ -136,7 +138,7 @@ export default function HostLayout() {
     return (
         <Box onClick={unlockAudio} overflow={"hidden"}>
             {isMuted && (
-                <button id={"mute-icon-box"}>
+                <button type={"button"} id={"mute-icon-box"}>
                     <GoMute size={"3em"} />
                     <Text className={"title-text"} fontSize={"1.25em"}>
                         Click anywhere to turn on sound
@@ -161,7 +163,7 @@ export default function HostLayout() {
                             mountOnEnter
                             unmountOnExit
                         >
-                            <Box ref={sessionStateRef}>{HostComponent}</Box>
+                            <Box ref={sessionStateRef}>{component}</Box>
                         </CSSTransition>
                     </SwitchTransition>
                 </Center>

@@ -1,5 +1,5 @@
 import { Box, Button, Heading, IconButton, Stack } from "@chakra-ui/react";
-import { Player, PlayerSocket } from "jparty-shared";
+import { type Player, PlayerSocket } from "jparty-shared";
 import { useEffect, useRef, useState } from "react";
 import { FaRedo, FaTrash, FaUndo } from "react-icons/fa";
 import { ReactSketchCanvas, type ReactSketchCanvasRef } from "react-sketch-canvas";
@@ -37,7 +37,7 @@ export default function PlayerSignature({ player, setIsEditingSignature }: Playe
         }
 
         setNumUndos(player.signatureCanvasPath.length);
-    }, []);
+    }, [player.signatureCanvasPath]);
 
     const onStroke = () => {
         setNumUndos(numUndos => numUndos + 1);

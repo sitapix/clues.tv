@@ -135,8 +135,8 @@ export function SettingStepper({ label, description, value, min, max, step = 1, 
     const handleType = (text: string) => {
         setDraft(text);
 
-        if (/^\d+$/.test(text) && parseInt(text) >= min && parseInt(text) <= max) {
-            onChange(parseInt(text));
+        if (/^\d+$/.test(text) && parseInt(text, 10) >= min && parseInt(text, 10) <= max) {
+            onChange(parseInt(text, 10));
         }
     };
 
@@ -148,7 +148,7 @@ export function SettingStepper({ label, description, value, min, max, step = 1, 
             </Box>
 
             <Flex className={"stepper"}>
-                <button aria-label={`Less: ${label}`} disabled={isDisabled || value <= min} onClick={() => update(value - step)}>
+                <button type={"button"} aria-label={`Less: ${label}`} disabled={isDisabled || value <= min} onClick={() => update(value - step)}>
                     −
                 </button>
                 <Input
@@ -160,7 +160,7 @@ export function SettingStepper({ label, description, value, min, max, step = 1, 
                     onChange={e => handleType(e.target.value)}
                     onBlur={() => setDraft(undefined)}
                 />
-                <button aria-label={`More: ${label}`} disabled={isDisabled || value >= max} onClick={() => update(value + step)}>
+                <button type={"button"} aria-label={`More: ${label}`} disabled={isDisabled || value >= max} onClick={() => update(value + step)}>
                     +
                 </button>
             </Flex>
@@ -177,7 +177,7 @@ interface ChoiceButtonProps {
 
 export function ChoiceButton({ isSelected, isDisabled, onClick, children }: ChoiceButtonProps) {
     return (
-        <button className={"choice-button"} aria-pressed={isSelected} disabled={isDisabled} onClick={onClick}>
+        <button type={"button"} className={"choice-button"} aria-pressed={isSelected} disabled={isDisabled} onClick={onClick}>
             {children}
         </button>
     );

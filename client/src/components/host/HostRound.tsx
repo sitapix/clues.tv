@@ -1,5 +1,5 @@
 import { Box } from "@chakra-ui/react";
-import { SessionState, TriviaRound } from "jparty-shared";
+import { SessionState, type TriviaRound } from "jparty-shared";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CSSTransition } from "react-transition-group";
 
@@ -69,10 +69,12 @@ export default function HostRound({ triviaRound, readingCategoryIndex, card, hid
         round.style.setProperty("--panel-scale-y", `${panelRect.height / roundRect.height}`);
     };
 
+    // biome-ignore lint/correctness/useExhaustiveDependencies: only measure when the cards arrive or leave. anything else would move the animation while it's running
     useLayoutEffect(() => {
         focusBoardPanel(showCategoryCards ? visibleCategoryIndex : numCategories - 1, -1);
     }, [showCategoryCards]);
 
+    // biome-ignore lint/correctness/useExhaustiveDependencies: same as above
     useLayoutEffect(() => {
         if (showCard) {
             focusBoardPanel(context.categoryIndex, context.clueIndex);
@@ -97,7 +99,11 @@ export default function HostRound({ triviaRound, readingCategoryIndex, card, hid
                 <Box ref={categoryCardsRef} className={"round-card category-cards"}>
                     <Box className={"category-cards-strip"} style={{ transform: `translateX(${-100 * visibleCategoryIndex}vw)` }}>
                         {triviaRound.categories.map((triviaCategory, categoryIndex) => (
-                            <Box key={`category-card-${categoryIndex}`} className={"category-card monitor screen"}>
+                            <Box
+                                // biome-ignore lint/suspicious/noArrayIndexKey: two categories could have the same name, and they never change order
+                                key={`category-card-${categoryIndex}`}
+                                className={"category-card monitor screen"}
+                            >
                                 <FitText text={triviaCategory.name} maxFontSizeEm={11} minFontSizeEm={2} className={"category-text"} />
                             </Box>
                         ))}

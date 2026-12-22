@@ -7,7 +7,7 @@ import {
     type TriviaClueSchema,
     type TriviaFinalClueSchema
 } from "jparty-shared";
-import { type AnyBulkWriteOperation, Collection, type Document, MongoClient } from "mongodb";
+import { type AnyBulkWriteOperation, type Collection, type Document, MongoClient } from "mongodb";
 
 import { CATEGORY_COLLECTION_NAME, FINAL_CLUE_COLLECTION_NAME, TRIVIA_DB_NAME } from "./trivia-db";
 import { debugLog, formatDebugLog, LogCategory, LogVerbosity } from "../misc/log";
@@ -25,12 +25,20 @@ dotenv.config({ quiet: true });
 
 const client: MongoClient | undefined = process.env.MONGO_CONNECTION_STRING ? new MongoClient(process.env.MONGO_CONNECTION_STRING) : undefined;
 
+function getDatabase() {
+    if (!client) {
+        throw new Error("MONGO_CONNECTION_STRING needs to be set");
+    }
+
+    return client.db(TRIVIA_DB_NAME);
+}
+
 function getCategoryCollection() {
-    return client!.db(TRIVIA_DB_NAME).collection<TriviaCategorySchema>(CATEGORY_COLLECTION_NAME);
+    return getDatabase().collection<TriviaCategorySchema>(CATEGORY_COLLECTION_NAME);
 }
 
 function getFinalClueCollection() {
-    return client!.db(TRIVIA_DB_NAME).collection<TriviaFinalClueSchema>(FINAL_CLUE_COLLECTION_NAME);
+    return getDatabase().collection<TriviaFinalClueSchema>(FINAL_CLUE_COLLECTION_NAME);
 }
 
 // ======================
@@ -48,7 +56,7 @@ const NAMED_HTML_ENTITIES: Record<string, string> = {
 
 function decodeHTMLEntities(text: string) {
     text = text.replace(/&#x([0-9a-fA-F]+);/g, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
-    text = text.replace(/&#(\d+);/g, (_, decimal) => String.fromCharCode(parseInt(decimal)));
+    text = text.replace(/&#(\d+);/g, (_, decimal) => String.fromCharCode(parseInt(decimal, 10)));
 
     for (const [entity, character] of Object.entries(NAMED_HTML_ENTITIES)) {
         text = text.replaceAll(entity, character);
@@ -129,7 +137,7 @@ async function fetchPage(url: string) {
             }
 
             debugLog(LogCategory.TriviaDatabase, `got status: ${response.status} while fetching: ${url}`, LogVerbosity.Normal);
-        } catch (e) {
+        } catch {
             debugLog(LogCategory.TriviaDatabase, `network error while fetching: ${url}`, LogVerbosity.Normal);
         }
 
@@ -143,13 +151,13 @@ async function fetchPage(url: string) {
 function parseRound(roundHTML: string, roundPrefix: string, year: number): ScrapedCategory[] {
     const categoryNames = [...roundHTML.matchAll(/<td class="category_name">([\s\S]*?)<\/td>/g)].map(([_, name = ""]) => cleanScrapedHTML(name));
 
-    let categories: ScrapedCategory[] = categoryNames.map(name => ({ name: name, clues: [] }));
+    const categories: ScrapedCategory[] = categoryNames.map(name => ({ name: name, clues: [] }));
 
     const clueMatches = [...roundHTML.matchAll(new RegExp(`<td id="clue_${roundPrefix}_(\\d+)_(\\d+)" class="clue_text">([\\s\\S]*?)<\\/td>`, "g"))];
 
     for (const [_, column = "", row = "", clueHTML = ""] of clueMatches) {
-        const category = categories[parseInt(column) - 1];
-        const difficulty = CLUE_DIFFICULTIES.find(difficulty => difficulty === parseInt(row));
+        const category = categories[parseInt(column, 10) - 1];
+        const difficulty = CLUE_DIFFICULTIES.find(difficulty => difficulty === parseInt(row, 10));
 
         // clues that reference video/image/audio media (i.e. "the film seen here...") are unplayable as text-only trivia
         if (clueHTML.includes("j-archive.com/media")) {
@@ -195,7 +203,7 @@ function parseFinalJeopardy(roundHTML: string, year: number): ScrapedFinalClue |
 }
 
 function parseGame(gameHTML: string, airDate: string): ScrapedGame {
-    const year = parseInt(airDate.slice(0, 4));
+    const year = parseInt(airDate.slice(0, 4), 10);
 
     const jeopardyRoundStart = gameHTML.indexOf('id="jeopardy_round"');
     const doubleJeopardyRoundStart = gameHTML.indexOf('id="double_jeopardy_round"');
@@ -228,7 +236,7 @@ async function getGameListSinceYear(sinceYear: number) {
         ...seasonListHTML.matchAll(/showseason\.php\?season=([^"]+)"[^>]*>[\s\S]*?<\/a><\/td><td[^>]*>(\d{4}-\d{2}-\d{2}) to (\d{4}-\d{2}-\d{2})/g)
     ];
 
-    let games: { gameID: number; airDate: string }[] = [];
+    const games: { gameID: number; airDate: string }[] = [];
 
     for (const [_, season = "", _startDate, endDate = ""] of seasonMatches) {
         if (!/^\d+$/.test(season) || endDate < sinceDate) {
@@ -242,7 +250,7 @@ async function getGameListSinceYear(sinceYear: number) {
 
         for (const [_, gameID = "", airDate = ""] of gameMatches) {
             if (airDate >= sinceDate) {
-                games.push({ gameID: parseInt(gameID), airDate: airDate });
+                games.push({ gameID: parseInt(gameID, 10), airDate: airDate });
             }
         }
 
@@ -258,7 +266,7 @@ async function scrapeGamesSinceYear(sinceYear: number) {
 
     debugLog(LogCategory.TriviaDatabase, `scraping ${gameList.length} games aired since ${sinceYear}-01-01`, LogVerbosity.Normal);
 
-    let scrapedGames: ScrapedGame[] = [];
+    const scrapedGames: ScrapedGame[] = [];
 
     for (const [gameIndex, { gameID, airDate }] of gameList.entries()) {
         const gameHTML = await fetchPage(`${J_ARCHIVE_BASE_URL}/showgame.php?game_id=${gameID}`);
@@ -286,7 +294,7 @@ async function getMaxFieldValue<Schema extends Document>(collection: Collection<
 }
 
 function getMaxClueFieldExpression(field: string) {
-    let perDifficultyMaxes = [];
+    const perDifficultyMaxes = [];
 
     for (const difficulty of CLUE_DIFFICULTIES) {
         perDifficultyMaxes.push({ $max: `$clues.${difficulty}.${field}` });
@@ -307,7 +315,7 @@ async function updateTriviaDatabase(scrapedGames: ScrapedGame[], write: boolean)
     const categoryCollection = getCategoryCollection();
 
     // merge every scraped category with the same name into a single bucket of clues
-    let scrapedCategoryBuckets: Map<string, ScrapedCategory> = new Map();
+    const scrapedCategoryBuckets: Map<string, ScrapedCategory> = new Map();
 
     for (const game of scrapedGames) {
         for (const category of game.categories) {
@@ -328,7 +336,7 @@ async function updateTriviaDatabase(scrapedGames: ScrapedGame[], write: boolean)
         LogVerbosity.Normal
     );
 
-    let existingCategoryIDsByName: Map<string, number[]> = new Map();
+    const existingCategoryIDsByName: Map<string, number[]> = new Map();
 
     for (const doc of await categoryCollection.find({}, { projection: { _id: 0, id: 1, name: 1 } }).toArray()) {
         const nameKey = getNormalizedKey(doc.name || "");
@@ -340,15 +348,15 @@ async function updateTriviaDatabase(scrapedGames: ScrapedGame[], write: boolean)
     let nextCategoryID = (await getMaxFieldValue(categoryCollection, "$id")) + 1;
     let nextClueID = (await getMaxFieldValue(categoryCollection, getMaxClueFieldExpression("id"))) + 1;
 
-    let newCategories: TriviaCategorySchema[] = [];
-    let existingCategoryUpdates: { categoryID: number; newClues: TriviaClueSchema[] }[] = [];
+    const newCategories: TriviaCategorySchema[] = [];
+    const existingCategoryUpdates: { categoryID: number; newClues: TriviaClueSchema[] }[] = [];
     let newClueCount = 0;
     let duplicateClueCount = 0;
 
     for (const [nameKey, bucket] of scrapedCategoryBuckets) {
         const sameNameCategoryIDs = existingCategoryIDsByName.get(nameKey);
 
-        let existingQuestionKeys: Set<string> = new Set();
+        const existingQuestionKeys: Set<string> = new Set();
 
         for (const sameNameCategoryID of sameNameCategoryIDs || []) {
             const existingSchema = await categoryCollection.findOne({ id: sameNameCategoryID });
@@ -362,7 +370,7 @@ async function updateTriviaDatabase(scrapedGames: ScrapedGame[], write: boolean)
 
         const existingCategoryID = sameNameCategoryIDs?.[0];
         const categoryID = existingCategoryID ?? nextCategoryID;
-        let newClues: TriviaClueSchema[] = [];
+        const newClues: TriviaClueSchema[] = [];
 
         for (const clue of bucket.clues) {
             const questionKey = getNormalizedKey(clue.question);
@@ -428,11 +436,11 @@ async function updateTriviaDatabase(scrapedGames: ScrapedGame[], write: boolean)
     }
 
     if (existingCategoryUpdates.length) {
-        let bulkOperations: AnyBulkWriteOperation<TriviaCategorySchema>[] = [];
+        const bulkOperations: AnyBulkWriteOperation<TriviaCategorySchema>[] = [];
 
         for (const update of existingCategoryUpdates) {
             // append each new clue onto the array matching its difficulty
-            let pushOperation: Record<string, { $each: TriviaClueSchema[] }> = {};
+            const pushOperation: Record<string, { $each: TriviaClueSchema[] }> = {};
 
             for (const difficulty of CLUE_DIFFICULTIES) {
                 const cluesAtDifficulty = update.newClues.filter(clue => clue.difficulty === difficulty);
@@ -458,7 +466,7 @@ async function updateFinalClueDatabase(scrapedGames: ScrapedGame[], write: boole
 
     const scrapedFinalClues = scrapedGames.map(game => game.finalClue).filter(finalClue => !!finalClue);
 
-    let existingQuestionKeys: Set<string> = new Set();
+    const existingQuestionKeys: Set<string> = new Set();
 
     for (const doc of await finalClueCollection.find({}, { projection: { _id: 0, question: 1 } }).toArray()) {
         existingQuestionKeys.add(getNormalizedKey(doc.question || ""));
@@ -466,7 +474,7 @@ async function updateFinalClueDatabase(scrapedGames: ScrapedGame[], write: boole
 
     let nextFinalClueID = (await getMaxFieldValue(finalClueCollection, "$id")) + 1;
 
-    let newFinalClues: TriviaFinalClueSchema[] = [];
+    const newFinalClues: TriviaFinalClueSchema[] = [];
     let duplicateClueCount = 0;
 
     for (const finalClue of scrapedFinalClues) {
@@ -521,7 +529,7 @@ async function runCli() {
 
     console.log(`targeting trivia database: "${TRIVIA_DB_NAME}"`);
 
-    const sinceYear = yearArg ? parseInt(yearArg) : await getDefaultSinceYear();
+    const sinceYear = yearArg ? parseInt(yearArg, 10) : await getDefaultSinceYear();
     if (!yearArg) {
         console.log(`no year given: resuming from the latest year already in the database (${sinceYear})`);
     }

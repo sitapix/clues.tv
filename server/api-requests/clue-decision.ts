@@ -1,5 +1,5 @@
 import dotenv from "dotenv";
-import { TriviaClue, TriviaClueDecision } from "jparty-shared";
+import { type TriviaClue, TriviaClueDecision } from "jparty-shared";
 import OpenAI from "openai";
 
 import { checkAnswer, isObviouslyCorrect } from "../misc/answer-checker.js";

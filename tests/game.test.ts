@@ -10,7 +10,7 @@ import {
     HostServerSocket,
     HostSocket,
     PauseReason,
-    Player,
+    type Player,
     type PlayerSignature,
     type PlayerSignatures,
     PlayerSocket,
@@ -18,17 +18,17 @@ import {
     ServerSocket,
     type SessionPlayers,
     SessionState,
-    SessionTimeoutType,
-    TriviaRound
+    type SessionTimeoutType,
+    type TriviaRound
 } from "jparty-shared";
-import { io as connect, Socket } from "socket.io-client";
+import { io as connect, type Socket } from "socket.io-client";
 
 import "./no-services";
 
 // these tests run the real server, and play the game the same way that real clients do: over a socket
 const PORT = 3999;
 
-let sockets: Socket[] = [];
+const sockets: Socket[] = [];
 
 before(async () => {
     process.env.PORT = `${PORT}`;
@@ -91,7 +91,7 @@ class Client {
     }
 }
 
-async function until(condition: () => any, description: string, timeoutMs = 8000) {
+async function until(condition: () => unknown, description: string, timeoutMs = 8000) {
     const deadlineMs = Date.now() + timeoutMs;
 
     while (!condition()) {
@@ -125,7 +125,7 @@ async function joinGame(host: Client, name: string) {
 }
 
 // skip through all of the talking until the condition is met
-async function skipUntil(host: Client, condition: () => any, description: string) {
+async function skipUntil(host: Client, condition: () => unknown, description: string) {
     const deadlineMs = Date.now() + 15000;
 
     while (!condition()) {

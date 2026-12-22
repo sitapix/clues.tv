@@ -1,5 +1,5 @@
 import { Box, Heading, Text } from "@chakra-ui/react";
-import { Player, PlayerResponseType, SessionState, TriviaCategory, TriviaClue, TriviaClueBonus } from "jparty-shared";
+import { type Player, PlayerResponseType, SessionState, type TriviaCategory, type TriviaClue, TriviaClueBonus } from "jparty-shared";
 import { useRef } from "react";
 import { CSSTransition } from "react-transition-group";
 

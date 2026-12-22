@@ -1,6 +1,6 @@
 import { MAX_EARNED_REVERSAL_SCORE_FOR_LEADERBOARD } from "./leaderboard-constants";
-import { Player } from "./session-constants";
-import { TriviaClueDecisionInfo } from "./trivia-game";
+import type { Player } from "./session-constants";
+import type { TriviaClueDecisionInfo } from "./trivia-game";
 import { TriviaClueBonus, TriviaClueDecision } from "./trivia-game-constants";
 import { TriviaGameSettingsPreset } from "./trivia-game-settings";
 

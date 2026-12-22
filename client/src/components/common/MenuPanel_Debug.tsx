@@ -6,7 +6,7 @@ import { DebugCommand, handleDebugCommand } from "../../misc/debug-command";
 import { socket } from "../../misc/socket";
 import { useSession } from "../../session/session-context";
 
-export function DebugSessionStateSelect(sessionState: SessionState) {
+function DebugSessionStateSelect({ sessionState }: { sessionState: SessionState }) {
     const inputBg = useColorModeValue("gray.50", "whiteAlpha.100");
     const borderColor = useColorModeValue("gray.200", "whiteAlpha.200");
 
@@ -20,7 +20,7 @@ export function DebugSessionStateSelect(sessionState: SessionState) {
             focusBorderColor="blue.400"
             _hover={{ opacity: 1 }}
             onChange={e => {
-                const state = parseInt(e.target.value);
+                const state = parseInt(e.target.value, 10);
                 if (isEnumValue(SessionState, state)) {
                     handleDebugCommand(DebugCommand.UpdateSessionState, state);
                 }
@@ -102,7 +102,7 @@ export default function MenuPanel_Debug({ customDebugElement }: MenuPanel_DebugP
                                         <Text fontSize="sm" color={muted} mb={2}>
                                             Session state
                                         </Text>
-                                        {DebugSessionStateSelect(context.sessionState)}
+                                        <DebugSessionStateSelect sessionState={context.sessionState} />
                                     </Box>
 
                                     <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={3}>

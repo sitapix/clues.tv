@@ -29,7 +29,13 @@ export default function BackgroundSettings() {
         <>
             <Flex gap={"0.6em"} marginTop={"0.6em"}>
                 {Object.values(BackgroundTheme).map(theme => (
-                    <button key={theme} className={"theme-swatch"} aria-pressed={theme === backgroundTheme} onClick={() => selectBackgroundTheme(theme)}>
+                    <button
+                        type={"button"}
+                        key={theme}
+                        className={"theme-swatch"}
+                        aria-pressed={theme === backgroundTheme}
+                        onClick={() => selectBackgroundTheme(theme)}
+                    >
                         <span className={"theme-swatch-color"} style={{ background: BACKGROUND_THEME_SWATCHES[theme] }} />
                         {BACKGROUND_THEME_DISPLAY_NAMES[theme]}
                     </button>

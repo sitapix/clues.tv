@@ -3,22 +3,22 @@ import {
     FinalRevealStage,
     getEnumName,
     HostServerSocket,
-    Player,
+    type Player,
     PlayerResponseType,
     ServerSocket,
     SessionAnnouncement,
     SessionState,
     SessionTimeoutType,
     type SocketID,
-    TriviaClue,
+    type TriviaClue,
     TriviaClueBonus,
     TriviaClueDecision,
     VoiceLineType
 } from "jparty-shared";
 
-import { Broadcast } from "./broadcast.js";
-import { Session } from "./session.js";
-import { Stage } from "./stage.js";
+import type { Broadcast } from "./broadcast.js";
+import type { Session } from "./session.js";
+import type { Stage } from "./stage.js";
 import { getClueDecision } from "../api-requests/clue-decision.js";
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 import { sendTelemetryEvent, TelemetryEvent } from "../misc/telemetry.js";
@@ -312,7 +312,11 @@ export class ClueFlow {
     // decisions
     // ==================
     private judge(responder: Player, handleDecided?: () => void) {
-        const request = this.judgeResponse(this.session.getCurrentClue()!, responder.responses[PlayerResponseType.Clue]);
+        const clue = this.session.getCurrentClue();
+        const request = clue
+            ? this.judgeResponse(clue, responder.responses[PlayerResponseType.Clue])
+            : Promise.reject<TriviaClueDecision>(new Error("there's no clue to judge this response to"));
+
         return this.stage.until(request.finally(handleDecided));
     }
 

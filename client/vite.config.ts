@@ -12,7 +12,7 @@ export default defineConfig(({ mode }) => {
         },
         server: {
             host: true,
-            port: parseInt(env.PORT || "5000"),
+            port: parseInt(env.PORT || "5000", 10),
 
             // everything the client needs from the game server is proxied, so the dev client works the same way as the production one
             proxy: {

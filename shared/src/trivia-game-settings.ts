@@ -59,11 +59,11 @@ export class TriviaGameSettings {
     }
 
     getRating(): TriviaGameRating {
-        if (this.difficulty != TriviaGameDifficulty.Normal) {
+        if (this.difficulty !== TriviaGameDifficulty.Normal) {
             return { isRated: false, notRatedReason: "not normal difficulty" };
         }
 
-        if (this.roundSettings.length != NORMAL_GAME_SETTINGS.roundSettings.length) {
+        if (this.roundSettings.length !== NORMAL_GAME_SETTINGS.roundSettings.length) {
             return { isRated: false, notRatedReason: "wrong number of rounds" };
         }
 
@@ -73,26 +73,26 @@ export class TriviaGameSettings {
                 return { isRated: false, notRatedReason: "wrong number of rounds" };
             }
 
-            if (roundSettings.type != defaultRoundSettings.type) {
+            if (roundSettings.type !== defaultRoundSettings.type) {
                 return { isRated: false, notRatedReason: `round ${roundIndex + 1} has wrong type` };
             }
 
-            if (roundSettings.numCategories != defaultRoundSettings.numCategories) {
+            if (roundSettings.numCategories !== defaultRoundSettings.numCategories) {
                 return { isRated: false, notRatedReason: `round ${roundIndex + 1} has the wrong number of categories` };
             }
 
-            if (roundSettings.numClues != defaultRoundSettings.numClues) {
+            if (roundSettings.numClues !== defaultRoundSettings.numClues) {
                 return { isRated: false, notRatedReason: `round ${roundIndex + 1} has the wrong number of clues` };
             }
 
-            if (roundSettings.clueValueStep != defaultRoundSettings.clueValueStep) {
+            if (roundSettings.clueValueStep !== defaultRoundSettings.clueValueStep) {
                 return { isRated: false, notRatedReason: `round ${roundIndex + 1} has the wrong clue value step` };
             }
 
             for (const clueBonus of getEnumValues(TriviaClueBonus)) {
                 const clueBonusName = getEnumName(TriviaClueBonus, clueBonus).toLowerCase();
 
-                if (roundSettings.clueBonusCounts[clueBonus] != defaultRoundSettings.clueBonusCounts[clueBonus]) {
+                if (roundSettings.clueBonusCounts[clueBonus] !== defaultRoundSettings.clueBonusCounts[clueBonus]) {
                     return { isRated: false, notRatedReason: `round ${roundIndex + 1} has the wrong number of ${clueBonusName} bonuses` };
                 }
             }
@@ -209,7 +209,7 @@ export class TriviaRoundSettings {
         let totalNumCluesWithBonus = 0;
 
         for (const [clueBonus, count] of Object.entries(this.clueBonusCounts)) {
-            if (parseInt(clueBonus) === exclude) {
+            if (parseInt(clueBonus, 10) === exclude) {
                 continue;
             }
 

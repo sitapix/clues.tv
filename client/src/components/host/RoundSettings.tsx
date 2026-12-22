@@ -34,7 +34,12 @@ export default function RoundSettings({ roundSettings, isDisabled, updateRoundSe
         <>
             {/* there's nothing to choose from until there's more than one */}
             {ROUND_TYPES.length > 1 && (
-                <Select aria-label={"Round type"} isDisabled={isDisabled} value={roundSettings.type} onChange={e => selectRoundType(parseInt(e.target.value))}>
+                <Select
+                    aria-label={"Round type"}
+                    isDisabled={isDisabled}
+                    value={roundSettings.type}
+                    onChange={e => selectRoundType(parseInt(e.target.value, 10))}
+                >
                     {ROUND_TYPES.map(roundType => (
                         <option key={roundType} value={roundType}>
                             {TRIVIA_ROUND_TYPE_DISPLAY_NAMES[roundType]}

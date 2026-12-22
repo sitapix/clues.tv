@@ -14,7 +14,7 @@ import {
 
 import type { Audience } from "./audience.js";
 import { getPublicPlayers, getPublicRound, shouldHideResponses } from "./public-state.js";
-import { Session } from "./session.js";
+import type { Session } from "./session.js";
 
 // tells clients about the current state of a session. every update knows who's allowed to see it, and which order its parts need to arrive in
 export class Broadcast {

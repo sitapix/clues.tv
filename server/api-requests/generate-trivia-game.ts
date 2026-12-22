@@ -13,8 +13,8 @@ import {
     TriviaClueDifficulty,
     type TriviaClueSchema,
     TriviaGame,
-    TriviaGameSettings,
-    TriviaRoundSettings,
+    type TriviaGameSettings,
+    type TriviaRoundSettings,
     TriviaRound
 } from "jparty-shared";
 
@@ -58,7 +58,7 @@ function rollClueDifficultyOrder(gameSettings: TriviaGameSettings, roundSettings
 
     const clueDifficultyDistribution = CLUE_DIFFICULTY_DISTRIBUTIONS[gameSettings.difficulty];
 
-    let clueDifficultyOrder: TriviaClueDifficulty[] = [];
+    const clueDifficultyOrder: TriviaClueDifficulty[] = [];
     for (let clueIndex = 0; clueIndex < roundSettings.numClues; clueIndex++) {
         clueDifficultyOrder.push(getWeightedRandomNum(clueDifficultyDistribution));
     }
@@ -97,10 +97,10 @@ async function generateTriviaCategory(gameSettings: TriviaGameSettings, roundSet
         );
     }
 
-    let triviaCategory = new TriviaCategory(categorySchema.id, categorySchema.name);
+    const triviaCategory = new TriviaCategory(categorySchema.id, categorySchema.name);
 
-    let usedClueIDs = new Set<number>();
-    let usedAnswers = new Set<string>();
+    const usedClueIDs = new Set<number>();
+    const usedAnswers = new Set<string>();
 
     // a category called "red or blue?" is supposed to repeat its answers
     const isDuplicateAnswer = (answer: string) => {
@@ -154,7 +154,7 @@ async function generateFinalWagerCategory(gameSettings: TriviaGameSettings, roun
 
 // usedCategoryIDs has every category that's already in this game, including the ones from previous rounds
 async function generateTriviaRound(gameSettings: TriviaGameSettings, roundSettings: TriviaRoundSettings, usedCategoryIDs: Set<number>, deadlineMs: number) {
-    let triviaRound = new TriviaRound(roundSettings, []);
+    const triviaRound = new TriviaRound(roundSettings, []);
 
     if (isFinalWagerRound(roundSettings)) {
         const finalWagerCategory = await generateFinalWagerCategory(gameSettings, roundSettings);
@@ -171,7 +171,7 @@ async function generateTriviaRound(gameSettings: TriviaGameSettings, roundSettin
         );
     }
 
-    let roundCategoryIDs = new Set<number>();
+    const roundCategoryIDs = new Set<number>();
     let hasQuotationCategory = false;
     let numRepeats = 0;
 
@@ -214,7 +214,7 @@ async function generateTriviaRound(gameSettings: TriviaGameSettings, roundSettin
 // rated games prefer their bonuses in the middle of the board. that preference only means something if the round is
 // deep enough to have those positions in the first place: a final round is a single clue sitting at position 0
 function canUseRatedClueBonusPosition(roundSettings: TriviaRoundSettings) {
-    return Object.entries(RATED_CLUE_BONUS_POSITION_DISTRIBUTION).some(([_, weight]) => parseInt(_) < roundSettings.numClues && weight > 0);
+    return Object.entries(RATED_CLUE_BONUS_POSITION_DISTRIBUTION).some(([_, weight]) => parseInt(_, 10) < roundSettings.numClues && weight > 0);
 }
 
 // apply clue bonuses to the specified number of clues after the game is fully generated from static data
@@ -222,8 +222,8 @@ function addClueBonuses(triviaGame: TriviaGame) {
     for (const [roundIndex, round] of triviaGame.rounds.entries()) {
         const roundSettings = round.settings;
 
-        let usedCategoryIDs: number[] = [];
-        let usedClues = new Set<TriviaClue>();
+        const usedCategoryIDs: number[] = [];
+        const usedClues = new Set<TriviaClue>();
 
         for (const clueBonus of getEnumValues(TriviaClueBonus)) {
             const bonusCount = roundSettings.clueBonusCounts[clueBonus];
@@ -288,12 +288,12 @@ function addClueBonuses(triviaGame: TriviaGame) {
 export async function generateTriviaGame(gameSettings: TriviaGameSettings) {
     debugLog(LogCategory.TriviaDatabase, `started generating trivia game`, LogVerbosity.Normal);
 
-    let triviaGame = new TriviaGame(gameSettings, []);
+    const triviaGame = new TriviaGame(gameSettings, []);
 
     // terminate this game generation attempt if it takes too long
     const deadlineMs = Date.now() + GAME_GENERATION_TIMEOUT_DURATION_MS;
 
-    let usedCategoryIDs = new Set<number>();
+    const usedCategoryIDs = new Set<number>();
 
     for (const roundSettings of gameSettings.roundSettings) {
         checkGameGenerationTimeout(deadlineMs);

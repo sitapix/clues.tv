@@ -21,7 +21,7 @@ function voiceSpeedToSliderPosition(voiceSpeed: number) {
 }
 
 function sliderPositionToVoiceSpeed(sliderPosition: number) {
-    const voiceSpeed = MIN_VOICE_SPEED * Math.pow(MAX_VOICE_SPEED / MIN_VOICE_SPEED, sliderPosition / VOICE_SPEED_SLIDER_MAX);
+    const voiceSpeed = MIN_VOICE_SPEED * (MAX_VOICE_SPEED / MIN_VOICE_SPEED) ** (sliderPosition / VOICE_SPEED_SLIDER_MAX);
     return Math.round(voiceSpeed * 100) / 100;
 }
 
@@ -57,7 +57,7 @@ function VolumeSlider({ label, volumeType, onChangeEnd }: VolumeSliderProps) {
             onChange={selectVolume}
             onChangeEnd={onChangeEnd}
             button={
-                <button className={"mute-button"} aria-label={`${volume ? "Mute" : "Unmute"} ${label.toLowerCase()}`} onClick={toggleMuted}>
+                <button type={"button"} className={"mute-button"} aria-label={`${volume ? "Mute" : "Unmute"} ${label.toLowerCase()}`} onClick={toggleMuted}>
                     {volume ? <GoUnmute size={"1.4em"} /> : <GoMute size={"1.4em"} />}
                 </button>
             }

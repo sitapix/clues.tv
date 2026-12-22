@@ -1,4 +1,4 @@
-import { PlayerSocket, ServerSocket, SessionTimeoutType } from "jparty-shared";
+import { PlayerSocket, ServerSocket, type SessionTimeoutType } from "jparty-shared";
 import { useSyncExternalStore } from "react";
 
 import { onServerEvents } from "./server-events";

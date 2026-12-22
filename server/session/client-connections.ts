@@ -1,6 +1,6 @@
 import {
     AttemptReconnectResult,
-    ClientSocket,
+    type ClientSocket,
     getEnumName,
     HostServerSocket,
     LeaderboardType,
@@ -9,7 +9,7 @@ import {
     type UntrustedEventArgs
 } from "jparty-shared";
 
-import { GameFlow } from "./game-flow.js";
+import type { GameFlow } from "./game-flow.js";
 import { getGame } from "./sessions.js";
 import type { GameSocket } from "./sockets.js";
 import { getLeaderboardPlayers, getLeaderboardStats } from "../api-requests/leaderboard-db.js";

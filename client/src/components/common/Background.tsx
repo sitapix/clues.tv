@@ -53,6 +53,7 @@ export default function Background() {
                 particlesEnabled &&
                 [...Array(NUM_SQUARES)].map((_, index) => (
                     <div
+                        // biome-ignore lint/suspicious/noArrayIndexKey: they're all the same, and there's always the same number of them
                         key={index}
                         className={"background-square"}
                         style={{

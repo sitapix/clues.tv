@@ -1,5 +1,5 @@
 import {
-    AudioType,
+    type AudioType,
     HostServerSocket,
     PauseReason,
     type ServerEventArgs,
@@ -10,11 +10,11 @@ import {
     VoiceLineType
 } from "jparty-shared";
 
-import { Broadcast } from "./broadcast.js";
+import type { Broadcast } from "./broadcast.js";
 import type { VoiceLineSubject } from "./host-reactions.js";
 import { getRemainingDurationMs, getTimerDurationMs, VOICE_TIMER_TYPES } from "./pacing.js";
 import { SessionTimers } from "./session-timers.js";
-import { Session } from "./session.js";
+import type { Session } from "./session.js";
 import { chooseVoiceLine } from "./voice-lines.js";
 import { shouldStreamVoiceAudio } from "../misc/voice-streaming.js";
 

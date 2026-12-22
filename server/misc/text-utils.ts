@@ -98,7 +98,7 @@ export function validatePlayerName(playerName: string): ValidationResults {
 
     if (isProfane(playerName) || isProfane(normalizedPlayerName)) {
         const profanityWords = containsProfanities(playerName);
-        const profanityWordsString = profanityWords.map(profanity => `\"${profanity.word}\"`).join(", ");
+        const profanityWordsString = profanityWords.map(profanity => `"${profanity.word}"`).join(", ");
 
         return { isValid: false, invalidReason: profanityWordsString ? `profanity: ${profanityWordsString}` : "profanity" };
     }

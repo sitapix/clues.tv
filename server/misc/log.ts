@@ -29,7 +29,7 @@ export const LogVerbosity = {
 export type LogVerbosity = (typeof LogVerbosity)[keyof typeof LogVerbosity];
 
 export function debugLog(category: LogCategory, message: unknown, verbosity: LogVerbosity) {
-    let logLevel: number = process.env.LOG_LEVEL ? parseInt(process.env.LOG_LEVEL) : LogVerbosity.Normal;
+    let logLevel: number = process.env.LOG_LEVEL ? parseInt(process.env.LOG_LEVEL, 10) : LogVerbosity.Normal;
     if (process.env.DEBUG_MODE && logLevel < LogVerbosity.Verbose) {
         logLevel = LogVerbosity.Verbose;
     }

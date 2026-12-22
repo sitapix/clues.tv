@@ -2,10 +2,10 @@ import { Box, Heading, Stack, Text } from "@chakra-ui/react";
 import {
     FinalRevealStage,
     getSortedSessionPlayers,
-    Player,
+    type Player,
     PlayerResponseType,
     SessionState,
-    TriviaClue,
+    type TriviaClue,
     TriviaClueBonus,
     TriviaClueDecision
 } from "jparty-shared";
@@ -185,7 +185,7 @@ export default function ResponderInfo({
                 details = "Checking…";
             }
 
-            let clueDecisionInfo = responder.clueDecisionInfo;
+            const clueDecisionInfo = responder.clueDecisionInfo;
             let decisionModifier = 1;
 
             if (clueDecisionInfo && clueDecisionInfo.decision === TriviaClueDecision.Incorrect) {
@@ -231,9 +231,7 @@ export default function ResponderInfo({
                                             )}
                                         </>
                                     ) : (
-                                        <>
-                                            <Signature player={responder} />
-                                        </>
+                                        <Signature player={responder} />
                                     )}
                                 </Box>
                             </Box>

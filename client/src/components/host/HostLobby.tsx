@@ -6,7 +6,7 @@ import {
     HostSocket,
     type LeaderboardPlayerSchema,
     LeaderboardType,
-    Player,
+    type Player,
     type SocketID,
     TriviaGameSettingsPreset
 } from "jparty-shared";
@@ -272,7 +272,11 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
                                             ) : (
                                                 <Box id={"game-preview-categories"}>
                                                     {gamePreviewCategoryNames.map((categoryName, index) => (
-                                                        <Center key={`game-preview-category-${index}`} className={"screen category-text"}>
+                                                        <Center
+                                                            // biome-ignore lint/suspicious/noArrayIndexKey: two categories could have the same name, and they never change order
+                                                            key={`game-preview-category-${index}`}
+                                                            className={"screen category-text"}
+                                                        >
                                                             <Text noOfLines={3}>{categoryName}</Text>
                                                         </Center>
                                                     ))}

@@ -23,6 +23,7 @@ export default function HostAppeal({ appeal }: { appeal: ClueAppeal | undefined 
     }
 
     // the server sends the same thing over and over, so only pay attention if something is different
+    // biome-ignore lint/correctness/useExhaustiveDependencies: compares what's in the appeal, because it's a new object every time
     useEffect(() => {
         setIsVisible(!!appeal);
 
