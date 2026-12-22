@@ -1,4 +1,4 @@
-import { Box, Button, Heading, Input, Stack, Text } from "@chakra-ui/react";
+import { Box, Button, Flex, Heading, Input, Stack, Text } from "@chakra-ui/react";
 import { MAX_CLUE_RESPONSE_LENGTH, type Player, PlayerResponseType, PlayerSocket, SessionState, SessionTimeoutType } from "jparty-shared";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 
@@ -96,13 +96,15 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
             <PlayerClue />
 
             <Box marginTop={"1.25em"}>
-                <Heading fontSize={"1.25em"} className={"title-text"}>
-                    {isWager ? "Make your wager" : "What's your answer?"}
-                </Heading>
                 {isWager && (
-                    <Text className={"muted-text"}>
-                        Anything from {formatDollarValueString(player.minWager)} to {formatDollarValueString(player.maxWager)}
-                    </Text>
+                    <>
+                        <Heading fontSize={"1.25em"} className={"title-text"}>
+                            Make your wager
+                        </Heading>
+                        <Text className={"muted-text"}>
+                            Anything from {formatDollarValueString(player.minWager)} to {formatDollarValueString(player.maxWager)}
+                        </Text>
+                    </>
                 )}
 
                 {player.playingAlong && <Text className={"muted-text"}>Just for pride. Your score won't change</Text>}
@@ -110,7 +112,8 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
                 <form onSubmit={emitSubmitResponse}>
                     <Input
                         ref={inputRef}
-                        aria-label={isWager ? "Your wager" : "Your response"}
+                        aria-label={isWager ? "Your wager" : "Your answer"}
+                        placeholder={isWager ? undefined : "Your answer"}
                         size={"lg"}
                         marginTop={"0.5em"}
                         value={response}
@@ -160,28 +163,18 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
                         </Text>
                     )}
 
-                    <Button
-                        type={"submit"}
-                        isDisabled={!windowOpen || !response.trim()}
-                        className={"primary-button"}
-                        size={"lg"}
-                        width={"100%"}
-                        marginTop={"0.75em"}
-                    >
-                        Lock it in
-                    </Button>
+                    {/* these are the only two things there are to do, so they should both look like it */}
+                    <Flex className={"response-buttons"}>
+                        {!isWager && (
+                            <Button onClick={emitPass} isDisabled={!windowOpen} className={"secondary-button"}>
+                                I don't know
+                            </Button>
+                        )}
 
-                    {!isWager && (
-                        <Button onClick={emitPass} isDisabled={!windowOpen} variant={"link"} className={"link-button"} marginTop={"0.25em"}>
-                            I don't know
+                        <Button type={"submit"} isDisabled={!windowOpen || !response.trim()} className={"primary-button"}>
+                            Lock it in
                         </Button>
-                    )}
-
-                    {!isWager && (
-                        <Text className={"muted-text response-hint"} fontSize={"0.9em"}>
-                            Skip the "what is." Spelling can be close. We'll take what you've typed at zero
-                        </Text>
-                    )}
+                    </Flex>
                 </form>
             </Box>
         </Box>
