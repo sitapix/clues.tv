@@ -3,7 +3,11 @@
     src: url("../fonts/bringbold-nineties.ttf");
 }
 
-/* only used for the name of the game. dollar values and category names have their own fonts (see below), and everything else is Merriweather */
+/* the show and the app have different voices, so that nobody mistakes one of our messages for a clue.
+the show: Merriweather for clues, answers and announcements, Oswald for category names and scores, and Anton for the board's dollar values.
+the app: Archivo for everything else (see theme.ts) */
+
+/* only used for the name of the game */
 .logo-text {
     font-family: "logo", sans-serif !important;
     letter-spacing: 0.05em;
@@ -13,6 +17,11 @@
 .title-text {
     font-weight: 800 !important;
     letter-spacing: 0.01em;
+}
+
+.show-text,
+.board-text {
+    font-family: "Merriweather Variable", Georgia, serif !important;
 }
 
 .board-text {

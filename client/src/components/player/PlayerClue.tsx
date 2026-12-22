@@ -24,7 +24,7 @@ export default function PlayerClue() {
             </Text>
 
             {/* we won't know what it says until it's being read */}
-            {triviaClue.question && <Text className={"player-clue-question"}>{triviaClue.question}</Text>}
+            {triviaClue.question && <Text className={"player-clue-question show-text"}>{triviaClue.question}</Text>}
         </Box>
     );
 }

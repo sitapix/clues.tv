@@ -171,7 +171,7 @@ export default function PlayerBuzzer() {
 
             <button
                 type={"button"}
-                className={`buzzer board-text ${armed ? "armed" : ""} ${buzzed && !locked ? "buzzed" : ""} ${failed && !locked ? "failed" : ""}`}
+                className={`buzzer ${armed ? "armed" : ""} ${buzzed && !locked ? "buzzed" : ""} ${failed && !locked ? "failed" : ""}`}
                 aria-disabled={!armed}
                 onPointerDown={attemptBuzz}
             >

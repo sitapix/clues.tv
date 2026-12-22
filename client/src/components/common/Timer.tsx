@@ -64,11 +64,7 @@ export default function Timer({ small = isMobile }: TimerProps) {
                     aria-label={"Time remaining"}
                 >
                     <Box id={"timer"}>
-                        <Text
-                            className={small ? "score-text" : "title-text"}
-                            fontSize={small ? "2em" : "4em"}
-                            {...(isLowOnTime && { color: "var(--jeopardy-yellow)" })}
-                        >
+                        <Text className={"score-text"} fontSize={small ? "2em" : "4em"} {...(isLowOnTime && { color: "var(--jeopardy-yellow)" })}>
                             {timeRemainingSec}
                         </Text>
                     </Box>

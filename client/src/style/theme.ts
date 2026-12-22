@@ -1,6 +1,7 @@
 import { extendTheme } from "@chakra-ui/react";
 
-const FONT_FAMILY = '"Merriweather Variable", Georgia, serif';
+// this is how the app talks to everyone. anything that's part of the show has fonts of its own, see font.css
+const FONT_FAMILY = '"Archivo Variable", Arial, sans-serif';
 
 // the same blues that are used on the board (see the variables in index.css)
 export const theme = extendTheme({

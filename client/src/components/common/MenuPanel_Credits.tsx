@@ -23,7 +23,7 @@ const CREDITS: Credit[] = [
     },
     {
         label: "Fonts",
-        names: ["Bringbold Nineties (Zarma Type)", "Merriweather (Sorkin Type)", "Anton (Vernon Adams)", "Oswald (Vernon Adams)"]
+        names: ["Bringbold Nineties (Zarma Type)", "Merriweather (Sorkin Type)", "Archivo (Omnibus-Type)", "Anton (Vernon Adams)", "Oswald (Vernon Adams)"]
     }
 ];
 
