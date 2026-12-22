@@ -3,6 +3,7 @@ import dotenv from "dotenv";
 import { TriviaClue, TriviaClueDecision } from "jparty-shared";
 import OpenAI from "openai";
 
+import { checkAnswer, isObviouslyCorrect } from "../misc/answer-checker.js";
 import { debugLog, formatDebugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 
 const CLUE_DECISION_TIMEOUT_DURATION_MS = 10000;
@@ -20,16 +21,16 @@ Judge as harshly as a TV game show host would; the goal is to identify if the pl
 
 dotenv.config({ quiet: true });
 
-const openai = process.env.OPENAI_SECRET_KEY ? new OpenAI({ apiKey: process.env.OPENAI_SECRET_KEY }) : undefined;
+const openai = process.env.OPENAI_SECRET_KEY ? new OpenAI({ apiKey: process.env.OPENAI_SECRET_KEY, maxRetries: 0 }) : undefined;
 
-// players can reverse false positives/negatives manually, so always deal with unexpected situations by returning decision: incorrect
+// whenever the AI can't give us a decision we make our own, and players can always vote to reverse it
 export async function getClueDecision(clue: TriviaClue, response: string) {
     if (!response) {
         return TriviaClueDecision.Incorrect;
     }
 
     // debug shorthand: type in correct/incorrect/detail to force that decision
-    if (process.env.DEBUG_MODE || !openai) {
+    if (process.env.DEBUG_MODE) {
         if (response === "correct") {
             return TriviaClueDecision.Correct;
         }
@@ -45,13 +46,12 @@ export async function getClueDecision(clue: TriviaClue, response: string) {
     }
 
     // short circuit if the response is clearly the correct answer
-    if (response.toLowerCase().trim() === clue.answer.toLowerCase().trim()) {
+    if ((response.toLowerCase().trim() === clue.answer.toLowerCase().trim()) || isObviouslyCorrect(clue.answer, response)) {
         return TriviaClueDecision.Correct;
     }
 
-    // without OpenAI, an exact match is the best we can do
     if (!openai) {
-        return TriviaClueDecision.Incorrect;
+        return checkAnswer(clue.question, clue.answer, response);
     }
 
     const decisionRequest = `trivia question: "${clue.question}". correct answer: "${clue.answer}". response: "${response}".`;
@@ -69,9 +69,9 @@ export async function getClueDecision(clue: TriviaClue, response: string) {
         rawDecision = decisionResponse.output_text.toLowerCase();
     }
     catch (e) {
-        // a failed or timed out request shouldn't interrupt the game. rule the response incorrect and let reversal votes make it right if need be
+        // a failed or timed out request shouldn't interrupt the game, and it definitely shouldn't cost anyone money
         console.error(e);
-        return TriviaClueDecision.Incorrect;
+        return checkAnswer(clue.question, clue.answer, response);
     }
 
     let decision = TriviaClueDecision.Incorrect;

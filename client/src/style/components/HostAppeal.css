@@ -1,0 +1,44 @@
+/* the round gets out of the way, so that this never covers up a clue or its category */
+:root {
+    --appeal-height: 0rem;
+}
+
+:root:has(#host-appeal) {
+    --appeal-height: 6.5rem;
+}
+
+#host-appeal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: var(--appeal-height);
+    /* the timer is to the left of this */
+    padding: 0 9em;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+    background-color: var(--jeopardy-navy);
+    border-bottom: 3px solid var(--jeopardy-yellow);
+}
+
+.host-appeal-appear,
+.host-appeal-enter {
+    animation: host-appeal-drop 0.3s ease-out both;
+}
+
+.host-appeal-exit {
+    animation: host-appeal-drop 0.2s ease-in reverse both;
+}
+
+@keyframes host-appeal-drop {
+    from {
+        transform: translateY(-100%);
+    }
+
+    to {
+        transform: none;
+    }
+}

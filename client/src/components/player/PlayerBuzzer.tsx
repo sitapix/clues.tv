@@ -6,17 +6,22 @@ import { useContext, useEffect, useRef, useState } from "react";
 import PlayerClue, { useClueDecision } from "./PlayerClue";
 import { LayoutContext } from "../common/Layout";
 import { formatPlayerName } from "../../misc/client-utils";
-import { Hint, markLearned, useHint } from "../../misc/hints";
 import { estimateClientTimeMs, socket } from "../../misc/socket";
 
 import "../../style/components/PlayerBuzzer.css";
 
 const TOO_SOON_DURATION_MS = 800;
 
+// same rule as the show: anyone who buzzes too early has to wait for a quarter of a second
+const TOO_SOON_LOCKOUT_MS = 250;
+
+const BUZZ_CONFIRMATION_TIMEOUT_MS = 1200;
+const OPEN_CHECK_INTERVAL_MS = 15;
+
 let buzzerOpenClientTimeMs = 0;
 export let buzzerUnmountTimeMs = 0;
 
-// did this player try to buzz in the last time they had the chance? if so, they'll want to know who beat them to it
+// did this player try to buzz in the last time they had the chance? if so, they'll want to know who got it instead
 export let didBuzzLast = false;
 
 socket.on(ServerSocket.StartTimeout, (timeoutType: SessionTimeoutType, openTimeMs: number, _closeTimeMs: number, windowID: number) => {
@@ -38,35 +43,64 @@ export default function PlayerBuzzer() {
 
     const [armed, setArmed] = useState(!locked && (Date.now() >= buzzerOpenClientTimeMs));
     const [buzzed, setBuzzed] = useState(false);
+    const [failed, setFailed] = useState(false);
     const [tooSoon, setTooSoon] = useState(false);
-    const showHint = useHint(Hint.Buzz);
 
     const lockedRef = useRef(locked);
     lockedRef.current = locked;
 
     const isReadingClueRef = useRef(false);
     isReadingClueRef.current = context.sessionState === SessionState.ReadingClue;
+    const lockedOutUntilTimeMsRef = useRef(0);
+    const buzzCountRef = useRef(0);
     const tooSoonTimeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-    const attemptBuzz = () => {
-        if (lockedRef.current) {
-            // there's no penalty for this, but it shouldn't feel like the buzzer is broken
-            if (isReadingClueRef.current) {
-                setTooSoon(true);
-                clearTimeout(tooSoonTimeoutRef.current);
-                tooSoonTimeoutRef.current = setTimeout(() => setTooSoon(false), TOO_SOON_DURATION_MS);
-            }
+    const canBuzz = () => !lockedRef.current && (Date.now() >= Math.max(buzzerOpenClientTimeMs, lockedOutUntilTimeMsRef.current));
 
+    const attemptBuzz = () => {
+        if (canBuzz()) {
+            emitBuzz();
             return;
         }
 
-        if (Date.now() >= buzzerOpenClientTimeMs) {
-            socket.emit(PlayerSocket.Buzz);
-            didBuzzLast = true;
-            setBuzzed(true);
-            markLearned(Hint.Buzz);
-            navigator.vibrate?.(50);
+        // it shouldn't feel like the buzzer is broken
+        const isTooSoon = lockedRef.current ? isReadingClueRef.current : (Date.now() < buzzerOpenClientTimeMs);
+        if (isTooSoon) {
+            lockedOutUntilTimeMsRef.current = Date.now() + TOO_SOON_LOCKOUT_MS;
+            setTooSoon(true);
+            clearTimeout(tooSoonTimeoutRef.current);
+            tooSoonTimeoutRef.current = setTimeout(() => setTooSoon(false), TOO_SOON_DURATION_MS);
         }
+    }
+
+    const emitBuzz = () => {
+        const buzzID = ++buzzCountRef.current;
+
+        const handleResult = (wasReceived: boolean) => {
+            // this could be about an older buzz, or maybe someone else is already answering
+            if (!wasReceived && (buzzID === buzzCountRef.current) && !lockedRef.current) {
+                didBuzzLast = false;
+                setBuzzed(false);
+                setFailed(true);
+            }
+        }
+
+        didBuzzLast = true;
+        setBuzzed(true);
+        setFailed(false);
+        navigator.vibrate?.(50);
+
+        // a buzz that waits for us to reconnect would be too late to matter
+        if (!socket.connected) {
+            handleResult(false);
+            return;
+        }
+
+        // the fastest reaction wins, so how long it takes for this to reach the server doesn't make a difference
+        const reactionTimeMs = Math.round(Date.now() - buzzerOpenClientTimeMs);
+
+        socket.timeout(BUZZ_CONFIRMATION_TIMEOUT_MS).emit(PlayerSocket.Buzz, reactionTimeMs, (timeoutError: Error | null, wasReceived: boolean) =>
+            handleResult(!timeoutError && wasReceived));
     }
 
     useEffect(() => {
@@ -94,6 +128,7 @@ export default function PlayerBuzzer() {
         if (locked) {
             setArmed(false);
             setBuzzed(false);
+            setFailed(false);
         }
         else {
             didBuzzLast = false;
@@ -106,10 +141,10 @@ export default function PlayerBuzzer() {
         }
 
         const interval = setInterval(() => {
-            if (Date.now() >= buzzerOpenClientTimeMs) {
+            if (canBuzz()) {
                 setArmed(true);
             }
-        }, 50);
+        }, OPEN_CHECK_INTERVAL_MS);
 
         return () => clearInterval(interval);
     }, [armed, locked]);
@@ -118,11 +153,11 @@ export default function PlayerBuzzer() {
         const spotlightResponder = context.sessionPlayers[context.spotlightResponderID];
 
         if (!locked) {
-            return buzzed ? "Buzzed!" : armed ? "Buzz" : "Get ready...";
+            return buzzed ? "Buzzed!" : failed ? "Didn't go through. Tap again" : armed ? "Buzz" : tooSoon ? "Too soon!" : "Get ready…";
         }
 
         if (context.sessionState === SessionState.ReadingClue) {
-            return tooSoon ? "Too soon!" : showHint ? "Buzz when this turns red" : "Wait for it...";
+            return tooSoon ? "Too soon!" : "Listen… buzz when it's red";
         }
 
         // these are only here for a moment, while the buzzer is on its way out
@@ -140,7 +175,11 @@ export default function PlayerBuzzer() {
             return `${name} missed it. Get ready!`;
         }
 
-        return didBuzzLast ? `${name} beat you to it` : `${name} is answering`;
+        if (context.sessionState === SessionState.WaitingForClueDecision) {
+            return `Checking ${name}'s answer…`;
+        }
+
+        return didBuzzLast ? `${name} got the buzz` : `${name} is answering`;
     }
 
     // buzz as soon as the button is touched, rather than waiting for the finger to be lifted
@@ -148,7 +187,7 @@ export default function PlayerBuzzer() {
         <Flex className={"buzzer-screen"}>
             <PlayerClue />
 
-            <button className={`buzzer board-text ${(armed && !locked) ? "armed" : ""} ${(buzzed && !locked) ? "buzzed" : ""}`} aria-disabled={!armed || locked} onPointerDown={attemptBuzz}>
+            <button className={`buzzer board-text ${(armed && !locked) ? "armed" : ""} ${(buzzed && !locked) ? "buzzed" : ""} ${(failed && !locked) ? "failed" : ""}`} aria-disabled={!armed || locked} onPointerDown={attemptBuzz}>
                 <span role={"status"}>{getLabel()}</span>
             </button>
         </Flex>

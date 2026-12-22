@@ -1,15 +1,15 @@
 
 import {
-    clampVoiceSpeed, getPresetGameSettings, HostServerSocket, HostSocket, HostSocketCallback, isClueYearRangeValid, ServerSocket, ServerSocketMessage,
-    SessionState, TriviaGameSettings, TriviaGameSettingsPreset, VoiceType
+    clampVoiceSpeed, getPresetGameSettings, HostServerSocket, HostSocket, HostSocketCallback, isClueYearRangeValid, PauseReason, ServerSocket, ServerSocketMessage,
+    SessionState, SocketID, TriviaGameSettings, TriviaGameSettingsPreset, VoiceType
 } from "jparty-shared";
 import { generate as generateRandomWord } from "random-words";
 import { Socket } from "socket.io";
 
-import { startGame } from "./handle-player-event.js";
+import { attemptFinishResponseWindow, startGame } from "./handle-player-event.js";
 import {
-    createSession, deleteSession, emitClueYearRangeUpdate, emitGamePreviewUpdate, emitLeaderboardUpdate, emitServerError, emitStateUpdate, emitToHosts,
-    emitTriviaRoundUpdate, getSession, joinSessionAsHost, runSafely, updateVoiceDuration
+    attemptAccelerateWindowOpen, createSession, deleteSession, emitClueYearRangeUpdate, emitGamePreviewUpdate, emitLeaderboardUpdate, emitServerError, emitStateUpdate, emitToHosts,
+    emitTriviaRoundUpdate, getSession, joinSessionAsHost, runSafely, startClueSelectionNudge, updatePaused, updateVoiceDuration
 } from "./session-utils.js";
 import { generateTriviaGame } from "../api-requests/generate-trivia-game.js";
 import { io } from "../controller.js";
@@ -291,6 +291,8 @@ function handlePlayAgain(socket: Socket, sessionName: string) {
 
     session.resetGame();
 
+    emitToHosts(sessionName, HostServerSocket.UpdateAppeal, undefined);
+
     // the "game over" announcement might still be up
     io.in(sessionName).emit(HostServerSocket.HideAnnouncement, true);
     io.in(sessionName).emit(ServerSocket.StopTimeout);
@@ -314,6 +316,41 @@ async function handleStartGame(socket: Socket, sessionName: string, callback: Ho
     }
 }
 
+function handleUpdatePaused(socket: Socket, sessionName: string, isPaused: boolean) {
+    let session = getSession(sessionName);
+    if (!session || (socket.id !== session.creatorSocketID) || !session.isGameInProgress()) {
+        return;
+    }
+
+    updatePaused(sessionName, PauseReason.Manual, !!isPaused);
+}
+
+function handleRemovePlayer(socket: Socket, sessionName: string, playerID: SocketID) {
+    let session = getSession(sessionName);
+    if (!session || (socket.id !== session.creatorSocketID) || !Object.hasOwn(session.players, playerID)) {
+        return;
+    }
+
+    const wasClueSelector = session.clueSelectorID === playerID;
+    session.removePlayer(playerID);
+
+    const playerSocket = io.sockets.sockets.get(playerID);
+    if (playerSocket) {
+        playerSocket.emit(ServerSocket.RemovedFromGame);
+        playerSocket.leave(sessionName);
+        (playerSocket as any).sessionName = undefined;
+    }
+
+    if (wasClueSelector && (session.state === SessionState.PromptClueSelection)) {
+        startClueSelectionNudge(sessionName);
+    }
+
+    // everyone else might have been waiting on this player
+    attemptAccelerateWindowOpen(sessionName);
+    emitStateUpdate(sessionName);
+    attemptFinishResponseWindow(sessionName);
+}
+
 const handlers: Record<HostSocket, Function> = {
     [HostSocket.Connect]: handleConnect,
     [HostSocket.UpdateGameSettingsPreset]: handleUpdateGameSettingsPreset,
@@ -326,7 +363,9 @@ const handlers: Record<HostSocket, Function> = {
     [HostSocket.GenerateCustomGame]: handleGenerateCustomGame,
     [HostSocket.GenerateGamePreview]: handleGenerateGamePreview,
     [HostSocket.StartGame]: handleStartGame,
-    [HostSocket.PlayAgain]: handlePlayAgain
+    [HostSocket.PlayAgain]: handlePlayAgain,
+    [HostSocket.UpdatePaused]: handleUpdatePaused,
+    [HostSocket.RemovePlayer]: handleRemovePlayer
 }
 
 export default function handleHostEvent(socket: Socket, event: HostSocket, ...args: any[]) {

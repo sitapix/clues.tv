@@ -15,7 +15,8 @@ export enum LogCategory {
     Email = "email",
     Voice = "voice",
     Leaderboard = "leaderboard",
-    Timeout = "timeout"
+    Timeout = "timeout",
+    Timing = "timing"
 }
 
 export enum LogVerbosity {

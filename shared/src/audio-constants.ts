@@ -68,7 +68,13 @@ export enum VoiceLineType {
     ShowCorrectAnswer,
     RevealAllWagerCategory,
     IntroduceAllWagerClue,
-    RevealFinalWager
+    RevealFinalWager,
+    ShowCorrectAnswerAfterMiss,
+    NobodyBuzzed,
+    CheckingResponse,
+    ClueSelectionNudge,
+    RulingReversed,
+    PlayedAlongCorrectly
 }
 
 // "voice line variables" are used to inject live game data into voice lines without needing to construct voice line strings during runtime
@@ -84,7 +90,18 @@ export enum VoiceLineVariable {
     SpotlightResponderName = "{spotlightResponderName}",
     LeaderName = "{leaderName}",
     LeaderScore = "{leaderScore}",
-    ClaimedLeaderboardSpot = "{claimedLeaderboardSpot}"
+    ClaimedLeaderboardSpot = "{claimedLeaderboardSpot}",
+    ReactionName = "{reactionName}",
+    ReactionAmount = "{reactionAmount}"
+}
+
+// things that are worth pointing out in between clues, from most to least interesting
+export enum HostReaction {
+    BigWagerMiss,
+    LeadChange,
+    BackInTheBlack,
+    LongStreak,
+    Streak
 }
 
 export const WELCOME_VOICE_LINES = [
@@ -150,7 +167,7 @@ export const SESSION_ANNOUNCEMENT_VOICE_LINES: Record<SessionAnnouncement, strin
     [SessionAnnouncement.ClueBonusAllWager]: [
         "It's time for final j-party! Get ready to wager. The category will be...",
         "It's final j-party! Time to make a wager. The category is going to be...",
-        "It's time for final j-party! If you have any money, get ready to wager. You'll be dealing with..."
+        "Final j-party. One clue, and your wager decides it. The category is..."
     ],
     [SessionAnnouncement.ClueBonusAllPlay]: [
         `All play! Everyone gets to respond in the category: "${VoiceLineVariable.CategoryName}"`,
@@ -221,7 +238,7 @@ export const LEADERBOARD_GAME_OVER_VOICE_LINES = [
 const WHERE_TO_NEXT_VOICE_LINE = `Where to next ${VoiceLineVariable.ClueSelectorName}?`;
 
 export const PROMPT_CLUE_SELECTION_VOICE_LINES = [
-    `Make a selection ${VoiceLineVariable.ClueSelectorName}.`,
+    `${VoiceLineVariable.ClueSelectorName}, your pick.`,
     `${VoiceLineVariable.ClueSelectorName} controls the board.`,
     `It's up to you ${VoiceLineVariable.ClueSelectorName}.`,
     `Go ahead ${VoiceLineVariable.ClueSelectorName}.`,
@@ -260,7 +277,7 @@ export const TOSSUP_REVEAL_CLUE_DECISION_VOICE_LINES: Record<TriviaClueDecision,
         "I'm afraid not."
     ],
     [TriviaClueDecision.NeedsMoreDetail]: [
-        `That needs more detail. Try again ${VoiceLineVariable.SpotlightResponderName}.`, 
+        `Be more specific, ${VoiceLineVariable.SpotlightResponderName}.`,
         "Could you be more specific?",
         "Could you add some detail?",
         `Could you please clarify, ${VoiceLineVariable.SpotlightResponderName}?`,
@@ -277,7 +294,7 @@ export const ALL_PLAY_REVEAL_CLUE_DECISION_VOICE_LINES: Record<TriviaClueDecisio
     ],
     [TriviaClueDecision.Incorrect]: [
         `Sorry ${VoiceLineVariable.SpotlightResponderName}, that wasn't it.`, 
-        `${VoiceLineVariable.SpotlightResponderName} didn't know it.`,
+        `Not this time, ${VoiceLineVariable.SpotlightResponderName}.`,
         `Sorry ${VoiceLineVariable.SpotlightResponderName}, that's not right.`,
     ],
     [TriviaClueDecision.NeedsMoreDetail]: [] // all play/wager clues decisions can never be "needs more detail"
@@ -301,4 +318,95 @@ export const DISPLAY_CORRECT_ANSWER_VOICE_LINES = [
     `The answer was ${VoiceLineVariable.ClueAnswer}.`,
     `The answer there was ${VoiceLineVariable.ClueAnswer}.`,
     `${VoiceLineVariable.ClueAnswer} was the answer.`
+];
+
+// the last player who could have answered just missed it, so say that they were wrong before moving on
+export const DISPLAY_CORRECT_ANSWER_AFTER_MISS_VOICE_LINES = [
+    `No. It was ${VoiceLineVariable.ClueAnswer}.`,
+    `Sorry, no. The answer was ${VoiceLineVariable.ClueAnswer}.`,
+    `That's not it. It was ${VoiceLineVariable.ClueAnswer}.`,
+    `No, we were looking for ${VoiceLineVariable.ClueAnswer}.`
+];
+
+export const NOBODY_BUZZED_VOICE_LINES = [
+    `No takers. It was ${VoiceLineVariable.ClueAnswer}.`,
+    `Nobody? It was ${VoiceLineVariable.ClueAnswer}.`,
+    `Quiet room. The answer was ${VoiceLineVariable.ClueAnswer}.`,
+    `Time's up. It was ${VoiceLineVariable.ClueAnswer}.`,
+    `That one got past everyone. It was ${VoiceLineVariable.ClueAnswer}.`
+];
+
+// only heard when a decision is taking a while
+export const CHECKING_RESPONSE_VOICE_LINES = [
+    "Let me check that.",
+    "One moment.",
+    "Let's see."
+];
+
+export const CLUE_SELECTION_NUDGE_VOICE_LINES = [
+    `${VoiceLineVariable.ClueSelectorName}, the board's waiting on you.`,
+    `Whenever you're ready, ${VoiceLineVariable.ClueSelectorName}.`,
+    `${VoiceLineVariable.ClueSelectorName}, pick a clue on your phone.`,
+    `Any category you like, ${VoiceLineVariable.ClueSelectorName}.`
+];
+
+export const RULING_REVERSED_VOICE_LINES = [
+    `The room has spoken. That ruling is overturned for ${VoiceLineVariable.ReactionName}.`,
+    `We've changed a ruling. ${VoiceLineVariable.ReactionName}, your score has been fixed.`,
+    `My mistake. ${VoiceLineVariable.ReactionName}'s score has been corrected.`
+];
+
+export const PLAYED_ALONG_CORRECTLY_VOICE_LINES = [
+    `${VoiceLineVariable.ReactionName} had it too, just for pride.`,
+    `And with nothing on the line, ${VoiceLineVariable.ReactionName} also got it.`
+];
+
+// jokes wear out faster than anything else the host says, so these are aimed at the situation instead of the player, and there are plenty of them
+export const HOST_REACTION_VOICE_LINES: Record<HostReaction, string[]> = {
+    [HostReaction.BigWagerMiss]: [
+        `That one stings. ${VoiceLineVariable.ReactionName} drops ${VoiceLineVariable.ReactionAmount}.`,
+        `Ouch. ${VoiceLineVariable.ReactionAmount}, gone.`,
+        `A brave wager. It cost ${VoiceLineVariable.ReactionName} ${VoiceLineVariable.ReactionAmount}.`,
+        `There goes ${VoiceLineVariable.ReactionAmount}. Plenty left on the board though.`
+    ],
+    [HostReaction.LeadChange]: [
+        `And ${VoiceLineVariable.ReactionName} takes the lead.`,
+        `We have a new leader. It's ${VoiceLineVariable.ReactionName}.`,
+        `That puts ${VoiceLineVariable.ReactionName} on top.`,
+        `${VoiceLineVariable.ReactionName} moves into first.`,
+        `New name at the top: ${VoiceLineVariable.ReactionName}.`
+    ],
+    [HostReaction.BackInTheBlack]: [
+        `${VoiceLineVariable.ReactionName} is back in the black.`,
+        `And ${VoiceLineVariable.ReactionName} is out of the red.`,
+        `${VoiceLineVariable.ReactionName} is above zero again.`
+    ],
+    [HostReaction.LongStreak]: [
+        `That's five straight for ${VoiceLineVariable.ReactionName}. Somebody stop them.`,
+        `Five in a row. ${VoiceLineVariable.ReactionName} is running away with this board.`,
+        `${VoiceLineVariable.ReactionName} again. That makes five in a row.`
+    ],
+    [HostReaction.Streak]: [
+        `That's three straight for ${VoiceLineVariable.ReactionName}.`,
+        `Three in a row for ${VoiceLineVariable.ReactionName}.`,
+        `${VoiceLineVariable.ReactionName} is on a roll.`,
+        `${VoiceLineVariable.ReactionName} is heating up.`
+    ]
+};
+
+// said right before the final round, depending on whether second place can catch up without any help
+export const CLOSE_FINAL_VOICE_LINES = [
+    `${VoiceLineVariable.ReactionName} leads by ${VoiceLineVariable.ReactionAmount}, and that can still be caught.`,
+    `Only ${VoiceLineVariable.ReactionAmount} between first and second. This is anyone's game.`,
+    `${VoiceLineVariable.ReactionName} is ahead by ${VoiceLineVariable.ReactionAmount}, but not by enough to relax.`
+];
+
+export const RUNAWAY_FINAL_VOICE_LINES = [
+    `${VoiceLineVariable.ReactionName} can't be caught with a careful wager. Second place is wide open.`,
+    `${VoiceLineVariable.ReactionName} has more than double anyone else. Only a reckless wager could change that.`
+];
+
+export const TIED_FINAL_VOICE_LINES = [
+    "We're tied for first going into the final round.",
+    "It's all square at the top."
 ];

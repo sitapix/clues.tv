@@ -59,17 +59,20 @@ Environment variables are set by a .env file at the roots of the server and clie
 - `TRIVIA_DB_NAME` chooses which database all of this reads and writes, so an environment can be pointed at a copy of the data (i.e. "trivia-staging") without any code change. It defaults to "trivia"
 
 ## _Buzz Tossup_
-- A new feature in jparty is a catchup mechanic intended to handle "buzz tossups" in a more even way
-- A "buzz tossup" is a situation where multiple people buzz in for a clue at around the same moment. In a real trivia competition, it's just a matter of speed but there's no guarantee in network speed between different player devices. Thus it's unfair give the buzz to the first player that the server hears from
-- The solution is to add a small delay (less than a second) when an initial player buzzes in, creating a window where other players may still buzz in. Once this window closes, the buzz is granted to a player based on a weighted random selection
-- This weight representing win likelihood is the crux of the catchup mechanic. All players start with an equal weight of 1. Winning a buzz tossup halves a player's weight, while lossing a buzz tossup doubles their weight. Thus everyone should win around the same number of buzz tossups
-- This delay is somewhat annoying in that it's not as responsive as other user inputs in the game. I think it's a neccessary evil though, so to lessen the blow: the delay timer for each clue is divided by its clue dificulty. That is to say that a very easy clue will use the full 750ms, while a very difficult one will only have a 150ms delay
-- This is because easier clues are more likely to result in a buzz tossup where multiple players know the answer
+- The fastest reaction wins, the same way it does on the show. A phone on a slow connection isn't at a disadvantage, because everyone's buzzers open at the same instant and each phone reports how long its player took to react
+- A reaction time comes from a player's device, so the server doesn't take its word for it. It's limited to what that player's measured connection speed can explain
+- Once the first buzz arrives, the server waits 300ms for any faster ones that are still on their way
+- If the best reactions are within 40ms of each other, it's too close to call. That's a "buzz tossup", and it's settled by a weighted random selection between only those players
+- All players start with an equal weight of 1. Winning a buzz tossup halves a player's weight, while losing one doubles it. Thus everyone should win around the same number of buzz tossups
+- Buzzing too early locks a player out for a quarter of a second, which is another rule from the show
+- The server confirms every buzz. If a phone doesn't hear back, it tells its player to tap again
 
 ## _[Clue Decisions](../server/api-requests/clue-decision.ts)_
 - It's ChatGPT. In other words, it's an OpenAI model whose job is to evaluate player clue responses
 - Its reply must be: "correct", "incorrect", or "needs more detail"
-- A response that exactly matches the correct answer is ruled correct without an API request. If the request fails or times out, the response is ruled incorrect rather than interrupting the game; reversal votes are the safety net for any bad ruling
+- A [local checker](../server/misc/answer-checker.ts) goes first. If it's an obvious match, there's no API request. It also takes over if the request fails or times out, or if there's no API key. It allows for small typos, number formats, surnames, and alternatives in parentheses
+- Reversal votes are the safety net for any bad ruling, and they're shown on the host's screen
+
 - Test #1: `trivia question: "This man was the second president of the U.S.". correct answer: "John Adams". response: "John"` should be `needs more detail`
 - Test #2: `trivia question: "This is the color of the middle stripe of the U.S. flag". correct answer: "red". response: "red or white"` should be `needs more detail`
 - Test #3: `trivia question: "She is the protagonist of Pride & Prejudice". correct answer: "elizabeth bennet". response: "the progatonist of pride & prejudice"` should be `incorrect`
@@ -95,3 +98,7 @@ Environment variables are set by a .env file at the roots of the server and clie
 - The third is a small neural voice (mesm-tts Heart v3, Apache 2.0) that runs on the host's own device in a web worker (see [local-voice.ts](../client/src/misc/local-voice.ts)). It's free and nothing is sent to an API. Its files live in [client/public/voices/heart](../client/public/voices/heart) and are only downloaded when a host uses this voice. It's the default when OpenAI TTS is disabled, and falls back to the browser voice if it can't load. Text gets [spelled out](../client/src/misc/local-voice-text.ts) first because it mispronounces things like roman numerals
 - Many timers in the game rely on the TTS system (i.e. when reading out the clue, we need to trigger the next state change once it's done being read aloud) but for various reasons, it's difficult to tell exactly how long a voice line will take to say out loud
 - To solve this, we start the timer with an educated estimate that's intentionally generous. Then, once we have more info about exactly how long it will take to be spoken, we update the timer by cancelling it and restarting it with our new duration. These timers are always hidden from players so the mid-timer duration update isn't noticeable
+
+## _Pausing_
+- The game pauses by itself when the host's screen disconnects, and resumes once it's back. The host can also pause it from the menu
+- Every timer stops, and then picks up where it left off. A voice line that got cut off starts over

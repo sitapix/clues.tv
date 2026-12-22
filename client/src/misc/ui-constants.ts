@@ -8,6 +8,7 @@ export enum LocalStorageKey {
     BackgroundTheme = "backgroundTheme",
     BackgroundParticles = "backgroundParticles",
     UIScale = "uiScale",
+    BigScreenUIScale = "bigScreenUIScale",
     ClassicVoiceURI = "classicVoiceURI",
     PlayerName = "playerName"
 }
@@ -39,8 +40,8 @@ export const TRIVIA_CLUE_BONUS_DISPLAY_NAMES: Record<TriviaClueBonus, string> = 
 
 export const TRIVIA_CLUE_BONUS_DESCRIPTIONS: Record<TriviaClueBonus, string> = {
     [TriviaClueBonus.None]: "A normal clue without any bonuses",
-    [TriviaClueBonus.Wager]: "Whoever picks it bets first",
-    [TriviaClueBonus.AllWager]: "Everyone with money bets first",
+    [TriviaClueBonus.Wager]: "Whoever picks it wagers first",
+    [TriviaClueBonus.AllWager]: "Everyone above $0 wagers first",
     [TriviaClueBonus.AllPlay]: "Everyone answers, and nobody loses money"
 }
 

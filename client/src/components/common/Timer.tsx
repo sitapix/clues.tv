@@ -13,6 +13,9 @@ import "../../style/components/Timer.css";
 
 const LOW_TIME_REMAINING_SEC = 5;
 
+// that would be the entire buzz window
+const LOW_BUZZ_TIME_REMAINING_SEC = 2;
+
 interface TimerProps {
     // the small timer fits next to the buttons at the top of a player's screen
     small?: boolean;
@@ -22,6 +25,7 @@ export default function Timer({ small = isMobile }: TimerProps) {
     const timerRef = useRef(null);
 
     const [currentTimeoutType, setCurrentTimeoutType] = useState<SessionTimeoutType | undefined>();
+    const lastTimeoutTypeRef = useRef<SessionTimeoutType | undefined>(undefined);
     const [currentTimeoutOpenTimeMs, setCurrentTimeoutOpenTimeMs] = useState(0);
     const [currentTimeoutEndTimeMs, setCurrentTimeoutEndTimeMs] = useState(0);
     const [windowOpen, setWindowOpen] = useState(false);
@@ -46,6 +50,7 @@ export default function Timer({ small = isMobile }: TimerProps) {
 
     const handleStartTimeout = (timeoutType: SessionTimeoutType, openTimeMs: number, closeTimeMs: number) => {
         setCurrentTimeoutType(timeoutType);
+        lastTimeoutTypeRef.current = timeoutType;
         setCurrentTimeoutOpenTimeMs(estimateClientTimeMs(openTimeMs));
         setCurrentTimeoutEndTimeMs(estimateClientTimeMs(closeTimeMs));
     }
@@ -75,7 +80,7 @@ export default function Timer({ small = isMobile }: TimerProps) {
     }, [currentTimeoutType, currentTimeoutOpenTimeMs]);
 
     const timeRemainingSec = Math.max(Math.round((currentTimeoutEndTimeMs - Math.max(timeMs, currentTimeoutOpenTimeMs)) / 1000), 0);
-    const isLowOnTime = timeRemainingSec <= LOW_TIME_REMAINING_SEC;
+    const isLowOnTime = timeRemainingSec <= ((lastTimeoutTypeRef.current === SessionTimeoutType.BuzzWindow) ? LOW_BUZZ_TIME_REMAINING_SEC : LOW_TIME_REMAINING_SEC);
 
     // no need to wait for a "stop timeout" message from the server if we know the timer expired
     const isExpired = timeMs >= currentTimeoutEndTimeMs;

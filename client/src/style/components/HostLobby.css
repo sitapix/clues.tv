@@ -4,11 +4,12 @@
     align-items: center;
     /* otherwise, the top would be out of reach whenever this doesn't fit */
     justify-content: safe center;
-    gap: 1.25em;
+    gap: 0.75em;
     height: 100vh;
     width: 100vw;
     padding: 1em 2em;
     overflow: auto;
+    font-size: 0.85em;
 }
 
 #lobby-header {
@@ -209,14 +210,6 @@
 
 #lobby-footer .chakra-button {
     font-size: 1em;
-}
-
-/* a short window has to fit the same things in less space */
-@media (max-height: 820px) {
-    #host-lobby {
-        font-size: 0.85em;
-        gap: 0.75em;
-    }
 }
 
 /* anims */

@@ -1,12 +1,13 @@
 
 import {
-    AttemptReconnectResult, ClientSocket, cloneSessionPlayers, HostSocket, PlayerSignatures,
+    AttemptReconnectResult, ClientSocket, cloneSessionPlayers, HostSocket, PauseReason, PlayerSignatures,
     ReservedEvent, ServerSocket, SessionPlayers, SessionState, SocketID, TriviaRound
 } from "jparty-shared";
-import { createContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { isMobile } from "react-device-detect";
 
 import ConnectionStatus from "./ConnectionStatus";
+import PauseScreen from "./PauseScreen";
 import HostLayout from "../host/HostLayout";
 import PlayerLayout from "../player/PlayerLayout";
 import { getClientID, joinSessionName } from "../../misc/client-utils";
@@ -14,8 +15,10 @@ import { addMockSocketEventHandler, removeMockSocketEventHandler } from "../../m
 import { isQAPlayer, updateQASessionName } from "../../misc/qa-dashboard";
 import { isOffline } from "../../misc/env";
 import { reloadWithMessage } from "../../misc/reload-message";
-import { socket } from "../../misc/socket";
+import { checkConnection, socket, syncClock } from "../../misc/socket";
 import { LocalStorageKey } from "../../misc/ui-constants";
+import { setIsBigScreen } from "../../misc/ui-scale";
+import { useWakeLock } from "../../misc/wake-lock";
 
 // shared state accessible by any client
 interface LayoutContextData {
@@ -29,7 +32,8 @@ interface LayoutContextData {
     triviaRound: TriviaRound | undefined,
     categoryIndex: number,
     clueIndex: number,
-    spotlightResponderID: SocketID
+    spotlightResponderID: SocketID,
+    pauseReason: PauseReason | undefined
 };
 
 export const LayoutContext = createContext<LayoutContextData>({} as any);
@@ -46,6 +50,7 @@ export default function Layout() {
     const [categoryIndex, setCategoryIndex] = useState(-1);
     const [clueIndex, setClueIndex] = useState(-1);
     const [spotlightResponderID, setSpotlightResponderID] = useState<SocketID>("");
+    const [pauseReason, setPauseReason] = useState<PauseReason | undefined>();
 
     const requestedHostSessionRef = useRef(false);
 
@@ -76,6 +81,8 @@ export default function Layout() {
         socket.on(ServerSocket.UpdateTriviaRound, handleUpdateTriviaRound);
         socket.on(ServerSocket.SelectClue, handleSelectClue);
         socket.on(ServerSocket.UpdateSpotlightResponderID, holdSpotlightResponderID);
+        socket.on(ServerSocket.UpdatePaused, handleUpdatePaused);
+        socket.on(ServerSocket.RemovedFromGame, handleRemovedFromGame);
 
         addMockSocketEventHandler(ServerSocket.UpdateSessionName, handleUpdateSessionName);
         addMockSocketEventHandler(ServerSocket.UpdateSessionState, handleUpdateSessionState);
@@ -83,6 +90,7 @@ export default function Layout() {
         addMockSocketEventHandler(ServerSocket.UpdateTriviaRound, handleUpdateTriviaRound);
         addMockSocketEventHandler(ServerSocket.SelectClue, handleSelectClue);
         addMockSocketEventHandler(ServerSocket.UpdateSpotlightResponderID, handleUpdateSpotlightResponderID);
+        addMockSocketEventHandler(ServerSocket.UpdatePaused, handleUpdatePaused);
 
         return () => {
             document.removeEventListener(ReservedEvent.VisibilityChange, handleVisibilityChange);
@@ -99,6 +107,8 @@ export default function Layout() {
             socket.off(ServerSocket.UpdateTriviaRound, handleUpdateTriviaRound);
             socket.off(ServerSocket.SelectClue, handleSelectClue);
             socket.off(ServerSocket.UpdateSpotlightResponderID, holdSpotlightResponderID);
+            socket.off(ServerSocket.UpdatePaused, handleUpdatePaused);
+            socket.off(ServerSocket.RemovedFromGame, handleRemovedFromGame);
 
             removeMockSocketEventHandler(ServerSocket.UpdateSessionName, handleUpdateSessionName);
             removeMockSocketEventHandler(ServerSocket.UpdateSessionState, handleUpdateSessionState);
@@ -106,6 +116,7 @@ export default function Layout() {
             removeMockSocketEventHandler(ServerSocket.UpdateTriviaRound, handleUpdateTriviaRound);
             removeMockSocketEventHandler(ServerSocket.SelectClue, handleSelectClue);
             removeMockSocketEventHandler(ServerSocket.UpdateSpotlightResponderID, handleUpdateSpotlightResponderID);
+            removeMockSocketEventHandler(ServerSocket.UpdatePaused, handleUpdatePaused);
         }
     }, []);
 
@@ -120,8 +131,14 @@ export default function Layout() {
         }
     }, []);
 
-    const handleVisibilityChange = () => {
-        if ((document.visibilityState === "visible") && socket.connected) {
+    const handleVisibilityChange = async () => {
+        if (document.visibilityState !== "visible") {
+            return;
+        }
+
+        // if we needed a new connection, all of this will happen as soon as we have one
+        if (await checkConnection()) {
+            syncClock();
             handleConnect();
         }
     }
@@ -174,6 +191,15 @@ export default function Layout() {
         else {
             reloadWithMessage("That game has ended");
         }
+    }
+
+    const handleUpdatePaused = (pauseReason: PauseReason | null | undefined) => {
+        setPauseReason(pauseReason ?? undefined);
+    }
+
+    const handleRemovedFromGame = () => {
+        localStorage.removeItem(LocalStorageKey.SessionName);
+        reloadWithMessage("The host removed you from this game");
     }
 
     const handleUpdateSessionName = (sessionName: string) => {
@@ -257,6 +283,11 @@ export default function Layout() {
         return newSessionPlayers;
     }, [sessionPlayers, playerSignatures]);
 
+    // the TV is part of the room, so its text needs to be a lot larger
+    useLayoutEffect(() => setIsBigScreen(!isPlayer), [isPlayer]);
+
+    useWakeLock(!!sessionName && (sessionState !== SessionState.GameOver));
+
     let context: LayoutContextData = {
         debugMode: debugMode,
         isSpectator: isSpectator,
@@ -268,13 +299,15 @@ export default function Layout() {
         triviaRound: triviaRound,
         categoryIndex: categoryIndex,
         clueIndex: clueIndex,
-        spotlightResponderID: spotlightResponderID
+        spotlightResponderID: spotlightResponderID,
+        pauseReason: pauseReason
     };
 
     return (
         <LayoutContext.Provider value={context}>
             {!isOffline && <ConnectionStatus />}
             {isPlayer ? <PlayerLayout /> : <HostLayout />}
+            <PauseScreen />
         </LayoutContext.Provider>
     );
 }

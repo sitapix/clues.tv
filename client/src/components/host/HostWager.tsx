@@ -3,6 +3,7 @@ import { Box, Text } from "@chakra-ui/react";
 import { PlayerResponseType, TriviaCategory, TriviaClue } from "jparty-shared";
 import { useContext } from "react";
 
+import HostScoreStrip from "./HostScoreStrip";
 import ResponderInfo from "./ResponderInfo";
 import FitText from "../common/FitText";
 import { LayoutContext } from "../common/Layout";
@@ -33,6 +34,8 @@ export default function HostWager({ triviaCategory, triviaClue, numSubmittedResp
                 <ResponderInfo triviaClue={triviaClue} responder={spotlightResponder} responseType={PlayerResponseType.Wager}
                     numSubmittedResponders={numSubmittedResponders} numResponders={numResponders} />
             </Box>
+
+            <HostScoreStrip />
         </Box>
     );
 }

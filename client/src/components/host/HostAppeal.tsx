@@ -1,0 +1,56 @@
+import { Box, Text } from "@chakra-ui/react";
+import { ClueAppeal } from "jparty-shared";
+import { useEffect, useRef, useState } from "react";
+import { CSSTransition } from "react-transition-group";
+
+import { formatPlayerName } from "../../misc/client-utils";
+import { Layer } from "../../misc/ui-constants";
+
+import "../../style/components/HostAppeal.css";
+
+// everything else has to shrink to make room for this, so it only stays for long enough to read
+const APPEAL_DURATION_MS = 9000;
+
+// anyone can vote from their phone, but the whole room should get to argue about it
+export default function HostAppeal({ appeal }: { appeal: ClueAppeal | undefined }) {
+    const appealRef = useRef(null);
+    const lastAppealRef = useRef(appeal);
+    const [isVisible, setIsVisible] = useState(false);
+
+    // hold on to the last one so that there's still something to show as it leaves
+    if (appeal) {
+        lastAppealRef.current = appeal;
+    }
+
+    // the server sends the same thing over and over, so only pay attention if something is different
+    useEffect(() => {
+        setIsVisible(!!appeal);
+
+        if (appeal) {
+            const timeout = setTimeout(() => setIsVisible(false), APPEAL_DURATION_MS);
+            return () => clearTimeout(timeout);
+        }
+    }, [JSON.stringify(appeal)]);
+
+    const shownAppeal = appeal || lastAppealRef.current;
+
+    return (
+        <CSSTransition nodeRef={appealRef} in={isVisible} timeout={{ appear: 300, enter: 300, exit: 200 }} classNames={"host-appeal"} appear mountOnEnter unmountOnExit>
+            <Box ref={appealRef} id={"host-appeal"} className={"screen"} zIndex={Layer.Middle} role={"status"}>
+                {shownAppeal && (
+                    <>
+                        <Text className={"title-text"} fontSize={"1.4em"}>
+                            {shownAppeal.isOverturned ? "Ruling overturned!" : `Wrong call? ${shownAppeal.numVotes} of ${shownAppeal.numVotesNeeded} votes to overturn`}
+                        </Text>
+
+                        <Text fontSize={"1.25em"} noOfLines={1}>
+                            {formatPlayerName(shownAppeal.playerName)} {shownAppeal.response ? <>said <b>"{shownAppeal.response}"</b></> : "didn't answer"}, {shownAppeal.isOverturned ? "now " : ""}ruled {(shownAppeal.wasRuledCorrect !== shownAppeal.isOverturned) ? "correct" : "incorrect"}
+                        </Text>
+
+                        {shownAppeal.correctAnswer && <Text fontSize={"1.25em"} noOfLines={1}>Correct answer: <b>{shownAppeal.correctAnswer}</b></Text>}
+                    </>
+                )}
+            </Box>
+        </CSSTransition>
+    );
+}

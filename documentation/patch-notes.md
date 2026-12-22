@@ -3,10 +3,34 @@
 
 ## _Unreleased_
 
+### The TV runs the show
+- Everyone's score stays on screen during clues. After each ruling, the money moves into the player's score, and then the order changes
+- "Buzz in!" shows up at the same moment that the buzzers open
+- Text and menus grow along with the screen, so they're readable from the couch
+- Votes to overturn a ruling are shown on the TV, along with the response and the correct answer
+- The host reacts to streaks, comebacks, lead changes and big misses, says "no" when someone is wrong, and calls on slow pickers
+- Pause the game, or remove a player, from the host menu. The game also pauses by itself if the TV disconnects
+- Fullscreen button, and screens stay awake during a game (phones need https for this)
+
+---
+
+### Fairer and faster
+- The fastest buzz wins, no matter how slow your connection is. A random draw only settles ties that are too close to call
+- Buzzing too early locks you out for a quarter of a second
+- Your phone tells you if a buzz didn't go through
+- Small typos are forgiven, even when the AI judge isn't available
+- "I don't know" button, so nobody has to wait out the clock
+- The wager screen shows where you'd end up either way
+- Players without any money can answer the final clue for fun
+- Phones reconnect a lot sooner after being asleep
+- Custom games can have up to 30 seconds to respond
+
+---
+
 ### Easier to pick up and play
 - The host lobby walks you through it: scan the code, see who's here, press start. Games can now be started from the host screen
 - The QR code works when the game is hosted on your own computer, instead of sending phones to "localhost"
-- Every phone has a practice buzzer in the lobby that lights up your name on the TV. Picking, buzzing and betting each come with a short hint, but only until you've done it once
+- Every phone has a practice buzzer in the lobby that lights up your name on the TV. Picking your first clue comes with a short hint
 - Phones always say what's going on and whose turn it is. The host screen says who's picking the next clue
 - Scanning the QR code only asks for your name, and it's remembered for next time
 - Buzz with the space bar when playing on a computer. Quick wager buttons for min, half, and all in

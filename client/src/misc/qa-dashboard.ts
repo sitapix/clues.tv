@@ -2,6 +2,7 @@
 import { CheatSocket } from "jparty-shared";
 
 import { LocalStorageKey } from "./ui-constants";
+import { applyUIScale } from "./ui-scale";
 
 const qaParams = new URLSearchParams(window.location.search);
 const qaRole = qaParams.get("qa");
@@ -80,6 +81,27 @@ if (isQAMode) {
 
     let qaLagMs = 0;
 
+    // things like socket.timeout() only apply to the very next message, which might be a different one by the time that this one is sent
+    function wrapEmitWithQALag(socket: any) {
+        const emit = socket.emit.bind(socket);
+
+        return (...args: any[]) => {
+            if (qaLagMs <= 0) {
+                return emit(...args);
+            }
+
+            const flags = socket.flags;
+            socket.flags = {};
+
+            setTimeout(() => {
+                socket.flags = flags;
+                emit(...args);
+            }, qaLagMs);
+
+            return socket;
+        };
+    }
+
     function wrapWithQALag(fn: Function) {
         return (...args: any[]) => {
             if (qaLagMs > 0) {
@@ -96,7 +118,7 @@ if (isQAMode) {
 
         if (!socket.qaLagWrapped) {
             socket.qaLagWrapped = true;
-            socket.emit = wrapWithQALag(socket.emit.bind(socket));
+            socket.emit = wrapEmitWithQALag(socket);
             socket.onevent = wrapWithQALag(socket.onevent.bind(socket));
             socket.onack = wrapWithQALag(socket.onack.bind(socket));
         }
@@ -113,7 +135,11 @@ if (isQAMode) {
         }
 
         if (data.type === "jparty-qa-font-size") {
-            document.documentElement.style.fontSize = (data.fontSizePx > 0) ? `${data.fontSizePx}px` : "";
+            applyUIScale();
+
+            if (data.fontSizePx > 0) {
+                document.documentElement.style.fontSize = `${data.fontSizePx}px`;
+            }
         }
 
         if ((data.type === "jparty-qa-cheat") && Object.values(CheatSocket).includes(data.cheat)) {

@@ -6,7 +6,6 @@ import { FormEvent, useContext, useEffect, useRef, useState } from "react";
 import PlayerClue from "./PlayerClue";
 import { LayoutContext } from "../common/Layout";
 import { formatDollarValueString } from "../../misc/client-utils";
-import { Hint, markLearned, useHint } from "../../misc/hints";
 import { estimateClientTimeMs, socket } from "../../misc/socket";
 
 let responseWindowOpenClientTimeMs = 0;
@@ -64,7 +63,6 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
     }, [windowOpen]);
 
     const isWager = responseType === PlayerResponseType.Wager;
-    const showWagerHint = useHint(Hint.Wager) && isWager;
 
     const emitUpdateResponse = (response: string) => {
         if (Date.now() < responseWindowOpenClientTimeMs) {
@@ -88,14 +86,22 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
         }
 
         socket.emit(PlayerSocket.SubmitResponse);
+    }
 
-        if (isWager) {
-            markLearned(Hint.Wager);
+    // it costs the same as a wrong answer, but nobody has to sit around and wait for it
+    const emitPass = () => {
+        if (Date.now() < responseWindowOpenClientTimeMs) {
+            return;
         }
+
+        emitUpdateResponse("");
+        socket.emit(PlayerSocket.SubmitResponse);
     }
 
     const wager = parseInt(response);
     const isWagerInvalid = isWager && !isNaN(wager) && ((wager < player.minWager) || (wager > player.maxWager));
+
+    const actualWager = Math.min(Math.max(wager, player.minWager), player.maxWager);
 
     const wagerOptions = [
         { label: "Min", value: player.minWager },
@@ -112,7 +118,7 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
                 <Heading fontSize={"1.25em"} className={"title-text"}>{isWager ? "Make your wager" : "What's your answer?"}</Heading>
                 {isWager && <Text className={"muted-text"}>Anything from {formatDollarValueString(player.minWager)} to {formatDollarValueString(player.maxWager)}</Text>}
 
-                {showWagerHint && <Text className={"muted-text"}>Right, you win it. Wrong, you lose it</Text>}
+                {player.playingAlong && <Text className={"muted-text"}>Just for pride. Your score won't change</Text>}
 
                 <form onSubmit={emitSubmitResponse}>
                     <Input ref={inputRef} aria-label={isWager ? "Your wager" : "Your response"} size={"lg"} marginTop={"0.5em"}
@@ -132,13 +138,22 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
 
                     {isWagerInvalid && (
                         <Text role={"alert"} marginTop={"0.5em"} className={"error-text"}>
-                            This will count as {formatDollarValueString(Math.min(Math.max(wager, player.minWager), player.maxWager))}
+                            This will count as {formatDollarValueString(actualWager)}
                         </Text>
                     )}
 
-                    <Button type={"submit"} isDisabled={!windowOpen || !response.trim()} className={"primary-button"} size={"lg"} width={"100%"} marginTop={"0.75em"}>Submit</Button>
+                    {/* always takes up space, so that the button doesn't move while they're typing */}
+                    {isWager && (
+                        <Text role={"status"} marginTop={"0.5em"} minHeight={"1.5em"}>
+                            {!isNaN(wager) && <>Right: <b>{formatDollarValueString(player.score + actualWager)}</b>. Wrong: <b>{formatDollarValueString(player.score - actualWager)}</b></>}
+                        </Text>
+                    )}
 
-                    {!isWager && <Text className={"muted-text response-hint"} marginTop={"0.5em"} fontSize={"0.9em"}>No need for "what is" or perfect spelling</Text>}
+                    <Button type={"submit"} isDisabled={!windowOpen || !response.trim()} className={"primary-button"} size={"lg"} width={"100%"} marginTop={"0.75em"}>Lock it in</Button>
+
+                    {!isWager && <Button onClick={emitPass} isDisabled={!windowOpen} variant={"link"} className={"link-button"} marginTop={"0.25em"}>I don't know</Button>}
+
+                    {!isWager && <Text className={"muted-text response-hint"} fontSize={"0.9em"}>Skip the "what is." Spelling can be close. We'll take what you've typed at zero</Text>}
                 </form>
             </Box>
         </Box>

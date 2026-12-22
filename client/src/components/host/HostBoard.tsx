@@ -1,18 +1,19 @@
 
 import { Box, Center, Flex, Text } from "@chakra-ui/react";
-import { getSortedSessionPlayerIDs, PlayerState, SessionState, TriviaRound } from "jparty-shared";
+import { PlayerState, SessionState, TriviaRound } from "jparty-shared";
 import { useContext, useState } from "react";
 
+import HostScoreStrip from "./HostScoreStrip";
 import FitText from "../common/FitText";
 import FormattedDollarValue from "../common/FormattedDollarValue";
 import { LayoutContext } from "../common/Layout";
-import { formatDollarValueString, formatPlayerName } from "../../misc/client-utils";
+import { formatPlayerName } from "../../misc/client-utils";
 import { DebugCommand, handleDebugCommand } from "../../misc/debug-command";
 
 import "../../style/components/HostBoard.css";
 
-// leaves enough room below the board to say whose turn it is
-const BOARD_FOOTER_HEIGHT = "4.75em";
+// leaves enough room below the board to say whose turn it is, and how everyone is doing
+const BOARD_FOOTER_HEIGHT = "6em";
 
 const NUM_FILL_BURSTS = 7;
 const FILL_BURST_INTERVAL_MS = 220;
@@ -39,14 +40,12 @@ export default function HostBoard({ triviaRound, fill }: HostBoardProps) {
     const readingCategoryNames = context.sessionState === SessionState.ReadingCategoryNames;
     const clueSelector = Object.values(context.sessionPlayers).find(player => player.state === PlayerState.PromptClueSelection);
 
-    const sortedPlayerIDs = getSortedSessionPlayerIDs(context.sessionPlayers);
-
     const numCategories = triviaRound.settings.numCategories;
     const numClues = triviaRound.settings.numClues;
 
     // adjust for the additional panel at the top of each column that displays the category name
     const numPanels = numClues + 1;
-    const boardPanelHeight = `calc((100vh - ${BOARD_FOOTER_HEIGHT}) / ${numPanels})`;
+    const boardPanelHeight = `calc((100vh - var(--appeal-height) - ${BOARD_FOOTER_HEIGHT}) / ${numPanels})`;
     const boardPanelWidth = `${100 / numCategories}vw`;
 
     const BoardPanel = (content: string | number, categoryIndex: number, panelIndex: number) => {
@@ -97,21 +96,11 @@ export default function HostBoard({ triviaRound, fill }: HostBoardProps) {
             </Flex>
 
             <Center id={"board-footer"} height={BOARD_FOOTER_HEIGHT}>
-                <Text role={"status"} className={"title-text"} fontSize={"1.4em"} lineHeight={1.2}>
-                    {!readingCategoryNames && clueSelector && <>{formatPlayerName(clueSelector.name)}, pick a clue on your phone!</>}
+                <Text role={"status"} className={"title-text"} fontSize={"1.75em"} lineHeight={1.2}>
+                    {!readingCategoryNames && clueSelector && <>{formatPlayerName(clueSelector.name)}, pick a clue</>}
                 </Text>
 
-                {/* there's enough room for everyone, but only if a crowd gets smaller text */}
-                <Flex gap={"1.5em"} fontSize={`${Math.min(1.35, 9 / Math.max(sortedPlayerIDs.length, 1))}em`} aria-label={"Scoreboard"} role={"group"}>
-                    {sortedPlayerIDs.map(playerID => {
-                        const player = context.sessionPlayers[playerID];
-                        return (
-                            <Text key={player.clientID} whiteSpace={"nowrap"} opacity={player.connected ? 1 : 0.5}>
-                                {formatPlayerName(player.name)} <b className={"gold-text"}>{formatDollarValueString(player.score)}</b>
-                            </Text>
-                        );
-                    })}
-                </Flex>
+                <HostScoreStrip />
             </Center>
         </>
     );

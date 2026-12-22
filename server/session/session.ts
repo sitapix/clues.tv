@@ -1,13 +1,14 @@
 
 import {
-    AttemptReconnectResult, DEFAULT_VOICE_SPEED, getEnumSize, getRandomChoice, getSortedSessionPlayerIDs, getVoiceDurationMs, getWeightedRandomKey, Host, MAX_EARNED_REVERSAL_SCORE_FOR_LEADERBOARD,
-    getPresetGameSettings, Player, PlayerResponseType, PlayerState, SessionAnnouncement, SessionHosts, SessionPlayers, SessionState, SessionTimeoutType, SocketID,
+    AttemptReconnectResult, ClueAppeal, DEFAULT_VOICE_SPEED, getEnumSize, getRandomChoice, getSortedSessionPlayerIDs, getVoiceDurationMs, getWeightedRandomKey, Host, HostReaction, MAX_EARNED_REVERSAL_SCORE_FOR_LEADERBOARD,
+    getPresetGameSettings, PauseReason, Player, PlayerResponseType, PlayerState, SessionAnnouncement, SessionHosts, SessionPlayers, SessionState, SessionTimeoutType, SocketID,
     TriviaClue, TriviaClueBonus, TriviaClueDecision, TriviaClueDecisionInfo, TriviaGame, TriviaGameSettings, TriviaGameSettingsPreset, VoiceType
 } from "jparty-shared";
 
 import { getClueDecision } from "../api-requests/clue-decision.js";
 import { generateTriviaGame } from "../api-requests/generate-trivia-game.js";
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
+import { PhaseTimer } from "../misc/phase-timer.js";
 import { formatClueResponse } from "../misc/text-utils.js";
 
 // this is a wrapper for Node timeouts. we utilize it to keep track of timeouts that are in progress, start/stop/restart them in an abstract way, and delay them if needed
@@ -18,8 +19,10 @@ export class TimeoutInfo {
     callback: Function;
     durationMs: number;
     endTimeMs: number;
+    // how much time was left when this was paused, if it's paused right now
+    pausedRemainingMs: number | undefined;
 
-    constructor(type: SessionTimeoutType, callback: Function, durationMs: number) {
+    constructor(type: SessionTimeoutType, callback: Function, durationMs: number, isPaused: boolean = false) {
         this.type = type;
         this.id = Math.random().toString(16).slice(2, 6);
         this.callback = callback;
@@ -27,7 +30,13 @@ export class TimeoutInfo {
 
         debugLog(LogCategory.Timeout, `(${this.getDisplayName()}) was constructed`, LogVerbosity.VeryVerbose);
 
-        this.startTimeout();
+        if (isPaused) {
+            this.resetEndTimeMs();
+            this.pausedRemainingMs = durationMs;
+        }
+        else {
+            this.startTimeout();
+        }
     }
 
     getDisplayName() {
@@ -35,6 +44,10 @@ export class TimeoutInfo {
     }
 
     getRemainingDurationMs() {
+        if (this.pausedRemainingMs !== undefined) {
+            return this.pausedRemainingMs;
+        }
+
         return Math.max(this.endTimeMs - Date.now(), 0);
     }
 
@@ -49,9 +62,40 @@ export class TimeoutInfo {
         this.resetEndTimeMs();
         this.timeout = setTimeout(() => this.callback(), this.durationMs);
     }
+
+    pause() {
+        if (this.pausedRemainingMs === undefined) {
+            this.pausedRemainingMs = this.getRemainingDurationMs();
+            clearTimeout(this.timeout);
+        }
+    }
+
+    resume() {
+        if (this.pausedRemainingMs === undefined) {
+            return;
+        }
+
+        const remainingMs = this.pausedRemainingMs;
+        this.pausedRemainingMs = undefined;
+
+        this.endTimeMs = Date.now() + remainingMs;
+        this.timeout = setTimeout(() => this.callback(), remainingMs);
+    }
 }
 
 type SessionTimeoutInfo = Record<number, TimeoutInfo>;
+
+// everything the host is able to react to once a clue is over is based on what changed since that clue was selected
+interface ClueStartSnapshot {
+    leaderClientID: string | undefined;
+    scores: Record<string, number>;
+}
+
+export interface HostReactionInfo {
+    reaction: HostReaction;
+    playerName: string;
+    amount: number;
+}
 
 export class Session {
     // keep this in memory so we can clear out sessions that have been idle for too long
@@ -83,6 +127,8 @@ export class Session {
     readingCategoryIndex: number;
     currentAnnouncement: SessionAnnouncement | undefined;
     buzzPlayerIDs: SocketID[];
+    // how long it took each player to buzz in once the buzzers were open
+    buzzReactionTimesMs: Record<SocketID, number>;
     buzzWindowOpenTimeMs: number;
     responseWindowOpenTimeMs: number;
     displayingCorrectAnswer: boolean;
@@ -90,6 +136,8 @@ export class Session {
     voiceSpeed: number;
     currentVoiceLine: string;
     currentVoiceLineFinished: boolean;
+    // this voice line started while the game was paused, so nobody has heard any of it yet
+    currentVoiceLineHeld: boolean;
 
     // clue selection info
     gameStarterID: SocketID;
@@ -110,6 +158,31 @@ export class Session {
     pendingWindowAckPlayerIDs: SocketID[];
     windowAckWaitStartTimeMs: number;
     maxWindowAckRttMs: number;
+    windowAckRttsMs: Record<SocketID, number>;
+
+    pauseReasons: Set<PauseReason> = new Set();
+    pauseStartTimeMs: number = 0;
+    resumeCallbacks: Function[] = [];
+
+    // clients that the host doesn't want in this game anymore
+    removedClientIDs: Set<string> = new Set();
+
+    // the decision that players are currently voting on
+    appealResponderID: SocketID;
+
+    // a final response from each player who had nothing to wager. they're only playing for fun, so these never affect the score
+    playAlongDecisions: { responderID: SocketID, decision: Promise<TriviaClueDecision> }[];
+
+    // what the host knows about how the game is going
+    clueStartSnapshot: ClueStartSnapshot | undefined;
+    correctStreakClientID: string;
+    correctStreakCount: number;
+    didReactToPreviousClue: boolean;
+    pendingReaction: HostReactionInfo | undefined;
+    reactionName: string = "";
+    reactionAmount: number = 0;
+
+    phaseTimer: PhaseTimer = new PhaseTimer();
 
     constructor(name: string, creatorSocketID: SocketID, creatorClientID: SocketID) {
         this.creatorSocketID = creatorSocketID;
@@ -129,6 +202,9 @@ export class Session {
     resetGame() {
         this.lastUpdatedTimeMs = Date.now();
 
+        this.clearPause();
+        this.phaseTimer.reset();
+
         // a timeout that survives into the next game (i.e. the "game over" announcement) could advance the lobby into a game nobody started
         if (this.timeoutInfo) {
             this.stopAllTimeouts();
@@ -144,11 +220,13 @@ export class Session {
         this.readingCategoryIndex = 0;
         this.currentAnnouncement = undefined;
         this.buzzPlayerIDs = [];
+        this.buzzReactionTimesMs = {};
         this.buzzWindowOpenTimeMs = 0;
         this.responseWindowOpenTimeMs = 0;
         this.displayingCorrectAnswer = false;
         this.currentVoiceLine = "";
         this.currentVoiceLineFinished = true;
+        this.currentVoiceLineHeld = false;
 
         this.gameStarterID = "";
         this.previousClueSelectorClientID = "";
@@ -167,6 +245,15 @@ export class Session {
         this.pendingWindowAckPlayerIDs = [];
         this.windowAckWaitStartTimeMs = 0;
         this.maxWindowAckRttMs = 0;
+        this.windowAckRttsMs = {};
+
+        this.appealResponderID = "";
+        this.playAlongDecisions = [];
+        this.clueStartSnapshot = undefined;
+        this.correctStreakClientID = "";
+        this.correctStreakCount = 0;
+        this.didReactToPreviousClue = false;
+        this.pendingReaction = undefined;
 
         this.promptGameStarter();
     }
@@ -178,7 +265,7 @@ export class Session {
         }
 
         for (const playerID in this.players) {
-            if (this.players[playerID].queuedForDeletion) {
+            if (this.players[playerID].queuedForDeletion || this.players[playerID].removed) {
                 delete this.players[playerID];
                 continue;
             }
@@ -235,6 +322,79 @@ export class Session {
 
     updateHostSocketID(oldHostID: SocketID, newHostID: SocketID) {
         this.creatorSocketID = (this.creatorSocketID === oldHostID) ? newHostID : this.creatorSocketID;
+    }
+
+    isCreatorConnected() {
+        return !!this.hosts[this.creatorSocketID]?.connected;
+    }
+
+    // =================
+    // pause logistics
+    // =================
+    isPaused() {
+        return this.pauseReasons.size > 0;
+    }
+
+    getPauseReason(): PauseReason | undefined {
+        return this.pauseReasons.has(PauseReason.HostDisconnected) ? PauseReason.HostDisconnected : [...this.pauseReasons][0];
+    }
+
+    isGameInProgress() {
+        return (this.state !== SessionState.Lobby) && (this.state !== SessionState.GameOver);
+    }
+
+    // freeze every timer exactly where it is
+    addPauseReason(reason: PauseReason) {
+        const wasPaused = this.isPaused();
+        this.pauseReasons.add(reason);
+
+        if (wasPaused) {
+            return;
+        }
+
+        this.pauseStartTimeMs = Date.now();
+
+        for (const timeoutType in this.timeoutInfo) {
+            this.timeoutInfo[timeoutType].pause();
+        }
+    }
+
+    // returns how long the game was paused for, or undefined if it's still paused (or never was)
+    removePauseReason(reason: PauseReason) {
+        if (!this.pauseReasons.delete(reason) || this.isPaused()) {
+            return;
+        }
+
+        const pauseDurationMs = Date.now() - this.pauseStartTimeMs;
+
+        // these are points in real time, so they have to move forward by however much time we missed
+        this.buzzWindowOpenTimeMs += pauseDurationMs;
+        this.responseWindowOpenTimeMs += pauseDurationMs;
+        this.windowAckWaitStartTimeMs += pauseDurationMs;
+
+        for (const timeoutType in this.timeoutInfo) {
+            this.timeoutInfo[timeoutType].resume();
+        }
+
+        this.flushResumeCallbacks();
+        return pauseDurationMs;
+    }
+
+    clearPause() {
+        this.pauseReasons.clear();
+        this.flushResumeCallbacks();
+    }
+
+    flushResumeCallbacks() {
+        const callbacks = this.resumeCallbacks;
+        this.resumeCallbacks = [];
+        callbacks.forEach(callback => callback());
+    }
+
+    async waitUntilResumed() {
+        while (this.isPaused()) {
+            await new Promise<void>(resolve => this.resumeCallbacks.push(resolve));
+        }
     }
 
     // =================
@@ -340,6 +500,21 @@ export class Session {
     updatePlayerSocketID(oldPlayerID: SocketID, newPlayerID: SocketID) {
         this.buzzPlayerIDs = this.buzzPlayerIDs.map(playerID => (playerID === oldPlayerID) ? newPlayerID : playerID);
 
+        for (const record of [this.buzzReactionTimesMs, this.windowAckRttsMs]) {
+            if (oldPlayerID in record) {
+                record[newPlayerID] = record[oldPlayerID];
+                delete record[oldPlayerID];
+            }
+        }
+
+        this.appealResponderID = (this.appealResponderID === oldPlayerID) ? newPlayerID : this.appealResponderID;
+
+        for (const playAlongDecision of this.playAlongDecisions) {
+            if (playAlongDecision.responderID === oldPlayerID) {
+                playAlongDecision.responderID = newPlayerID;
+            }
+        }
+
         this.gameStarterID = (this.gameStarterID === oldPlayerID) ? newPlayerID : this.gameStarterID;
         this.clueSelectorID = (this.clueSelectorID === oldPlayerID) ? newPlayerID : this.clueSelectorID;
         this.spotlightResponderID = (this.spotlightResponderID === oldPlayerID) ? newPlayerID : this.spotlightResponderID;
@@ -373,6 +548,31 @@ export class Session {
         player.queuedForDeletion = true;
     }
 
+    // the host doesn't want this player here anymore. unlike a player who left, they can't come back, and their score stays on the board until the end of the game
+    removePlayer(playerID: SocketID) {
+        const player = this.players[playerID];
+        if (!player) {
+            return;
+        }
+
+        this.removedClientIDs.add(player.clientID);
+
+        // don't make everyone wait on a response that isn't coming
+        if (this.canRespond(playerID)) {
+            this.submitResponse(playerID);
+        }
+
+        this.disconnectPlayer(playerID);
+
+        if (this.isGameInProgress()) {
+            player.removed = true;
+            player.setIdle();
+        }
+        else {
+            delete this.players[playerID];
+        }
+    }
+
     getConnectedPlayerIDs() {
         return Object.keys(this.players).filter(playerID => this.players[playerID].connected);
     }
@@ -383,7 +583,7 @@ export class Session {
         for (const playerID in this.players) {
             const player = this.players[playerID];
 
-            if (player.score > 0) {
+            if ((player.score > 0) && !player.removed) {
                 solventPlayerIDs.push(playerID);
             }
         }
@@ -520,7 +720,20 @@ export class Session {
     static FINAL_REVEAL_STEP_DURATION_MS = 2000;
     static FINAL_REVEAL_DECISION_DURATION_MS = 3000;
 
-    static TOSSUP_WINDOW_DURATION_MS = 750;
+    // the first buzz doesn't always come from the fastest player, it might just be the fastest connection. so give everyone else's a moment to get here
+    static TOSSUP_WINDOW_DURATION_MS = 300;
+
+    // nobody can tell who was first when it's this close, and neither can our clocks
+    static BUZZ_TIE_MARGIN_MS = 40;
+
+    // clocks are only synced to within a few milliseconds of each other, so a perfectly timed buzz can look like it's early
+    static BUZZ_EARLY_TOLERANCE_MS = 50;
+
+    // how much of a buzz's delay we're willing to blame on the connection instead of the player
+    static MAX_BUZZ_LATENCY_CREDIT_MS = 500;
+    static BUZZ_LATENCY_CREDIT_SLACK_MS = 100;
+
+    static CLUE_SELECTION_NUDGE_DELAY_MS = 12000;
 
     static MAX_WINDOW_OPEN_DURATION_MS = 5000;
     static RESPONSE_WINDOW_OPEN_DELAY_MS = 500;
@@ -591,13 +804,11 @@ export class Session {
             case SessionTimeoutType.TossupWindow:
                 {
                     durationMs = Session.TOSSUP_WINDOW_DURATION_MS;
-
-                    // an easier clue is more likely to be a tossup. to make the effect of the tossup delay less noticable, we use the full delay duration
-                    // for easier clues, while using shorter and shorter delays as the clues become more difficult
-                    const currentClue = this.getCurrentClue();
-                    if (currentClue) {
-                        durationMs /= currentClue.difficulty;
-                    }
+                }
+                break;
+            case SessionTimeoutType.ClueSelectionNudge:
+                {
+                    durationMs = Session.CLUE_SELECTION_NUDGE_DELAY_MS;
                 }
                 break;
             case SessionTimeoutType.ResponseWindow:
@@ -674,6 +885,7 @@ export class Session {
         this.pendingWindowAckPlayerIDs = playerIDs;
         this.windowAckWaitStartTimeMs = Date.now();
         this.maxWindowAckRttMs = 0;
+        this.windowAckRttsMs = {};
     }
 
     // returns true if we were still waiting on this player to confirm the current window
@@ -687,7 +899,8 @@ export class Session {
         }
 
         this.pendingWindowAckPlayerIDs = this.pendingWindowAckPlayerIDs.filter(pendingPlayerID => pendingPlayerID !== playerID);
-        this.maxWindowAckRttMs = Math.max(this.maxWindowAckRttMs, Date.now() - this.windowAckWaitStartTimeMs);
+        this.windowAckRttsMs[playerID] = Math.max(Date.now() - this.windowAckWaitStartTimeMs, 0);
+        this.maxWindowAckRttMs = Math.max(this.maxWindowAckRttMs, this.windowAckRttsMs[playerID]);
         return true;
     }
 
@@ -719,7 +932,7 @@ export class Session {
             callback();
         };
 
-        this.timeoutInfo[timeoutType] = new TimeoutInfo(timeoutType, wrappedCallback, this.getTimeoutDurationMs(timeoutType));
+        this.timeoutInfo[timeoutType] = new TimeoutInfo(timeoutType, wrappedCallback, this.getTimeoutDurationMs(timeoutType), this.isPaused());
     }
 
     stopTimeout(timeoutType: SessionTimeoutType) {
@@ -743,7 +956,7 @@ export class Session {
             const oldTimeoutID = timeoutInfo.id;
 
             this.stopTimeout(timeoutType);
-            this.timeoutInfo[timeoutType] = new TimeoutInfo(timeoutType, timeoutInfo.callback, newDurationMs);
+            this.timeoutInfo[timeoutType] = new TimeoutInfo(timeoutType, timeoutInfo.callback, newDurationMs, this.isPaused());
 
             const newTimeoutID = this.timeoutInfo[timeoutType].id;
 
@@ -758,6 +971,7 @@ export class Session {
     setCurrentVoiceLine(voiceLine: string) {
         this.currentVoiceLine = voiceLine;
         this.currentVoiceLineFinished = false;
+        this.currentVoiceLineHeld = false;
     }
 
     // ======================
@@ -851,6 +1065,7 @@ export class Session {
         }
 
         this.setPlayersIdle();
+        this.pendingReaction = undefined;
 
         if (this.isFinalRound()) {
             this.endGame();
@@ -894,6 +1109,14 @@ export class Session {
         this.state = SessionState.GameOver;
         this.setPlayersIdle();
         this.stopAllTimeouts();
+        this.clearPause();
+
+        // someone who was removed can't win
+        for (const playerID in this.players) {
+            if (this.players[playerID].removed) {
+                delete this.players[playerID];
+            }
+        }
     }
 
     readCategoryNames() {
@@ -986,7 +1209,7 @@ export class Session {
 
     // clue selections come straight from a client, so don't trust that it's the right player, at the right time, choosing a clue that's still available
     canSelectClue(playerID: SocketID, categoryIndex: number, clueIndex: number) {
-        if ((this.state !== SessionState.PromptClueSelection) || (this.currentAnnouncement !== undefined)) {
+        if ((this.state !== SessionState.PromptClueSelection) || (this.currentAnnouncement !== undefined) || this.isPaused()) {
             return false;
         }
 
@@ -1004,6 +1227,9 @@ export class Session {
 
     selectClue(categoryIndex: number, clueIndex: number) {
         this.clearPlayerClueDecisions();
+        this.appealResponderID = "";
+        this.clueStartSnapshot = this.createClueStartSnapshot();
+        this.pendingReaction = undefined;
 
         this.categoryIndex = categoryIndex;
         this.clueIndex = clueIndex;
@@ -1030,6 +1256,7 @@ export class Session {
     displayTossupClue() {
         this.state = SessionState.ClueTossup;
         this.buzzPlayerIDs = [];
+        this.buzzReactionTimesMs = {};
         this.spotlightResponderID = "";
         this.buzzWindowOpenTimeMs = Date.now() + Session.MAX_WINDOW_OPEN_DURATION_MS;
 
@@ -1053,23 +1280,39 @@ export class Session {
     }
 
     canBuzz(playerID: SocketID) {
-        return (this.state === SessionState.ClueTossup) && (this.players[playerID]?.state === PlayerState.PromptBuzz);
+        return !this.isPaused() && (this.state === SessionState.ClueTossup) && (this.players[playerID]?.state === PlayerState.PromptBuzz);
     }
 
-    buzz(playerID: SocketID) {
+    // phones know exactly when their player buzzed in, but we can't just take their word for it. their connection only explains so much of the delay
+    getBuzzReactionTimeMs(playerID: SocketID, claimedReactionTimeMs: unknown) {
+        const latestReactionTimeMs = Math.max(Date.now() - this.buzzWindowOpenTimeMs, 0);
+
+        if ((typeof claimedReactionTimeMs !== "number") || !Number.isFinite(claimedReactionTimeMs)) {
+            return latestReactionTimeMs;
+        }
+
+        const latencyCreditMs = Math.min((this.windowAckRttsMs[playerID] ?? 0) + Session.BUZZ_LATENCY_CREDIT_SLACK_MS, Session.MAX_BUZZ_LATENCY_CREDIT_MS);
+        const earliestReactionTimeMs = Math.max(latestReactionTimeMs - latencyCreditMs, 0);
+
+        return Math.min(Math.max(claimedReactionTimeMs, earliestReactionTimeMs), latestReactionTimeMs);
+    }
+
+    buzz(playerID: SocketID, claimedReactionTimeMs?: unknown) {
         const player = this.players[playerID];
         if (!player) {
             return;
         }
 
         if (!this.buzzPlayerIDs.includes(playerID)) {
-            debugLog(LogCategory.Buzz, `${player.name} buzzed in!`, LogVerbosity.Verbose);
             this.buzzPlayerIDs.push(playerID);
+            this.buzzReactionTimesMs[playerID] = this.getBuzzReactionTimeMs(playerID, claimedReactionTimeMs);
+            debugLog(LogCategory.Buzz, `${player.name} buzzed in after ${Math.round(this.buzzReactionTimesMs[playerID])}ms!`, LogVerbosity.Verbose);
         }
 
         player.setIdle();
     }
 
+    // the fastest player wins. if it was too close to call, it's a weighted draw between everyone who was that close
     getFinalBuzzPlayerID() {
         this.buzzPlayerIDs = this.buzzPlayerIDs.filter(playerID => this.players[playerID]?.connected);
 
@@ -1078,8 +1321,11 @@ export class Session {
             return;
         }
 
+        const fastestReactionTimeMs = Math.min(...this.buzzPlayerIDs.map(playerID => this.buzzReactionTimesMs[playerID]));
+        const tiedPlayerIDs = this.buzzPlayerIDs.filter(playerID => (this.buzzReactionTimesMs[playerID] - fastestReactionTimeMs) <= Session.BUZZ_TIE_MARGIN_MS);
+
         let buzzPlayerTossupWeights: Record<SocketID, number> = {};
-        for (const buzzPlayerID of this.buzzPlayerIDs) {
+        for (const buzzPlayerID of tiedPlayerIDs) {
             buzzPlayerTossupWeights[buzzPlayerID] = this.players[buzzPlayerID].tossupWeight;
         }
 
@@ -1088,9 +1334,9 @@ export class Session {
 
         debugLog(LogCategory.Buzz, `${finalBuzzPlayer.name} was chosen to respond!`, LogVerbosity.Verbose);
 
-        // this wasn't a tossup if only one player attempted to buzz in
-        if (this.buzzPlayerIDs.length > 1) {
-            for (const buzzPlayerID of this.buzzPlayerIDs) {
+        // this wasn't a tossup if one player was clearly the fastest
+        if (tiedPlayerIDs.length > 1) {
+            for (const buzzPlayerID of tiedPlayerIDs) {
                 const buzzPlayer = this.players[buzzPlayerID];
                 if (!buzzPlayer) {
                     continue;
@@ -1178,7 +1424,17 @@ export class Session {
             }
         }
 
-        this.beginWindowAckWait(SessionTimeoutType.ResponseWindow, this.currentResponderIDs.filter(responderID => this.players[responderID]?.connected));
+        // anyone with nothing to wager can still answer the final clue for fun. they aren't responders, so none of this can affect the score
+        if ((responseType === PlayerResponseType.Clue) && (this.getCurrentClue()?.bonus === TriviaClueBonus.AllWager)) {
+            for (const playerID of this.getConnectedPlayerIDs()) {
+                if (!this.currentResponderIDs.includes(playerID)) {
+                    this.players[playerID].playingAlong = true;
+                    this.players[playerID].state = PlayerState.PromptClueResponse;
+                }
+            }
+        }
+
+        this.beginWindowAckWait(SessionTimeoutType.ResponseWindow, this.getPromptedPlayerIDs().filter(playerID => this.players[playerID]?.connected));
 
         if (!this.getCurrentClue()?.isAllPlayClue() && (responderIDs.length === 1)) {
             this.spotlightResponderID = responderIDs[0];
@@ -1248,9 +1504,15 @@ export class Session {
         return numEligibleResponders;
     }
 
+    // everyone who was asked for a response, including anyone who's only playing along
+    getPromptedPlayerIDs() {
+        const playAlongPlayerIDs = (this.state === SessionState.ClueResponse) ? Object.keys(this.players).filter(playerID => this.players[playerID].playingAlong) : [];
+        return [...this.currentResponderIDs, ...playAlongPlayerIDs];
+    }
+
     // how many responders we're waiting on in total. ignores anyone who disconnected without submitting a response
     getNumActiveResponders() {
-        return this.currentResponderIDs.filter(responderID => {
+        return this.getPromptedPlayerIDs().filter(responderID => {
             const responder = this.players[responderID];
             return responder && (responder.connected || responder.submitted);
         }).length;
@@ -1259,7 +1521,7 @@ export class Session {
     getNumSubmittedResponders() {
         let submittedResponders = 0;
 
-        for (const responderID of this.currentResponderIDs) {
+        for (const responderID of this.getPromptedPlayerIDs()) {
             const responder = this.players[responderID];
             if (!responder) {
                 continue;
@@ -1286,7 +1548,7 @@ export class Session {
     requestFinalDecisions() {
         const clue = this.getCurrentClue();
 
-        return this.currentResponderIDs.map(responderID => {
+        const requestDecision = (responderID: SocketID) => {
             const response = this.players[responderID]?.responses[PlayerResponseType.Clue];
             const decision = clue ? getClueDecision(clue, response) : Promise.resolve(TriviaClueDecision.Incorrect);
 
@@ -1295,7 +1557,33 @@ export class Session {
                 console.error(e);
                 return TriviaClueDecision.Incorrect;
             });
-        });
+        };
+
+        this.playAlongDecisions = Object.keys(this.players)
+            .filter(playerID => this.players[playerID].playingAlong)
+            .map(playerID => ({ responderID: playerID, decision: requestDecision(playerID) }));
+
+        return this.currentResponderIDs.map(requestDecision);
+    }
+
+    // returns the names of everyone who got the final clue without having anything to wager on it
+    async revealPlayAlongDecisions() {
+        const playAlongDecisions = this.playAlongDecisions;
+        this.playAlongDecisions = [];
+
+        const names: string[] = [];
+
+        for (const playAlongDecision of playAlongDecisions) {
+            const decision = await playAlongDecision.decision;
+            const player = this.players[playAlongDecision.responderID];
+
+            if (player && !player.removed && (decision === TriviaClueDecision.Correct)) {
+                player.playedAlongCorrectly = true;
+                names.push(player.name);
+            }
+        }
+
+        return names;
     }
 
     // return the next player ID who responded to the current clue and still needs a decision for their response (if there are any such players left)
@@ -1338,6 +1626,9 @@ export class Session {
         if (decisionDelayMs > 0) {
             await new Promise(resolve => setTimeout(resolve, decisionDelayMs));
         }
+
+        // nobody would see it
+        await this.waitUntilResumed();
 
         if ((this.state !== SessionState.WaitingForClueDecision) || (this.getCurrentClue() !== currentClue)) {
             return;
@@ -1405,14 +1696,131 @@ export class Session {
             clueDecisionInfo.reversalVoterIDs.push(voterID);
         }
 
-        const numVotes = clueDecisionInfo.reversalVoterIDs.filter(reversalVoterID => this.players[reversalVoterID]?.connected).length;
+        this.appealResponderID = responderID;
 
         // reversing a decision is a majority rule
-        if (numVotes > (this.getConnectedPlayerIDs().length / 2)) {
+        if (this.getNumAppealVotes(responder) >= this.getNumAppealVotesNeeded()) {
             return this.reverseDecision(responderID, responder);
         }
 
         return false;
+    }
+
+    getNumAppealVotes(responder: Player) {
+        return (responder.clueDecisionInfo?.reversalVoterIDs || []).filter(voterID => this.players[voterID]?.connected).length;
+    }
+
+    getNumAppealVotesNeeded() {
+        return Math.floor(this.getConnectedPlayerIDs().length / 2) + 1;
+    }
+
+    // what the big screen should say about the decision that's being voted on (if there is one)
+    getAppeal(): ClueAppeal | undefined {
+        const responder = this.players[this.appealResponderID];
+        const info = responder?.clueDecisionInfo;
+        if (!info) {
+            return;
+        }
+
+        // other players might still get to answer this clue, in which case the answer is a secret
+        const isClueLive = (this.state >= SessionState.ReadingClueSelection) && (this.state <= SessionState.ReadingClueDecision) && !this.displayingCorrectAnswer;
+
+        return {
+            playerName: responder.name,
+            response: info.response,
+            correctAnswer: isClueLive ? undefined : info.clue.answer,
+            wasRuledCorrect: (info.decision === TriviaClueDecision.Correct) !== info.isReversal,
+            isOverturned: info.isReversal,
+            numVotes: this.getNumAppealVotes(responder),
+            numVotesNeeded: this.getNumAppealVotesNeeded()
+        };
+    }
+
+    // ==========================
+    // host reaction logistics
+    // ==========================
+    // the client ID of whoever is ahead, unless nobody is
+    getSoleLeaderClientID() {
+        const activePlayers = Object.values(this.players).filter(player => !player.removed);
+        const topScore = Math.max(...activePlayers.map(player => player.score));
+        const leaders = activePlayers.filter(player => player.score === topScore);
+
+        return ((activePlayers.length > 1) && (leaders.length === 1) && (topScore > 0)) ? leaders[0].clientID : undefined;
+    }
+
+    createClueStartSnapshot(): ClueStartSnapshot {
+        const scores: Record<string, number> = {};
+        for (const player of Object.values(this.players)) {
+            scores[player.clientID] = player.score;
+        }
+
+        return { leaderClientID: this.getSoleLeaderClientID(), scores: scores };
+    }
+
+    // call this exactly once after each clue. finds the most interesting thing that happened, if it's worth mentioning
+    updatePendingReaction() {
+        this.pendingReaction = this.getHostReaction();
+    }
+
+    getHostReaction(): HostReactionInfo | undefined {
+        const clue = this.getCurrentClue();
+        const snapshot = this.clueStartSnapshot;
+        this.clueStartSnapshot = undefined;
+
+        if (!clue || !snapshot) {
+            return;
+        }
+
+        const responders = Object.values(this.players).filter(player => !player.removed && (player.clueDecisionInfo?.clue.id === clue.id));
+        const correctResponder = responders.find(player => player.clueDecisionInfo?.decision === TriviaClueDecision.Correct);
+
+        // several players can be right about an all play, so it doesn't say much about a streak either way
+        if (!clue.isAllPlayClue()) {
+            const isSameResponder = !!correctResponder && (correctResponder.clientID === this.correctStreakClientID);
+            this.correctStreakCount = correctResponder ? (isSameResponder ? this.correctStreakCount + 1 : 1) : 0;
+            this.correctStreakClientID = correctResponder?.clientID ?? "";
+        }
+
+        const reactionInfo = this.findHostReaction(clue, snapshot, responders, correctResponder);
+
+        // the host shouldn't have something to say about every single clue
+        const isWorthMentioning = !!reactionInfo && (!this.didReactToPreviousClue || (reactionInfo.reaction === HostReaction.BigWagerMiss));
+        this.didReactToPreviousClue = isWorthMentioning;
+
+        return isWorthMentioning ? reactionInfo : undefined;
+    }
+
+    findHostReaction(clue: TriviaClue, snapshot: ClueStartSnapshot, responders: Player[], correctResponder: Player | undefined): HostReactionInfo | undefined {
+        if (clue.bonus === TriviaClueBonus.Wager) {
+            const info = responders[0]?.clueDecisionInfo;
+            const bigWager = this.getCurrentRound()?.getMaxClueValue() || 0;
+
+            if (info && (info.decision === TriviaClueDecision.Incorrect) && (info.clueValue > 0) && (info.clueValue >= bigWager)) {
+                return { reaction: HostReaction.BigWagerMiss, playerName: responders[0].name, amount: info.clueValue };
+            }
+        }
+
+        const leaderClientID = this.getSoleLeaderClientID();
+        if (leaderClientID && snapshot.leaderClientID && (leaderClientID !== snapshot.leaderClientID)) {
+            const leader = Object.values(this.players).find(player => player.clientID === leaderClientID)!;
+            return { reaction: HostReaction.LeadChange, playerName: leader.name, amount: leader.score };
+        }
+
+        if (!correctResponder || clue.isAllPlayClue()) {
+            return;
+        }
+
+        if ((snapshot.scores[correctResponder.clientID] < 0) && (correctResponder.score > 0)) {
+            return { reaction: HostReaction.BackInTheBlack, playerName: correctResponder.name, amount: correctResponder.score };
+        }
+
+        if (this.correctStreakCount === 5) {
+            return { reaction: HostReaction.LongStreak, playerName: correctResponder.name, amount: correctResponder.score };
+        }
+
+        if (this.correctStreakCount === 3) {
+            return { reaction: HostReaction.Streak, playerName: correctResponder.name, amount: correctResponder.score };
+        }
     }
 
     // returns true if the decision was successfully reversed

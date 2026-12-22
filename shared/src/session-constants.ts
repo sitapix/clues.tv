@@ -24,7 +24,8 @@ export enum SessionTimeoutType {
     BuzzWindow,
     TossupWindow,
     ResponseWindow,
-    ReadingClueDecision
+    ReadingClueDecision,
+    ClueSelectionNudge
 }
 
 export enum SessionAnnouncement {
@@ -36,6 +37,23 @@ export enum SessionAnnouncement {
     StartRound,
     StartFinalRound,
     GameOver
+}
+
+// a game can be paused for more than one reason at a time, and it only resumes once none of them are left
+export enum PauseReason {
+    HostDisconnected = "host_disconnected",
+    Manual = "manual"
+}
+
+// a decision that players are voting to overturn, as it's shown on the big screen
+export interface ClueAppeal {
+    playerName: string;
+    response: string;
+    correctAnswer?: string; // left out if someone else might still get to answer
+    wasRuledCorrect: boolean;
+    isOverturned: boolean;
+    numVotes: number;
+    numVotesNeeded: number;
 }
 
 export enum AttemptReconnectResult {
@@ -91,6 +109,11 @@ export class Player {
     finalRevealStage: FinalRevealStage;
     clueDecisionInfo: TriviaClueDecisionInfo | undefined;
     queuedForDeletion: boolean;
+    // the host removed this player. their score stays on the board until the game is over
+    removed: boolean;
+    // this player has nothing to wager on the final clue, but they get to answer it for fun
+    playingAlong: boolean;
+    playedAlongCorrectly: boolean;
     claimedLeaderboardSpot: ClaimedLeaderboardSpot | undefined;
 
     constructor(clientID: string, name: string) {
@@ -122,6 +145,7 @@ export class Player {
         this.decided = false;
         this.clearClueDecision();
         this.queuedForDeletion = false;
+        this.removed = false;
         this.claimedLeaderboardSpot = undefined;
     }
 
@@ -143,6 +167,8 @@ export class Player {
         }
 
         this.finalRevealStage = FinalRevealStage.Hidden;
+        this.playingAlong = false;
+        this.playedAlongCorrectly = false;
         this.resetSubmission();
     }
 
@@ -151,7 +177,7 @@ export class Player {
     }
 
     qualifiesForLeaderboard() {
-        return (this.score > 0) && (this.earnedReversalScore <= MAX_EARNED_REVERSAL_SCORE_FOR_LEADERBOARD);
+        return !this.removed && (this.score > 0) && (this.earnedReversalScore <= MAX_EARNED_REVERSAL_SCORE_FOR_LEADERBOARD);
     }
 }
 

@@ -1,6 +1,8 @@
 #host-round {
     position: relative;
-    height: 100vh;
+    /* see HostAppeal */
+    height: calc(100vh - var(--appeal-height));
+    margin-top: var(--appeal-height);
     width: 100vw;
     overflow: hidden;
 
