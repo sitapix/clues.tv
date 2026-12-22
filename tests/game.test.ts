@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 
 import {
-    AttemptReconnectResult, CheatSocket, ClientSocket, ClueAppeal, HostServerSocket, HostSocket, PauseReason, Player, PlayerSignature, PlayerSignatures, PlayerSocket, PlayerState, ServerSocket, SessionPlayers,
-    SessionState, SessionTimeoutType, TriviaRound
+    AttemptReconnectResult, CheatSocket, ClientSocket, type ClueAppeal, HostServerSocket, HostSocket, PauseReason, Player, type PlayerSignature,
+    type PlayerSignatures, PlayerSocket, PlayerState, ServerSocket, type SessionPlayers, SessionState, SessionTimeoutType, TriviaRound
 } from "jparty-shared";
 import { io as connect, Socket } from "socket.io-client";
 
@@ -28,10 +28,10 @@ after(() => {
 });
 
 class Client {
-    socket: Socket;
+    socket!: Socket;
     clientID = Math.random().toString(16).slice(2);
     sessionName = "";
-    sessionState: SessionState;
+    sessionState!: SessionState;
     players: SessionPlayers = {};
     round: TriviaRound | undefined;
     messages: string[] = [];

@@ -1,7 +1,10 @@
 
-import { HostServerSocket, PlayerSignatures, ServerSocket, ServerSocketMessage, SessionState, SocketID, TriviaClueBonus } from "jparty-shared";
+import {
+    HostServerSocket, type PlayerSignature, type PlayerSignatures, type ServerEvent, type ServerEventArgs, ServerSocket, ServerSocketMessage, SessionState,
+    type SocketID, TriviaClueBonus
+} from "jparty-shared";
 
-import { Audience, AudienceEvent } from "./audience.js";
+import type { Audience } from "./audience.js";
 import { getPublicPlayers, getPublicRound, shouldHideResponses } from "./public-state.js";
 import { Session } from "./session.js";
 
@@ -9,15 +12,15 @@ import { Session } from "./session.js";
 export class Broadcast {
     constructor(private session: Session, private audience: Audience) { }
 
-    toEveryone(event: AudienceEvent, ...args: any[]) {
+    toEveryone<E extends ServerEvent>(event: E, ...args: ServerEventArgs<E>) {
         this.audience.toEveryone(event, ...args);
     }
 
-    toHosts(event: AudienceEvent, ...args: any[]) {
+    toHosts<E extends ServerEvent>(event: E, ...args: ServerEventArgs<E>) {
         this.audience.toClients(Object.keys(this.session.hosts), event, ...args);
     }
 
-    toClient(clientID: SocketID, event: AudienceEvent, ...args: any[]) {
+    toClient<E extends ServerEvent>(clientID: SocketID, event: E, ...args: ServerEventArgs<E>) {
         this.audience.toClients([clientID], event, ...args);
     }
 
@@ -67,12 +70,14 @@ export class Broadcast {
                 continue;
             }
 
-            signatures[playerID] = { imageBase64: player.signatureImageBase64 };
+            const signature: PlayerSignature = { imageBase64: player.signatureImageBase64 };
 
             // only the player who drew this gets the strokes it's made of, so that they can edit it later
             if (playerID === clientID) {
-                signatures[playerID].canvasPath = player.signatureCanvasPath;
+                signature.canvasPath = player.signatureCanvasPath;
             }
+
+            signatures[playerID] = signature;
         }
 
         if (clientID) {
@@ -156,7 +161,7 @@ export class Broadcast {
     gameSettingsTo(hostID: SocketID) {
         const { preset, settings } = this.session.preparation;
 
-        this.toClient(hostID, HostServerSocket.UpdateGameSettingsPreset, preset, true /* fromServer */);
+        this.toClient(hostID, HostServerSocket.UpdateGameSettingsPreset, preset);
         this.toClient(hostID, HostServerSocket.UpdateClueYearRange, settings.minClueYear, settings.maxClueYear);
     }
 }

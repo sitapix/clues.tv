@@ -1,8 +1,10 @@
 
-import { AudioType, HostServerSocket, PauseReason, ServerSocket, SessionAnnouncement, SessionTimeoutType, SocketID, VoiceLineType } from "jparty-shared";
+import {
+    AudioType, HostServerSocket, PauseReason, type ServerEventArgs, ServerSocket, SessionAnnouncement, SessionTimeoutType, type SocketID, VoiceLineType
+} from "jparty-shared";
 
 import { Broadcast } from "./broadcast.js";
-import { VoiceLineSubject } from "./host-reactions.js";
+import type { VoiceLineSubject } from "./host-reactions.js";
 import { getRemainingDurationMs, getTimerDurationMs, VOICE_TIMER_TYPES } from "./pacing.js";
 import { SessionTimers } from "./session-timers.js";
 import { Session } from "./session.js";
@@ -64,7 +66,7 @@ export class Stage {
 
     // anything that nobody's waiting for needs to go through here. an error that nobody catches takes down the whole server, along with every
     // other game that's being played on it
-    run<T>(callback: () => T, clientID?: SocketID) {
+    run<T>(callback: () => T, clientID?: SocketID): T | undefined {
         try {
             const result = callback();
 
@@ -76,6 +78,7 @@ export class Stage {
         }
         catch (e) {
             this.handleError(e, clientID);
+            return undefined;
         }
     }
 
@@ -146,7 +149,7 @@ export class Stage {
 
         const { actionWindow } = this.session;
         const { openTimeMs, closeTimeMs } = actionWindow.times;
-        const args = [type, openTimeMs, closeTimeMs, actionWindow.id];
+        const args: ServerEventArgs<ServerSocket.StartTimeout> = [type, openTimeMs, closeTimeMs, actionWindow.id];
 
         if (clientID) {
             this.broadcast.toClient(clientID, ServerSocket.StartTimeout, ...args);

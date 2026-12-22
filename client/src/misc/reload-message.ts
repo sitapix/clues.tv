@@ -1,5 +1,5 @@
 
-import { ServerSocketMessage } from "jparty-shared";
+import { type Serialized, ServerSocketMessage } from "jparty-shared";
 
 const RELOAD_MESSAGE_KEY = "reloadMessage";
 
@@ -12,6 +12,6 @@ export function reloadWithMessage(message: string, isError: boolean = false) {
 const storedMessage = sessionStorage.getItem(RELOAD_MESSAGE_KEY);
 sessionStorage.removeItem(RELOAD_MESSAGE_KEY);
 
-const parsedMessage = storedMessage ? JSON.parse(storedMessage) : undefined;
+const parsedMessage: Serialized<ServerSocketMessage> | undefined = storedMessage ? JSON.parse(storedMessage) : undefined;
 
 export const reloadMessage = parsedMessage ? new ServerSocketMessage(parsedMessage.message, parsedMessage.isError) : undefined;

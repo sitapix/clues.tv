@@ -1,7 +1,7 @@
 import {
-    ClueAppeal, cloneSessionPlayers, DEFAULT_VOICE_SPEED, HostServerSocket, LeaderboardPlayers, LeaderboardStatsSchema, LeaderboardType,
-    NORMAL_GAME_SETTINGS, PauseReason, PlayerSignatures, ServerSocket, SessionAnnouncement, SessionPlayers, SessionState, SocketID,
-    TriviaGameSettingsPreset, TriviaRound, VoiceType
+    type ClueAppeal, cloneSessionPlayers, DEFAULT_VOICE_SPEED, HostServerSocket, type LeaderboardPlayers, type LeaderboardStatsSchema, LeaderboardType,
+    NORMAL_GAME_SETTINGS, PauseReason, type PlayerSignatures, type ServerEventHandlers, ServerSocket, SessionAnnouncement, type SessionPlayers, SessionState,
+    type SocketID, TriviaGameSettingsPreset, TriviaRound, VoiceType
 } from "jparty-shared";
 
 // everything this client knows about its session. every screen is drawn from one of these
@@ -25,8 +25,8 @@ export interface SessionSnapshot {
     readingCategoryIndex: number,
     numSubmittedResponders: number,
     numResponders: number,
-    leaderboardPlayers: { [key in LeaderboardType]?: LeaderboardPlayers },
-    leaderboardStats: { [key in LeaderboardType]?: LeaderboardStatsSchema },
+    leaderboardPlayers: { [key in LeaderboardType]?: LeaderboardPlayers | undefined },
+    leaderboardStats: { [key in LeaderboardType]?: LeaderboardStatsSchema | undefined },
     gameSettingsPreset: TriviaGameSettingsPreset,
     minClueYear: number,
     maxClueYear: number,
@@ -91,56 +91,56 @@ export class SessionSnapshotBuilder {
         }
     }
 
-    private addSignatures(players: SessionPlayers) {
+    private addSignatures(players: Parameters<typeof cloneSessionPlayers>[0]) {
         const sessionPlayers = cloneSessionPlayers(players);
 
-        for (const playerID in sessionPlayers) {
+        for (const [playerID, player] of Object.entries(sessionPlayers)) {
             const signature = this.signatures[playerID];
             if (signature) {
-                sessionPlayers[playerID].signatureImageBase64 = signature.imageBase64;
-                sessionPlayers[playerID].signatureCanvasPath = signature.canvasPath || [];
+                player.signatureImageBase64 = signature.imageBase64;
+                player.signatureCanvasPath = signature.canvasPath || [];
             }
         }
 
         return sessionPlayers;
     }
 
-    readonly handlers: { [event: string]: (...args: any[]) => void } = {
-        [ServerSocket.UpdateSessionName]: (sessionName: string) => this.update({ sessionName }),
-        [ServerSocket.UpdateSpectatorStatus]: (isSpectator: boolean) => this.update({ isSpectator }),
-        [ServerSocket.UpdatePaused]: (pauseReason: PauseReason | null | undefined) => this.update({ pauseReason: pauseReason ?? undefined }),
+    readonly handlers = {
+        [ServerSocket.UpdateSessionName]: sessionName => this.update({ sessionName }),
+        [ServerSocket.UpdateSpectatorStatus]: isSpectator => this.update({ isSpectator }),
+        [ServerSocket.UpdatePaused]: pauseReason => this.update({ pauseReason: pauseReason ?? undefined }),
 
-        [ServerSocket.UpdateSpotlightResponderID]: (spotlightResponderID: SocketID) => this.hold({ spotlightResponderID }),
-        [ServerSocket.UpdateSessionState]: (sessionState: SessionState) => this.hold({ sessionState }),
-        [ServerSocket.UpdateSessionPlayers]: (players: SessionPlayers) => {
+        [ServerSocket.UpdateSpotlightResponderID]: spotlightResponderID => this.hold({ spotlightResponderID }),
+        [ServerSocket.UpdateSessionState]: sessionState => this.hold({ sessionState }),
+        [ServerSocket.UpdateSessionPlayers]: players => {
             this.update({ ...this.held, sessionPlayers: this.addSignatures(players) });
             this.held = {};
         },
 
-        [ServerSocket.UpdatePlayerSignatures]: (signatures: PlayerSignatures) => {
+        [ServerSocket.UpdatePlayerSignatures]: signatures => {
             this.signatures = { ...this.signatures };
 
-            for (const playerID in signatures) {
-                this.signatures[playerID] = { ...this.signatures[playerID], ...signatures[playerID] };
+            for (const [playerID, signature] of Object.entries(signatures)) {
+                this.signatures[playerID] = { ...this.signatures[playerID], ...signature };
             }
 
             this.update({ sessionPlayers: this.addSignatures(this.snapshot.sessionPlayers) });
         },
 
-        [ServerSocket.UpdateTriviaRound]: (triviaRound: TriviaRound | null) => this.update({ triviaRound: triviaRound ? TriviaRound.clone(triviaRound) : undefined }),
-        [ServerSocket.SelectClue]: (categoryIndex: number, clueIndex: number) => {
+        [ServerSocket.UpdateTriviaRound]: triviaRound => this.update({ triviaRound: triviaRound ? TriviaRound.clone(triviaRound) : undefined }),
+        [ServerSocket.SelectClue]: (categoryIndex, clueIndex) => {
             const isNewClue = (categoryIndex !== this.snapshot.categoryIndex) || (clueIndex !== this.snapshot.clueIndex);
 
             // the last clue's answer was revealed, but this one's wasn't
             this.update({ categoryIndex, clueIndex, showCorrectAnswer: this.snapshot.showCorrectAnswer && !isNewClue });
         },
 
-        [HostServerSocket.ShowAnnouncement]: (announcement: SessionAnnouncement) => {
+        [HostServerSocket.ShowAnnouncement]: announcement => {
             delete this.held.announcement;
             this.update({ announcement });
         },
         // hold on to it until the next update, otherwise we'd go back to whatever was here before the announcement for a moment
-        [HostServerSocket.HideAnnouncement]: (forceHide: boolean) => {
+        [HostServerSocket.HideAnnouncement]: forceHide => {
             delete this.held.announcement;
 
             if (forceHide) {
@@ -151,21 +151,21 @@ export class SessionSnapshotBuilder {
             }
         },
 
-        [HostServerSocket.RevealClueDecision]: (showCorrectAnswer: boolean) => this.update({ showCorrectAnswer }),
-        [HostServerSocket.UpdateAppeal]: (appeal: ClueAppeal | null | undefined) => this.update({ appeal: appeal ?? undefined }),
-        [HostServerSocket.UpdateReadingCategoryIndex]: (readingCategoryIndex: number) => this.update({ readingCategoryIndex }),
-        [HostServerSocket.UpdateNumSubmittedResponders]: (numSubmittedResponders: number, numResponders: number) => this.update({ numSubmittedResponders, numResponders }),
+        [HostServerSocket.RevealClueDecision]: showCorrectAnswer => this.update({ showCorrectAnswer }),
+        [HostServerSocket.UpdateAppeal]: appeal => this.update({ appeal: appeal ?? undefined }),
+        [HostServerSocket.UpdateReadingCategoryIndex]: readingCategoryIndex => this.update({ readingCategoryIndex }),
+        [HostServerSocket.UpdateNumSubmittedResponders]: (numSubmittedResponders, numResponders) => this.update({ numSubmittedResponders, numResponders }),
 
-        [HostServerSocket.UpdateLeaderboardPlayers]: (type: LeaderboardType, players: LeaderboardPlayers) =>
-            this.update({ leaderboardPlayers: { ...this.snapshot.leaderboardPlayers, [type]: players } }),
-        [HostServerSocket.UpdateLeaderboardStats]: (type: LeaderboardType, stats: LeaderboardStatsSchema) =>
-            this.update({ leaderboardStats: { ...this.snapshot.leaderboardStats, [type]: stats } }),
+        [HostServerSocket.UpdateLeaderboardPlayers]: (type, players) =>
+            this.update({ leaderboardPlayers: { ...this.snapshot.leaderboardPlayers, [type]: players ?? undefined } }),
+        [HostServerSocket.UpdateLeaderboardStats]: (type, stats) =>
+            this.update({ leaderboardStats: { ...this.snapshot.leaderboardStats, [type]: stats ?? undefined } }),
 
-        [HostServerSocket.UpdateGameSettingsPreset]: (gameSettingsPreset: TriviaGameSettingsPreset) => this.update({ gameSettingsPreset, gamePreviewCategoryNames: undefined }),
-        [HostServerSocket.UpdateClueYearRange]: (minClueYear: number, maxClueYear: number) => this.update({ minClueYear, maxClueYear }),
-        [HostServerSocket.UpdateGamePreview]: (categoryNames: string[] | null) => this.update({ gamePreviewCategoryNames: categoryNames ?? undefined }),
+        [HostServerSocket.UpdateGameSettingsPreset]: gameSettingsPreset => this.update({ gameSettingsPreset, gamePreviewCategoryNames: undefined }),
+        [HostServerSocket.UpdateClueYearRange]: (minClueYear, maxClueYear) => this.update({ minClueYear, maxClueYear }),
+        [HostServerSocket.UpdateGamePreview]: categoryNames => this.update({ gamePreviewCategoryNames: categoryNames ?? undefined }),
 
-        [HostServerSocket.UpdateVoiceType]: (voiceType: VoiceType, modernVoicesDisabled: boolean) => this.update({ voiceType, modernVoicesDisabled }),
-        [HostServerSocket.UpdateVoiceSpeed]: (voiceSpeed: number) => this.update({ voiceSpeed })
-    };
+        [HostServerSocket.UpdateVoiceType]: (voiceType, modernVoicesDisabled) => this.update({ voiceType, modernVoicesDisabled }),
+        [HostServerSocket.UpdateVoiceSpeed]: voiceSpeed => this.update({ voiceSpeed })
+    } satisfies ServerEventHandlers;
 }

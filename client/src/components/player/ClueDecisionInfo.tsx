@@ -1,6 +1,8 @@
 
 import { Box, Button, Flex, Stack, Text } from "@chakra-ui/react";
-import { canReverseDecision, getNumRequiredReversalVotes, PlayerSocket, SessionState, SocketID, TriviaClueDecision, wouldReversalDisqualify } from "jparty-shared";
+import {
+    canReverseDecision, getNumRequiredReversalVotes, PlayerSocket, SessionState, type SocketID, TriviaClueDecision, wouldReversalDisqualify
+} from "jparty-shared";
 import { useState } from "react";
 
 import { MAX_COMPACT_SCOREBOARD_PLAYERS } from "./PlayerScoreboard";

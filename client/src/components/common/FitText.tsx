@@ -1,5 +1,5 @@
 import { Box } from "@chakra-ui/react";
-import { ReactNode, useLayoutEffect, useRef } from "react";
+import { type ReactNode, useLayoutEffect, useRef } from "react";
 
 const FONT_SIZE_STEP = 0.94;
 

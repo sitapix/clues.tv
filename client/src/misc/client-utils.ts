@@ -29,15 +29,18 @@ export function getScoreFontSize(score: number, baseFontSizeEm: number) {
     return `${baseFontSizeEm * Math.min(1, MAX_FULL_SIZE_SCORE_LENGTH / scoreLength)}em`;
 }
 
-export function getClientID() {
-    if (!localStorage[LocalStorageKey.ClientID]) {
+export function getClientID(): string {
+    let clientID = localStorage.getItem(LocalStorageKey.ClientID);
+
+    if (!clientID) {
         // this is what proves who we are when we reconnect, so it should be impossible to guess
         // (crypto.randomUUID is only available over https, and plenty of games are hosted on a local network)
         const randomBytes = crypto.getRandomValues(new Uint8Array(16));
-        localStorage.setItem(LocalStorageKey.ClientID, Array.from(randomBytes, byte => byte.toString(16).padStart(2, "0")).join(""));
+        clientID = Array.from(randomBytes, byte => byte.toString(16).padStart(2, "0")).join("");
+        localStorage.setItem(LocalStorageKey.ClientID, clientID);
     }
 
-    return localStorage[LocalStorageKey.ClientID];
+    return clientID;
 }
 
 // session name prefilled by scanning the host lobby QR code (e.g. jparty.io/?join=abcde)

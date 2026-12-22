@@ -83,12 +83,12 @@ export default function HostBoard({ triviaRound, fill }: HostBoardProps) {
                                 // the first panel is the top of this category's column, which displays the category name
                                 if (panelIndex === 0) {
                                     // (which stays blank until every category has been introduced)
-                                    return BoardPanel((triviaCategory.completed || readingCategoryNames) ? "" : triviaCategory.name, categoryIndex, panelIndex);
+                                    return BoardPanel((!triviaCategory || triviaCategory.completed || readingCategoryNames) ? "" : triviaCategory.name, categoryIndex, panelIndex);
                                 }
 
-                                const triviaClue = triviaCategory.clues[panelIndex - 1];
+                                const triviaClue = triviaCategory?.clues[panelIndex - 1];
 
-                                return BoardPanel(triviaClue.completed ? "" : triviaClue.value, categoryIndex, panelIndex);
+                                return BoardPanel((!triviaClue || triviaClue.completed) ? "" : triviaClue.value, categoryIndex, panelIndex);
                             })}
                         </Box>
                     );

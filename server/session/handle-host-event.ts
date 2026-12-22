@@ -1,21 +1,21 @@
 
 import {
-    clampVoiceSpeed, HostServerSocket, HostSocket, HostSocketCallback, isClueYearRangeValid, PauseReason, ServerSocket, ServerSocketMessage,
-    SessionState, SocketID, TriviaGameSettings, TriviaGameSettingsPreset, VoiceType
+    clampVoiceSpeed, HostServerSocket, HostSocket, isClueYearRangeValid, isEnumValue, PauseReason, ServerSocket, ServerSocketMessage, type Serialized,
+    SessionState, TriviaGameSettings, TriviaGameSettingsPreset, type UntrustedEventArgs, VoiceType
 } from "jparty-shared";
 import { generate as generateRandomWord } from "random-words";
-import { Socket } from "socket.io";
 
 import { SocketAudience } from "./audience.js";
 import { emitLeaderboardUpdate, getSocketGame, joinAsHost, leaveRoom, runSafely } from "./client-connections.js";
 import { GameFlow } from "./game-flow.js";
 import { createSession, deleteSession, getGame } from "./sessions.js";
+import type { GameSocket } from "./sockets.js";
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 import { formatText } from "../misc/text-utils.js";
 
-function handleConnect(socket: Socket, clientID: string) {
+function handleConnect(socket: GameSocket, clientID: unknown) {
     if (!clientID || (typeof clientID !== "string")) {
-        return;
+        return undefined;
     }
 
     // a host that asks for a session twice on the same socket (i.e. a buffered emit that lands right before a second request)
@@ -23,10 +23,10 @@ function handleConnect(socket: Socket, clientID: string) {
     const existingGame = getSocketGame(socket);
     if (existingGame?.session.creatorSocketID === socket.id) {
         joinAsHost(socket, existingGame);
-        return;
+        return undefined;
     }
 
-    let sessionName = "";
+    let sessionName: string;
 
     do {
         sessionName = generateRandomWord({ minLength: 3, maxLength: 5 }) as string;
@@ -38,12 +38,12 @@ function handleConnect(socket: Socket, clientID: string) {
     return rollGame(socket, game);
 }
 
-function handleAttemptSpectate(socket: Socket, sessionName: string, clientID: string) {
+function handleAttemptSpectate(socket: GameSocket, ...[untrustedSessionName, clientID]: UntrustedEventArgs<HostSocket.AttemptSpectate>) {
     if (!clientID || (typeof clientID !== "string")) {
         return;
     }
 
-    sessionName = formatText(`${sessionName}`.toLowerCase());
+    const sessionName = formatText(`${untrustedSessionName}`.toLowerCase());
 
     const game = getGame(sessionName);
     if (!game) {
@@ -68,7 +68,7 @@ function handleAttemptSpectate(socket: Socket, sessionName: string, clientID: st
     socket.emit(ServerSocket.Message, new ServerSocketMessage(`You're now watching "${sessionName.toUpperCase()}"`));
 }
 
-function handleLeaveSession(socket: Socket, game: GameFlow, callback?: HostSocketCallback[HostSocket.LeaveSession]) {
+function handleLeaveSession(socket: GameSocket, game: GameFlow, ...[callback]: UntrustedEventArgs<HostSocket.LeaveSession>) {
     const { session } = game;
 
     debugLog(LogCategory.ClientConnection, `socket ID (${socket.id}) is leaving session: ${session.name}`, LogVerbosity.Verbose);
@@ -91,7 +91,7 @@ function handleLeaveSession(socket: Socket, game: GameFlow, callback?: HostSocke
 // ==================
 
 // roll an entire trivia game while we're still in the lobby, so the hosts can preview (and re-roll) the round 1 categories
-async function rollGame(socket: Socket, game: GameFlow) {
+async function rollGame(socket: GameSocket, game: GameFlow) {
     const { session, broadcast } = game;
 
     try {
@@ -109,7 +109,7 @@ async function rollGame(socket: Socket, game: GameFlow) {
 }
 
 // the settings can't change anymore once the game is starting. the host's screen already changed, so set it straight
-function canChangeSettings(socket: Socket, game: GameFlow) {
+function canChangeSettings(socket: GameSocket, game: GameFlow) {
     if (game.session.state !== SessionState.Lobby) {
         return false;
     }
@@ -122,19 +122,17 @@ function canChangeSettings(socket: Socket, game: GameFlow) {
     return true;
 }
 
-function handleGenerateGamePreview(socket: Socket, game: GameFlow) {
-    if (canChangeSettings(socket, game)) {
-        return rollGame(socket, game);
-    }
+function handleGenerateGamePreview(socket: GameSocket, game: GameFlow) {
+    return canChangeSettings(socket, game) ? rollGame(socket, game) : undefined;
 }
 
-function handleUpdateGameSettingsPreset(socket: Socket, game: GameFlow, preset: TriviaGameSettingsPreset) {
+function handleUpdateGameSettingsPreset(socket: GameSocket, game: GameFlow, ...[preset]: UntrustedEventArgs<HostSocket.UpdateGameSettingsPreset>) {
     if ((preset !== TriviaGameSettingsPreset.Normal) && (preset !== TriviaGameSettingsPreset.Party)) {
-        return;
+        return undefined;
     }
 
     if (!canChangeSettings(socket, game)) {
-        return;
+        return undefined;
     }
 
     game.session.preparation.usePreset(preset);
@@ -143,9 +141,10 @@ function handleUpdateGameSettingsPreset(socket: Socket, game: GameFlow, preset: 
     return rollGame(socket, game);
 }
 
-function handleUpdateClueYearRange(socket: Socket, game: GameFlow, minClueYear: number, maxClueYear: number) {
-    if (!isClueYearRangeValid(minClueYear, maxClueYear) || !canChangeSettings(socket, game)) {
-        return;
+function handleUpdateClueYearRange(socket: GameSocket, game: GameFlow, ...[minClueYear, maxClueYear]: UntrustedEventArgs<HostSocket.UpdateClueYearRange>) {
+    if ((typeof minClueYear !== "number") || (typeof maxClueYear !== "number") || !isClueYearRangeValid(minClueYear, maxClueYear) ||
+        !canChangeSettings(socket, game)) {
+        return undefined;
     }
 
     game.session.preparation.useClueYears(minClueYear, maxClueYear);
@@ -154,10 +153,8 @@ function handleUpdateClueYearRange(socket: Socket, game: GameFlow, minClueYear: 
     return rollGame(socket, game);
 }
 
-async function handleGenerateCustomGame(socket: Socket, game: GameFlow, gameSettings: TriviaGameSettings, callback: HostSocketCallback[HostSocket.GenerateCustomGame]) {
-    if (typeof callback !== "function") {
-        callback = () => { };
-    }
+async function handleGenerateCustomGame(socket: GameSocket, game: GameFlow, ...[gameSettings, untrustedCallback]: UntrustedEventArgs<HostSocket.GenerateCustomGame>) {
+    const callback = (typeof untrustedCallback === "function") ? untrustedCallback : () => { };
 
     if (!canChangeSettings(socket, game)) {
         callback(false);
@@ -169,7 +166,8 @@ async function handleGenerateCustomGame(socket: Socket, game: GameFlow, gameSett
     let cleanGameSettings: TriviaGameSettings;
 
     try {
-        cleanGameSettings = TriviaGameSettings.clone(gameSettings);
+        // if these aren't really settings, this either throws or won't make it past isInvalid
+        cleanGameSettings = TriviaGameSettings.clone(gameSettings as Serialized<TriviaGameSettings>);
 
         if (cleanGameSettings.isInvalid()) {
             throw new Error("invalid custom game settings");
@@ -199,7 +197,7 @@ async function handleGenerateCustomGame(socket: Socket, game: GameFlow, gameSett
     callback(true);
 }
 
-async function handleStartGame(socket: Socket, game: GameFlow, callback: HostSocketCallback[HostSocket.StartGame]) {
+async function handleStartGame(socket: GameSocket, game: GameFlow, ...[callback]: UntrustedEventArgs<HostSocket.StartGame>) {
     const success = await game.start(socket.id);
 
     if (typeof callback === "function") {
@@ -207,9 +205,9 @@ async function handleStartGame(socket: Socket, game: GameFlow, callback: HostSoc
     }
 }
 
-function handlePlayAgain(socket: Socket, game: GameFlow) {
+function handlePlayAgain(socket: GameSocket, game: GameFlow) {
     if (game.session.state !== SessionState.GameOver) {
-        return;
+        return undefined;
     }
 
     game.playAgain();
@@ -217,8 +215,8 @@ function handlePlayAgain(socket: Socket, game: GameFlow) {
     return Promise.all([emitLeaderboardUpdate(socket), rollGame(socket, game)]);
 }
 
-function handleRemovePlayer(socket: Socket, game: GameFlow, playerID: SocketID) {
-    if (!Object.hasOwn(game.session.players, playerID)) {
+function handleRemovePlayer(socket: GameSocket, game: GameFlow, ...[playerID]: UntrustedEventArgs<HostSocket.RemovePlayer>) {
+    if ((typeof playerID !== "string") || !Object.hasOwn(game.session.players, playerID)) {
         return;
     }
 
@@ -235,8 +233,8 @@ function handleRemovePlayer(socket: Socket, game: GameFlow, playerID: SocketID) 
 // ==================
 // the host's voice
 // ==================
-function handleUpdateVoiceType(_: Socket, { session, broadcast }: GameFlow, voiceType: VoiceType) {
-    if (!Object.values(VoiceType).includes(voiceType)) {
+function handleUpdateVoiceType(_: GameSocket, { session, broadcast }: GameFlow, ...[voiceType]: UntrustedEventArgs<HostSocket.UpdateVoiceType>) {
+    if (!isEnumValue(VoiceType, voiceType)) {
         return;
     }
 
@@ -246,8 +244,8 @@ function handleUpdateVoiceType(_: Socket, { session, broadcast }: GameFlow, voic
     broadcast.toHosts(HostServerSocket.UpdateVoiceType, voiceType, !process.env.USE_OPENAI_TTS /* modernVoicesDisabled */);
 }
 
-function handleUpdateVoiceSpeed(_: Socket, { session, broadcast }: GameFlow, voiceSpeed: number) {
-    voiceSpeed = clampVoiceSpeed(voiceSpeed);
+function handleUpdateVoiceSpeed(_: GameSocket, { session, broadcast }: GameFlow, ...[untrustedVoiceSpeed]: UntrustedEventArgs<HostSocket.UpdateVoiceSpeed>) {
+    const voiceSpeed = clampVoiceSpeed(untrustedVoiceSpeed);
 
     debugLog(LogCategory.Voice, `updating session (${session.name}) to use voice speed: ${voiceSpeed}`, LogVerbosity.Verbose);
 
@@ -255,29 +253,32 @@ function handleUpdateVoiceSpeed(_: Socket, { session, broadcast }: GameFlow, voi
     broadcast.toHosts(HostServerSocket.UpdateVoiceSpeed, voiceSpeed);
 }
 
-type HostHandler = (socket: Socket, game: GameFlow, ...args: any[]) => unknown;
-
-// anyone who's watching can do these
-const spectatorHandlers: { [key in HostSocket]?: HostHandler } = {
-    [HostSocket.LeaveSession]: handleLeaveSession
+function handleUpdateVoiceDuration(_: GameSocket, game: GameFlow, ...[voiceLine, durationSec]: UntrustedEventArgs<HostSocket.UpdateVoiceDuration>) {
+    if ((typeof voiceLine === "string") && (typeof durationSec === "number")) {
+        game.updateVoiceDuration(voiceLine, durationSec * 1000);
+    }
 }
 
+// anyone who's watching can do any of the others
+type CreatorEvent = Exclude<HostSocket, HostSocket.Connect | HostSocket.AttemptSpectate | HostSocket.LeaveSession>;
+
 // these are only for whoever created the session
-const creatorHandlers: { [key in HostSocket]?: HostHandler } = {
+const creatorHandlers: { [E in CreatorEvent]: (socket: GameSocket, game: GameFlow, ...args: UntrustedEventArgs<E>) => unknown } = {
     [HostSocket.UpdateGameSettingsPreset]: handleUpdateGameSettingsPreset,
     [HostSocket.UpdateClueYearRange]: handleUpdateClueYearRange,
     [HostSocket.GenerateCustomGame]: handleGenerateCustomGame,
     [HostSocket.GenerateGamePreview]: handleGenerateGamePreview,
     [HostSocket.StartGame]: handleStartGame,
     [HostSocket.PlayAgain]: handlePlayAgain,
-    [HostSocket.UpdatePaused]: (_, game, isPaused: unknown) => game.setPaused(PauseReason.Manual, !!isPaused),
+    [HostSocket.UpdatePaused]: (_, game, isPaused) => game.setPaused(PauseReason.Manual, !!isPaused),
     [HostSocket.RemovePlayer]: handleRemovePlayer,
     [HostSocket.UpdateVoiceType]: handleUpdateVoiceType,
     [HostSocket.UpdateVoiceSpeed]: handleUpdateVoiceSpeed,
-    [HostSocket.UpdateVoiceDuration]: (_, game, voiceLine: string, durationSec: number) => game.updateVoiceDuration(voiceLine, durationSec * 1000)
+    [HostSocket.UpdateVoiceDuration]: handleUpdateVoiceDuration
 }
 
-export default function handleHostEvent(socket: Socket, event: HostSocket, ...args: any[]) {
+// these arguments could be anything (literally), so it's up to each handler to check its own
+export default function handleHostEvent(socket: GameSocket, event: HostSocket, ...args: any[]) {
     runSafely(socket, () => {
         // these could occur before this host has joined a session
         if (event === HostSocket.Connect) {
@@ -285,18 +286,24 @@ export default function handleHostEvent(socket: Socket, event: HostSocket, ...ar
         }
 
         if (event === HostSocket.AttemptSpectate) {
-            return handleAttemptSpectate(socket, args[0], args[1]);
+            return handleAttemptSpectate(socket, ...args);
         }
 
         // players are connected to the same session, but that doesn't mean they get to control it
         const game = getSocketGame(socket);
         if (!game?.session.hosts[socket.id]) {
-            return;
+            return undefined;
         }
 
-        const isCreator = game.session.creatorSocketID === socket.id;
-        const handler = spectatorHandlers[event] || (isCreator ? creatorHandlers[event] : undefined);
+        if (event === HostSocket.LeaveSession) {
+            return handleLeaveSession(socket, game, ...args);
+        }
 
-        return handler?.(socket, game, ...args);
+        if (game.session.creatorSocketID !== socket.id) {
+            return undefined;
+        }
+
+        const handler: (socket: GameSocket, game: GameFlow, ...args: any[]) => unknown = creatorHandlers[event];
+        return handler(socket, game, ...args);
     });
 }

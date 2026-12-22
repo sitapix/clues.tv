@@ -1,28 +1,27 @@
 
-import { HostServerSocket, ServerSocket, SocketID } from "jparty-shared";
-import { Namespace } from "socket.io";
+import type { ServerEvent, ServerEventArgs, SocketID } from "jparty-shared";
 
-export type AudienceEvent = ServerSocket | HostServerSocket;
+import type { GameNamespace } from "./sockets.js";
 
 // everyone who can hear about a session. the game only ever talks to its clients through this, so it doesn't need a real server in order to run
 export interface Audience {
-    toEveryone(event: AudienceEvent, ...args: any[]): void;
-    toEveryoneExcept(clientIDs: SocketID[], event: AudienceEvent, ...args: any[]): void;
-    toClients(clientIDs: SocketID[], event: AudienceEvent, ...args: any[]): void;
+    toEveryone<E extends ServerEvent>(event: E, ...args: ServerEventArgs<E>): void;
+    toEveryoneExcept<E extends ServerEvent>(clientIDs: SocketID[], event: E, ...args: ServerEventArgs<E>): void;
+    toClients<E extends ServerEvent>(clientIDs: SocketID[], event: E, ...args: ServerEventArgs<E>): void;
 }
 
 export class SocketAudience implements Audience {
-    constructor(private namespace: Namespace, private roomName: string) { }
+    constructor(private namespace: GameNamespace, private roomName: string) { }
 
-    toEveryone(event: AudienceEvent, ...args: any[]) {
+    toEveryone<E extends ServerEvent>(event: E, ...args: ServerEventArgs<E>) {
         this.namespace.in(this.roomName).emit(event, ...args);
     }
 
-    toEveryoneExcept(clientIDs: SocketID[], event: AudienceEvent, ...args: any[]) {
+    toEveryoneExcept<E extends ServerEvent>(clientIDs: SocketID[], event: E, ...args: ServerEventArgs<E>) {
         this.namespace.in(this.roomName).except(clientIDs).emit(event, ...args);
     }
 
-    toClients(clientIDs: SocketID[], event: AudienceEvent, ...args: any[]) {
+    toClients<E extends ServerEvent>(clientIDs: SocketID[], event: E, ...args: ServerEventArgs<E>) {
         // careful: socket.io treats an empty list of recipients as "everyone on the entire server"
         if (clientIDs.length) {
             this.namespace.to(clientIDs).emit(event, ...args);

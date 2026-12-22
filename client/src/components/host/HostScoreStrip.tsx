@@ -1,5 +1,5 @@
 import { Box } from "@chakra-ui/react";
-import { getSortedSessionPlayerIDs, Player, SessionState } from "jparty-shared";
+import { getSortedSessionPlayers, SessionState } from "jparty-shared";
 import { useEffect, useRef, useState } from "react";
 
 import { formatDollarValueString, formatPlayerName } from "../../misc/client-utils";
@@ -20,7 +20,7 @@ type Scores = Record<string, number>;
 export default function HostScoreStrip() {
     const context = useSession();
 
-    const players: Player[] = getSortedSessionPlayerIDs(context.sessionPlayers).map(playerID => context.sessionPlayers[playerID]);
+    const players = getSortedSessionPlayers(context.sessionPlayers).map(([_, player]) => player);
     const spotlightClientID = context.sessionPlayers[context.spotlightResponderID]?.clientID;
 
     const latestOrder = players.map(player => player.clientID);
@@ -37,10 +37,10 @@ export default function HostScoreStrip() {
     useEffect(() => {
         const newChanges: Scores = {};
 
-        for (const clientID of latestOrder) {
+        for (const { clientID, score } of players) {
             const previousScore = scoresRef.current[clientID];
-            if ((previousScore !== undefined) && (previousScore !== latestScores[clientID])) {
-                newChanges[clientID] = latestScores[clientID] - previousScore;
+            if ((previousScore !== undefined) && (previousScore !== score)) {
+                newChanges[clientID] = score - previousScore;
             }
         }
 

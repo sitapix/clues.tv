@@ -3,10 +3,10 @@ import compression from "compression";
 import dotenv from "dotenv";
 import express from "express";
 import { createServer } from "http";
-import { CheatSocket, ClientSocket, ClientSocketCallback, Feedback, HostSocket, PlayerSocket, ReservedEvent, ServerSocket } from "jparty-shared";
+import { CheatSocket, ClientSocket, HostSocket, isEnumValue, PlayerSocket, ReservedEvent, ServerSocket } from "jparty-shared";
 import { networkInterfaces } from "os";
 import path from "path";
-import { Server, Socket } from "socket.io";
+import { Server } from "socket.io";
 import { fileURLToPath } from "url";
 
 import { handleSubmitFeedback } from "./api-requests/feedback.js";
@@ -17,13 +17,14 @@ import handleCheatEvent from "./session/handle-cheat-event.js";
 import handleHostEvent from "./session/handle-host-event.js";
 import handlePlayerEvent from "./session/handle-player-event.js";
 import { getAllSessions } from "./session/sessions.js";
+import type { GameServer } from "./session/sockets.js";
 
 dotenv.config({ quiet: true });
 
 const app = express();
 const server = createServer(app);
 
-const io = new Server(server, { pingInterval: 10000, pingTimeout: 10000 });
+const io: GameServer = new Server(server, { pingInterval: 10000, pingTimeout: 10000 });
 const port = process.env.PORT || 3000;
 
 // gzip responses (most importantly the client JS bundle, which every new visitor downloads)
@@ -48,7 +49,7 @@ app.get("/api/lan-address", (req, res) => {
     res.json({ address: isLocalRequest ? lanAddress : undefined });
 });
 
-io.on(ReservedEvent.Connection, (socket: Socket) => {
+io.on(ReservedEvent.Connection, (socket) => {
     if (process.env.DEBUG_MODE) {
         socket.emit(ServerSocket.EnableDebugMode);
     }
@@ -59,46 +60,46 @@ io.on(ReservedEvent.Connection, (socket: Socket) => {
 
     // client socket events can be emitted by any client so we don't handle them as host or player events specifically
     // todo: if there ends up being a lot more of these they should be in their own "handle-client-events" file
-    socket.on(ClientSocket.AttemptReconnect, (sessionName: string, clientID: string, callback: ClientSocketCallback[ClientSocket.AttemptReconnect]) => {
-        handleAttemptReconnect(socket, sessionName, clientID, callback);
+    socket.on(ClientSocket.AttemptReconnect, (...args) => {
+        handleAttemptReconnect(socket, ...args);
     });
 
-    socket.on(ClientSocket.SubmitFeedback, (feedback: Feedback, callback: ClientSocketCallback[ClientSocket.SubmitFeedback]) => {
+    socket.on(ClientSocket.SubmitFeedback, (...args) => {
         try {
-            handleSubmitFeedback(socket, feedback, (typeof callback === "function") ? callback : () => { });
+            handleSubmitFeedback(socket, ...args);
         }
         catch (e) {
             console.error(e);
         }
     });
 
-    socket.on(ClientSocket.SyncClock, (callback: ClientSocketCallback[ClientSocket.SyncClock]) => {
+    socket.on(ClientSocket.SyncClock, (callback) => {
         if (typeof callback === "function") {
             callback(Date.now());
         }
     });
 
-    socket.onAny((event: string, ...args: any[]) => {
-        if (Object.values(ClientSocket).includes(event as ClientSocket)) {
+    socket.onAny((event: string, ...args: unknown[]) => {
+        if (isEnumValue(ClientSocket, event)) {
             // handled above
             return;
         }
 
-        if (Object.values(CheatSocket).includes(event as CheatSocket)) {
+        if (isEnumValue(CheatSocket, event)) {
             if (process.env.DEBUG_MODE) {
-                handleCheatEvent(socket, event as CheatSocket);
+                handleCheatEvent(socket, event);
             }
 
             return;
         }
 
-        if (Object.values(HostSocket).includes(event as HostSocket)) {
-            handleHostEvent(socket, event as HostSocket, ...args);
+        if (isEnumValue(HostSocket, event)) {
+            handleHostEvent(socket, event, ...args);
             return;
         }
 
-        if (Object.values(PlayerSocket).includes(event as PlayerSocket)) {
-            handlePlayerEvent(socket, event as PlayerSocket, ...args);
+        if (isEnumValue(PlayerSocket, event)) {
+            handlePlayerEvent(socket, event, ...args);
             return;
         }
 

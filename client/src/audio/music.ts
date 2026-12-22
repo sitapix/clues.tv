@@ -1,4 +1,4 @@
-import { AudioType, VolumeType } from "jparty-shared";
+import { AudioType, getEnumValues, VolumeType } from "jparty-shared";
 
 import { createAudio } from "./create-audio";
 import { getEffectiveVolume, onVolumeChange } from "./volume";
@@ -19,8 +19,10 @@ const musicAudios: { [key in AudioType]?: HTMLAudioElement } = {
     [AudioType.ThinkingMusic]: createAudio(ThinkingMusicMP3)
 };
 
+const MUSIC_AUDIO_TYPES = getEnumValues(AudioType).filter(audioType => musicAudios[audioType]);
+
 const GAME_MUSIC_ROTATION = [AudioType.GameMusic, AudioType.GameMusic2, AudioType.GameMusic3];
-let currentGameMusicAudioType = GAME_MUSIC_ROTATION[0];
+let currentGameMusicAudioType = AudioType.GameMusic;
 
 const MUSIC_FADE_IN_DURATION_MS = 800;
 const MUSIC_FADE_OUT_DURATION_MS = 800;
@@ -146,7 +148,7 @@ musicAudios[AudioType.ThinkingMusic]?.addEventListener("ended", () => {
 
 GAME_MUSIC_ROTATION.forEach((audioType, rotationIndex) => {
     musicAudios[audioType]?.addEventListener("ended", () => {
-        const nextAudioType = GAME_MUSIC_ROTATION[(rotationIndex + 1) % GAME_MUSIC_ROTATION.length];
+        const nextAudioType = GAME_MUSIC_ROTATION[(rotationIndex + 1) % GAME_MUSIC_ROTATION.length] ?? AudioType.GameMusic;
 
         currentGameMusicAudioType = nextAudioType;
 
@@ -185,8 +187,7 @@ function applyMusicVolume(audioType: AudioType) {
 function tickMusicFade() {
     let anyStillFading = false;
 
-    for (const audioTypeKey of Object.keys(musicAudios)) {
-        const audioType = parseInt(audioTypeKey) as AudioType;
+    for (const audioType of MUSIC_AUDIO_TYPES) {
         const target = (audioType === currentMusicAudioType) ? 1 : 0;
         const level = musicFadeLevels[audioType] ?? 0;
 
@@ -218,9 +219,7 @@ function tickMusicFade() {
 }
 
 onVolumeChange(() => {
-    for (const audioTypeKey of Object.keys(musicAudios)) {
-        applyMusicVolume(parseInt(audioTypeKey) as AudioType);
-    }
+    MUSIC_AUDIO_TYPES.forEach(applyMusicVolume);
 });
 
 export function playMusic(audioType: AudioType) {

@@ -12,7 +12,7 @@ import {
     VoiceLineType, VoiceLineVariable, WELCOME_VOICE_LINES
 } from "jparty-shared";
 
-import { VoiceLineSubject } from "./host-reactions.js";
+import type { VoiceLineSubject } from "./host-reactions.js";
 import { Session } from "./session.js";
 import { chooseFreshVoiceLine } from "../misc/fresh-voice-lines.js";
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
@@ -26,8 +26,8 @@ function chooseFresh(session: Session, voiceLines: string[]) {
 // set the stage before the final wagers. how close is it?
 function describeFinalStandings(session: Session) {
     const [first, second] = Object.values(session.players).filter(player => !player.removed && (player.score > 0)).sort((a, b) => b.score - a.score);
-    if (!second) {
-        return;
+    if (!first || !second) {
+        return undefined;
     }
 
     const isTied = first.score === second.score;
@@ -74,13 +74,11 @@ export function chooseVoiceLine(session: Session, type: VoiceLineType, subject?:
                     voiceLine = getRandomChoiceNoRepeat(READ_MIDDLE_CATEGORY_NAME_VOICE_LINES);
                 }
 
-                const quotedTexts = getQuotedCategoryTexts(session.getReadingCategory()?.name || "");
-                if (quotedTexts.length > 1) {
+                const [quotedText, ...otherQuotedTexts] = getQuotedCategoryTexts(session.getReadingCategory()?.name || "");
+                if (otherQuotedTexts.length) {
                     voiceLine += `. ${getRandomChoiceNoRepeat(QUOTED_MULTIPLE_CATEGORY_VOICE_LINES)}`;
                 }
-                else if (quotedTexts.length === 1) {
-                    const quotedText = quotedTexts[0];
-
+                else if (quotedText !== undefined) {
                     if (/^[a-z]$/i.test(quotedText)) {
                         voiceLine += `. ${getRandomChoiceNoRepeat(QUOTED_LETTER_CATEGORY_VOICE_LINES)}`;
                     }
@@ -136,7 +134,7 @@ export function chooseVoiceLine(session: Session, type: VoiceLineType, subject?:
                 const finalCluePosition = session.getCurrentRound()?.getFinalCluePosition();
                 if (finalCluePosition) {
                     debugLog(LogCategory.Voice, "early out. trying to prompt clue selection on the final clue", LogVerbosity.Verbose);
-                    return;
+                    return undefined;
                 }
 
                 const currentClue = session.getCurrentClue();
@@ -249,7 +247,7 @@ export function chooseVoiceLine(session: Session, type: VoiceLineType, subject?:
 
     if (!voiceLine) {
         debugLog(LogCategory.Voice, "early out. no valid voice line", LogVerbosity.Verbose);
-        return;
+        return undefined;
     }
 
     voiceLine = voiceLine.replaceAll(VoiceLineVariable.RoundNumber, () => `${session.roundIndex + 1}`);

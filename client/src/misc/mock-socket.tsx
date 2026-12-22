@@ -8,20 +8,18 @@ A tool for debugging a client that isn't connected to a real web socket
 - Then, we use a suite of debug commands to send those events with dummy data in order to test the client under realistic conditions
 */
 
-import { HostServerSocket, ServerSocket } from "jparty-shared";
+import type { ServerEvent, ServerEventArgs, ServerEventHandler } from "jparty-shared";
 
-type MockSocketEventHandler = (...args: any[]) => void;
+const mockSocketEventHandlers: { [E in ServerEvent]?: Set<ServerEventHandler<E>> } = {};
 
-const mockSocketEventHandlers = new Map<string, Set<MockSocketEventHandler>>();
-
-export function onMockSocketEvent(event: ServerSocket | HostServerSocket, handler: MockSocketEventHandler) {
-    const handlers = mockSocketEventHandlers.get(event) || new Set();
-    mockSocketEventHandlers.set(event, handlers);
+export function onMockSocketEvent<E extends ServerEvent>(event: E, handler: ServerEventHandler<E>) {
+    const allHandlers: { [Event in E]?: Set<ServerEventHandler<Event>> } = mockSocketEventHandlers;
+    const handlers = allHandlers[event] ??= new Set();
     handlers.add(handler);
 
     return () => { handlers.delete(handler); };
 }
 
-export function emitMockSocketEvent(event: ServerSocket | HostServerSocket, ...args: any[]) {
-    mockSocketEventHandlers.get(event)?.forEach(handler => handler(...args));
+export function emitMockSocketEvent<E extends ServerEvent>(event: E, ...args: ServerEventArgs<E>) {
+    mockSocketEventHandlers[event]?.forEach(handler => handler(...args));
 }

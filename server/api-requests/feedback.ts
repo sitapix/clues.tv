@@ -1,10 +1,10 @@
 
-import { Feedback, getDateStamp, ServerSocket, ServerSocketMessage } from "jparty-shared";
+import { ClientSocket, getDateStamp, ServerSocket, ServerSocketMessage, type UntrustedEventArgs } from "jparty-shared";
 import nodemailer from "nodemailer";
-import { Socket } from "socket.io";
 
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log";
-import { getSession } from "../session/sessions";
+import { getSocketGame } from "../session/client-connections";
+import type { GameSocket } from "../session/sockets";
 
 const feedbackEmail = process.env.FEEDBACK_EMAIL;
 const feedbackEmailPassword = process.env.FEEDBACK_EMAIL_PASSWORD;
@@ -23,8 +23,10 @@ const FEEDBACK_COOLDOWN_MS = 30 * 1000;
 // signatures are huge, and client IDs are private
 const SESSION_DUMP_IGNORED_KEYS = ["signatureImageBase64", "signatureCanvasPath", "clientID", "correctClientIDs", "reversalVoterIDs"];
 
-export function handleSubmitFeedback(socket: Socket, feedback: Feedback, callback: (success: boolean) => any) {
-    if (!feedback || (typeof feedback.message !== "string") || !feedback.message.trim()) {
+export function handleSubmitFeedback(socket: GameSocket, ...[feedback, untrustedCallback]: UntrustedEventArgs<ClientSocket.SubmitFeedback>) {
+    const callback = (typeof untrustedCallback === "function") ? untrustedCallback : () => { };
+
+    if (!feedback || (typeof feedback !== "object") || !("message" in feedback) || (typeof feedback.message !== "string") || !feedback.message.trim()) {
         callback(false);
         return;
     }
@@ -35,14 +37,14 @@ export function handleSubmitFeedback(socket: Socket, feedback: Feedback, callbac
         return;
     }
 
-    const lastFeedbackTimeMs = (socket as any).lastFeedbackTimeMs || 0;
+    const lastFeedbackTimeMs = socket.data.lastFeedbackTimeMs ?? 0;
     if ((Date.now() - lastFeedbackTimeMs) < FEEDBACK_COOLDOWN_MS) {
         socket.emit(ServerSocket.Message, new ServerSocketMessage("Please wait a moment before submitting more feedback.", true));
         callback(false);
         return;
     }
 
-    (socket as any).lastFeedbackTimeMs = Date.now();
+    socket.data.lastFeedbackTimeMs = Date.now();
 
     const feedbackMessage = feedback.message.slice(0, MAX_FEEDBACK_MESSAGE_LENGTH);
 
@@ -53,7 +55,7 @@ export function handleSubmitFeedback(socket: Socket, feedback: Feedback, callbac
 
     let message = `<b>FEEDBACK</b><br><br>${escapeHtml(feedbackMessage).replace(/\n/g, "<br>")}`;
 
-    const session = getSession((socket as any).sessionName);
+    const session = getSocketGame(socket)?.session;
     if (session) {
         const sessionDump = JSON.stringify(session, (key, value) => SESSION_DUMP_IGNORED_KEYS.includes(key) ? undefined : value);
         message += `<br><br><b>SESSION DUMP</b><br><br>${escapeHtml(sessionDump)}`;
@@ -71,7 +73,7 @@ export function handleSubmitFeedback(socket: Socket, feedback: Feedback, callbac
             console.error(error);
 
             // don't make them wait to try again, it wasn't their fault
-            (socket as any).lastFeedbackTimeMs = 0;
+            socket.data.lastFeedbackTimeMs = 0;
             socket.emit(ServerSocket.Message, new ServerSocketMessage("Your feedback couldn't be sent. Please try again later", true));
             callback(false);
             return;

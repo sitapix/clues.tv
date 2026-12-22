@@ -1,6 +1,7 @@
 
 import { TriviaClueBonus, TriviaClueDecision, TriviaClueDifficulty } from "./trivia-game-constants";
 import { TriviaGameSettings, TriviaRoundSettings } from "./trivia-game-settings";
+import type { Serialized } from "./utils";
 
 export class TriviaGame {
     constructor(
@@ -8,7 +9,7 @@ export class TriviaGame {
         public rounds: TriviaRound[]
     ) { }
 
-    static clone(source: TriviaGame) {
+    static clone(source: Serialized<TriviaGame>) {
         const clonedRounds = source.rounds.map(round => TriviaRound.clone(round));
         return new TriviaGame(TriviaGameSettings.clone(source.settings), clonedRounds);
     }
@@ -21,7 +22,7 @@ export class TriviaRound {
         public completed?: boolean
     ) { }
 
-    static clone(source: TriviaRound) {
+    static clone(source: Serialized<TriviaRound>) {
         const clonedCategories = source.categories.map(category => TriviaCategory.clone(category));
         return new TriviaRound(TriviaRoundSettings.clone(source.settings), clonedCategories, source.completed);
     }
@@ -34,19 +35,15 @@ export class TriviaRound {
     getFinalCluePosition() {
         let finalCluePosition = new TriviaCluePosition(-1, -1);
 
-        for (let categoryIndex = 0; categoryIndex < this.categories.length; categoryIndex++) {
-            const category = this.categories[categoryIndex];
-
-            for (let clueIndex = 0; clueIndex < category.clues.length; clueIndex++) {
-                const clue = category.clues[clueIndex];
-
+        for (const [categoryIndex, category] of this.categories.entries()) {
+            for (const [clueIndex, clue] of category.clues.entries()) {
                 if (clue.completed) {
                     continue;
                 }
 
                 // if we've already found a valid clue position, we must have more than one uncompleted clue
                 if (finalCluePosition.validate()) {
-                    return;
+                    return undefined;
                 }
 
                 finalCluePosition = new TriviaCluePosition(categoryIndex, clueIndex);
@@ -57,25 +54,13 @@ export class TriviaRound {
     }
 
     setClueCompleted(categoryIndex: number, clueIndex: number) {
-        if (categoryIndex >= this.categories.length) {
+        const category = this.categories[categoryIndex];
+        if (!category) {
             return;
         }
 
-        this.categories[categoryIndex].setClueCompleted(clueIndex);
-
-        // don't bother checking for round completion if this category isn't even complete yet
-        if (!this.categories[categoryIndex].completed) {
-            return;
-        }
-
-        let completedCategories = 0;
-        for (const category of this.categories) {
-            if (category.completed) {
-                completedCategories++;
-            }
-        }
-
-        this.completed = (completedCategories === this.categories.length);
+        category.setClueCompleted(clueIndex);
+        this.completed = this.categories.every(category => category.completed);
     }
 }
 
@@ -97,60 +82,41 @@ export interface TriviaCategorySchema {
     clues: Record<TriviaClueDifficulty, TriviaClueSchema[]>
 }
 
+export function createCluesByDifficulty(getClues: (difficulty: TriviaClueDifficulty) => TriviaClueSchema[]): TriviaCategorySchema["clues"] {
+    return {
+        [TriviaClueDifficulty.Easiest]: getClues(TriviaClueDifficulty.Easiest),
+        [TriviaClueDifficulty.Easy]: getClues(TriviaClueDifficulty.Easy),
+        [TriviaClueDifficulty.Normal]: getClues(TriviaClueDifficulty.Normal),
+        [TriviaClueDifficulty.Hard]: getClues(TriviaClueDifficulty.Hard),
+        [TriviaClueDifficulty.Hardest]: getClues(TriviaClueDifficulty.Hardest)
+    };
+}
+
 export class TriviaCategory {
-    id: number;
-    name: string;
-    clues: TriviaClue[];
-    completed?: boolean;
+    constructor(
+        public id: number,
+        public name: string,
+        public clues: TriviaClue[] = [],
+        public completed?: boolean
+    ) { }
 
-    constructor(schema?: TriviaCategorySchema, completed?: boolean) {
-        // default constructor
-        if (schema === undefined) {
-            return;
-        }
-
-        this.id = schema.id;
-        this.name = schema.name;
-        this.clues = [];
-        this.completed = completed;
-    }
-
-    static clone(source: TriviaCategory) {
-        return Object.assign(new TriviaCategory(), source, { clues: source.clues.map(clue => TriviaClue.clone(clue)) });
+    static clone(source: Serialized<TriviaCategory>) {
+        return new TriviaCategory(source.id, source.name, source.clues.map(clue => TriviaClue.clone(clue)), source.completed);
     }
 
     setClueCompleted(clueIndex: number) {
-        if (clueIndex >= this.clues.length) {
+        const clue = this.clues[clueIndex];
+        if (!clue) {
             return;
         }
 
-        this.clues[clueIndex].completed = true;
-
-        let completedClues = 0;
-        for (const clue of this.clues) {
-            if (clue.completed) {
-                completedClues++;
-            }
-        }
-
-        this.completed = (completedClues === this.clues.length);
+        clue.completed = true;
+        this.completed = this.clues.every(clue => clue.completed);
     }
 
     // returns true if this player responded correctly to every clue in this category
     didPlayerClear(clientID: string) {
-        if (!this.completed) {
-            return false;
-        }
-
-        for (let clueIndex = 0; clueIndex < this.clues.length; clueIndex++) {
-            const clue = this.clues[clueIndex];
-
-            if (!clue.correctClientIDs || !clue.correctClientIDs.includes(clientID)) {
-                return false;
-            }
-        }
-
-        return true;
+        return !!this.completed && this.clues.every(clue => clue.correctClientIDs?.includes(clientID));
     }
 }
 
@@ -174,33 +140,26 @@ export interface TriviaFinalClueSchema {
 }
 
 export class TriviaClue {
-    id: number;
-    question: string;
-    answer: string;
-    value: number;
-    difficulty: TriviaClueDifficulty;
-    year: number;
-    bonus: TriviaClueBonus;
-    completed?: boolean;
+    completed?: boolean | undefined;
     correctClientIDs?: string[];
 
-    constructor(schema?: TriviaClueSchema, clueValueStep?: number, clueIndex?: number) {
-        // default constructor
-        if (schema === undefined || clueValueStep === undefined || clueIndex === undefined) {
-            return;
-        }
+    constructor(
+        public id: number,
+        public question: string,
+        public answer: string,
+        public value: number,
+        public difficulty: TriviaClueDifficulty,
+        public year: number,
+        public bonus: TriviaClueBonus = TriviaClueBonus.None
+    ) { }
 
-        this.id = schema.id;
-        this.question = schema.question;
-        this.answer = schema.answer;
-        this.value = clueValueStep * (clueIndex + 1);
-        this.difficulty = schema.difficulty;
-        this.year = schema.year;
-        this.bonus = TriviaClueBonus.None;
+    static fromSchema({ id, question, answer, difficulty, year }: TriviaClueSchema, clueValueStep: number, clueIndex: number) {
+        return new TriviaClue(id, question, answer, clueValueStep * (clueIndex + 1), difficulty, year);
     }
 
-    static clone(source: TriviaClue) {
-        return Object.assign(new TriviaClue(), source);
+    static clone(source: Serialized<TriviaClue>): TriviaClue {
+        const { id, question, answer, value, difficulty, year, bonus } = source;
+        return Object.assign(new TriviaClue(id, question, answer, value, difficulty, year, bonus), source);
     }
 
     isAllPlayClue() {
@@ -250,23 +209,27 @@ export class TriviaClue {
 }
 
 export class TriviaClueDecisionInfo {
-    categoryID: number;
-    categoryName: string;
     clue: TriviaClue;
-    response: string;
-    decision: TriviaClueDecision;
-    clueValue: number;
-    isReversal: boolean;
-    reversalVoterIDs: string[];
+    reversalVoterIDs: string[] = [];
 
-    constructor(categoryID: number, categoryName: string, clue: TriviaClue, response: string, decision: TriviaClueDecision, clueValue: number, isReversal: boolean = false) {
-        this.categoryID = categoryID;
-        this.categoryName = categoryName;
+    constructor(
+        public categoryID: number,
+        public categoryName: string,
+        clue: Serialized<TriviaClue>,
+        public response: string,
+        public decision: TriviaClueDecision,
+        public clueValue: number,
+        public isReversal: boolean = false
+    ) {
         this.clue = TriviaClue.clone(clue);
-        this.response = response;
-        this.decision = decision;
-        this.clueValue = clueValue;
-        this.isReversal = isReversal;
-        this.reversalVoterIDs = [];
+    }
+
+    static clone(source: Serialized<TriviaClueDecisionInfo>): TriviaClueDecisionInfo {
+        const { categoryID, categoryName, clue, response, decision, clueValue, isReversal, reversalVoterIDs } = source;
+
+        const clonedInfo = new TriviaClueDecisionInfo(categoryID, categoryName, clue, response, decision, clueValue, isReversal);
+        clonedInfo.reversalVoterIDs = [...reversalVoterIDs];
+
+        return clonedInfo;
     }
 }

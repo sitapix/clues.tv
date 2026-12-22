@@ -1,5 +1,5 @@
 import { Button, Link, Text, Textarea } from "@chakra-ui/react";
-import { ClientSocket, Feedback, FeedbackType } from "jparty-shared";
+import { ClientSocket, type Feedback, FeedbackType } from "jparty-shared";
 import { useState } from "react";
 
 import { socket } from "../../misc/socket";

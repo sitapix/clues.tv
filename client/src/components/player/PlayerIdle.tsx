@@ -18,13 +18,13 @@ import { useClueView, useSession } from "../../session/session-context";
 
 interface PlayerStatus {
     title: string,
-    detail?: string,
+    detail?: string | undefined,
     tone?: "correct" | "incorrect"
 }
 
 interface PlayerIdleProps {
     player: Player,
-    setIsEditingSignature: Function,
+    setIsEditingSignature: (isEditingSignature: boolean) => void,
     promptStartGame?: boolean
 }
 

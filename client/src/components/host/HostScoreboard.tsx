@@ -1,5 +1,5 @@
 import { Box, Flex, Text } from "@chakra-ui/react";
-import { getSortedSessionPlayerIDs, LeaderboardType, Player, SessionPlayers } from "jparty-shared";
+import { getSortedSessionPlayers, LeaderboardType, Player, type SessionPlayers } from "jparty-shared";
 
 import Signature from "../common/Signature";
 import { formatDollarValueString, formatOrdinal, formatPlayerName, getPlace, getScoreFontSize } from "../../misc/client-utils";
@@ -43,7 +43,7 @@ function Podium({ player, place, index }: PodiumProps) {
 }
 
 export default function HostScoreboard({ sessionPlayers }: { sessionPlayers: SessionPlayers }) {
-    const players = getSortedSessionPlayerIDs(sessionPlayers).map(playerID => sessionPlayers[playerID]);
+    const players = getSortedSessionPlayers(sessionPlayers).map(([_, player]) => player);
     const scores = players.map(player => player.score);
 
     const podiums = players.slice(0, NUM_PODIUM_PLAYERS).map((player, index) =>

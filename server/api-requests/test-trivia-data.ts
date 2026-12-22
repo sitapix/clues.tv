@@ -1,5 +1,5 @@
 
-import { TriviaCategorySchema, TriviaClueDifficulty, TriviaClueSchema, TriviaFinalClueSchema } from "jparty-shared";
+import { createCluesByDifficulty, type TriviaCategorySchema, type TriviaFinalClueSchema } from "jparty-shared";
 
 const NUM_TEST_CLUES_PER_DIFFICULTY = 10;
 
@@ -10,24 +10,18 @@ let nextTestFinalClueID = 0;
 export function getTestCategorySchema(): TriviaCategorySchema {
     const categoryID = nextTestCategoryID++;
 
-    let clues = {} as Record<TriviaClueDifficulty, TriviaClueSchema[]>;
+    const clues = createCluesByDifficulty(difficulty => Array.from({ length: NUM_TEST_CLUES_PER_DIFFICULTY }, () => {
+        const clueID = nextTestClueID++;
 
-    for (let difficulty = TriviaClueDifficulty.Easiest; difficulty <= TriviaClueDifficulty.Hardest; difficulty++) {
-        clues[difficulty as TriviaClueDifficulty] = [];
-
-        for (let i = 0; i < NUM_TEST_CLUES_PER_DIFFICULTY; i++) {
-            const clueID = nextTestClueID++;
-
-            clues[difficulty as TriviaClueDifficulty].push({
-                id: clueID,
-                category_id: categoryID,
-                question: `this is test clue #${clueID} at difficulty ${difficulty}. its correct answer is "answer ${clueID}"`,
-                answer: `answer ${clueID}`,
-                difficulty: difficulty,
-                year: new Date().getFullYear()
-            });
-        }
-    }
+        return {
+            id: clueID,
+            category_id: categoryID,
+            question: `this is test clue #${clueID} at difficulty ${difficulty}. its correct answer is "answer ${clueID}"`,
+            answer: `answer ${clueID}`,
+            difficulty: difficulty,
+            year: new Date().getFullYear()
+        };
+    }));
 
     return {
         id: categoryID,

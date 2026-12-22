@@ -1,22 +1,15 @@
 {
+    "extends": "./tsconfig.base.json",
     "compilerOptions": {
-        "target": "es2022",
-        "module": "es2022",
-        "moduleResolution": "bundler",
-        "esModuleInterop": true,
-        "forceConsistentCasingInFileNames": true,
-        "strict": true,
-        "strictPropertyInitialization": false,
-        "skipLibCheck": true,
-        "noEmit": true,
-        "noFallthroughCasesInSwitch": true,
+        "lib": [
+            "es2023"
+        ],
         "types": [
             "node"
         ]
     },
     "include": [
         "server",
-        "shared",
-        "tests"
+        "shared"
     ]
 }

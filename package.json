@@ -6,7 +6,7 @@
     "heroku-run-build-script": true,
     "scripts": {
         "postinstall": "cd client && npm install",
-        "typecheck": "tsc --noEmit",
+        "typecheck": "tsc --noEmit && tsc --noEmit -p tests",
         "build": "npm run typecheck",
         "heroku-postbuild": "npm run build-all",
         "build-all": "npm run typecheck && cd client && npm run build",

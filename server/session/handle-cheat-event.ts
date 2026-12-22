@@ -1,19 +1,19 @@
 
 import { CheatSocket } from "jparty-shared";
-import { Socket } from "socket.io";
 
 import { getSocketGame, runSafely } from "./client-connections.js";
 import { GameFlow } from "./game-flow.js";
+import type { GameSocket } from "./sockets.js";
 
 const CHEAT_MONEY_INCREMENT = 100;
 
-function handleAdjustMoney(socket: Socket, game: GameFlow, amount: number) {
+function handleAdjustMoney(socket: GameSocket, game: GameFlow, amount: number) {
     if (game.session.players[socket.id]) {
         game.adjustScore(socket.id, amount);
     }
 }
 
-const handlers: Record<CheatSocket, (socket: Socket, game: GameFlow) => void> = {
+const handlers: Record<CheatSocket, (socket: GameSocket, game: GameFlow) => void> = {
     [CheatSocket.AddMoney]: (socket, game) => handleAdjustMoney(socket, game, CHEAT_MONEY_INCREMENT),
     [CheatSocket.SubtractMoney]: (socket, game) => handleAdjustMoney(socket, game, -CHEAT_MONEY_INCREMENT),
     [CheatSocket.SkipToEndOfRound1]: (_, game) => game.skipToEndOfRound(0),
@@ -24,7 +24,7 @@ const handlers: Record<CheatSocket, (socket: Socket, game: GameFlow) => void> = 
     [CheatSocket.SkipTimeout]: (_, game) => game.skipTimer()
 }
 
-export default function handleCheatEvent(socket: Socket, event: CheatSocket) {
+export default function handleCheatEvent(socket: GameSocket, event: CheatSocket) {
     const game = getSocketGame(socket);
     if (game) {
         runSafely(socket, () => handlers[event](socket, game));

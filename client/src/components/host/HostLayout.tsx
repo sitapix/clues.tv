@@ -1,7 +1,7 @@
 
 import { Box, Center, Flex, Spinner, Text } from "@chakra-ui/react";
 import { SessionAnnouncement, SessionState, SessionTimeoutType, TriviaClueBonus } from "jparty-shared";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { GoMute } from "react-icons/go";
 import { CSSTransition, SwitchTransition } from "react-transition-group";
 
@@ -48,11 +48,11 @@ export default function HostLayout() {
     const isResponseWindowOpen = (actionWindow?.type === SessionTimeoutType.ResponseWindow) && actionWindow.isOpen;
     const { isMuted, unlockAudio } = useHostAudio(context.sessionState, triviaClue?.bonus, isResponseWindowOpen);
 
-    // returns both the JSX component and a state representing the specific component that was returned
-    const getHostComponent = () => {
+    // returns both the JSX component and a state representing the specific component that was returned. each announcement has a state of its own
+    const getHostComponent = (): [ReactNode, HostComponentState | keyof typeof SessionAnnouncement] => {
         const isClueBonusAnnouncement = (announcement !== undefined) && CLUE_BONUS_ANNOUNCEMENTS.includes(announcement);
         if ((announcement !== undefined) && !(isClueBonusAnnouncement && context.triviaRound)) {
-            return [<Announcement announcement={announcement} />, SessionAnnouncement[announcement]];
+            return [<Announcement announcement={announcement} />, SessionAnnouncement[announcement] as keyof typeof SessionAnnouncement];
         }
 
         if (context.sessionState === SessionState.Lobby) {
@@ -127,7 +127,7 @@ export default function HostLayout() {
             <Flex height={"100vh"} width={"100vw"} alignContent={"center"} justifyContent={"center"}>
                 <Center zIndex={Layer.Bottom}>
                     <SwitchTransition>
-                        <CSSTransition key={componentState as HostComponentState} nodeRef={sessionStateRef} timeout={transitionTimeout} classNames={"session-state"}
+                        <CSSTransition key={componentState} nodeRef={sessionStateRef} timeout={transitionTimeout} classNames={"session-state"}
                             appear mountOnEnter unmountOnExit>
 
                             <Box ref={sessionStateRef}>

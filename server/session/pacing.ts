@@ -122,5 +122,7 @@ export function getRemainingDurationMs(session: Session, type: SessionTimeoutTyp
 
                 return Math.max(voiceDurationMs + readingPadMs, getMinRevealDurationMs(session) - elapsedMs, 0);
             }
+        default:
+            return undefined;
     }
 }

@@ -1,5 +1,5 @@
 import { Button, Select, Text } from "@chakra-ui/react";
-import { getEnumKeys, TriviaClueBonus, TriviaRoundSettings, TriviaRoundType } from "jparty-shared";
+import { getEnumValues, TriviaClueBonus, TriviaRoundSettings, TriviaRoundType } from "jparty-shared";
 
 import { SettingStepper } from "./HostControls";
 import { formatDollarValueString } from "../../misc/client-utils";
@@ -7,14 +7,14 @@ import { TRIVIA_CLUE_BONUS_DESCRIPTIONS, TRIVIA_CLUE_BONUS_DISPLAY_NAMES, TRIVIA
 
 const CLUE_VALUE_BUTTON_STEP = 100;
 
-const ROUND_TYPES: TriviaRoundType[] = getEnumKeys(TriviaRoundType).map(key => parseInt(key));
-const CLUE_BONUSES: TriviaClueBonus[] = getEnumKeys(TriviaClueBonus).map(key => parseInt(key)).filter(clueBonus => clueBonus !== TriviaClueBonus.None);
+const ROUND_TYPES = getEnumValues(TriviaRoundType);
+const CLUE_BONUSES = getEnumValues(TriviaClueBonus).filter(clueBonus => clueBonus !== TriviaClueBonus.None);
 
 interface RoundSettingsProps {
     roundSettings: TriviaRoundSettings;
     isDisabled: boolean;
     updateRoundSettings: (update: (roundSettings: TriviaRoundSettings) => void) => void;
-    deleteRound?: () => void;
+    deleteRound?: (() => void) | undefined;
 }
 
 export default function RoundSettings({ roundSettings, isDisabled, updateRoundSettings, deleteRound }: RoundSettingsProps) {

@@ -1,7 +1,7 @@
 
 import {
-    canReverseDecision, ClueAppeal, getNumRequiredReversalVotes, Player, PlayerResponseType, SessionPlayers, SocketID, TriviaCategory, TriviaClue,
-    TriviaClueBonus, TriviaClueDecision, TriviaClueDecisionInfo
+    canReverseDecision, type ClueAppeal, getNumRequiredReversalVotes, Player, PlayerResponseType, type SessionPlayers, type SocketID, TriviaCategory,
+    TriviaClue, TriviaClueBonus, TriviaClueDecision, TriviaClueDecisionInfo
 } from "jparty-shared";
 
 // a ruling is what happens to a player once we've decided whether their response was correct. this is the only place that knows what a decision
@@ -98,12 +98,12 @@ export function canVoteToReverseRuling(players: SessionPlayers, voterID: SocketI
 
 // the voter wants to reverse the responder's latest ruling (they may be the same player). returns true if that was the deciding vote
 export function voteToReverseRuling(players: SessionPlayers, voterID: SocketID, responderID: SocketID) {
-    if (!canVoteToReverseRuling(players, voterID, responderID)) {
+    const responder = players[responderID];
+    const info = responder?.clueDecisionInfo;
+
+    if (!responder || !info || !canVoteToReverseRuling(players, voterID, responderID)) {
         return false;
     }
-
-    const responder = players[responderID];
-    const info = responder.clueDecisionInfo!;
 
     if (!info.reversalVoterIDs.includes(voterID)) {
         info.reversalVoterIDs.push(voterID);

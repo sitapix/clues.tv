@@ -2,10 +2,10 @@
 import { ExternalLinkIcon, RepeatIcon } from "@chakra-ui/icons";
 import { Box, Button, Center, Flex, Heading, Input, Link, Stack, Tab, TabList, TabPanel, TabPanels, Tabs, Text } from "@chakra-ui/react";
 import {
-    getSortedSessionPlayerIDs, HostServerSocket, HostSocket, LeaderboardPlayerSchema, LeaderboardType, Player, SocketID, TriviaGameSettingsPreset
+    getSortedSessionPlayers, HostServerSocket, HostSocket, type LeaderboardPlayerSchema, LeaderboardType, Player, type SocketID, TriviaGameSettingsPreset
 } from "jparty-shared";
 import { QRCodeSVG } from "qrcode.react";
-import { FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 
 import { ChoiceButton, ClueYearSlider } from "./HostControls";
 import Signature from "../common/Signature";
@@ -98,7 +98,7 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
         emitLeaveSession(false);
     }
 
-    const sortedSessionPlayerIDs = getSortedSessionPlayerIDs(context.sessionPlayers);
+    const sortedSessionPlayers = getSortedSessionPlayers(context.sessionPlayers);
 
     const leaderboardPlayers = context.leaderboardPlayers[currentLeaderboardType];
     const currentLeaderboardStats = context.leaderboardStats[currentLeaderboardType];
@@ -147,9 +147,9 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
                     <Heading className={"title-text"} fontSize={"1.75em"}>{numPlayers ? `Players (${numPlayers})` : "Players"}</Heading>
                     {(numPlayers > 0) && <Text className={"muted-text"}>Tap your buzzer to light up your name</Text>}
 
-                    <Box id={"joined-players-list-box"} className={(sortedSessionPlayerIDs.length > MAX_SINGLE_COLUMN_PLAYERS) ? "crowded" : ""}>
-                        {sortedSessionPlayerIDs.length ?
-                            sortedSessionPlayerIDs.map((playerID: SocketID) => JoinedPlayerBox(context.sessionPlayers[playerID], numPracticeBuzzes[playerID])) :
+                    <Box id={"joined-players-list-box"} className={(sortedSessionPlayers.length > MAX_SINGLE_COLUMN_PLAYERS) ? "crowded" : ""}>
+                        {sortedSessionPlayers.length ?
+                            sortedSessionPlayers.map(([playerID, player]) => JoinedPlayerBox(player, numPracticeBuzzes[playerID])) :
                             <Center height={"100%"}><Text className={"muted-text"} fontSize={"1.1em"}>Nobody's here yet.<br />Players will show up as they join</Text></Center>}
                     </Box>
 

@@ -41,7 +41,7 @@ client that's been built
 
 ### _Test_
 ```
-# type check the server and shared packages
+# type check the server, the shared package, and the tests. the client gets type checked whenever it's built
 npm run typecheck
 
 # run the unit tests, and play through real games against a real server

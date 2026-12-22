@@ -1,5 +1,5 @@
 import { Box, Text } from "@chakra-ui/react";
-import { ClueAppeal } from "jparty-shared";
+import type { ClueAppeal } from "jparty-shared";
 import { useEffect, useRef, useState } from "react";
 import { CSSTransition } from "react-transition-group";
 
@@ -26,10 +26,12 @@ export default function HostAppeal({ appeal }: { appeal: ClueAppeal | undefined 
     useEffect(() => {
         setIsVisible(!!appeal);
 
-        if (appeal) {
-            const timeout = setTimeout(() => setIsVisible(false), APPEAL_DURATION_MS);
-            return () => clearTimeout(timeout);
+        if (!appeal) {
+            return undefined;
         }
+
+        const timeout = setTimeout(() => setIsVisible(false), APPEAL_DURATION_MS);
+        return () => clearTimeout(timeout);
     }, [JSON.stringify(appeal)]);
 
     const shownAppeal = appeal || lastAppealRef.current;

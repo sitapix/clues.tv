@@ -1,16 +1,15 @@
 
-import { AttemptReconnectResult } from "./session-constants";
-
 // events whose names are specifically reserved by socket.io or built-in JS
-export enum ReservedEvent {
-    Connect = "connect",
-    Connection = "connection",
-    Disconnect = "disconnect",
-    VisibilityChange = "visibilitychange"
-}
+// (this isn't an enum, because whoever reserved these is expecting the exact strings)
+export const ReservedEvent = {
+    Connect: "connect",
+    Connection: "connection",
+    Disconnect: "disconnect",
+    VisibilityChange: "visibilitychange"
+} as const;
 
 // each enum below is a list of possible socket messages, labelled by their sender
-// the "callback" types define the callback signature for each socket message that uses one
+// see socket-events.ts for what each of them carries
 
 // messages that can be received by any client
 export enum ServerSocket {
@@ -37,12 +36,6 @@ export enum ClientSocket {
     SyncClock = "client_sync_clock"
 }
 
-export type ClientSocketCallback = {
-    [ClientSocket.SubmitFeedback]: (success: boolean) => any;
-    [ClientSocket.AttemptReconnect]: (result: AttemptReconnectResult) => any;
-    [ClientSocket.SyncClock]: (serverTimeMs: number) => any;
-}
-
 export enum HostSocket {
     Connect = "host_connect",
     UpdateGameSettingsPreset = "host_update_game_settings_preset",
@@ -58,12 +51,6 @@ export enum HostSocket {
     PlayAgain = "host_play_again",
     UpdatePaused = "host_update_paused",
     RemovePlayer = "host_remove_player"
-}
-
-export type HostSocketCallback = {
-    [HostSocket.GenerateCustomGame]: (success: boolean) => any;
-    [HostSocket.StartGame]: (success: boolean) => any;
-    [HostSocket.LeaveSession]: () => any;
 }
 
 export enum HostServerSocket {
@@ -99,20 +86,13 @@ export enum PlayerSocket {
     ResponseWindowArrived = "player_response_window_arrived"
 }
 
-export type PlayerSocketCallback = {
-    [PlayerSocket.Connect]: (resetSessionName: boolean, resetPlayerName: boolean) => any;
-    [PlayerSocket.StartGame]: (success: boolean) => any;
-    [PlayerSocket.Buzz]: (wasReceived: boolean) => any;
-    [PlayerSocket.LeaveSession]: () => any;
-}
-
 export class ServerSocketMessage {
     message: string;
     isError: boolean;
 
-    constructor(message: string, isError?: boolean) {
+    constructor(message: string, isError: boolean = false) {
         this.message = message;
-        this.isError = isError || false;
+        this.isError = isError;
     }
 }
 

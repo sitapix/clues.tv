@@ -1,7 +1,7 @@
 
 import { Box, Button, Heading, Input, Stack, Text } from "@chakra-ui/react";
 import { Player, PlayerResponseType, PlayerSocket, SessionState, SessionTimeoutType } from "jparty-shared";
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import PlayerClue from "./PlayerClue";
 import { formatDollarValueString } from "../../misc/client-utils";

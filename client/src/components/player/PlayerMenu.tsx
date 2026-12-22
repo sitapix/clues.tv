@@ -8,7 +8,7 @@ import {
   Tab,
   useDisclosure,
 } from "@chakra-ui/react";
-import { getEnumKeys, PlayerState } from "jparty-shared";
+import { getEnumValues, PlayerState } from "jparty-shared";
 import { useState } from "react";
 
 import PlayerSettings from "./PlayerSettings";
@@ -37,14 +37,11 @@ export default function PlayerMenu() {
         )
       }
     >
-      {getEnumKeys(PlayerState).map((_) => {
-        const state: PlayerState = parseInt(_);
-        return (
-          <option key={state} value={state}>
-            {PlayerState[state]}
-          </option>
-        );
-      })}
+      {getEnumValues(PlayerState).map((state) => (
+        <option key={state} value={state}>
+          {PlayerState[state]}
+        </option>
+      ))}
     </Select>
   );
 

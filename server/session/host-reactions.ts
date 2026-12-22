@@ -1,5 +1,5 @@
 
-import { HostReaction, Player, SessionPlayers, TriviaClue, TriviaClueBonus, TriviaClueDecision } from "jparty-shared";
+import { HostReaction, Player, type SessionPlayers, TriviaClue, TriviaClueBonus, TriviaClueDecision } from "jparty-shared";
 
 // who (and how much money) a voice line is about
 export interface VoiceLineSubject {
@@ -77,12 +77,14 @@ export class HostReactions {
     }
 
     private findBigWagerMiss(clue: TriviaClue, responders: Player[], bigWager: number): HostReactionInfo | undefined {
-        const responder = responders[0];
+        const [responder] = responders;
         const info = responder?.clueDecisionInfo;
 
-        if ((clue.bonus === TriviaClueBonus.Wager) && info && (info.decision === TriviaClueDecision.Incorrect) && (info.clueValue > 0) && (info.clueValue >= bigWager)) {
+        if (responder && (clue.bonus === TriviaClueBonus.Wager) && info && (info.decision === TriviaClueDecision.Incorrect) && (info.clueValue > 0) && (info.clueValue >= bigWager)) {
             return { reaction: HostReaction.BigWagerMiss, name: responder.name, amount: info.clueValue };
         }
+
+        return undefined;
     }
 
     private findLeadChange(clueStart: ClueStart, players: SessionPlayers): HostReactionInfo | undefined {
@@ -91,17 +93,19 @@ export class HostReactions {
         if (leader && clueStart.leaderClientID && (leader.clientID !== clueStart.leaderClientID)) {
             return { reaction: HostReaction.LeadChange, name: leader.name, amount: leader.score };
         }
+
+        return undefined;
     }
 
     // a comeback, or a streak
     private findPersonalBest(clueStart: ClueStart, clue: TriviaClue, correctResponder: Player | undefined): HostReactionInfo | undefined {
         if (!correctResponder || clue.isAllPlayClue()) {
-            return;
+            return undefined;
         }
 
         const { name, score, clientID } = correctResponder;
 
-        if ((clueStart.scores[clientID] < 0) && (score > 0)) {
+        if (((clueStart.scores[clientID] ?? 0) < 0) && (score > 0)) {
             return { reaction: HostReaction.BackInTheBlack, name, amount: score };
         }
 
@@ -112,6 +116,8 @@ export class HostReactions {
         if (this.streakCount === 3) {
             return { reaction: HostReaction.Streak, name, amount: score };
         }
+
+        return undefined;
     }
 }
 

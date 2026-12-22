@@ -2,7 +2,7 @@ import {
     Box, Flex, Input, RangeSlider, RangeSliderFilledTrack, RangeSliderThumb, RangeSliderTrack, Slider, SliderFilledTrack, SliderThumb, SliderTrack, Text
 } from "@chakra-ui/react";
 import { TriviaGameSettings } from "jparty-shared";
-import { ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 
 interface SettingSliderProps {
     label: string;
@@ -13,12 +13,12 @@ interface SettingSliderProps {
     step?: number;
     isDisabled?: boolean;
     onChange: (value: number) => void;
-    onChangeEnd?: (value: number) => void;
+    onChangeEnd?: ((value: number) => void) | undefined;
     // sits right next to the slider
     button?: ReactNode;
 }
 
-export function SettingSlider({ label, value, displayValue, min = 0, max = 100, step = 1, isDisabled, onChange, onChangeEnd, button }: SettingSliderProps) {
+export function SettingSlider({ label, value, displayValue, min = 0, max = 100, step = 1, isDisabled = false, onChange, onChangeEnd, button }: SettingSliderProps) {
     return (
         <Box className={"setting"}>
             <Flex className={"setting-row"}>
@@ -29,7 +29,7 @@ export function SettingSlider({ label, value, displayValue, min = 0, max = 100, 
             <Flex alignItems={"center"} gap={"0.5em"}>
                 {button}
                 <Slider aria-label={label} aria-valuetext={displayValue} value={value} min={min} max={max} step={step} isDisabled={isDisabled}
-                    onChange={onChange} onChangeEnd={onChangeEnd}>
+                    onChange={onChange} {...(onChangeEnd && { onChangeEnd })}>
                     <SliderTrack><SliderFilledTrack /></SliderTrack>
                     <SliderThumb />
                 </Slider>
@@ -45,7 +45,7 @@ interface ClueYearSliderProps {
     onChangeEnd: (minClueYear: number, maxClueYear: number) => void;
 }
 
-export function ClueYearSlider({ minClueYear, maxClueYear, isDisabled, onChangeEnd }: ClueYearSliderProps) {
+export function ClueYearSlider({ minClueYear, maxClueYear, isDisabled = false, onChangeEnd }: ClueYearSliderProps) {
     // a new set of categories gets picked every time this changes, so wait until they let go
     const [years, setYears] = useState([minClueYear, maxClueYear]);
 
@@ -61,7 +61,7 @@ export function ClueYearSlider({ minClueYear, maxClueYear, isDisabled, onChangeE
             </Flex>
 
             <RangeSlider aria-label={["Earliest year", "Latest year"]} value={years} min={TriviaGameSettings.MIN_CLUE_YEAR} max={TriviaGameSettings.MAX_CLUE_YEAR}
-                isDisabled={isDisabled} onChange={setYears} onChangeEnd={([newMinClueYear, newMaxClueYear]) => onChangeEnd(newMinClueYear, newMaxClueYear)}>
+                isDisabled={isDisabled} onChange={setYears} onChangeEnd={([newMinClueYear = minClueYear, newMaxClueYear = maxClueYear]) => onChangeEnd(newMinClueYear, newMaxClueYear)}>
                 <RangeSliderTrack><RangeSliderFilledTrack /></RangeSliderTrack>
                 <RangeSliderThumb index={0} />
                 <RangeSliderThumb index={1} />
@@ -81,7 +81,7 @@ interface SettingStepperProps {
     onChange: (value: number) => void;
 }
 
-export function SettingStepper({ label, description, value, min, max, step = 1, isDisabled, onChange }: SettingStepperProps) {
+export function SettingStepper({ label, description, value, min, max, step = 1, isDisabled = false, onChange }: SettingStepperProps) {
     // whatever is being typed right now. it isn't necessarily a number that we can use yet
     const [draft, setDraft] = useState<string | undefined>();
 

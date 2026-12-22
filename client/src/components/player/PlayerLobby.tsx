@@ -1,7 +1,7 @@
 
 import { Box, Button, FormControl, FormErrorMessage, FormLabel, Heading, Input, Stack, Text } from "@chakra-ui/react";
 import { PlayerSocket } from "jparty-shared";
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { isMobile } from "react-device-detect";
 
 import { getClientID, joinSessionName } from "../../misc/client-utils";

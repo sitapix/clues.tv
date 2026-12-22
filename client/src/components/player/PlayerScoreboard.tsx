@@ -1,5 +1,5 @@
 import { Box, Flex, Heading, SimpleGrid, Text } from "@chakra-ui/react";
-import { getSortedSessionPlayerIDs, SessionState, SocketID, TriviaClueBonus, TriviaClueDecision } from "jparty-shared";
+import { getSortedSessionPlayers, SessionState, TriviaClueBonus, TriviaClueDecision } from "jparty-shared";
 import { PiCrownSimpleFill } from "react-icons/pi";
 
 import Signature from "../common/Signature";
@@ -17,17 +17,16 @@ export const MAX_COMPACT_SCOREBOARD_PLAYERS = 5;
 export default function PlayerScoreboard() {
     const context = useSession();
 
-    const sortedSessionPlayerIDs = getSortedSessionPlayerIDs(context.sessionPlayers);
-    const numPlayers = sortedSessionPlayerIDs.length;
-    const scores = sortedSessionPlayerIDs.map(playerID => context.sessionPlayers[playerID].score);
+    const sortedSessionPlayers = getSortedSessionPlayers(context.sessionPlayers);
+    const numPlayers = sortedSessionPlayers.length;
+    const scores = sortedSessionPlayers.map(([_, player]) => player.score);
 
     return (
         <>
             <Heading as={"h2"} className={"section-label"}>Scoreboard</Heading>
 
             <SimpleGrid gap={`${ROW_GAP_EM}em`} marginTop={"0.5em"}>
-                {sortedSessionPlayerIDs.map((playerID: SocketID, index: number) => {
-                    const player = context.sessionPlayers[playerID];
+                {sortedSessionPlayers.map(([playerID, player], index) => {
                     const place = getPlace(player.score, scores);
 
                     // as the player scoreboard boxes animate, players with a higher score are rendered above those with a lower score

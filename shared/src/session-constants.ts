@@ -1,6 +1,7 @@
 
-import { ClaimedLeaderboardSpot, MAX_EARNED_REVERSAL_SCORE_FOR_LEADERBOARD } from "./leaderboard-constants";
+import { type ClaimedLeaderboardSpot, MAX_EARNED_REVERSAL_SCORE_FOR_LEADERBOARD } from "./leaderboard-constants";
 import { TriviaClueDecisionInfo } from "./trivia-game";
+import type { Serialized } from "./utils";
 
 export enum SessionState {
     Lobby,
@@ -49,7 +50,7 @@ export enum PauseReason {
 export interface ClueAppeal {
     playerName: string;
     response: string;
-    correctAnswer?: string; // left out if someone else might still get to answer
+    correctAnswer?: string | undefined; // left out if someone else might still get to answer
     wasRuledCorrect: boolean;
     isOverturned: boolean;
     numVotes: number;
@@ -90,47 +91,55 @@ export interface PlayerResponses {
     [PlayerResponseType.Wager]: number
 }
 
+// one stroke of a signature, in the same format as react-sketch-canvas
+export interface SignaturePath {
+    readonly paths: { readonly x: number, readonly y: number }[];
+    readonly strokeWidth: number;
+    readonly strokeColor: string;
+    readonly drawMode: boolean;
+    readonly startTimestamp?: number;
+    readonly endTimestamp?: number;
+}
+
+function createEmptyResponses(): PlayerResponses {
+    return {
+        [PlayerResponseType.Clue]: "",
+        [PlayerResponseType.Wager]: 0
+    };
+}
+
 export class Player {
-    clientID: string;
-    name: string;
-    signatureImageBase64: string;
-    signatureCanvasPath: any[];
-    connected: boolean;
-    state: PlayerState;
-    score: number;
-    earnedReversalScore: number;
+    signatureImageBase64 = "";
+    signatureCanvasPath: SignaturePath[] = [];
+    connected = true;
+    state = PlayerState.Idle;
+    score = 0;
+    earnedReversalScore = 0;
     isLeaderboardGame?: boolean; // only filled in for clients
-    tossupWeight: number;
-    positionChange: number;
-    minWager: number;
-    maxWager: number;
-    responses: PlayerResponses;
-    submitted: boolean;
-    decided: boolean;
-    finalRevealStage: FinalRevealStage;
+    tossupWeight = 1;
+    positionChange = 0;
+    minWager = 0;
+    maxWager = 0;
+    responses = createEmptyResponses();
+    submitted = false;
+    decided = false;
+    finalRevealStage = FinalRevealStage.Hidden;
     clueDecisionInfo: TriviaClueDecisionInfo | undefined;
-    queuedForDeletion: boolean;
+    queuedForDeletion = false;
     // the host removed this player. their score stays on the board until the game is over
-    removed: boolean;
+    removed = false;
     // this player has nothing to wager on the final clue, but they get to answer it for fun
-    playingAlong: boolean;
-    playedAlongCorrectly: boolean;
+    playingAlong = false;
+    playedAlongCorrectly = false;
     claimedLeaderboardSpot: ClaimedLeaderboardSpot | undefined;
 
-    constructor(clientID: string, name: string) {
-        this.connected = true;
-        this.clientID = clientID;
-        this.name = name;
-        this.signatureImageBase64 = "";
-        this.signatureCanvasPath = [];
-        this.reset();
-    }
+    constructor(public clientID: string, public name: string) { }
 
-    static clone(source: Player) {
-        let clonedPlayer = Object.assign(new Player("", ""), source);
-        clonedPlayer.signatureCanvasPath = JSON.parse(JSON.stringify(source.signatureCanvasPath));
-
-        return clonedPlayer;
+    static clone(source: Serialized<Player>): Player {
+        return Object.assign(new Player(source.clientID, source.name), source, {
+            signatureCanvasPath: structuredClone(source.signatureCanvasPath),
+            clueDecisionInfo: source.clueDecisionInfo && TriviaClueDecisionInfo.clone(source.clueDecisionInfo)
+        });
     }
 
     reset() {
@@ -142,8 +151,6 @@ export class Player {
         this.minWager = 0;
         this.maxWager = 0;
         this.clearResponses();
-        this.submitted = false;
-        this.decided = false;
         this.clearClueDecision();
         this.queuedForDeletion = false;
         this.removed = false;
@@ -162,11 +169,7 @@ export class Player {
     }
 
     clearResponses() {
-        this.responses = {
-            [PlayerResponseType.Clue]: "",
-            [PlayerResponseType.Wager]: 0
-        }
-
+        this.responses = createEmptyResponses();
         this.finalRevealStage = FinalRevealStage.Hidden;
         this.playingAlong = false;
         this.playedAlongCorrectly = false;
@@ -197,32 +200,22 @@ export type SocketID = string;
 // signatures are by far the heaviest part of a player, and they almost never change. so they're sent seperately from the rest of the player's state
 export interface PlayerSignature {
     imageBase64: string;
-    canvasPath?: any[]; // only sent to the player who drew it
+    canvasPath?: SignaturePath[]; // only sent to the player who drew it
 }
 
 export type PlayerSignatures = Record<SocketID, PlayerSignature>;
 export type SessionHosts = Record<SocketID, Host>;
 export type SessionPlayers = Record<SocketID, Player>;
 
-export function getSortedSessionPlayerIDs(sessionPlayers: SessionPlayers) {
-    return Object.keys(sessionPlayers).sort((a: SocketID, b: SocketID) => {
-        const playerA = sessionPlayers[a];
-        const playerB = sessionPlayers[b];
-
-        // sort players by score; break ties with alphabetical order
-        if (playerA.score === playerB.score) {
-            return playerA.name.localeCompare(playerB.name);
-        }
-
-        return playerB.score - playerA.score;
-    });
+export function getSortedSessionPlayers(sessionPlayers: SessionPlayers): [SocketID, Player][] {
+    // sort players by score; break ties with alphabetical order
+    return Object.entries(sessionPlayers).sort(([_a, a], [_b, b]) => (b.score - a.score) || a.name.localeCompare(b.name));
 }
 
-export function cloneSessionPlayers(source: SessionPlayers) {
-    const clonedSessionPlayers: SessionPlayers = {};
-    for (const playerID in source) {
-        clonedSessionPlayers[playerID] = Player.clone(source[playerID]);
-    }
+export function getSortedSessionPlayerIDs(sessionPlayers: SessionPlayers): SocketID[] {
+    return getSortedSessionPlayers(sessionPlayers).map(([playerID]) => playerID);
+}
 
-    return clonedSessionPlayers;
+export function cloneSessionPlayers(source: Record<SocketID, Serialized<Player>>): SessionPlayers {
+    return Object.fromEntries(Object.entries(source).map(([playerID, player]) => [playerID, Player.clone(player)]));
 }

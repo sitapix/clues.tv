@@ -1,5 +1,5 @@
 import { Flex, IconButton, Modal, ModalContent } from "@chakra-ui/react";
-import { ReactNode } from "react";
+import type { ReactNode } from "react";
 import { FaTimes } from "react-icons/fa";
 
 interface PlayerSheetProps {

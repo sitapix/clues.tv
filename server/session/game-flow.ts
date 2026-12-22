@@ -1,12 +1,12 @@
 
 import {
-    AttemptReconnectResult, AudioType, countsForLeaderboard, getSortedSessionPlayerIDs, HostServerSocket, PauseReason, SessionAnnouncement,
-    SessionState, SessionTimeoutType, SocketID, TriviaClueBonus, VoiceLineType
+    AttemptReconnectResult, AudioType, countsForLeaderboard, getSortedSessionPlayerIDs, HostServerSocket, PauseReason, SessionAnnouncement, SessionState,
+    SessionTimeoutType, type SocketID, TriviaClueBonus, VoiceLineType
 } from "jparty-shared";
 
-import { Audience } from "./audience.js";
+import type { Audience } from "./audience.js";
 import { Broadcast } from "./broadcast.js";
-import { ClueFlow, JudgeResponse } from "./clue-flow.js";
+import { ClueFlow, type JudgeResponse } from "./clue-flow.js";
 import { Session } from "./session.js";
 import { Stage } from "./stage.js";
 import { didClueSelectorClearCategory } from "./voice-lines.js";
@@ -207,11 +207,14 @@ export class GameFlow {
         const { session } = this;
 
         // if this player was already in this session (i.e. they left and came back) let them pick up where they left off instead of starting over
-        if (session.attemptReconnectPlayer(playerID, clientID) === AttemptReconnectResult.InvalidClientID) {
+        const isNewPlayer = session.attemptReconnectPlayer(playerID, clientID) === AttemptReconnectResult.InvalidClientID;
+        const existingPlayer = session.players[playerID];
+
+        if (isNewPlayer) {
             session.connectPlayer(playerID, clientID, playerName);
         }
-        else {
-            session.players[playerID].name = playerName;
+        else if (existingPlayer) {
+            existingPlayer.name = playerName;
         }
 
         sendTelemetryEvent(TelemetryEvent.PlayerJoined, this.session.name, { player_name: playerName });
@@ -463,7 +466,7 @@ export class GameFlow {
         const { categoryIndex, clueIndex } = this.lastCluePosition!;
 
         // give the players some warning first. clue bonuses are always announced, so we don't have to worry about it in that case
-        if (!session.getCurrentRound()?.categories[categoryIndex].clues[clueIndex].bonus) {
+        if (!session.getCurrentRound()?.categories[categoryIndex]?.clues[clueIndex]?.bonus) {
             await this.stage.announce(SessionAnnouncement.FinalClue);
         }
 
@@ -493,8 +496,9 @@ export class GameFlow {
         stage.animatePositionChanges();
 
         // don't interrupt a clue for this. the big screen already says what happened
-        if (session.isWaitingForClueSelection && !session.isPaused) {
-            stage.playVoiceLine(VoiceLineType.RulingReversed, 0, { name: session.players[responderID].name });
+        const responder = session.players[responderID];
+        if (responder && session.isWaitingForClueSelection && !session.isPaused) {
+            stage.playVoiceLine(VoiceLineType.RulingReversed, 0, { name: responder.name });
             this.startClueSelectionNudges();
         }
     }

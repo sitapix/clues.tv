@@ -1,7 +1,7 @@
 
 import dotenv from "dotenv";
 import type { Request, Response } from "express";
-import { VoiceType } from "jparty-shared";
+import { isEnumValue, VoiceType } from "jparty-shared";
 import { pipeline, Readable } from "stream";
 
 import { debugLog, formatDebugLog, LogCategory, LogVerbosity } from "../misc/log.js";
@@ -18,13 +18,13 @@ const TTS_MODEL = "tts-1";
 
 // stream TTS audio straight from OpenAI to the client so playback can begin before the whole file is generated
 export async function streamVoiceAudio(req: Request, res: Response) {
-    const voiceType = req.query.voiceType as VoiceType;
+    const { voiceType } = req.query;
     const voiceLine = (typeof req.query.voiceLine === "string") ? req.query.voiceLine : "";
     const sessionName = (typeof req.query.sessionName === "string") ? req.query.sessionName.toLowerCase() : "";
 
     // only stream a voice line that this session is actually trying to speak right now
     const session = getSession(sessionName);
-    if (!session || !voiceLine || (voiceLine !== session.currentVoiceLine) || !shouldStreamVoiceAudio(voiceType)) {
+    if (!session || !voiceLine || (voiceLine !== session.currentVoiceLine) || !isEnumValue(VoiceType, voiceType) || !shouldStreamVoiceAudio(voiceType)) {
         res.sendStatus(204);
         return;
     }
@@ -57,7 +57,7 @@ export async function streamVoiceAudio(req: Request, res: Response) {
 
         res.setHeader("Content-Type", "audio/mpeg");
 
-        const audioStream = Readable.fromWeb(response.body as any);
+        const audioStream = Readable.fromWeb(response.body);
 
         pipeline(audioStream, res, (e) => {
             if (e) {

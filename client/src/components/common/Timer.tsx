@@ -6,7 +6,7 @@ import { isMobile } from "react-device-detect";
 import { CSSTransition } from "react-transition-group";
 
 import { Layer } from "../../misc/ui-constants";
-import { ActionWindow, useActionWindow } from "../../session/action-window";
+import { type ActionWindow, useActionWindow } from "../../session/action-window";
 
 import "../../style/components/Timer.css";
 
@@ -53,7 +53,7 @@ export default function Timer({ small = isMobile }: TimerProps) {
             <Box ref={timerRef}>
                 <Box id={small ? "mobile-timer-wrapper" : "desktop-timer-wrapper"} className={`timer-wrapper ${small ? "mobile-box" : "box"} screen`} zIndex={Layer.Top} role={"timer"} aria-label={"Time remaining"}>
                     <Box id={"timer"}>
-                        <Text className={small ? "score-text" : "title-text"} fontSize={small ? "2em" : "4em"} color={isLowOnTime ? "var(--jeopardy-yellow)" : undefined}>{timeRemainingSec}</Text>
+                        <Text className={small ? "score-text" : "title-text"} fontSize={small ? "2em" : "4em"} {...(isLowOnTime && { color: "var(--jeopardy-yellow)" })}>{timeRemainingSec}</Text>
                     </Box>
                 </Box>
             </Box>

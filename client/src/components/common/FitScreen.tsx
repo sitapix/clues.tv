@@ -1,5 +1,5 @@
 import { Box } from "@chakra-ui/react";
-import { ReactNode, useLayoutEffect, useRef } from "react";
+import { type ReactNode, useLayoutEffect, useRef } from "react";
 
 // anything smaller than this isn't readable. scrolling is the last resort
 const MIN_SCALE = 0.6;
