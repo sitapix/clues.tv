@@ -166,3 +166,53 @@ export async function getRandomFinalClueSchema(minYear: number, maxYear: number)
 
     return finalClueSchema;
 }
+
+// i.e. "this gas", or "these small birds"
+const CLUE_SUBJECT_REGEX = /\b(this|these)\s+([a-z'-]{3,})(?:\s+([a-z'-]{3,}))?/i;
+
+// only look through part of the database, so that nobody notices how long this takes
+const SIMILAR_CLUES_SEARCH_SIZE = 50000;
+const MAX_SIMILAR_ANSWERS = 8;
+
+const MAX_KEYWORDS = 3;
+
+// the words that say the most about what a clue is about. names come first (but any word could be at the start of a sentence), and then long words
+function getKeywords(question: string) {
+    const words = [...new Set(question.match(/[a-z]{5,}/gi) ?? [])];
+    const isName = (word: string) => /^[A-Z]/.test(word) && !question.startsWith(word);
+
+    return words.sort((a, b) => Number(isName(b)) - Number(isName(a)) || b.length - a.length).slice(0, MAX_KEYWORDS);
+}
+
+// from the most similar to the least
+function getSimilarCluePatterns(question: string) {
+    const [, determiner, firstWord, secondWord] = CLUE_SUBJECT_REGEX.exec(question) ?? [];
+    const subjects = secondWord ? [`${firstWord} ${secondWord}`, secondWord, firstWord] : firstWord ? [firstWord] : [];
+
+    return [...subjects.map(subject => `%${determiner} ${subject}%`), ...getKeywords(question).map(keyword => `%${keyword}%`)];
+}
+
+// the answers to other clues that are asking for the same kind of thing, or at least mention the same thing. not all of them make sense, but that's trivia for you
+export function getSimilarAnswers(question: string, isWrong: (answer: string) => boolean = () => true) {
+    const patterns = getSimilarCluePatterns(question);
+    if (!db || !patterns.length) {
+        return [];
+    }
+
+    const maxClueID = Number(db.prepare("SELECT MAX(id) AS id FROM clues").get()?.id ?? 0);
+    const minClueID = Math.floor(Math.random() * Math.max(maxClueID - SIMILAR_CLUES_SEARCH_SIZE, 1));
+    const search = db.prepare("SELECT DISTINCT answer FROM clues WHERE id BETWEEN ? AND ? AND question LIKE ? LIMIT ?");
+
+    for (const pattern of patterns) {
+        const answers = search
+            .all(minClueID, minClueID + SIMILAR_CLUES_SEARCH_SIZE, pattern, MAX_SIMILAR_ANSWERS)
+            .map(row => String(row.answer))
+            .filter(isWrong);
+
+        if (answers.length) {
+            return answers;
+        }
+    }
+
+    return [];
+}

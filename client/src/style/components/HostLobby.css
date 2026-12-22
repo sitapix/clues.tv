@@ -138,6 +138,18 @@
     overflow-wrap: anywhere;
 }
 
+.lobby-bot-level {
+    display: block;
+    color: var(--phone-muted);
+    font-size: 0.65em;
+    font-weight: normal;
+}
+
+#add-bot-box {
+    flex-shrink: 0;
+    margin-bottom: 1em;
+}
+
 .crowded .lobby-player .signature-tile {
     height: 2.8em;
     width: 4em;

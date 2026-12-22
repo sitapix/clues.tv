@@ -1,4 +1,5 @@
 import type { AudioType, VoiceType } from "./audio-constants";
+import type { BotLevel } from "./bots";
 import type {
     AttemptReconnectResult,
     ClueAppeal,
@@ -72,6 +73,7 @@ export interface ClientToServerEvents extends Record<CheatSocket, () => void> {
     [HostSocket.StartGame]: (callback: (success: boolean) => void) => void;
     [HostSocket.PlayAgain]: () => void;
     [HostSocket.UpdatePaused]: (isPaused: boolean) => void;
+    [HostSocket.AddBot]: (level: BotLevel) => void;
     [HostSocket.RemovePlayer]: (playerID: SocketID) => void;
     // clueID is whichever clue the host was looking at, in case the game has moved on since then
     [HostSocket.OverturnRuling]: (playerID: SocketID, clueID: number) => void;

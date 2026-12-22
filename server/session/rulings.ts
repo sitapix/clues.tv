@@ -3,6 +3,7 @@ import {
     canReverseDecision,
     type ClueAppeal,
     getNumRequiredReversalVotes,
+    getNumReversalVoters,
     type Player,
     PlayerResponseType,
     type SessionPlayers,
@@ -101,7 +102,7 @@ function reverseRuling(player: Player, info: TriviaClueDecisionInfo) {
 function countReversalVotes(players: SessionPlayers, info: TriviaClueDecisionInfo) {
     return {
         numVotes: info.reversalVoterIDs.filter(voterID => players[voterID]?.connected).length,
-        numVotesNeeded: getNumRequiredReversalVotes(Object.values(players).filter(player => player.connected).length)
+        numVotesNeeded: getNumRequiredReversalVotes(getNumReversalVoters(players))
     };
 }
 

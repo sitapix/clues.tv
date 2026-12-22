@@ -19,6 +19,9 @@ import { isUsingTestClues } from "../api-requests/trivia-db.js";
 
 // tells clients about the current state of a session. every update knows who's allowed to see it, and which order its parts need to arrive in
 export class Broadcast {
+    // called whenever there's something new to react to, once everyone else knows about it
+    onUpdate: (() => void) | undefined;
+
     constructor(
         private session: Session,
         private audience: Audience
@@ -38,6 +41,11 @@ export class Broadcast {
 
     // clients wait for the players before they show any of this, so the players always need to go last
     state() {
+        this.sendState();
+        this.onUpdate?.();
+    }
+
+    private sendState() {
         const { currentAnnouncement, state, phaseTimer, name } = this.session;
         phaseTimer.update(name, currentAnnouncement !== undefined ? "Announcement" : getEnumName(SessionState, state));
 
@@ -57,7 +65,7 @@ export class Broadcast {
         // responses are a secret right now, but each player still needs to see their own
         this.toHosts(ServerSocket.UpdateSessionPlayers, getPublicPlayers(this.session));
 
-        for (const playerID of this.session.getConnectedPlayerIDs()) {
+        for (const playerID of this.session.getConnectedPeopleIDs()) {
             this.toClient(playerID, ServerSocket.UpdateSessionPlayers, getPublicPlayers(this.session, playerID));
         }
     }

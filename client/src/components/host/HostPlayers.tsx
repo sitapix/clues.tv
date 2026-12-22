@@ -127,7 +127,7 @@ export default function HostPlayers() {
                                 <Text className={"setting-description"}>
                                     {isRemoving
                                         ? `They can't rejoin this game${isInGame ? ". Their score stays up" : ""}`
-                                        : `${player.removed ? "Removed" : player.connected ? "Here" : "Away"}${isLobby ? "" : `, ${formatDollarValueString(player.score)}`}`}
+                                        : `${player.removed ? "Removed" : player.botLevel ? "Bot" : player.connected ? "Here" : "Away"}${isLobby ? "" : `, ${formatDollarValueString(player.score)}`}`}
                                 </Text>
                             </Box>
 

@@ -166,6 +166,7 @@ export class Stage {
             this.broadcast.toClient(clientID, ServerSocket.StartTimeout, ...args);
         } else {
             this.broadcast.toEveryone(ServerSocket.StartTimeout, ...args);
+            this.broadcast.onUpdate?.();
         }
     }
 

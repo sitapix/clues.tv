@@ -15,11 +15,13 @@ import {
 } from "jparty-shared";
 
 import type { Audience } from "./audience.js";
+import { Bots } from "./bots.js";
 import { Broadcast } from "./broadcast.js";
 import { ClueFlow, type JudgeResponse } from "./clue-flow.js";
 import type { Session } from "./session.js";
 import { Stage } from "./stage.js";
 import { didClueSelectorClearCategory } from "./voice-lines.js";
+import { getClueDecision } from "../api-requests/clue-decision.js";
 import { getGameGenerationErrorMessage } from "../api-requests/trivia-db.js";
 import { formatDebugLog } from "../misc/log.js";
 
@@ -39,16 +41,26 @@ export class GameFlow {
     // players act on the current clue directly
     readonly clue: ClueFlow;
 
+    readonly bots: Bots;
+
     private stage: Stage;
 
     constructor(
         readonly session: Session,
         audience: Audience,
-        judgeResponse?: JudgeResponse
+        judgeResponse: JudgeResponse = getClueDecision
     ) {
         this.broadcast = new Broadcast(session, audience);
         this.stage = new Stage(session, this.broadcast, (error, clientID) => this.handleError(error, clientID));
-        this.clue = new ClueFlow(session, this.broadcast, this.stage, judgeResponse);
+        this.clue = new ClueFlow(
+            session,
+            this.broadcast,
+            this.stage,
+            async (clue, response, responder) => this.bots.judge(responder) ?? judgeResponse(clue, response, responder)
+        );
+
+        this.bots = new Bots(this);
+        this.broadcast.onUpdate = () => this.bots.update();
     }
 
     // ==================
@@ -61,7 +73,7 @@ export class GameFlow {
         const { preparation } = session;
 
         // getting a game ready takes a moment, so make sure an impatient second tap doesn't start another one
-        if (session.state !== SessionState.Lobby || preparation.isLocked || !session.getConnectedPlayerIDs().length) {
+        if (session.state !== SessionState.Lobby || preparation.isLocked || !session.getConnectedPeopleIDs().length) {
             return false;
         }
 
@@ -103,6 +115,7 @@ export class GameFlow {
 
     // nothing happens in this game after this
     close() {
+        this.bots.close();
         this.stage.close();
         this.session.endGame();
     }
@@ -177,6 +190,8 @@ export class GameFlow {
             // everyone may have confirmed the current window while we were paused
             this.clue.attemptAccelerateWindow();
         }
+
+        this.bots.update();
     }
 
     // nobody can play without the big screen, so everything waits until it's back
@@ -230,7 +245,7 @@ export class GameFlow {
         session.promptGameStarter();
 
         // if the session is waiting for a clue selection, and this newly joined player is the only one here... they need to select a clue
-        if (session.isWaitingForClueSelection && session.getConnectedPlayerIDs().length === 1) {
+        if (session.isWaitingForClueSelection && session.getConnectedPeopleIDs().length === 1) {
             session.resetClueSelection();
             session.promptClueSelection();
             this.startClueSelectionNudges();
