@@ -4,6 +4,7 @@ import { Player, PlayerResponseType, SessionState, TriviaCategory, TriviaClue, T
 import { useContext, useRef } from "react";
 import { CSSTransition } from "react-transition-group";
 
+import HostScoreStrip from "./HostScoreStrip";
 import ResponderInfo from "./ResponderInfo";
 import FitText from "../common/FitText";
 import FormattedDollarValue from "../common/FormattedDollarValue";
@@ -18,10 +19,11 @@ interface HostClueProps {
     triviaClue: TriviaClue,
     showCorrectAnswer?: boolean,
     numSubmittedResponders?: number,
-    numResponders?: number
+    numResponders?: number,
+    buzzersOpen?: boolean
 }
 
-export default function HostClue({ triviaCategory, triviaClue, showCorrectAnswer, numSubmittedResponders, numResponders }: HostClueProps) {
+export default function HostClue({ triviaCategory, triviaClue, showCorrectAnswer, numSubmittedResponders, numResponders, buzzersOpen }: HostClueProps) {
     const correctAnswerRef = useRef(null);
     const frozenSpotlightResponderRef = useRef<Player | undefined>(undefined);
 
@@ -52,13 +54,16 @@ export default function HostClue({ triviaCategory, triviaClue, showCorrectAnswer
     // only show the correct answer if either: 1) nobody responded or 2) someone did respond and we're also showing their decision
     showCorrectAnswer = showCorrectAnswer && (triviaClue.isAllPlayClue() || showClueDecision || !spotlightResponder);
 
+    // the final answers take turns being revealed, which is already a lot more interesting than waiting
+    const isChecking = (context.sessionState === SessionState.WaitingForClueDecision) && (triviaClue.bonus !== TriviaClueBonus.AllWager);
+
     return (
-        <Box id={"clue"}>
+        <Box id={"clue"} className={isChecking ? "checking" : ""}>
             <Box id={"clue-header"} onClick={() => handleDebugCommand(DebugCommand.UpdateSessionState, SessionState.PromptClueSelection)}>
                 <Heading size={"lg"} className={"category-text"}>
                     {triviaCategory.name}{!isWagerBonus && <> for <span className={"gold-text"}>{formatDollarValueString(triviaClue.value)}</span></>}
                 </Heading>
-                <Text fontSize={"1.1em"}><i>From the year {triviaClue.year}</i></Text>
+                <Text fontSize={"1.25em"}><i>From {triviaClue.year}</i></Text>
             </Box>
 
             {/* it's still a dollar value from the board until the clue is read */}
@@ -80,10 +85,12 @@ export default function HostClue({ triviaCategory, triviaClue, showCorrectAnswer
                 </CSSTransition>
             </Box>
 
-            <Box height={"7.5em"} flexShrink={0}>
+            <Box height={"7.25em"} flexShrink={0}>
                 <ResponderInfo triviaClue={triviaClue} responder={spotlightResponder} responseType={PlayerResponseType.Clue} showClueDecision={showClueDecision}
-                    numSubmittedResponders={numSubmittedResponders} numResponders={numResponders} />
+                    numSubmittedResponders={numSubmittedResponders} numResponders={numResponders} buzzersOpen={buzzersOpen} isChecking={isChecking} />
             </Box>
+
+            <HostScoreStrip />
         </Box>
     );
 }

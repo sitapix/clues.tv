@@ -39,6 +39,13 @@
     box-shadow: 0 0.15rem 0 #8a1010;
 }
 
+/* this one has a lot more to say */
+.buzzer.armed.failed {
+    padding: 0 1em;
+    font-size: 1.5em;
+    white-space: normal;
+}
+
 /* the lobby has other things to fit */
 .buzzer.practice {
     --buzzer-size: calc(min(12rem, 55vw, 28dvh) * var(--fit, 1));

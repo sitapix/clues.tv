@@ -2,9 +2,7 @@ import { useState } from "react";
 
 // nobody reads a tutorial, so each of these shows up at the moment it matters instead, and goes away for good once a player has done it themselves
 export enum Hint {
-    PickClue = "pickClue",
-    Buzz = "buzz",
-    Wager = "wager"
+    PickClue = "pickClue"
 }
 
 const getHintKey = (hint: Hint) => `learned-${hint}`;

@@ -1,7 +1,7 @@
 #signature-box {
     margin-right: 0.5em;
     height: 7em;
-    width: 10.5em;
+    width: 11.5em;
     display: flex;
     justify-content: center;
     align-items: center;
@@ -20,6 +20,15 @@
     align-items: center;
 }
 
+/* the most important moment of every clue. it should be obvious from the corner of your eye */
+.clue-card .box.screen.buzzers-open {
+    background-color: #d32020;
+}
+
+.checking-text {
+    animation: fade-in 0.3s linear 0.3s both;
+}
+
 /* a wager turns into a response during the final reveal */
 .responder-response {
     animation: fade-in 0.3s ease-out both;
@@ -29,14 +38,14 @@
 
 .clue-decision-enter {
     animation-name: fade-in;
-    animation-duration: 0.5s;
+    animation-duration: 0.2s;
     animation-timing-function: ease-in-out;
     animation-fill-mode: both;
 }
 
 .clue-decision-exit {
     animation-name: fade-in;
-    animation-duration: 0.5s;
+    animation-duration: 0.2s;
     animation-timing-function: ease-in-out;
     animation-direction: reverse;
     animation-fill-mode: both;

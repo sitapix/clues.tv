@@ -53,7 +53,7 @@ export default function PlayerScoreboard() {
                             </Box>
 
                             <Text className={"player-scoreboard-name"}>
-                                {(playerID === socket.id) ? `${formatPlayerName(player.name)} (you)` : formatPlayerName(player.name)}{!player.connected && " (away)"}
+                                {(playerID === socket.id) ? `${formatPlayerName(player.name)} (you)` : formatPlayerName(player.name)}{!player.connected && (player.removed ? " (removed)" : " (away)")}
                             </Text>
 
                             <Flex alignItems={"center"} gap={"0.4em"} flexShrink={0} whiteSpace={"nowrap"}>

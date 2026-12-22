@@ -1,0 +1,96 @@
+import { Box } from "@chakra-ui/react";
+import { getSortedSessionPlayerIDs, Player, SessionState } from "jparty-shared";
+import { useContext, useEffect, useRef, useState } from "react";
+
+import { LayoutContext } from "../common/Layout";
+import { formatDollarValueString, formatPlayerName } from "../../misc/client-utils";
+
+import "../../style/components/HostScoreStrip.css";
+
+// one thing at a time: the ruling, then the money, then who's ahead
+const SCORE_CHANGE_DELAY_MS = 1300;
+const ORDER_CHANGE_DELAY_MS = 1900;
+const CLEAR_CHANGE_DELAY_MS = 2500;
+
+const MAX_CELL_WIDTH_EM = 14;
+
+type Scores = Record<string, number>;
+
+// everyone's score, always on screen, in the same order as every other scoreboard
+export default function HostScoreStrip() {
+    const context = useContext(LayoutContext);
+
+    const players: Player[] = getSortedSessionPlayerIDs(context.sessionPlayers).map(playerID => context.sessionPlayers[playerID]);
+    const spotlightClientID = context.sessionPlayers[context.spotlightResponderID]?.clientID;
+
+    const latestOrder = players.map(player => player.clientID);
+    const latestScores: Scores = Object.fromEntries(players.map(player => [player.clientID, player.score]));
+
+    // these lag behind the real thing while a change is being shown
+    const [scores, setScores] = useState(latestScores);
+    const [order, setOrder] = useState(latestOrder);
+    const [changes, setChanges] = useState<Scores>({});
+
+    const scoresRef = useRef(scores);
+    scoresRef.current = scores;
+
+    useEffect(() => {
+        const newChanges: Scores = {};
+
+        for (const clientID of latestOrder) {
+            const previousScore = scoresRef.current[clientID];
+            if ((previousScore !== undefined) && (previousScore !== latestScores[clientID])) {
+                newChanges[clientID] = latestScores[clientID] - previousScore;
+            }
+        }
+
+        setChanges(newChanges);
+
+        if (!Object.keys(newChanges).length) {
+            setScores(latestScores);
+            setOrder(latestOrder);
+            return;
+        }
+
+        const timeouts = [
+            setTimeout(() => setScores(latestScores), SCORE_CHANGE_DELAY_MS),
+            setTimeout(() => setOrder(latestOrder), ORDER_CHANGE_DELAY_MS),
+            setTimeout(() => setChanges({}), CLEAR_CHANGE_DELAY_MS)
+        ];
+
+        return () => timeouts.forEach(clearTimeout);
+    }, [JSON.stringify([latestOrder, latestScores])]);
+
+    // someone who just joined isn't in there yet
+    const visibleOrder = [...order.filter(clientID => clientID in latestScores), ...latestOrder.filter(clientID => !order.includes(clientID))];
+    const cellWidth = `min(${100 / Math.max(players.length, 1)}%, ${MAX_CELL_WIDTH_EM}em)`;
+
+    // the elements themselves always stay in the same order, so that the browser can slide them around
+    const stablePlayers = [...players].sort((a, b) => a.clientID.localeCompare(b.clientID));
+
+    return (
+        <Box className={"host-score-strip"} role={"group"} aria-label={"Scoreboard"}>
+            {stablePlayers.map(player => {
+                const index = visibleOrder.indexOf(player.clientID);
+                const score = scores[player.clientID] ?? player.score;
+                const change = changes[player.clientID];
+                const isSpotlight = (player.clientID === spotlightClientID) && (context.sessionState !== SessionState.PromptClueSelection);
+
+                return (
+                    <Box key={player.clientID} className={`host-score ${isSpotlight ? "spotlight" : ""}`} opacity={player.connected ? 1 : 0.5}
+                        style={{ width: cellWidth, left: `calc(50% + ${index - (players.length / 2)} * ${cellWidth})` }}>
+
+                        <span className={"host-score-name"}>{formatPlayerName(player.name)}</span>
+                        <span key={score} className={`host-score-value score-text ${(score < 0) ? "negative" : ""} ${change ? "changed" : ""}`}>{formatDollarValueString(score)}</span>
+
+                        {!!change && (
+                            <span className={`host-score-change score-text ${(change > 0) ? "correct" : "incorrect"}`}>
+                                {(change > 0) ? "+" : ""}{formatDollarValueString(change)}
+                            </span>
+                        )}
+                    </Box>
+                );
+            })}
+        </Box>
+    );
+}

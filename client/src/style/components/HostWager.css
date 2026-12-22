@@ -2,11 +2,16 @@
     display: flex;
     flex-direction: column;
     height: 100%;
-    padding: 2em 0 1.25em;
+    padding: 2em 0 0.4em;
 }
 
 #wager-category {
     flex: 1;
     min-height: 0;
     padding: 1em 12vw;
+}
+
+#wager .host-score-strip {
+    width: calc(100% - 14em);
+    margin: 1em auto 0;
 }

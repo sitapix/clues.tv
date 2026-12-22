@@ -1,0 +1,20 @@
+#pause-screen {
+    position: fixed;
+    inset: 0;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 0.75em;
+    animation: fade-in 0.2s ease-out both;
+}
+
+#pause-screen.player-screen {
+    background-color: var(--phone-sheet);
+}
+
+#pause-screen .resume-button {
+    margin-top: 1em;
+    background-color: var(--jeopardy-yellow);
+    color: #07074f;
+    text-shadow: none;
+}

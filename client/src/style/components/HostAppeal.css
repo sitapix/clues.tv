@@ -1,0 +1,32 @@
+#host-appeal {
+    position: fixed;
+    top: 1.25em;
+    left: 50%;
+    width: max-content;
+    max-width: 56em;
+    padding: 0.75em 1.5em;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    transform: translateX(-50%);
+}
+
+.host-appeal-appear,
+.host-appeal-enter {
+    animation: host-appeal-drop 0.3s ease-out both;
+}
+
+.host-appeal-exit {
+    animation: host-appeal-drop 0.2s ease-in reverse both;
+}
+
+@keyframes host-appeal-drop {
+    from {
+        opacity: 0;
+        transform: translate(-50%, -100%);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(-50%);
+    }
+}

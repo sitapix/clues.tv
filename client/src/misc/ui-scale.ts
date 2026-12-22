@@ -5,8 +5,21 @@ export const DEFAULT_UI_SCALE = 100;
 export const MIN_UI_SCALE = 50;
 export const MAX_UI_SCALE = 150;
 
+// the big screen is always designed to look like this, no matter how large it really is. at 1080p, that's 24px
+const BIG_SCREEN_WIDTH_REM = 80;
+const BIG_SCREEN_HEIGHT_REM = 45;
+
+let isBigScreen = false;
+
+export function setIsBigScreen(isBig: boolean) {
+    isBigScreen = isBig;
+    applyUIScale();
+}
+
+const getStorageKey = () => isBigScreen ? LocalStorageKey.BigScreenUIScale : LocalStorageKey.UIScale;
+
 export function getUIScale(): number {
-    const storedScale = parseInt(localStorage[LocalStorageKey.UIScale]);
+    const storedScale = parseInt(localStorage[getStorageKey()]);
 
     if (!isNaN(storedScale) && (storedScale >= MIN_UI_SCALE) && (storedScale <= MAX_UI_SCALE)) {
         return storedScale;
@@ -16,12 +29,18 @@ export function getUIScale(): number {
 }
 
 export function updateUIScale(scale: number) {
-    localStorage[LocalStorageKey.UIScale] = scale;
+    localStorage[getStorageKey()] = scale;
     applyUIScale();
 }
 
 export function applyUIScale() {
     const scale = getUIScale();
+
+    // nobody is close enough to a TV to notice that its text is too small until it's too late. so it grows along with the screen
+    if (isBigScreen) {
+        document.documentElement.style.fontSize = `calc(min(100vw / ${BIG_SCREEN_WIDTH_REM}, 100vh / ${BIG_SCREEN_HEIGHT_REM}) * ${scale / 100})`;
+        return;
+    }
 
     document.documentElement.style.fontSize = (scale === DEFAULT_UI_SCALE) ? "" : `${scale}%`;
 }

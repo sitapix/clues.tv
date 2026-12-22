@@ -1,10 +1,11 @@
 
 import { Box, Center, Flex, Spinner, Text } from "@chakra-ui/react";
-import { AudioType, HostServerSocket, LeaderboardPlayers, LeaderboardStatsSchema, LeaderboardType, NORMAL_GAME_SETTINGS, ServerSocket, SessionAnnouncement, SessionState, SessionTimeoutType, TriviaClueBonus, TriviaGameSettingsPreset, VoiceType } from "jparty-shared";
+import { AudioType, ClueAppeal, HostServerSocket, LeaderboardPlayers, LeaderboardStatsSchema, LeaderboardType, NORMAL_GAME_SETTINGS, PauseReason, ServerSocket, SessionAnnouncement, SessionState, SessionTimeoutType, TriviaClueBonus, TriviaGameSettingsPreset, VoiceType } from "jparty-shared";
 import { useContext, useEffect, useRef, useState } from "react";
 import { GoMute } from "react-icons/go";
 import { CSSTransition, SwitchTransition } from "react-transition-group";
 
+import HostAppeal from "./HostAppeal";
 import HostClue from "./HostClue";
 import HostGameOver from "./HostGameOver";
 import HostLobby from "./HostLobby";
@@ -15,7 +16,7 @@ import Announcement from "./HostAnnouncement";
 import { LayoutContext } from "../common/Layout";
 import ServerMessageAlert from "../common/ServerMessage";
 import Timer from "../common/Timer";
-import { getSpeechSynthesisVoices, playAudio, playLocalVoice, playOpenAIVoice, playSpeechSynthesisVoice, setMusicEndingAfterCurrentTrack, subscribeToMuteState, isAudioMuted, unlockVoiceAudio } from "../../misc/audio";
+import { getSpeechSynthesisVoices, playAudio, playLocalVoice, playOpenAIVoice, playSpeechSynthesisVoice, setAudioPaused, setMusicEndingAfterCurrentTrack, subscribeToMuteState, isAudioMuted, unlockVoiceAudio } from "../../misc/audio";
 import { addMockSocketEventHandler, removeMockSocketEventHandler } from "../../misc/mock-socket";
 import { estimateClientTimeMs, socket } from "../../misc/socket";
 import { Layer } from "../../misc/ui-constants";
@@ -57,6 +58,10 @@ export default function HostLayout() {
     const [gamePreviewCategoryNames, setGamePreviewCategoryNames] = useState<string[] | undefined>();
     const [responseWindowOpenTimeMs, setResponseWindowOpenTimeMs] = useState<number | undefined>();
     const [responseWindowOpen, setResponseWindowOpen] = useState(false);
+    const [buzzWindowOpenTimeMs, setBuzzWindowOpenTimeMs] = useState<number | undefined>();
+    const [buzzersOpen, setBuzzersOpen] = useState(false);
+    const [appeal, setAppeal] = useState<ClueAppeal | undefined>();
+    const isPausedRef = useRef(false);
 
     useEffect(() => {
         getSpeechSynthesisVoices();
@@ -75,6 +80,8 @@ export default function HostLayout() {
         socket.on(HostServerSocket.UpdateGamePreview, handleUpdateGamePreview);
         socket.on(ServerSocket.StartTimeout, handleStartTimeout);
         socket.on(ServerSocket.StopTimeout, handleStopTimeout);
+        socket.on(ServerSocket.UpdatePaused, handleUpdatePaused);
+        socket.on(HostServerSocket.UpdateAppeal, handleUpdateAppeal);
         // the state doesn't actually change until the players arrive, see Layout
         socket.on(ServerSocket.UpdateSessionPlayers, handleUpdateSessionState);
 
@@ -106,6 +113,8 @@ export default function HostLayout() {
             socket.off(HostServerSocket.UpdateGamePreview, handleUpdateGamePreview);
             socket.off(ServerSocket.StartTimeout, handleStartTimeout);
             socket.off(ServerSocket.StopTimeout, handleStopTimeout);
+            socket.off(ServerSocket.UpdatePaused, handleUpdatePaused);
+            socket.off(HostServerSocket.UpdateAppeal, handleUpdateAppeal);
             socket.off(ServerSocket.UpdateSessionPlayers, handleUpdateSessionState);
 
             removeMockSocketEventHandler(HostServerSocket.UpdateLeaderboardPlayers, handleUpdateLeaderboardPlayers);
@@ -130,11 +139,41 @@ export default function HostLayout() {
 
     const handleStartTimeout = (timeoutType: SessionTimeoutType, openTimeMs: number) => {
         setResponseWindowOpenTimeMs((timeoutType === SessionTimeoutType.ResponseWindow) ? estimateClientTimeMs(openTimeMs) : undefined);
+
+        if (timeoutType === SessionTimeoutType.BuzzWindow) {
+            setBuzzWindowOpenTimeMs(estimateClientTimeMs(openTimeMs));
+        }
     }
 
     const handleStopTimeout = () => {
-        setResponseWindowOpenTimeMs(undefined);
+        // the window isn't over, it's only on hold
+        if (!isPausedRef.current) {
+            setResponseWindowOpenTimeMs(undefined);
+        }
     }
+
+    const handleUpdatePaused = (pauseReason: PauseReason | null | undefined) => {
+        isPausedRef.current = !!pauseReason;
+        setAudioPaused(!!pauseReason);
+    }
+
+    const handleUpdateAppeal = (appeal: ClueAppeal | null | undefined) => {
+        setAppeal(appeal ?? undefined);
+    }
+
+    // everyone's buzzer opens at the same time, and so does ours
+    useEffect(() => {
+        const remainingMs = (buzzWindowOpenTimeMs ?? 0) - Date.now();
+        if ((context.sessionState !== SessionState.ClueTossup) || (buzzWindowOpenTimeMs === undefined)) {
+            setBuzzersOpen(false);
+            return;
+        }
+
+        setBuzzersOpen(remainingMs <= 0);
+
+        const timeout = setTimeout(() => setBuzzersOpen(true), Math.max(remainingMs, 0));
+        return () => clearTimeout(timeout);
+    }, [context.sessionState, buzzWindowOpenTimeMs]);
 
     useEffect(() => {
         if (responseWindowOpenTimeMs === undefined) {
@@ -340,7 +379,7 @@ export default function HostLayout() {
             case SessionState.ReadingClueSelection:
             case SessionState.ReadingClue:
             case SessionState.ClueTossup:
-                return <HostClue triviaCategory={triviaCategory} triviaClue={triviaClue} />;
+                return <HostClue triviaCategory={triviaCategory} triviaClue={triviaClue} buzzersOpen={buzzersOpen} />;
             case SessionState.ClueResponse:
                 return <HostClue triviaCategory={triviaCategory} triviaClue={triviaClue} numSubmittedResponders={numSubmittedResponders} numResponders={numResponders} />;
             case SessionState.WagerResponse:
@@ -370,6 +409,7 @@ export default function HostLayout() {
 
             <Timer />
             <ServerMessageAlert />
+            <HostAppeal appeal={appeal} />
             <HostMenu section={menuSection} setSection={setMenuSection} />
 
             <Flex height={"100vh"} width={"100vw"} alignContent={"center"} justifyContent={"center"}>

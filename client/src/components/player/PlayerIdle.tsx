@@ -2,6 +2,7 @@
 import { Box, Button, Heading, Stack, Text } from "@chakra-ui/react";
 import { FinalRevealStage, Player, PlayerResponseType, PlayerSocket, PlayerState, SessionAnnouncement, SessionState, TriviaClueBonus, TriviaClueDecision } from "jparty-shared";
 import { useContext, useEffect, useState } from "react";
+import { isMobile } from "react-device-detect";
 
 import { buzzerUnmountTimeMs } from "./PlayerBuzzer";
 import PlayerClue, { useCurrentClue } from "./PlayerClue";
@@ -13,6 +14,7 @@ import { LayoutContext } from "../common/Layout";
 import { formatDollarValueString, formatOrdinal, formatPlayerName, getPlace } from "../../misc/client-utils";
 import { socket } from "../../misc/socket";
 import { SESSION_ANNOUNCEMENT_MESSAGES } from "../../misc/ui-constants";
+import { canKeepScreenAwake } from "../../misc/wake-lock";
 
 interface PlayerStatus {
     title: string,
@@ -80,10 +82,10 @@ export default function PlayerIdle({ player: initialPlayer, announcement, setIsE
 
         // same rule as the show: nobody can wager money that they don't have
         const isFinalClueLive = (triviaClue?.bonus === TriviaClueBonus.AllWager) &&
-            (context.sessionState >= SessionState.ReadingClue) && (context.sessionState <= SessionState.WagerResponse);
+            [SessionState.ReadingClue, SessionState.WagerResponse].includes(context.sessionState);
 
         if (isFinalClueLive && (player.score <= 0)) {
-            return { title: "You're sitting this one out", detail: "You need more than $0" };
+            return { title: "No wager this time", detail: "Play along for pride" };
         }
 
         switch (context.sessionState) {
@@ -122,7 +124,10 @@ export default function PlayerIdle({ player: initialPlayer, announcement, setIsE
                     const isWager = context.sessionState === SessionState.WagerResponse;
 
                     if (player.submitted) {
-                        return { title: "Got it!", detail: spotlightResponder ? undefined : "Waiting for everyone else" };
+                        const promptState = isWager ? PlayerState.PromptWager : PlayerState.PromptClueResponse;
+                        const numWaiting = players.filter(player => player.connected && !player.submitted && (player.state === promptState)).length;
+
+                        return { title: "Locked in", detail: numWaiting ? `Waiting on ${numWaiting} more` : undefined };
                     }
 
                     if (isSpotlight || (player.state === PlayerState.PromptWager) || (player.state === PlayerState.PromptClueResponse)) {
@@ -143,7 +148,7 @@ export default function PlayerIdle({ player: initialPlayer, announcement, setIsE
                 {
                     if (triviaClue?.bonus === TriviaClueBonus.AllWager) {
                         if (!spotlightResponder && players.every(player => player.score <= 0)) {
-                            return { title: "Nobody could bet", detail: "Everyone needed more than $0" };
+                            return { title: "No wagers this time", detail: "Nobody finished above $0" };
                         }
 
                         if (!spotlightResponder) {
@@ -158,14 +163,14 @@ export default function PlayerIdle({ player: initialPlayer, announcement, setIsE
                             return { title: `${isSpotlight ? "You" : spotlightName} ${response ? `said "${response}"` : "didn't answer"}`, detail: stakes };
                         }
 
-                        return { title: `${isSpotlight ? "You" : spotlightName} bet ${formatDollarValueString(wager)}`, detail: stakes };
+                        return { title: `${isSpotlight ? "You" : spotlightName} wagered ${formatDollarValueString(wager)}`, detail: stakes };
                     }
 
                     const didRespond = isSpotlight || !!triviaClue?.isAllPlayClue();
                     const response = player.responses[PlayerResponseType.Clue];
 
                     return {
-                        title: (didRespond || !spotlightName) ? "Is it right?" : `${spotlightName} is answering`,
+                        title: (didRespond || !spotlightName) ? "Is it right?" : `Checking ${spotlightName}'s answer…`,
                         detail: (didRespond && response) ? `You said "${response}"` : undefined
                     };
                 }
@@ -177,12 +182,24 @@ export default function PlayerIdle({ player: initialPlayer, announcement, setIsE
                     const shownInfo = isOwnDecision ? info : getClueDecision(spotlightResponder);
 
                     if (!shownInfo) {
-                        if ((triviaClue?.bonus === TriviaClueBonus.AllWager) && !players.some(getClueDecision)) {
-                            return { title: "Nobody could bet", detail: "Everyone needed more than $0" };
+                        const playAlongNames = players.filter(player => player.playedAlongCorrectly).map(player => formatPlayerName(player.name));
+
+                        if (player.playedAlongCorrectly) {
+                            return { title: "You got it!", detail: "Worth nothing but pride" };
+                        }
+
+                        if (playAlongNames.length) {
+                            return { title: `${playAlongNames.join(", ")} got it too`, detail: "Just for pride" };
+                        }
+
+                        const didAnyoneAnswer = players.some(getClueDecision);
+
+                        if ((triviaClue?.bonus === TriviaClueBonus.AllWager) && !didAnyoneAnswer) {
+                            return { title: "No wagers this time", detail: "Nobody finished above $0" };
                         }
 
                         const isAllPlay = triviaClue?.bonus === TriviaClueBonus.AllPlay;
-                        return { title: isAllPlay ? "Here's how everyone did" : "Nobody got it" };
+                        return { title: isAllPlay ? "Here's how everyone did" : didAnyoneAnswer ? "Nobody got it" : "No one buzzed in" };
                     }
 
                     const value = formatDollarValueString(shownInfo.clueValue);
@@ -241,6 +258,8 @@ export default function PlayerIdle({ player: initialPlayer, announcement, setIsE
                         <Button onClick={handleEditSignature} className={"secondary-button"}>
                             {player.signatureImageBase64 ? "Edit your signature" : "Draw your signature"}
                         </Button>
+
+                        {isMobile && !canKeepScreenAwake && <Text className={"muted-text"} fontSize={"0.9em"}>Turn off auto-lock in your phone's settings so it stays awake</Text>}
                     </Stack>
                 )}
 

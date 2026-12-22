@@ -75,6 +75,38 @@ export function setMusicEndingAfterCurrentTrack(ending: boolean) {
 const MUSIC_SILENCE_GRACE_MS = 500;
 let musicSilenceTimeout: ReturnType<typeof setTimeout> | undefined;
 
+// whatever was playing when the game was paused
+let pausedMusicAudios: HTMLAudioElement[] | undefined;
+
+// whatever should be playing once the game isn't paused anymore, if that's something else
+let queuedMusicAudioType: AudioType | undefined;
+
+// the server repeats whatever the host was saying, so there's no need to hold on to that
+export function setAudioPaused(paused: boolean) {
+    if (paused === !!pausedMusicAudios) {
+        return;
+    }
+
+    if (paused) {
+        pausedMusicAudios = Object.values(musicAudios).filter(audio => !!audio && !audio.paused);
+        pausedMusicAudios.forEach(audio => audio.pause());
+        stopVoiceInProgress();
+        return;
+    }
+
+    const audios = pausedMusicAudios || [];
+    pausedMusicAudios = undefined;
+
+    const currentMusicAudio = (currentMusicAudioType !== undefined) ? musicAudios[currentMusicAudioType] : undefined;
+    audios.filter(audio => audio === currentMusicAudio).forEach(audio => audio.play().catch(() => recomputeMusicPlaying()));
+
+    if (queuedMusicAudioType !== undefined) {
+        const audioType = queuedMusicAudioType;
+        queuedMusicAudioType = undefined;
+        playAudio(audioType);
+    }
+}
+
 function isAnyMusicPlaying() {
     return Object.values(musicAudios).some((audio) => !!audio && !audio.paused);
 }
@@ -99,7 +131,7 @@ function recomputeMusicPlaying() {
         return;
     }
 
-    if (musicEndingAfterCurrentTrack) {
+    if (musicEndingAfterCurrentTrack || pausedMusicAudios) {
         return;
     }
 
@@ -170,7 +202,7 @@ const soundEffectAudios: { [key in AudioType]?: HTMLAudioElement } = {
     [AudioType.ClueResponseSubmitted]: createAudio(ClueResponseSubmittedMP3),
     [AudioType.WagerResponseSubmitted]: createAudio(WagerResponseSubmittedMP3),
     [AudioType.CorrectDecision]: createAudio(CorrectDecisionMP3),
-    //[AudioType.IncorrectDecision]: createAudio(IncorrectDecisionMP3),
+    [AudioType.IncorrectDecision]: createAudio(IncorrectDecisionMP3),
     [AudioType.ClueSelected]: createAudio(ClueSelectedMP3),
     [AudioType.FoundWagerBonus]: createAudio(FoundWagerBonusMP3),
     [AudioType.AllWagerCategoryRevealed]: createAudio(AllWagerCategoryRevealedMP3),
@@ -318,6 +350,11 @@ export function playAudio(audioType: AudioType) {
     }
 
     const musicAudio = musicAudios[audioType];
+    if (musicAudio && pausedMusicAudios) {
+        queuedMusicAudioType = audioType;
+        return;
+    }
+
     if (musicAudio) {
         // let thinking music play its last few notes. if everyone finished early, it fades out like any other music
         const thinkingMusic = musicAudios[AudioType.ThinkingMusic];
@@ -490,7 +527,7 @@ function getSpeechSynthesisVoice(voiceType: VoiceType) {
     return getAutomaticClassicVoice(voiceType) || voices[0];
 }
 
-const SPEECH_SYNTHESIS_START_DELAY_MS = 1000;
+const SPEECH_SYNTHESIS_START_DELAY_MS = 400;
 
 let speechSynthesisStartTimeout: ReturnType<typeof setTimeout> | undefined;
 

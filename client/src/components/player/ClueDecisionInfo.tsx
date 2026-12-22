@@ -69,8 +69,11 @@ export default function ClueDecisionInfo({ playerID }: ClueDecisionInfoProps) {
                 <Box flex={1} minWidth={0} textAlign={"left"} lineHeight={1.3}>
                     <Text fontWeight={"bold"}>{name}</Text>
                     <Text className={"muted-text"} fontSize={"0.9em"} overflowWrap={"anywhere"}>
-                        {info.response ? <>"{info.response}"</> : "No answer"}{info.isReversal && " (reversed)"}
+                        {info.response ? <>"{info.response}"</> : "No answer"}{info.isReversal && " (overturned)"}
                     </Text>
+
+                    {(numCurrentVoters > 0) && !info.isReversal &&
+                        <Text className={"gold-text"} fontSize={"0.9em"} role={"status"}>{numCurrentVoters} of {numRequiredVoters} votes to overturn</Text>}
                 </Box>
 
                 {/* the scoreboard is already showing this while everyone's looking at the decision */}
@@ -80,20 +83,17 @@ export default function ClueDecisionInfo({ playerID }: ClueDecisionInfoProps) {
 
                 {canVoteToReverseDecision && !isConfirmingVote &&
                     <Button onClick={handleVoteClick} className={"secondary-button"} flexShrink={0} height={"2.75em"} fontSize={"0.9em"}
-                        aria-label={`Wrong call? Vote to reverse the ruling for ${name}`}>Reverse</Button>}
-
-                {hasVotedToReverseDecision && !info.isReversal &&
-                    <Text className={"muted-text"} fontSize={"0.9em"} whiteSpace={"nowrap"} role={"status"}>{numCurrentVoters} of {numRequiredVoters} votes</Text>}
+                        aria-label={`Wrong call? Vote to overturn the ruling for ${name}`}>Wrong call?</Button>}
             </Flex>
 
             {canVoteToReverseDecision && isConfirmingVote && (
                 <Box marginTop={"0.5em"}>
                     <Text fontSize={"0.9em"}>
-                        Are you sure? {name} has earned {formatDollarValueString(player.earnedReversalScore)} from decision reversals.
-                        They will be disqualified from the leaderboard if this decision is reversed
+                        Are you sure? {name} has earned {formatDollarValueString(player.earnedReversalScore)} from overturned rulings.
+                        They won't qualify for the leaderboard if this one is overturned too
                     </Text>
                     <Stack direction={"row"} justifyContent={"center"}>
-                        <Button onClick={emitVoteToReverseDecision} margin={"0.5em"} className={"primary-button"}>Yes, reverse it</Button>
+                        <Button onClick={emitVoteToReverseDecision} margin={"0.5em"} className={"primary-button"}>Yes, overturn it</Button>
                         <Button onClick={() => setIsConfirmingVote(false)} className={"secondary-button"} margin={"0.5em"}>Cancel</Button>
                     </Stack>
                 </Box>

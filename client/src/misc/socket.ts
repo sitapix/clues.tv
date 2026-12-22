@@ -12,7 +12,9 @@ const CLOCK_SYNC_SAMPLES = 3;
 let serverClockOffsetMs = 0;
 let bestClockSyncRttMs = Infinity;
 
-function syncClock() {
+export function syncClock() {
+    bestClockSyncRttMs = Infinity;
+
     for (let i = 0; i < CLOCK_SYNC_SAMPLES; i++) {
         const sentTimeMs = Date.now();
         socket.emit(ClientSocket.SyncClock, (serverTimeMs: number) => {
@@ -27,10 +29,28 @@ function syncClock() {
     }
 }
 
-socket.on(ReservedEvent.Connect, () => {
-    bestClockSyncRttMs = Infinity;
-    syncClock();
-});
+socket.on(ReservedEvent.Connect, syncClock);
+
+const CONNECTION_CHECK_TIMEOUT_MS = 1500;
+
+// a phone can kill our connection while it's asleep without telling us, and it could take a while to notice by itself.
+// returns true if the server can still hear us. otherwise, this starts over with a new connection
+export function checkConnection(): Promise<boolean> {
+    return new Promise(resolve => {
+        if (!socket.connected) {
+            resolve(false);
+            return;
+        }
+
+        socket.timeout(CONNECTION_CHECK_TIMEOUT_MS).emit(ClientSocket.SyncClock, (timeoutError: Error | null) => {
+            if (timeoutError) {
+                socket.disconnect().connect();
+            }
+
+            resolve(!timeoutError);
+        });
+    });
+}
 
 // convert a timestamp on the server's clock to this client's clock
 export function estimateClientTimeMs(serverTimeMs: number) {

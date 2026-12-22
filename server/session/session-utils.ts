@@ -301,9 +301,9 @@ export function updatePaused(sessionName: string, reason: PauseReason, shouldPau
     if (shouldPause) {
         session.addPauseReason(reason);
 
-        // the clock isn't running anymore
-        io.in(sessionName).emit(ServerSocket.StopTimeout);
+        // the clock isn't running anymore. clients need to know why before it stops, otherwise they'd think that time ran out
         io.in(sessionName).emit(ServerSocket.UpdatePaused, session.getPauseReason());
+        io.in(sessionName).emit(ServerSocket.StopTimeout);
         return;
     }
 
