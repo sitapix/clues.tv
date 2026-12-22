@@ -46,7 +46,7 @@ export default function ConnectionStatus() {
     return (
         <Box role={"status"} position={"fixed"} top={"1em"} left={"50%"} transform={"translateX(-50%)"} zIndex={Layer.ServerMessageAlert}
             className={"mobile-box"} padding={"0.5em 1em"} display={"flex"} alignItems={"center"} gap={"0.75em"} whiteSpace={"nowrap"}>
-            <Spinner size={"sm"} /> <b>connection lost. reconnecting...</b>
+            <Spinner size={"sm"} /> <b>Connection lost. Reconnecting...</b>
         </Box>
     );
 }

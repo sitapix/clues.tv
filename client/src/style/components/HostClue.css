@@ -1,63 +1,38 @@
-#question-box {
-    height: 50vh;
-    padding: 2em;
-    justify-content: center;
-    align-content: center;
-    overflow: auto;
+#clue {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 1.5em 0 1.25em;
 }
 
-#correct-answer {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    padding: 1em;
-    background-color: white;
+/* the timer is to the left of this */
+#clue-header {
+    flex-shrink: 0;
+    padding: 0 9em;
 }
 
-/* category box anims */
-
-.session-state-appear #category-box,
-.session-state-enter #category-box {
-    animation-name: slide-from-left;
-    animation-duration: 1s;
-    animation-delay: 50ms;
-    animation-timing-function: ease-in-out;
-    animation-fill-mode: both;
+/* there should always be plenty of room between a clue and the edges of the screen */
+#clue-text {
+    flex: 1;
+    min-height: 0;
+    padding: 1.5em 14vw 0.5em;
 }
 
-.session-state-exit #category-box {
-    animation-name: slide-from-left;
-    animation-duration: 1s;
-    animation-timing-function: ease-in-out;
-    animation-direction: reverse;
-    animation-fill-mode: both;
+/* always takes up space, so that the clue doesn't move when its answer is revealed */
+#correct-answer-box {
+    flex-shrink: 0;
+    height: 4.5em;
+    padding: 0 14vw;
+    margin-bottom: 0.5em;
 }
 
-/* question box anims */
-
-.question-box-appear,
-.question-box-enter {
-    animation-name: slide-from-right;
-    animation-duration: 1s;
-    animation-delay: 50ms;
-    animation-timing-function: ease-in-out;
-    animation-fill-mode: both;
-}
-
-.question-box-exit,
-.session-state-exit #question-box {
-    animation-name: slide-from-right;
-    animation-duration: 1s;
-    animation-timing-function: ease-in-out;
-    animation-direction: reverse;
-    animation-fill-mode: both;
+/* boxes that are on top of a card need to stand out from it */
+.clue-card .box.screen,
+#desktop-timer-wrapper {
+    background-color: var(--jeopardy-navy);
 }
 
 .correct-answer-appear,
 .correct-answer-enter {
-    animation-name: fade-in;
-    animation-duration: 0.5s;
-    animation-timing-function: ease-in-out;
-    animation-fill-mode: both;
+    animation: fade-in 0.25s linear both;
 }

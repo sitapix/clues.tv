@@ -53,8 +53,8 @@ export default function ResponderInfo({ triviaClue, responder, responseType, sho
     if (context.sessionState === SessionState.ClueTossup) {
         responderInfoState = "buzz-prompt";
         responderInfoBox = (
-            <Box className={"box submitted-responders-box"}>
-                <Heading size={"lg"} fontFamily={"clue"}>know it? buzz in!</Heading>
+            <Box className={"box screen submitted-responders-box"}>
+                <Heading size={"lg"} className={"title-text"}>Know it? Buzz in!</Heading>
             </Box>
         );
     }
@@ -62,8 +62,8 @@ export default function ResponderInfo({ triviaClue, responder, responseType, sho
         if (showSubmittedResponders) {
             responderInfoState = isWagerResponse ? "submitted-wager-responses" : "submitted-clue-responses";
             responderInfoBox = (
-                <Box className={"box submitted-responders-box"}>
-                    <Heading size={"lg"} fontFamily={"clue"}>{numSubmittedResponders}/{numResponders} players submitted</Heading>
+                <Box className={"box screen submitted-responders-box"}>
+                    <Heading size={"lg"} className={"title-text"}>{numSubmittedResponders}/{numResponders} players submitted</Heading>
                 </Box>
             );
         }
@@ -80,7 +80,7 @@ export default function ResponderInfo({ triviaClue, responder, responseType, sho
 
             responderInfoState = "all-play-results";
             responderInfoBox = (
-                <Box className={"box"} padding={"1em"} width={"30vw"} height={"7em"} marginLeft={"auto"} marginRight={"auto"}>
+                <Box className={"box screen"} padding={"1em"} width={"30vw"} height={"7em"} marginLeft={"auto"} marginRight={"auto"}>
                     {numCorrectResponders ? (
                         <Stack direction={"column"} spacing={"0.25em"} height={"100%"} overflow={"hidden"}>
                             <Text fontSize={"1.5em"} flexShrink={0}><b>{(numCorrectResponders === 1) ? "1 CORRECT RESPONSE" : `${numCorrectResponders} CORRECT RESPONSES`}</b></Text>
@@ -103,7 +103,7 @@ export default function ResponderInfo({ triviaClue, responder, responseType, sho
                 response = formatDollarValueString(responder.responses[responseType]);
             }
             else {
-                response = responder.responses[responseType];
+                response = responder.responses[responseType] || "";
             }
 
             let clueDecisionInfo = responder.clueDecisionInfo;
@@ -126,7 +126,7 @@ export default function ResponderInfo({ triviaClue, responder, responseType, sho
                                     {(showClueDecision && clueDecisionInfo) ?
                                         <>
                                             <Text><b>{clueDecisionInfo.decision.toUpperCase()}</b></Text>
-                                            {clueDecisionInfo.decision !== TriviaClueDecision.NeedsMoreDetail && <Heading className={"board-text"} fontWeight={0}>
+                                            {clueDecisionInfo.decision !== TriviaClueDecision.NeedsMoreDetail && <Heading className={"board-text"}>
                                                 <Text fontSize={"0.75em"}>{formatDollarValueString(clueDecisionInfo.clueValue * decisionModifier)}</Text>
                                             </Heading>}
                                         </> :
@@ -138,16 +138,16 @@ export default function ResponderInfo({ triviaClue, responder, responseType, sho
                         </CSSTransition>
                     </SwitchTransition>
 
-                    <Box className={"box"} padding={"1em"} width={isWagerResponse ? "15vw" : "25vw"} height={"7em"}>
+                    <Box className={"box screen"} padding={"1em"} width={isWagerResponse ? "15vw" : "25vw"} height={"7em"}>
                         {
                             responder && (
                                 <Stack direction={"column"} paddingLeft={"0.5em"} marginLeft={"-0.5em"} paddingRight={"1em"} overflow={"hidden"}>
-                                    <Box textAlign={"left"}>
+                                    <Box textAlign={"left"} fontSize={"1.2em"} lineHeight={"1.2"}>
                                         <b>{responder.name.toUpperCase()}</b>
                                     </Box>
 
                                     <Box textAlign={"left"} fontSize={"2em"} whiteSpace={"nowrap"}>
-                                        <i>{response}</i>
+                                        <i>{response.toUpperCase()}</i>
                                     </Box>
                                 </Stack>
                             )
@@ -158,13 +158,13 @@ export default function ResponderInfo({ triviaClue, responder, responseType, sho
         }
     }
 
-    let timeout: number | { enter: number, exit: number } = 1000;
+    let timeout: number | { enter: number, exit: number } = { enter: 200, exit: 150 };
     if (responderInfoState === "none") {
         timeout = 0;
     }
     else if (responderInfoState === "buzz-prompt") {
         // get out of the way immediately, because everyone's waiting to see who buzzed in
-        timeout = { enter: 1000, exit: 0 };
+        timeout = { enter: 200, exit: 0 };
     }
 
     return (

@@ -4,7 +4,7 @@ import { MAX_EARNED_REVERSAL_SCORE_FOR_LEADERBOARD, PlayerSocket, SocketID, Triv
 import { useContext, useState } from "react";
 
 import { LayoutContext } from "../common/Layout";
-import { formatDollarValueString } from "../../misc/client-utils";
+import { formatDollarValueString, formatPlayerName } from "../../misc/client-utils";
 import { socket } from "../../misc/socket";
 
 // reversing a decision takes a majority of the players who are here right now
@@ -32,7 +32,7 @@ export default function ClueDecisionInfo({ playerID }: ClueDecisionInfoProps) {
     }
 
     // ruling info
-    const rulingString = info.isReversal ? "reversed to" : "ruled";
+    const rulingString = info.isReversal ? "Reversed to" : "Ruled";
     const decisionModifier = (info.decision === TriviaClueDecision.Incorrect) ? -1 : 1;
     const clueValueString = (info.decision !== TriviaClueDecision.NeedsMoreDetail) && ` for ${formatDollarValueString(info.clueValue * decisionModifier)}`;
 
@@ -67,21 +67,21 @@ export default function ClueDecisionInfo({ playerID }: ClueDecisionInfoProps) {
     return (
         <Box key={player.clientID} className={"child-box"} padding={"0.5em"} margin={"0.5em"}>
             <Text overflowWrap={"anywhere"}>
-                <b>{player.name}</b> said {info.response ? <>"<i>{info.response}</i>"</> : "nothing"}. {rulingString} <b>{info.decision}</b>{clueValueString}
+                <b>{formatPlayerName(player.name)}</b> said {info.response ? <>"<i>{info.response}</i>"</> : "nothing"}. {rulingString} <b>{info.decision}</b>{clueValueString}
             </Text>
 
             {canVoteToReverseDecision && !isConfirmingVote &&
-                <Button onClick={handleVoteClick} size={"sm"} margin={"0.5em"}>wrong call? vote to reverse it</Button>}
+                <Button onClick={handleVoteClick} size={"sm"} margin={"0.5em"}>Wrong call? Vote to reverse it</Button>}
 
             {canVoteToReverseDecision && isConfirmingVote && (
                 <>
                     <Text fontSize={"0.9em"}>
-                        are you sure? {player.name} has earned {formatDollarValueString(player.earnedReversalScore)} from decision reversals.
-                        they will be disqualified from the leaderboard if this decision is reversed
+                        Are you sure? {formatPlayerName(player.name)} has earned {formatDollarValueString(player.earnedReversalScore)} from decision reversals.
+                        They will be disqualified from the leaderboard if this decision is reversed
                     </Text>
                     <Stack direction={"row"} justifyContent={"center"}>
-                        <Button onClick={emitVoteToReverseDecision} size={"sm"} margin={"0.5em"} colorScheme={"red"}>yes, vote to reverse</Button>
-                        <Button onClick={() => setIsConfirmingVote(false)} size={"sm"} margin={"0.5em"}>cancel</Button>
+                        <Button onClick={emitVoteToReverseDecision} size={"sm"} margin={"0.5em"} colorScheme={"red"}>Yes, vote to reverse</Button>
+                        <Button onClick={() => setIsConfirmingVote(false)} size={"sm"} margin={"0.5em"}>Cancel</Button>
                     </Stack>
                 </>
             )}

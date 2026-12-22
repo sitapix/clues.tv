@@ -76,7 +76,7 @@ export default function PlayerMenu() {
         onClick={onOpen}
         zIndex={zIndex}
       >
-        menu
+        Menu
       </Button>
 
       <Modal motionPreset={"none"} isOpen={isOpen} onClose={onClose}>

@@ -6,7 +6,7 @@ import { PiCrownSimpleFill } from "react-icons/pi";
 
 import { LayoutContext } from "../common/Layout";
 import Signature from "../common/Signature";
-import { formatDollarValueString, getScoreFontSize } from "../../misc/client-utils";
+import { formatDollarValueString, formatPlayerName, getScoreFontSize } from "../../misc/client-utils";
 
 const LEADERBOARD_SPOT_LABELS: Record<LeaderboardType, string> = {
     [LeaderboardType.AllTime]: "on the all time leaderboard",
@@ -50,7 +50,7 @@ export default function HostScoreboard() {
                                         <Box position={"relative"} top={"0.35em"}>
                                             {(index === 0 && player.score > 0) && <PiCrownSimpleFill style={{ display: "block" }} />}
                                         </Box>
-                                        <b>{player.name}</b>
+                                        <b>{formatPlayerName(player.name)}</b>
                                         {player.claimedLeaderboardSpot && (
                                             <Text fontSize={"0.8em"} alignSelf={"center"}>
                                                 <i>(#{player.claimedLeaderboardSpot.spot} {LEADERBOARD_SPOT_LABELS[player.claimedLeaderboardSpot.type]})</i>
@@ -75,7 +75,7 @@ export default function HostScoreboard() {
                 <SimpleGrid columns={2} spacingX={"2em"} textAlign={"left"}>
                     {remainingPlayerIDs.map((playerID: SocketID, index: number) => (
                         <Text key={sessionPlayers[playerID].clientID}>
-                            {NUM_PODIUM_PLAYERS + index + 1}. <b>{sessionPlayers[playerID].name}</b> <i>{formatDollarValueString(sessionPlayers[playerID].score)}</i>
+                            {NUM_PODIUM_PLAYERS + index + 1}. <b>{formatPlayerName(sessionPlayers[playerID].name)}</b> <i>{formatDollarValueString(sessionPlayers[playerID].score)}</i>
                         </Text>
                     ))}
                 </SimpleGrid>

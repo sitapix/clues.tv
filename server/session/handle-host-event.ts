@@ -186,7 +186,7 @@ function handleAttemptSpectate(socket: Socket, sessionName: string, clientID: st
 
     let session = getSession(sessionName);
     if (!session) {
-        socket.emit(ServerSocket.Message, new ServerSocketMessage(`Couldn't find a game with the code "${sessionName}"`, true));
+        socket.emit(ServerSocket.Message, new ServerSocketMessage(`Couldn't find a game with the code "${sessionName.toUpperCase()}"`, true));
         return;
     }
 
@@ -204,7 +204,7 @@ function handleAttemptSpectate(socket: Socket, sessionName: string, clientID: st
     session.connectHost(socket.id, clientID);
     joinSessionAsHost(socket, sessionName);
 
-    socket.emit(ServerSocket.Message, new ServerSocketMessage(`You're now watching "${sessionName}"`));
+    socket.emit(ServerSocket.Message, new ServerSocketMessage(`You're now watching "${sessionName.toUpperCase()}"`));
 }
 
 function handleLeaveSession(socket: Socket, sessionName: string, callback?: HostSocketCallback[HostSocket.LeaveSession]) {

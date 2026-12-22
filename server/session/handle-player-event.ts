@@ -19,6 +19,8 @@ import { formatText, validatePlayerName } from "../misc/text-utils.js";
 const VOICE_DELAY_MS = 1000;
 const WAGER_BONUS_VOICE_DELAY_MS = 1250;
 const ALL_WAGER_VOICE_DELAY_MS = 1000;
+// gives the board time to fill up before the first category is read. the first round doesn't need this, because we welcome everyone to the game first
+const BOARD_FILL_VOICE_DELAY_MS = 1500;
 
 // how long to linger on a response window that nobody can actually respond to (i.e. nobody has any money to wager)
 const EMPTY_RESPONSE_WINDOW_DURATION_MS = 4000;
@@ -40,7 +42,7 @@ function handleConnect(socket: Socket, sessionName: string, clientID: string, pl
 
     let session = getSession(sessionName);
     if (!session) {
-        socket.emit(ServerSocket.Message, new ServerSocketMessage(`Couldn't find a game with the code "${sessionName}". Check the host's screen and try again`, true));
+        socket.emit(ServerSocket.Message, new ServerSocketMessage(`Couldn't find a game with the code "${sessionName.toUpperCase()}". Check the host's screen and try again`, true));
 
         // reset session name, don't reset player name
         callback(true, false);
@@ -211,14 +213,17 @@ export function recursiveReadCategoryName(sessionName: string) {
         return;
     }
 
-    playVoiceLine(sessionName, VoiceLineType.ReadCategoryName);
+    emitToHosts(sessionName, HostServerSocket.UpdateReadingCategoryIndex, session.readingCategoryIndex);
+
+    const isFillingBoard = (session.readingCategoryIndex === 0) && (session.roundIndex > 0);
+    playVoiceLine(sessionName, VoiceLineType.ReadCategoryName, isFillingBoard ? BOARD_FILL_VOICE_DELAY_MS : 0);
+
     startTimeout(sessionName, SessionTimeoutType.ReadingCategoryName, () => {
         let session = getSession(sessionName);
         if (!session) {
             return;
         }
 
-        emitToHosts(sessionName, HostServerSocket.UpdateReadingCategoryIndex, session.readingCategoryIndex);
         session.readingCategoryIndex++;
 
         recursiveReadCategoryName(sessionName);

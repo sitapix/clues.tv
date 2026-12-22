@@ -1,70 +1,40 @@
 
-import { Box, Center, Flex, Heading, Text } from "@chakra-ui/react";
-import { HostServerSocket, PlayerState, SessionState, TriviaRound } from "jparty-shared";
-import { useContext, useEffect, useState } from "react";
+import { Box, Center, Flex, Text } from "@chakra-ui/react";
+import { PlayerState, SessionState, TriviaRound } from "jparty-shared";
+import { useContext, useState } from "react";
 
+import FitText from "../common/FitText";
 import FormattedDollarValue from "../common/FormattedDollarValue";
 import { LayoutContext } from "../common/Layout";
+import { formatPlayerName } from "../../misc/client-utils";
 import { DebugCommand, handleDebugCommand } from "../../misc/debug-command";
-import { addMockSocketEventHandler, removeMockSocketEventHandler } from "../../misc/mock-socket";
-import { socket } from "../../misc/socket";
 
 import "../../style/components/HostBoard.css";
-
-function getBoardPanelFontSize(isDollarValue: boolean, content: string) {
-    if (isDollarValue) {
-        return "4.5em";
-    }
-
-    if (content.length >= 35) {
-        return "1em";
-    }
-
-    if (content.length >= 25) {
-        return "1.25em";
-    }
-
-    if (content.length >= 20) {
-        return "1.5em";
-    }
-
-    if (content.length >= 15) {
-        return "1.75em";
-    }
-
-    if (content.length >= 10) {
-        return "2em";
-    }
-
-    return "2.5em";
-}
 
 // leaves enough room below the board to say whose turn it is
 const BOARD_FOOTER_HEIGHT = "3.5em";
 
-interface HostBoardProps {
-    triviaRound: TriviaRound
+const NUM_FILL_BURSTS = 7;
+const FILL_BURST_INTERVAL_MS = 220;
+
+// used to find the panel that a card should grow out of
+export function getBoardPanelID(categoryIndex: number, clueIndex: number) {
+    return `board-panel-${categoryIndex}-${clueIndex + 1}`;
 }
 
-export default function HostBoard({ triviaRound }: HostBoardProps) {
+interface HostBoardProps {
+    triviaRound: TriviaRound,
+    // dollar values appear a few at a time at the start of a round
+    fill: boolean
+}
+
+export default function HostBoard({ triviaRound, fill }: HostBoardProps) {
     const context = useContext(LayoutContext);
-    const [readingCategoryIndex, setReadingCategoryIndex] = useState(-1);
 
-    useEffect(() => {
-        socket.on(HostServerSocket.UpdateReadingCategoryIndex, handleUpdateReadingCategoryIndex);
-
-        addMockSocketEventHandler(HostServerSocket.UpdateReadingCategoryIndex, handleUpdateReadingCategoryIndex);
-
-        return () => {
-            socket.off(HostServerSocket.UpdateReadingCategoryIndex, handleUpdateReadingCategoryIndex);
-
-            removeMockSocketEventHandler(HostServerSocket.UpdateReadingCategoryIndex, handleUpdateReadingCategoryIndex);
-        }
-    }, []);
-
-    const handleUpdateReadingCategoryIndex = (readingCategoryIndex: number) => {
-        setReadingCategoryIndex(readingCategoryIndex);
-    }
+    const [fillDelaysMs] = useState(() => {
+        const numPanels = triviaRound.settings.numCategories * (triviaRound.settings.numClues + 1);
+        return [...Array(numPanels)].map(() => Math.floor(Math.random() * NUM_FILL_BURSTS) * FILL_BURST_INTERVAL_MS);
+    });
 
     const readingCategoryNames = context.sessionState === SessionState.ReadingCategoryNames;
     const clueSelector = Object.values(context.sessionPlayers).find(player => player.state === PlayerState.PromptClueSelection);
@@ -77,16 +47,24 @@ export default function HostBoard({ triviaRound }: HostBoardProps) {
     const boardPanelHeight = `calc((100vh - ${BOARD_FOOTER_HEIGHT}) / ${numPanels})`;
     const boardPanelWidth = `${100 / numCategories}vw`;
 
-    const BoardPanel = (content: any, categoryIndex: number, panelIndex: number) => {
+    const BoardPanel = (content: string | number, categoryIndex: number, panelIndex: number) => {
         return (
             <Box
-                key={`category-${categoryIndex}-${panelIndex}`} className={"board-panel-wrapper"}
+                key={`category-${categoryIndex}-${panelIndex}`} id={getBoardPanelID(categoryIndex, panelIndex - 1)} className={"board-panel-wrapper"}
                 height={boardPanelHeight} width={boardPanelWidth}>
 
-                <Box onClick={() => handleDebugCommand(DebugCommand.SelectClue, categoryIndex, panelIndex - 1)} className={"board-panel box"}>
-                    <Heading className={"board-text"} lineHeight={1} fontSize={getBoardPanelFontSize(panelIndex > 0, content)} fontWeight={0}>
-                        {typeof content === "string" ? content.toUpperCase() : content}
-                    </Heading>
+                <Box onClick={() => handleDebugCommand(DebugCommand.SelectClue, categoryIndex, panelIndex - 1)} className={"board-panel screen"}>
+                    {(typeof content === "number") ? (
+                        <Box className={fill ? "board-value-fill" : undefined} height={"100%"} width={"100%"}
+                            style={{ animationDelay: `${fillDelaysMs[(categoryIndex * numPanels) + panelIndex]}ms` }}>
+
+                            <FitText text={`${content}`} maxFontSizeEm={5} minFontSizeEm={1}>
+                                <FormattedDollarValue value={content} />
+                            </FitText>
+                        </Box>
+                    ) : (
+                        <FitText text={content} maxFontSizeEm={2.4} minFontSizeEm={0.75} className={"category-text"} />
+                    )}
                 </Box>
             </Box>
         )
@@ -98,23 +76,18 @@ export default function HostBoard({ triviaRound }: HostBoardProps) {
                 {[...Array(numCategories)].map((_, categoryIndex) => {
                     const triviaCategory = triviaRound.categories[categoryIndex];
 
-                    // give every other category column a different class so they can be animated differently
-                    const isEvenCategoryIndex = (categoryIndex % 2) === 0;
-                    const isVisible = readingCategoryNames ? (readingCategoryIndex >= categoryIndex) : true;
-
                     return (
-                        <Box key={`category-${categoryIndex}`} visibility={isVisible ? "visible" : "hidden"}
-                            className={`board-column ${isEvenCategoryIndex ? "even" : "odd"}${isVisible ? " visible" : ""}`}>
-
+                        <Box key={`category-${categoryIndex}`} className={"board-column"}>
                             {[...Array(numPanels)].map((_, panelIndex) => {
                                 // the first panel is the top of this category's column, which displays the category name
                                 if (panelIndex === 0) {
-                                    return BoardPanel(triviaCategory.completed ? "" : triviaCategory.name, categoryIndex, panelIndex);
+                                    // (which stays blank until every category has been introduced)
+                                    return BoardPanel((triviaCategory.completed || readingCategoryNames) ? "" : triviaCategory.name, categoryIndex, panelIndex);
                                 }
 
                                 const triviaClue = triviaCategory.clues[panelIndex - 1];
 
-                                return BoardPanel(triviaClue.completed ? "" : <FormattedDollarValue value={triviaClue.value} signOffsetY={"-14%"} />, categoryIndex, panelIndex);
+                                return BoardPanel(triviaClue.completed ? "" : triviaClue.value, categoryIndex, panelIndex);
                             })}
                         </Box>
                     );
@@ -123,7 +96,7 @@ export default function HostBoard({ triviaRound }: HostBoardProps) {
 
             <Center height={BOARD_FOOTER_HEIGHT} color={"white"} fontSize={"1em"} role={"status"}>
                 {!readingCategoryNames && clueSelector && (
-                    <Text className={"logo-text"} fontSize={"1.75em"} textShadow={"2px 2px black"}>{clueSelector.name}, pick a clue on your phone!</Text>
+                    <Text className={"title-text"} fontSize={"1.75em"} textShadow={"2px 2px black"}>{formatPlayerName(clueSelector.name)}, pick a clue on your phone!</Text>
                 )}
             </Center>
         </>

@@ -10,6 +10,12 @@ import ErrorBoundary from "./components/common/ErrorBoundary";
 import Layout from "./components/common/Layout";
 import { applyUIScale } from "./misc/ui-scale";
 
+import { theme } from "./style/theme";
+
+import "@fontsource/anton/400.css";
+import "@fontsource/oswald/700.css";
+import "@fontsource-variable/merriweather/wght.css";
+import "@fontsource-variable/merriweather/wght-italic.css";
 import "./style/anim.css";
 import "./style/font.css";
 import "./style/index.css";
@@ -20,7 +26,7 @@ const root = ReactDOM.createRoot(document.getElementById("root") as HTMLElement)
 
 root.render(
     <React.StrictMode>
-        <ChakraProvider>
+        <ChakraProvider theme={theme}>
             <Background />
             <ErrorBoundary>
                 <Layout />

@@ -5,6 +5,8 @@
 }
 
 #desktop-timer-wrapper {
+    top: 1.5em;
+    left: 1.5em;
     height: 6em;
     width: 6em;
 }
@@ -22,10 +24,8 @@
     width: 100%;
 }
 
-#timer .logo-text {
-    letter-spacing: 0;
+#timer p {
     line-height: 1;
-    transform: translateY(0.1em);
 }
 
 /* timer anims */

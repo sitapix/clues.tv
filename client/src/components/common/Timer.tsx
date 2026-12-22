@@ -85,9 +85,9 @@ export default function Timer({ small = isMobile }: TimerProps) {
             appear mountOnEnter unmountOnExit>
 
             <Box ref={timerRef}>
-                <Box id={small ? "mobile-timer-wrapper" : "desktop-timer-wrapper"} className={`timer-wrapper ${small ? "mobile-box" : "box"}`} zIndex={Layer.Top} role={"timer"} aria-label={"time remaining"}>
+                <Box id={small ? "mobile-timer-wrapper" : "desktop-timer-wrapper"} className={`timer-wrapper ${small ? "mobile-box" : "box"} screen`} zIndex={Layer.Top} role={"timer"} aria-label={"Time remaining"}>
                     <Box id={"timer"}>
-                        <Text className={"logo-text"} fontSize={small ? "2em" : "4em"} color={isLowOnTime ? "red.600" : undefined}>{timeRemainingSec}</Text>
+                        <Text className={"title-text"} fontSize={small ? "2em" : "4em"} color={isLowOnTime ? "var(--jeopardy-yellow)" : undefined}>{timeRemainingSec}</Text>
                     </Box>
                 </Box>
             </Box>

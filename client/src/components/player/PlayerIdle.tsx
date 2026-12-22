@@ -6,6 +6,7 @@ import { useContext, useEffect, useState } from "react";
 import { buzzerUnmountTimeMs } from "./PlayerBuzzer";
 import PlayerScoreboard from "./PlayerScoreboard";
 import { LayoutContext } from "../common/Layout";
+import { formatPlayerName } from "../../misc/client-utils";
 import { socket } from "../../misc/socket";
 
 interface PlayerIdleProps {
@@ -50,33 +51,33 @@ export default function PlayerIdle({ player, setIsEditingSignature, promptStartG
 
         switch (context.sessionState) {
             case SessionState.Lobby:
-                return promptStartGame ? "everyone here? you can start whenever you're ready" : "you're in! waiting for the game to start";
+                return promptStartGame ? "Everyone here? You can start whenever you're ready" : "You're in! Waiting for the game to start";
             case SessionState.ReadingCategoryNames:
-                return "watch the big screen! here come the categories";
+                return "Watch the big screen! Here come the categories";
             case SessionState.PromptClueSelection:
                 {
                     const clueSelector = players.find(player => player.state === PlayerState.PromptClueSelection);
 
                     if (player.state === PlayerState.PromptClueSelection) {
-                        return "it's your turn to pick a clue";
+                        return "It's your turn to pick a clue";
                     }
 
-                    return clueSelector ? `${clueSelector.name} is picking the next clue` : "the next clue is being picked";
+                    return clueSelector ? `${formatPlayerName(clueSelector.name)} is picking the next clue` : "The next clue is being picked";
                 }
             case SessionState.ReadingClueSelection:
             case SessionState.ReadingClue:
-                return "read the clue on the big screen";
+                return "Read the clue on the big screen";
             case SessionState.ClueTossup:
                 {
                     if (player.state === PlayerState.PromptBuzz) {
-                        return "the buzzers are open!";
+                        return "The buzzers are open!";
                     }
 
                     // everyone's buzzer closes for a moment while the server figures out who was first
                     const currentClue = context.triviaRound?.categories[context.categoryIndex]?.clues[context.clueIndex];
                     const alreadyResponded = !!currentClue && (player.clueDecisionInfo?.clue.id === currentClue.id);
 
-                    return alreadyResponded ? "you already had your chance at this one" : "who was first?";
+                    return alreadyResponded ? "You already had your chance at this one" : "Who was first?";
                 }
             case SessionState.WagerResponse:
             case SessionState.ClueResponse:
@@ -84,23 +85,23 @@ export default function PlayerIdle({ player, setIsEditingSignature, promptStartG
                     const verb = (context.sessionState === SessionState.WagerResponse) ? "wagering" : "answering";
 
                     if ((player.state === PlayerState.PromptClueResponse) || (player.state === PlayerState.PromptWager)) {
-                        return "the clock is ticking!";
+                        return "The clock is ticking!";
                     }
 
                     if (player.submitted) {
-                        return "got it! waiting for everyone else";
+                        return "Got it! Waiting for everyone else";
                     }
 
-                    return (spotlightResponder && !isSpotlight) ? `${spotlightResponder.name} is ${verb}` : `waiting for others to finish ${verb}`;
+                    return (spotlightResponder && !isSpotlight) ? `${formatPlayerName(spotlightResponder.name)} is ${verb}` : `Waiting for others to finish ${verb}`;
                 }
             case SessionState.WaitingForClueDecision:
-                return "checking the answer...";
+                return "Checking the answer...";
             case SessionState.ReadingClueDecision:
-                return "check the big screen for the verdict";
+                return "Check the big screen for the verdict";
             case SessionState.GameOver:
                 {
                     const place = getSortedSessionPlayerIDs(context.sessionPlayers).indexOf(socket.id || "") + 1;
-                    return (place === 1) ? "game over. you won!" : `game over! you finished #${place} of ${players.length}`;
+                    return (place === 1) ? "Game over. You won!" : `Game over! You finished #${place} of ${players.length}`;
                 }
             default:
                 return "";
@@ -116,10 +117,10 @@ export default function PlayerIdle({ player, setIsEditingSignature, promptStartG
             {isLobby && (
                 <Stack direction={"column"} marginTop={"1em"} marginBottom={"1em"} gap={"0.5em"}>
                     {promptStartGame &&
-                        <Button onClick={emitStartGame} isLoading={isLoading} loadingText={"starting"} colorScheme={"blue"} size={"lg"}>start game</Button>}
+                        <Button onClick={emitStartGame} isLoading={isLoading} loadingText={"Starting"} colorScheme={"blue"} size={"lg"}>Start game</Button>}
 
                     <Button onClick={handleEditSignature} variant={"outline"} colorScheme={"blue"}>
-                        {player.signatureImageBase64 ? "edit your signature" : "draw your signature"}
+                        {player.signatureImageBase64 ? "Edit your signature" : "Draw your signature"}
                     </Button>
                 </Stack>
             )}

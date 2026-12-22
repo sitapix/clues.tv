@@ -160,7 +160,7 @@ export default function RoundSettings({
     <Stack direction="row" justify="center" spacing={6}>
       {numberInputForm(
         "Number of categories",
-        "per round",
+        "Per round",
         "numCategories",
         roundSettings.numCategories,
         TriviaRoundSettings.MIN_NUM_CATEGORIES_PER_ROUND,
@@ -171,7 +171,7 @@ export default function RoundSettings({
       )}
       {numberInputForm(
         "Number of clues",
-        "per category",
+        "Per category",
         "numClues",
         roundSettings.numClues,
         TriviaRoundSettings.MIN_NUM_CLUES_PER_CATEGORY,
@@ -199,7 +199,7 @@ export default function RoundSettings({
   const clueBonusForms = (
     <>
       <Heading size="md" textAlign="center">
-        Clue Bonuses
+        Clue bonuses
       </Heading>
       <Text fontSize="xs" textAlign="center">
         Special effects that are triggered on clue selection.

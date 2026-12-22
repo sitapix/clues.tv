@@ -15,6 +15,10 @@
     text-shadow: 3px 3px black;
 }
 
+#lobby-header .logo-text {
+    color: var(--jeopardy-gold);
+}
+
 #lobby-header p {
     text-shadow: 1px 1px black;
 }
@@ -30,7 +34,7 @@
 .lobby-box {
     display: flex;
     flex-direction: column;
-    width: 23em;
+    width: 24em;
     height: 34em;
     padding: 1.5em;
 }

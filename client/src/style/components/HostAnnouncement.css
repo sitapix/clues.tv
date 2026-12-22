@@ -1,34 +1,64 @@
-.announcement-box {
+.announcement {
     display: flex;
     justify-content: center;
     align-items: center;
+    height: 100vh;
+    width: 100vw;
 }
 
-#desktop-announcement-box {
-    width: fit-content;
-    height: fit-content;
-    padding: 3em;
+.announcement-text {
+    color: var(--jeopardy-gold);
+    text-transform: uppercase;
+    line-height: 1.1;
+    animation: announcement-zoom 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.1) 0.35s both;
 }
 
-#desktop-announcement-box .logo-text {
-    transform: translateY(0.1em);
+.announcement-text.spin {
+    animation: announcement-spin 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) 0.35s both;
 }
 
-/* announcement-box anims */
-
-.session-state-appear .announcement-box,
-.session-state-enter .announcement-box {
-    animation-name: slide-from-left;
-    animation-duration: 1s;
-    animation-delay: 50ms;
-    animation-timing-function: ease-in-out;
-    animation-fill-mode: both;
+/* announcements that cover the board are already inside of a card */
+.clue-card .announcement {
+    height: 100%;
+    width: 100%;
+    border: none;
 }
 
-.session-state-exit .announcement-box {
-    animation-name: slide-from-right;
-    animation-duration: 1s;
-    animation-timing-function: ease-in-out;
-    animation-fill-mode: both;
-    animation-direction: reverse;
+.session-state-appear > .announcement,
+.session-state-enter > .announcement {
+    animation: announcement-card-zoom 0.4s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.session-state-exit > .announcement {
+    animation: fade-in 0.2s linear reverse both;
+}
+
+@keyframes announcement-card-zoom {
+    from {
+        transform: scale(0);
+    }
+
+    to {
+        transform: none;
+    }
+}
+
+@keyframes announcement-zoom {
+    from {
+        transform: scale(0);
+    }
+
+    to {
+        transform: none;
+    }
+}
+
+@keyframes announcement-spin {
+    from {
+        transform: scale(0) rotate(-720deg);
+    }
+
+    to {
+        transform: none;
+    }
 }

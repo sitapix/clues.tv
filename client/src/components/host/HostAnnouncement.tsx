@@ -11,11 +11,12 @@ interface HostAnnouncementProps {
 }
 
 export default function HostAnnouncement({ announcement }: HostAnnouncementProps) {
+    const isWagerBonus = announcement === SessionAnnouncement.ClueBonusWager;
     const message = SESSION_ANNOUNCEMENT_MESSAGES[announcement];
 
     return (
-        <Box id={"desktop-announcement-box"} className={"announcement-box box"}>
-            <Text className={"logo-text"} fontSize={"8em"} maxWidth={"6em"}>{message}</Text>
+        <Box className={"announcement monitor screen"}>
+            <Text className={`title-text announcement-text${isWagerBonus ? " spin" : ""}`} fontSize={"10em"} maxWidth={"7em"}>{message}</Text>
         </Box>
     );
 }

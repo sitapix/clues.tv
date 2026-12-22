@@ -14,6 +14,11 @@ export function formatDollarValueString(value: number) {
     return `${sign}$${Math.abs(value)}`;
 }
 
+// the server stores every name in lowercase
+export function formatPlayerName(name: string) {
+    return name.replace(/(^|[\s-])(\S)/g, (_, separator: string, letter: string) => separator + letter.toUpperCase());
+}
+
 const MAX_FULL_SIZE_SCORE_LENGTH = 7;
 
 export function getScoreFontSize(score: number, baseFontSizeEm: number) {
