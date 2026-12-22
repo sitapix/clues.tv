@@ -245,6 +245,94 @@ test("there's more than one way to say it", () => {
     });
 });
 
+test("common abbreviations are accepted", () => {
+    assertDecisions(TriviaClueDecision.Correct, {
+        "General Electric": ["ge", "GE", "g.e.", "g e", "what is ge"],
+        "Johnson & Johnson": ["j&j", "j and j", "jj"],
+        "Procter & Gamble": ["p&g", "pg"],
+        "North Carolina": ["nc", "n c"],
+        GE: ["general electric", "g e"],
+        "The Twelve Days of Christmas": ["12 days of xmas", "the 12 days of xmas"],
+        Christmas: ["xmas"]
+    });
+
+    // these are all something else
+    assertDecisions(TriviaClueDecision.Incorrect, {
+        "Santa Claus": ["sc"],
+        "South Carolina": ["nc"],
+        "General Motors": ["ge"],
+        "Air France": ["ac"],
+        "A, B & C": ["bc"],
+        "Dwayne Johnson": ["jj", "j&j"],
+        "(James) Gamble": ["pg"]
+    });
+
+    const bird = "It's a bird! It's a fruit!";
+    assert.equal(checkAnswer(bird, "a Kiwi", "kiwifruit"), TriviaClueDecision.Correct);
+    assert.equal(checkAnswer(bird, "a Kiwi", "kiwibread"), TriviaClueDecision.Incorrect);
+    assert.equal(checkAnswer("He's in a band", "a drum", "drummer"), TriviaClueDecision.Incorrect);
+});
+
+test("numbers, dates and spellings can be written differently", () => {
+    assertDecisions(TriviaClueDecision.Correct, {
+        "Pearl Harbor": ["pearl harbour"],
+        "Lady Jane Grey": ["lady jane gray"],
+        "Ford's Theatre": ["fords theater"],
+        "180": ["one hundred eighty", "one hundred and eighty"],
+        "1984": ["one thousand nine hundred eighty four", "nineteen eighty four"],
+        "2,500": ["two thousand five hundred", "2500", "twenty five hundred"],
+        "$1,000,000": ["one million", "a million", "1 million"],
+        "100": ["a hundred"],
+        "101 Dalmatians": ["one hundred one dalmatians"],
+        "the Hundred Years' War": ["hundred years war", "100 years war"],
+        "July 4th": ["jul 4", "4 july", "july 4"],
+        October: ["oct"],
+        "the 1960s": ["60s", "the 60's", "sixties", "the nineteen sixties", "1960s"],
+        "6 years": ["6", "six", "6 years"],
+        "Kramer vs. Kramer": ["kramer versus kramer", "kramer v kramer"],
+        "Roe v. Wade": ["roe versus wade", "roe vs wade"],
+        "one-half": ["1/2", "half", "a half"],
+        "two-thirds": ["2/3"],
+        "a quarter": ["quarter", "1/4"],
+        "to scratch": ["scratching", "scratch"],
+        "Defense [accept Pentagon]": ["defense"]
+    });
+
+    assertDecisions(TriviaClueDecision.Incorrect, {
+        "180": ["one hundred eighteen", "eighty"],
+        "the 1860s": ["60s"],
+        "6 years": ["6 days", "7"],
+        "one-half": ["1/3"],
+        "July 4th": ["jul 5", "jun 4"],
+        king: ["k"],
+        string: ["str"]
+    });
+
+    assertDecisions(TriviaClueDecision.NeedsMoreDetail, { bowling: ["bowl"], swimming: ["swim"], "60 Minutes": ["minutes"] });
+});
+
+test("places don't need to repeat what the clue already said", () => {
+    const { Correct, Incorrect, NeedsMoreDetail } = TriviaClueDecision;
+
+    const cases: [string, string, string, TriviaClueDecision][] = [
+        ["Edmund Hillary climbed it", "Mount Everest", "everest", Correct],
+        ["Moses parted this sea", "the Red Sea", "red", Correct],
+        ["Moses parted it", "the Red Sea", "red", NeedsMoreDetail],
+        ["Moses parted this sea", "the Red Sea", "black sea", Incorrect],
+        ["Chicago is on this Great Lake", "Lake Michigan", "michigan", Correct],
+        ["Chicago is on it", "Lake Michigan", "michigan", NeedsMoreDetail],
+        ["It opened in 1869", "the Suez Canal", "panama canal", Incorrect],
+        ["Rosa Parks lived here", "Montgomery, Alabama", "montgomery", Correct],
+        ["Rosa Parks lived here", "Montgomery, Alabama", "alabama", NeedsMoreDetail],
+        ["A city in the northeast", "Portland, Maine", "portland", NeedsMoreDetail],
+        ["He sang about the ocean", "Frank Ocean", "frank", NeedsMoreDetail]
+    ];
+
+    for (const [question, answer, response, decision] of cases) {
+        assert.equal(checkAnswer(question, answer, response), decision, `"${response}" for "${answer}"`);
+    }
+});
+
 test("typos and phonetic spellings are forgiven", () => {
     assertDecisions(TriviaClueDecision.Correct, {
         Mississippi: ["missisipi"],

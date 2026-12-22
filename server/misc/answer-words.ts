@@ -55,6 +55,44 @@ export const NUMBER_WORDS: Record<string, number> = {
     twentieth: 20
 };
 
+export const NUMBER_SCALES: Record<string, number> = { hundred: 100, thousand: 1000, million: 1_000_000, billion: 1_000_000_000 };
+
+export const DECADES: Record<string, string> = {
+    twenties: "20s",
+    thirties: "30s",
+    forties: "40s",
+    fifties: "50s",
+    sixties: "60s",
+    seventies: "70s",
+    eighties: "80s",
+    nineties: "90s"
+};
+
+// different ways to say the same amount
+export const FRACTIONS = [
+    new Set(["1 2", "half", "a half", "one half", "1 half"]),
+    new Set(["1 3", "a third", "one third"]),
+    new Set(["2 3", "two thirds"]),
+    new Set(["1 4", "a quarter", "one quarter", "a fourth", "one fourth"]),
+    new Set(["3 4", "three quarters", "three fourths"])
+];
+
+// only when they're next to a day (i.e. "jan 6"), because some of these are also words or names
+export const MONTH_ABBREVIATIONS: Record<string, string> = {
+    jan: "january",
+    feb: "february",
+    mar: "march",
+    apr: "april",
+    jun: "june",
+    jul: "july",
+    aug: "august",
+    sep: "september",
+    sept: "september",
+    oct: "october",
+    nov: "november",
+    dec: "december"
+};
+
 export const ROMAN_NUMERALS: Record<string, number> = {
     ii: 2,
     iii: 3,
@@ -78,9 +116,18 @@ export const ROMAN_NUMERALS: Record<string, number> = {
 // these are usually just letters, unless they're at the very end (i.e. "World War I")
 export const SINGLE_LETTER_ROMAN_NUMERALS: Record<string, number> = { i: 1, v: 5, x: 10 };
 
-export const WORD_ABBREVIATIONS: Record<string, string> = { mt: "mount", ft: "fort", dr: "doctor", mr: "mister", prof: "professor" };
+export const WORD_ABBREVIATIONS: Record<string, string> = {
+    mt: "mount",
+    ft: "fort",
+    dr: "doctor",
+    mr: "mister",
+    prof: "professor",
+    xmas: "christmas",
+    vs: "versus"
+};
 
-// only when they're the entire answer. "Captain America" isn't a country
+// only when they're the entire answer. "Captain America" isn't a country.
+// longer initials already work by themselves (i.e. "kfc"), but there are too many things that two letters could stand for
 export const ANSWER_ABBREVIATIONS: Record<string, string> = {
     us: "united states",
     usa: "united states",
@@ -104,7 +151,46 @@ export const ANSWER_ABBREVIATIONS: Record<string, string> = {
     rfk: "robert f kennedy",
     fdr: "franklin d roosevelt",
     lbj: "lyndon b johnson",
-    mlk: "martin luther king"
+    mlk: "martin luther king",
+    xmas: "christmas",
+    feb: "february",
+    apr: "april",
+    aug: "august",
+    sep: "september",
+    sept: "september",
+    oct: "october",
+    nov: "november",
+    dec: "december",
+    ge: "general electric",
+    gm: "general motors",
+    hp: "hewlett packard",
+    // these are one word, so that they don't match anyone else with the same last name
+    jj: "johnsonjohnson",
+    pg: "proctergamble",
+    bk: "burger king",
+    dq: "dairy queen",
+    ai: "artificial intelligence",
+    vr: "virtual reality",
+    ac: "air conditioning",
+    iq: "intelligence quotient",
+    cd: "compact disc",
+    dj: "disc jockey",
+    vp: "vice president",
+    aa: "alcoholics anonymous",
+    nz: "new zealand",
+    hk: "hong kong",
+    pr: "puerto rico",
+    bc: "british columbia",
+    sf: "san francisco",
+    nc: "north carolina",
+    sc: "south carolina",
+    nd: "north dakota",
+    sd: "south dakota",
+    nh: "new hampshire",
+    nj: "new jersey",
+    nm: "new mexico",
+    ri: "rhode island",
+    wv: "west virginia"
 };
 
 export const PERSON_CLUE =
@@ -124,6 +210,24 @@ export const SHARED_SURNAMES = toSet(`
 
 // for these, even the first and last name together aren't enough. there are two President George Bushes, and two President John Adamses
 export const SHARED_FULL_NAMES = toSet("adams bush");
+
+// nobody needs to say these again if the clue already did (i.e. "this river")
+export const PLACE_NOUNS = toSet("river sea ocean desert mountains canal strait peninsula bay lake");
+
+export const STATES_AND_COUNTRIES = new Set(
+    `alabama,alaska,arizona,arkansas,california,colorado,connecticut,delaware,florida,georgia,hawaii,idaho,illinois,indiana,iowa,kansas,kentucky,
+    louisiana,maine,maryland,massachusetts,michigan,minnesota,mississippi,missouri,montana,nebraska,nevada,new hampshire,new jersey,new mexico,
+    new york,north carolina,north dakota,ohio,oklahoma,oregon,pennsylvania,rhode island,south carolina,south dakota,tennessee,texas,utah,vermont,
+    virginia,washington,west virginia,wisconsin,wyoming,australia,austria,belgium,brazil,canada,china,egypt,england,france,germany,greece,india,
+    ireland,israel,italy,japan,mexico,ontario,poland,quebec,russia,scotland,spain,sweden,switzerland,turkey,wales`.split(/,\s*/)
+);
+
+// there's more than one of these, so the name of the city isn't enough
+export const SHARED_CITIES = new Set(
+    `alexandria,athens,aurora,berlin,bethlehem,birmingham,bloomington,cairo,cambridge,charleston,columbia,columbus,dover,dublin,florence,geneva,
+    georgetown,glendale,granada,hollywood,jackson,kansas city,lima,lincoln,london,manchester,melbourne,milan,moscow,naples,newport,odessa,oxford,
+    paris,pasadena,perth,portland,rochester,rome,springfield,st petersburg,toledo,valencia,venice,vienna,warsaw,washington,wilmington`.split(/,\s*/)
+);
 
 // "island" isn't Rhode's last name
 export const GENERIC_NOUNS = toSet(`
