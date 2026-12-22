@@ -6,6 +6,7 @@
 ### The TV runs the show
 - Everyone's score stays on screen during clues. After each ruling, the money moves into the player's score, and then the order changes
 - "Buzz in!" shows up at the same moment that the buzzers open
+- Clues have a font of their own, so they stand out from messages and menus
 - Text and menus grow along with the screen, so they're readable from the couch
 - Votes to overturn a ruling are shown on the TV, along with the response and the correct answer
 - The host reacts to streaks, comebacks, lead changes and big misses, says "no" when someone is wrong, and calls on slow pickers

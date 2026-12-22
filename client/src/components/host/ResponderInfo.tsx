@@ -225,7 +225,7 @@ export default function ResponderInfo({
                                                 <b>{clueDecisionInfo.decision.toUpperCase()}</b>
                                             </Text>
                                             {clueDecisionInfo.decision !== TriviaClueDecision.NeedsMoreDetail && (
-                                                <Heading className={"board-text"}>
+                                                <Heading className={"score-text"}>
                                                     <Text fontSize={"0.9em"}>{formatDollarValueString(clueDecisionInfo.clueValue * decisionModifier)}</Text>
                                                 </Heading>
                                             )}
