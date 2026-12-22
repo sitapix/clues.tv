@@ -5,7 +5,7 @@ import { Socket } from "socket.io";
 import { playVoiceLine } from "./audio.js";
 import { attemptForceSelectFinalClue, recursiveReadCategoryName } from "./handle-player-event.js";
 import { Session } from "./session.js";
-import { emitServerError, emitStateUpdate, emitToHosts, emitTriviaRoundUpdate, getSession, restartTimeout, showAnnouncement, startPositionChangeAnimation } from "./session-utils.js";
+import { emitServerError, emitStateUpdate, emitToHosts, emitTriviaRoundUpdate, getSession, restartTimeout, showAnnouncement, startClueSelectionNudge, startPositionChangeAnimation } from "./session-utils.js";
 import { io } from "../controller.js";
 
 const CHEAT_MONEY_INCREMENT = 100;
@@ -140,6 +140,7 @@ function handleSkipToEndOfRound(socket: Socket, sessionName: string, targetRound
     if (!didForceSelectFinalClue) {
         session.promptClueSelection();
         playVoiceLine(sessionName, VoiceLineType.PromptClueSelection);
+        startClueSelectionNudge(sessionName);
     }
 
     emitStateUpdate(sessionName);
@@ -169,6 +170,11 @@ function handleSkipTimeout(socket: Socket, sessionName: string) {
     }
 
     for (const timeoutType in session.timeoutInfo) {
+        // this one isn't holding anything up
+        if (parseInt(timeoutType) === SessionTimeoutType.ClueSelectionNudge) {
+            continue;
+        }
+
         restartTimeout(sessionName, parseInt(timeoutType), 0);
     }
 }

@@ -9,8 +9,10 @@ import { playAudio, playVoiceLine } from "./audio.js";
 import { TelemetryEvent, sendTelemetryEvent } from "../misc/telemetry.js";
 import {
     attemptAccelerateWindowOpen, emitPlayerSignatures, emitServerError, emitStateUpdate, emitToHosts, emitTriviaRoundUpdate, getSession,
-    handleDisconnect, joinSessionAsPlayer, restartTimeout, runSafely, showAnnouncement, startPositionChangeAnimation, startTimeout, stopTimeout, updateLeaderboard
+    handleDisconnect, joinSessionAsPlayer, restartTimeout, runSafely, showAnnouncement, startClueSelectionNudge, startPositionChangeAnimation, startTimeout, stopTimeout,
+    updateHostDisconnectedPause, updateLeaderboard
 } from "./session-utils.js";
+import { Session } from "./session.js";
 import { io } from "../controller.js";
 import { debugLog, formatDebugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 import { formatText, validatePlayerName } from "../misc/text-utils.js";
@@ -24,6 +26,12 @@ const BOARD_FILL_VOICE_DELAY_MS = 1500;
 
 // how long to linger on a response window that nobody can actually respond to (i.e. nobody has any money to wager)
 const EMPTY_RESPONSE_WINDOW_DURATION_MS = 4000;
+
+// the sound of a miss is short, so the host only has to wait for a moment
+const MISS_VOICE_DELAY_MS = 350;
+
+// most decisions are made before anyone notices. if not, the host should say something
+const CHECKING_RESPONSE_VOICE_DELAY_MS = 2000;
 
 const MAX_SIGNATURE_IMAGE_LENGTH = 300 * 1000;
 const MAX_SIGNATURE_PATHS = 1000;
@@ -45,6 +53,12 @@ function handleConnect(socket: Socket, sessionName: string, clientID: string, pl
         socket.emit(ServerSocket.Message, new ServerSocketMessage(`Couldn't find a game with the code "${sessionName.toUpperCase()}". Check the host's screen and try again`, true));
 
         // reset session name, don't reset player name
+        callback(true, false);
+        return;
+    }
+
+    if (session.removedClientIDs.has(clientID)) {
+        socket.emit(ServerSocket.Message, new ServerSocketMessage("The host removed you from this game", true));
         callback(true, false);
         return;
     }
@@ -194,6 +208,9 @@ export async function startGame(socket: Socket, sessionName: string) {
         recursiveReadCategoryName(sessionName);
     }
 
+    // the player who started this game might not have noticed that the host isn't here
+    updateHostDisconnectedPause(sessionName);
+
     return true;
 }
 
@@ -213,6 +230,7 @@ export function recursiveReadCategoryName(sessionName: string) {
         session.resetClueSelection();
         session.promptClueSelection(true);
         playVoiceLine(sessionName, VoiceLineType.PromptClueSelection);
+        startClueSelectionNudge(sessionName);
         emitStateUpdate(sessionName);
         return;
     }
@@ -243,7 +261,7 @@ function promptResponse(sessionName: string, responseType: PlayerResponseType, .
     session.promptResponse(responseType, ...responderIDs);
     startTimeout(sessionName, SessionTimeoutType.ResponseWindow, () => finishResponseWindow(sessionName));
 
-    if (!responderIDs.length) {
+    if (!session.getPromptedPlayerIDs().length) {
         session.restartTimeout(SessionTimeoutType.ResponseWindow, EMPTY_RESPONSE_WINDOW_DURATION_MS);
     }
 
@@ -379,10 +397,12 @@ function selectClue(sessionName: string, clueSelectorID: SocketID, categoryIndex
         return;
     }
 
+    session.stopTimeout(SessionTimeoutType.ClueSelectionNudge);
     session.setPlayersIdle();
     emitStateUpdate(sessionName);
 
     session.selectClue(categoryIndex, clueIndex);
+    emitToHosts(sessionName, HostServerSocket.UpdateAppeal, undefined);
 
     // clients don't know which bonus a clue has until it's been selected
     emitTriviaRoundUpdate(sessionName);
@@ -436,7 +456,7 @@ function selectClue(sessionName: string, clueSelectorID: SocketID, categoryIndex
                 break;
             case TriviaClueBonus.AllPlay:
                 {
-                    session.currentResponderIDs = Object.keys(session.players);
+                    session.currentResponderIDs = Object.keys(session.players).filter(playerID => !session.players[playerID].removed);
                     showAnnouncement(sessionName, SessionAnnouncement.ClueBonusAllPlay, () => readClue(sessionName));
                 }
                 break;
@@ -485,13 +505,16 @@ function finishBuzzWindow(sessionName: string) {
         playAudio(sessionName, AudioType.BuzzWindowTimeout);
     }
 
+    // everyone passed, or whoever tried was wrong
+    const didAnyoneRespond = session.previousResponderIDs.length > 0;
+
     session.finishBuzzWindow();
     emitStateUpdate(sessionName);
 
     // we didn't actually get a response (because nobody buzzed in). we're just hooking into the decision reveal system so we can display the correct answer
     const showCorrectAnswer = true;
     emitToHosts(sessionName, HostServerSocket.RevealClueDecision, showCorrectAnswer);
-    playVoiceLine(sessionName, VoiceLineType.ShowCorrectAnswer);
+    playVoiceLine(sessionName, didAnyoneRespond ? VoiceLineType.ShowCorrectAnswer : VoiceLineType.NobodyBuzzed);
 
     startTimeout(sessionName, SessionTimeoutType.ReadingClueDecision, () => finishRevealClueDecision(sessionName, showCorrectAnswer));
 }
@@ -503,15 +526,29 @@ function handlePracticeBuzz(socket: Socket, sessionName: string) {
     }
 }
 
-function handleBuzz(socket: Socket, sessionName: string) {
+// a phone always finds out whether its buzz counted, so that it never has to pretend that it did
+function handleBuzz(socket: Socket, sessionName: string, reactionTimeMs?: number, callback?: PlayerSocketCallback[PlayerSocket.Buzz]) {
+    const wasReceived = buzz(socket, sessionName, reactionTimeMs);
+
+    if (typeof callback === "function") {
+        callback(wasReceived);
+    }
+}
+
+function buzz(socket: Socket, sessionName: string, reactionTimeMs?: number) {
     let session = getSession(sessionName);
-    if (!session || !session.canBuzz(socket.id)) {
-        return;
+    if (!session) {
+        return false;
+    }
+
+    // we already heard this player the first time
+    if ((session.state === SessionState.ClueTossup) && session.buzzPlayerIDs.includes(socket.id)) {
+        return true;
     }
 
     // the buzzer isn't live on anyone's screen yet — ignore early buzzes from hacked or misbehaving clients
-    if (Date.now() < session.buzzWindowOpenTimeMs) {
-        return;
+    if (!session.canBuzz(socket.id) || (Date.now() < (session.buzzWindowOpenTimeMs - Session.BUZZ_EARLY_TOLERANCE_MS))) {
+        return false;
     }
 
     // this must be the first buzz attempt!
@@ -538,8 +575,9 @@ function handleBuzz(socket: Socket, sessionName: string) {
         });
     }
 
-    session.buzz(socket.id);
+    session.buzz(socket.id, reactionTimeMs);
     emitStateUpdate(sessionName);
+    return true;
 }
 
 function handleUpdateResponse(socket: Socket, sessionName: string, response: string) {
@@ -564,7 +602,7 @@ function handleSubmitResponse(socket: Socket, sessionName: string) {
     }
 
     // the response window isn't live on anyone's screen yet
-    if (Date.now() < session.responseWindowOpenTimeMs) {
+    if (session.isPaused() || (Date.now() < session.responseWindowOpenTimeMs)) {
         return;
     }
 
@@ -743,9 +781,7 @@ async function revealFinalDecision(sessionName: string, decisions: Promise<Trivi
         clue_value: decisionInfo.clueValue * (isCorrect ? 1 : -1)
     });
 
-    if (isCorrect) {
-        playAudio(sessionName, AudioType.CorrectDecision);
-    }
+    playAudio(sessionName, isCorrect ? AudioType.CorrectDecision : AudioType.IncorrectDecision);
 
     // everyone's response is locked in, so the correct answer goes up with the first decision and stays there
     if (!session.displayingCorrectAnswer) {
@@ -753,7 +789,7 @@ async function revealFinalDecision(sessionName: string, decisions: Promise<Trivi
         emitToHosts(sessionName, HostServerSocket.RevealClueDecision, true);
     }
 
-    playVoiceLine(sessionName, VoiceLineType.RevealClueDecision);
+    playVoiceLine(sessionName, VoiceLineType.RevealClueDecision, isCorrect ? 0 : MISS_VOICE_DELAY_MS);
     startPositionChangeAnimation(sessionName);
 
     startTimeout(sessionName, SessionTimeoutType.ReadingClueDecision, () => revealFinalWager(sessionName, decisions, responderIndex + 1));
@@ -766,7 +802,7 @@ function finishFinalReveal(sessionName: string) {
     }
 
     if (session.displayingCorrectAnswer) {
-        finishRevealClueDecision(sessionName, true);
+        runSafely(sessionName, () => revealPlayAlongResponses(sessionName));
         return;
     }
 
@@ -775,6 +811,36 @@ function finishFinalReveal(sessionName: string) {
     emitStateUpdate(sessionName);
     emitToHosts(sessionName, HostServerSocket.RevealClueDecision, true);
     playVoiceLine(sessionName, VoiceLineType.ShowCorrectAnswer);
+
+    startTimeout(sessionName, SessionTimeoutType.ReadingClueDecision, () => revealPlayAlongResponses(sessionName));
+}
+
+// if anyone who had nothing to wager got it anyway, they deserve to hear their name
+async function revealPlayAlongResponses(sessionName: string) {
+    let session = getSession(sessionName);
+    if (!session) {
+        return;
+    }
+
+    const names = await session.revealPlayAlongDecisions();
+    await session.waitUntilResumed();
+
+    // the game may have moved on without us while we were waiting
+    if ((getSession(sessionName) !== session) || !session.isGameInProgress() || (session.getCurrentClue()?.bonus !== TriviaClueBonus.AllWager)) {
+        return;
+    }
+
+    if (!names.length) {
+        finishRevealClueDecision(sessionName, true);
+        return;
+    }
+
+    session.state = SessionState.ReadingClueDecision;
+    session.spotlightResponderID = "";
+    session.reactionName = (names.length > 1) ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0];
+
+    playVoiceLine(sessionName, VoiceLineType.PlayedAlongCorrectly);
+    emitStateUpdate(sessionName);
 
     startTimeout(sessionName, SessionTimeoutType.ReadingClueDecision, () => finishRevealClueDecision(sessionName, true));
 }
@@ -851,8 +917,21 @@ async function recursiveRevealClueDecision(sessionName: string, showCorrectAnswe
 
     const responderIndex = session.currentResponderIDs.indexOf(responderID);
 
+    const checkingVoiceTimeout = setTimeout(() => runSafely(sessionName, () => {
+        if ((getSession(sessionName) === session) && (session.state === SessionState.WaitingForClueDecision) && !session.isPaused()) {
+            playVoiceLine(sessionName, VoiceLineType.CheckingResponse);
+        }
+    }), Math.max(minRevealTimeMs - Date.now(), 0) + CHECKING_RESPONSE_VOICE_DELAY_MS);
+
+    let decision: TriviaClueDecision | undefined;
+
     // if this fails: whoever called us will recover from it
-    const decision = await session.getClueDecision(responderID, minRevealTimeMs);
+    try {
+        decision = await session.getClueDecision(responderID, minRevealTimeMs);
+    }
+    finally {
+        clearTimeout(checkingVoiceTimeout);
+    }
 
     // the game may have moved on without us while we were waiting
     if (!decision || (getSession(sessionName) !== session)) {
@@ -893,7 +972,7 @@ async function recursiveRevealClueDecision(sessionName: string, showCorrectAnswe
         playAudio(sessionName, AudioType.CorrectDecision);
     }
     else if (decision === TriviaClueDecision.Incorrect) {
-        //playAudio(sessionName, AudioType.IncorrectDecision);
+        playAudio(sessionName, AudioType.IncorrectDecision);
     }
 
     startPositionChangeAnimation(sessionName);
@@ -901,10 +980,10 @@ async function recursiveRevealClueDecision(sessionName: string, showCorrectAnswe
     emitToHosts(sessionName, HostServerSocket.RevealClueDecision, showCorrectAnswer);
 
     if (!session.getCurrentClue()?.isAllPlayClue() && noEligibleRespondersRemaining && decision === TriviaClueDecision.Incorrect) {
-        playVoiceLine(sessionName, VoiceLineType.ShowCorrectAnswer);
+        playVoiceLine(sessionName, VoiceLineType.ShowCorrectAnswerAfterMiss, MISS_VOICE_DELAY_MS);
     }
     else {
-        playVoiceLine(sessionName, VoiceLineType.RevealClueDecision);
+        playVoiceLine(sessionName, VoiceLineType.RevealClueDecision, (decision === TriviaClueDecision.Incorrect) ? MISS_VOICE_DELAY_MS : 0);
 
         if ((decision === TriviaClueDecision.Correct) && (session.getCurrentClue()?.bonus === TriviaClueBonus.Wager)) {
             playAudio(sessionName, AudioType.Applause);
@@ -926,6 +1005,8 @@ function finishRevealClueDecision(sessionName: string, showCorrectAnswer: boolea
 
     // if we displayed the correct answer for any reason, we need to move on to a new clue
     if (showCorrectAnswer) {
+        session.updatePendingReaction();
+
         if (session.getCurrentRound()?.completed) {
             runSafely(sessionName, () => finishRound(sessionName));
             return;
@@ -938,6 +1019,7 @@ function finishRevealClueDecision(sessionName: string, showCorrectAnswer: boolea
             if (!didForceSelectFinalClue) {
                 session.promptClueSelection();
                 playVoiceLine(sessionName, VoiceLineType.PromptClueSelection);
+                startClueSelectionNudge(sessionName);
             }
         }
     }
@@ -985,6 +1067,7 @@ export async function finishRound(sessionName: string) {
 
     if (session.state === SessionState.GameOver) {
         announcement = SessionAnnouncement.GameOver;
+        session.phaseTimer.logSummary(sessionName);
         playAudio(sessionName, AudioType.LongApplause);
 
         sendTelemetryEvent(TelemetryEvent.GameFinished, sessionName, {
@@ -1039,6 +1122,14 @@ function handleVoteToReverseDecision(socket: Socket, sessionName: string, respon
     const didReverseDecision = session.voteToReverseDecision(socket.id, responderID);
     if (didReverseDecision) {
         startPositionChangeAnimation(sessionName);
+
+        // don't interrupt a clue for this. the big screen already says what happened
+        const isBetweenClues = (session.state === SessionState.PromptClueSelection) && (session.currentAnnouncement === undefined);
+        if (isBetweenClues && !session.isPaused()) {
+            session.reactionName = session.players[responderID].name;
+            playVoiceLine(sessionName, VoiceLineType.RulingReversed);
+            startClueSelectionNudge(sessionName);
+        }
     }
 
     emitStateUpdate(sessionName);

@@ -1,13 +1,13 @@
 
 import {
     AttemptReconnectResult, ClientSocket, ClientSocketCallback, getEnumSize, getSortedSessionPlayerIDs, HostServerSocket, LeaderboardType,
-    PlayerSignatures, ServerSocket, ServerSocketMessage, SessionAnnouncement, SessionState, SessionTimeoutType, SocketID,
+    PauseReason, PlayerSignatures, ServerSocket, ServerSocketMessage, SessionAnnouncement, SessionState, SessionTimeoutType, SocketID,
     TriviaClueBonus, TriviaGameSettingsPreset, VoiceLineType, VoiceType
 } from "jparty-shared";
 
 import { Socket } from "socket.io";
 
-import { playVoiceLine } from "./audio.js";
+import { emitCurrentVoiceLine, playVoiceLine } from "./audio.js";
 import { attemptFinishResponseWindow, finishRound } from "./handle-player-event.js";
 import { getPublicPlayers, getPublicRound, shouldHideResponses } from "./public-state.js";
 import { Session } from "./session.js";
@@ -20,6 +20,11 @@ const SESSION_EXPIRATION_PERIOD_MS = 10 * 60 * 1000;
 const SESSION_EXPIRATION_CHECK_INTERVAL_MS = 1 * 60 * 1000;
 
 const MAX_VOICE_DURATION_MS = 60 * 1000;
+
+// if the host was only gone for a moment, they've already heard most of the current voice line. otherwise it's worth repeating
+const MIN_PAUSE_DURATION_TO_REPEAT_VOICE_MS = 3000;
+
+const MAX_CLUE_SELECTION_NUDGES = 2;
 
 type Sessions = Record<string, Session>;
 
@@ -91,6 +96,7 @@ export function joinSession(socket: Socket, sessionName: string, isHost: boolean
     socket.join(session.name);
 
     socket.emit(ServerSocket.UpdateSessionName, session.name);
+    socket.emit(ServerSocket.UpdatePaused, session.getPauseReason());
 
     if (session.getCurrentRound() && (session.state !== SessionState.Lobby)) {
         socket.emit(ServerSocket.UpdateTriviaRound, getPublicRound(session, isHost));
@@ -145,6 +151,7 @@ export function joinSessionAsHost(socket: Socket, sessionName: string, isResync:
     const isWaitingForAllPlayDecisions = (session.state === SessionState.WaitingForClueDecision) && (session.getCurrentClue()?.bonus === TriviaClueBonus.AllPlay);
     socket.emit(HostServerSocket.RevealClueDecision, session.displayingCorrectAnswer || isWaitingForAllPlayDecisions);
     socket.emit(HostServerSocket.UpdateNumSubmittedResponders, session.getNumSubmittedResponders(), session.getNumActiveResponders());
+    socket.emit(HostServerSocket.UpdateAppeal, session.getAppeal());
 
     debugLog(LogCategory.ClientConnection, `host socket ID (${socket.id}) joined session: ${session.name}`, LogVerbosity.VeryVerbose);
 }
@@ -168,6 +175,7 @@ export function joinSessionAsPlayer(socket: Socket, sessionName: string) {
     if ((session.currentAnnouncement === undefined) && (session.state === SessionState.PromptClueSelection) && (session.getConnectedPlayerIDs().length === 1)) {
         session.resetClueSelection();
         session.promptClueSelection();
+        startClueSelectionNudge(session.name);
         emitStateUpdate(session.name);
     }
 
@@ -186,7 +194,13 @@ export function handleDisconnect(socket: Socket) {
         const isPlayer = !!(session.players[socket.id]);
 
         if (isPlayer) {
+            const wasClueSelector = session.clueSelectorID === socket.id;
             session.disconnectPlayer(socket.id);
+
+            // someone else is picking now, so give them just as much time
+            if (wasClueSelector && (session.state === SessionState.PromptClueSelection)) {
+                startClueSelectionNudge(session.name);
+            }
 
             // if this player was the last one holding a pending action window closed, it can open for everyone else now
             attemptAccelerateWindowOpen(session.name);
@@ -198,6 +212,7 @@ export function handleDisconnect(socket: Socket) {
         }
         else {
             session.disconnectHost(socket.id);
+            updateHostDisconnectedPause(session.name);
         }
 
         debugLog(LogCategory.ClientConnection, `socket ID (${socket.id}) disconnected from session: ${session.name}`, LogVerbosity.VeryVerbose);
@@ -233,6 +248,10 @@ function attemptReconnectInternal(socket: Socket, sessionName: string, clientID:
         return AttemptReconnectResult.InvalidClientID;
     }
 
+    if (session.removedClientIDs.has(clientID)) {
+        return AttemptReconnectResult.InvalidClientID;
+    }
+
     // clients ask for a refresh anytime they suspect they might have missed something. if they're still connected: only they need to hear about it
     if (session.hosts[socket.id]?.connected && ((socket as any).sessionName === sessionName)) {
         joinSessionAsHost(socket, sessionName, true);
@@ -249,6 +268,7 @@ function attemptReconnectInternal(socket: Socket, sessionName: string, clientID:
 
     if ((hostResult === AttemptReconnectResult.HostSuccess) || (hostResult === AttemptReconnectResult.AlreadyConnected)) {
         joinSessionAsHost(socket, sessionName);
+        updateHostDisconnectedPause(sessionName);
         return hostResult;
     }
 
@@ -262,6 +282,92 @@ function attemptReconnectInternal(socket: Socket, sessionName: string, clientID:
 
     // turns out they were neither!
     return AttemptReconnectResult.InvalidClientID;
+}
+
+// nobody can play without the big screen, so everything waits until it's back
+export function updateHostDisconnectedPause(sessionName: string) {
+    let session = getSession(sessionName);
+    if (session) {
+        updatePaused(sessionName, PauseReason.HostDisconnected, session.isGameInProgress() && !session.isCreatorConnected());
+    }
+}
+
+export function updatePaused(sessionName: string, reason: PauseReason, shouldPause: boolean) {
+    let session = getSession(sessionName);
+    if (!session || (shouldPause === session.pauseReasons.has(reason))) {
+        return;
+    }
+
+    if (shouldPause) {
+        session.addPauseReason(reason);
+
+        // the clock isn't running anymore
+        io.in(sessionName).emit(ServerSocket.StopTimeout);
+        io.in(sessionName).emit(ServerSocket.UpdatePaused, session.getPauseReason());
+        return;
+    }
+
+    const pauseDurationMs = session.removePauseReason(reason);
+    io.in(sessionName).emit(ServerSocket.UpdatePaused, session.getPauseReason());
+
+    // we're still paused for some other reason
+    if (pauseDurationMs === undefined) {
+        return;
+    }
+
+    // everyone may have confirmed the current window while we were paused
+    attemptAccelerateWindowOpen(sessionName);
+
+    for (const timeoutType in session.timeoutInfo) {
+        emitTimeoutUpdate(sessionName, parseInt(timeoutType));
+    }
+
+    const didHostMissVoiceLine = session.currentVoiceLineHeld || (reason === PauseReason.Manual) || (pauseDurationMs >= MIN_PAUSE_DURATION_TO_REPEAT_VOICE_MS);
+    if (!session.currentVoiceLineFinished && didHostMissVoiceLine) {
+        repeatCurrentVoiceLine(sessionName);
+    }
+}
+
+// start the current voice line over, along with whatever was waiting for it to finish
+function repeatCurrentVoiceLine(sessionName: string) {
+    let session = getSession(sessionName);
+    if (!session) {
+        return;
+    }
+
+    const voiceTimeoutTypes = [SessionTimeoutType.Announcement, SessionTimeoutType.ReadingCategoryName, SessionTimeoutType.ReadingClueSelection,
+        SessionTimeoutType.ReadingClue, SessionTimeoutType.ReadingClueDecision];
+
+    const activeTimeoutTypes = voiceTimeoutTypes.filter(timeoutType => session.timeoutInfo[timeoutType]);
+    if (!activeTimeoutTypes.length) {
+        return;
+    }
+
+    for (const timeoutType of activeTimeoutTypes) {
+        restartTimeout(sessionName, timeoutType, session.getTimeoutDurationMs(timeoutType));
+    }
+
+    emitCurrentVoiceLine(sessionName);
+}
+
+// call on whoever is supposed to be picking a clue if they're taking a while
+export function startClueSelectionNudge(sessionName: string, nudgeCount: number = 0) {
+    if (nudgeCount >= MAX_CLUE_SELECTION_NUDGES) {
+        return;
+    }
+
+    startTimeout(sessionName, SessionTimeoutType.ClueSelectionNudge, () => {
+        let session = getSession(sessionName);
+        if (!session || (session.state !== SessionState.PromptClueSelection) || (session.currentAnnouncement !== undefined)) {
+            return;
+        }
+
+        if (session.players[session.clueSelectorID]?.connected) {
+            playVoiceLine(sessionName, VoiceLineType.ClueSelectionNudge);
+        }
+
+        startClueSelectionNudge(sessionName, nudgeCount + 1);
+    });
 }
 
 export function startPositionChangeAnimation(sessionName: string) {
@@ -314,6 +420,11 @@ export async function updateLeaderboard(sessionName: string) {
 export function updateVoiceDuration(sessionName: string, voiceLine: string, durationMs: number) {
     let session = getSession(sessionName);
     if (!session || (voiceLine !== session.currentVoiceLine) || !Number.isFinite(durationMs)) {
+        return;
+    }
+
+    // a voice line that gets cut off by a pause isn't really finished
+    if (session.isPaused()) {
         return;
     }
 
@@ -403,8 +514,9 @@ function emitTimeoutUpdate(sessionName: string, timeoutType: SessionTimeoutType,
         return;
     }
 
+    // everyone gets an update once the clock is running again
     const timeoutInfo = session.timeoutInfo[timeoutType];
-    if (!timeoutInfo) {
+    if (!timeoutInfo || session.isPaused()) {
         return;
     }
 
@@ -420,7 +532,7 @@ function emitTimeoutUpdate(sessionName: string, timeoutType: SessionTimeoutType,
 
 export function attemptAccelerateWindowOpen(sessionName: string) {
     let session = getSession(sessionName);
-    if (!session || !session.isWindowAckWaitFinished()) {
+    if (!session || session.isPaused() || !session.isWindowAckWaitFinished()) {
         return;
     }
 
@@ -492,6 +604,12 @@ export function emitStateUpdate(sessionName: string) {
         return;
     }
 
+    session.phaseTimer.update(sessionName, (session.currentAnnouncement !== undefined) ? "Announcement" : SessionState[session.state]);
+
+    if (session.appealResponderID) {
+        emitAppealUpdate(sessionName);
+    }
+
     io.in(sessionName).emit(ServerSocket.UpdateSpotlightResponderID, session.spotlightResponderID);
     io.in(sessionName).emit(ServerSocket.UpdateSessionState, session.state);
 
@@ -505,6 +623,13 @@ export function emitStateUpdate(sessionName: string) {
 
     for (const playerID of session.getConnectedPlayerIDs()) {
         io.to(playerID).emit(ServerSocket.UpdateSessionPlayers, getPublicPlayers(session, playerID));
+    }
+}
+
+export function emitAppealUpdate(sessionName: string) {
+    let session = getSession(sessionName);
+    if (session) {
+        emitToHosts(sessionName, HostServerSocket.UpdateAppeal, session.getAppeal());
     }
 }
 
@@ -661,5 +786,6 @@ function recoverSession(sessionName: string) {
     }
 
     session.forcePromptClueSelection();
+    startClueSelectionNudge(sessionName);
     emitStateUpdate(sessionName);
 }

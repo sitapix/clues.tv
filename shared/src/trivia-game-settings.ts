@@ -10,7 +10,7 @@ export class TriviaGameSettings {
     static MAX_BUZZ_WINDOW_DURATION_SEC = 10;
 
     static MIN_RESPONSE_DURATION_SEC = 1;
-    static MAX_RESPONSE_DURATION_SEC = 15;
+    static MAX_RESPONSE_DURATION_SEC = 30;
 
     static MIN_REVEAL_DECISION_DURATION_SEC = 1;
     static MAX_REVEAL_DECISION_DURATION_SEC = 10;

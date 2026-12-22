@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 
 import {
-    AttemptReconnectResult, CheatSocket, ClientSocket, HostServerSocket, HostSocket, Player, PlayerSignature, PlayerSignatures, PlayerSocket, PlayerState, ServerSocket, SessionPlayers,
+    AttemptReconnectResult, CheatSocket, ClientSocket, ClueAppeal, HostServerSocket, HostSocket, PauseReason, Player, PlayerSignature, PlayerSignatures, PlayerSocket, PlayerState, ServerSocket, SessionPlayers,
     SessionState, SessionTimeoutType, TriviaRound
 } from "jparty-shared";
 import { io as connect, Socket } from "socket.io-client";
@@ -43,6 +43,9 @@ class Client {
     preview: string[] | undefined;
     voiceLine = "";
     windowOpenTimeMs = 0;
+    pauseReason: PauseReason | null | undefined;
+    appeal: ClueAppeal | null | undefined;
+    wasRemoved = false;
 
     constructor() {
         this.connect();
@@ -58,6 +61,9 @@ class Client {
         this.socket.on(ServerSocket.UpdateTriviaRound, round => this.round = round);
         this.socket.on(ServerSocket.Message, ({ message }) => this.messages.push(message));
         this.socket.on(ServerSocket.CancelGame, () => this.canceled = true);
+        this.socket.on(ServerSocket.UpdatePaused, reason => this.pauseReason = reason);
+        this.socket.on(ServerSocket.RemovedFromGame, () => this.wasRemoved = true);
+        this.socket.on(HostServerSocket.UpdateAppeal, appeal => this.appeal = appeal);
         this.socket.on(HostServerSocket.UpdateNumSubmittedResponders, (_, total) => this.numResponders = total);
         this.socket.on(HostServerSocket.UpdateGamePreview, names => this.preview = names);
         this.socket.on(HostServerSocket.PlayVoice, (_, voiceLine) => this.voiceLine = voiceLine);
@@ -145,6 +151,19 @@ async function openTossup(host: Client, players: Client[]) {
     }
 
     throw new Error("never found a normal clue");
+}
+
+// buzz in, and respond as soon as it's allowed
+async function answer(player: Client, response: string) {
+    player.socket.emit(PlayerSocket.Buzz);
+    await until(() => player.me.state === PlayerState.PromptClueResponse, "they can respond");
+    await until(() => Date.now() > player.windowOpenTimeMs + 20, "response window is open");
+
+    if (response) {
+        player.socket.emit(PlayerSocket.UpdateResponse, response);
+    }
+
+    player.socket.emit(PlayerSocket.SubmitResponse);
 }
 
 // every test plays in its own session, so they can all run at once (just like they would on a real server)
@@ -354,14 +373,175 @@ test("buzz, respond, score, and garbage input", async () => {
     await until(() => ann.me.score !== scoreBefore, "ann scored");
     assert.equal(ann.me.score - scoreBefore, host.round!.categories[categoryIndex].clues[clueIndex].value);
 
+    // the clue is over, so the big screen can show what they said next to the correct answer
+    assert.ok(!host.appeal);
+
     // the host isn't a player, so it can't vote. a majority (2/2) can
     host.socket.emit(PlayerSocket.VoteToReverseDecision, ann.socket.id);
     ann.socket.emit(PlayerSocket.VoteToReverseDecision, ann.socket.id);
     ann.socket.emit(PlayerSocket.VoteToReverseDecision, ann.socket.id);
     await wait(100);
     assert.ok(ann.me.score > scoreBefore);
+    assert.equal(host.appeal!.response, "correct");
+    assert.equal(host.appeal!.correctAnswer, host.round!.categories[categoryIndex].clues[clueIndex].answer);
+    assert.deepEqual([host.appeal!.numVotes, host.appeal!.numVotesNeeded, host.appeal!.isOverturned], [1, 2, false]);
     bob.socket.emit(PlayerSocket.VoteToReverseDecision, ann.socket.id);
     await until(() => ann.me.score < scoreBefore, "decision was reversed");
+    assert.ok(host.appeal!.isOverturned);
+});
+
+test("an appeal doesn't spoil a clue that others can still answer", async () => {
+    const { host, players } = await createGame("ann", "bob");
+    await startGame(host, players);
+    await openTossup(host, players);
+    const [ann, bob] = players;
+
+    await answer(ann, "incorrect");
+    await until(() => host.sessionState === SessionState.ReadingClueDecision, "ann was wrong");
+    bob.socket.emit(PlayerSocket.VoteToReverseDecision, ann.socket.id);
+    await until(() => host.appeal, "the appeal is on the big screen");
+    assert.equal(host.appeal!.correctAnswer, undefined);
+
+    // bob passes, so now there's nothing left to spoil
+    await skipUntil(host, () => bob.me.state === PlayerState.PromptBuzz, "bob can buzz");
+    await until(() => Date.now() > bob.windowOpenTimeMs + 20, "buzzers are live");
+    await answer(bob, "");
+    await until(() => host.appeal?.correctAnswer, "the correct answer is shown");
+    assert.ok(bob.me.score < 0, "a pass counts as a miss");
+});
+
+test("a phone finds out whether its buzz counted", async () => {
+    const { host, players } = await createGame("ann", "bob");
+    await startGame(host, players);
+    const [ann, bob] = players;
+
+    assert.equal(await ann.socket.emitWithAck(PlayerSocket.Buzz, 100), false, "there's nothing to buzz in for");
+
+    await openTossup(host, players);
+    assert.equal(await ann.socket.emitWithAck(PlayerSocket.Buzz, 100), true);
+    assert.equal(await ann.socket.emitWithAck(PlayerSocket.Buzz, 100), true, "asking twice is fine");
+    await until(() => ann.me.state === PlayerState.PromptClueResponse, "ann can respond");
+    assert.equal(await bob.socket.emitWithAck(PlayerSocket.Buzz, 1), false, "bob is too late");
+});
+
+test("the game waits for the big screen to come back", async () => {
+    const { host, players } = await createGame("ann", "bob");
+    await startGame(host, players);
+    await openTossup(host, players);
+    const [ann, bob] = players;
+
+    host.socket.disconnect();
+    await until(() => ann.pauseReason === PauseReason.HostDisconnected, "the game is paused");
+    assert.equal(await ann.socket.emitWithAck(PlayerSocket.Buzz, 100), false);
+
+    // someone who joins in the meantime knows what's going on
+    const cat = await joinGame(host, "cat");
+    await until(() => cat.pauseReason === PauseReason.HostDisconnected, "cat knows it's paused");
+
+    // the buzz window is only 5 seconds long
+    await wait(6000);
+    assert.equal(ann.sessionState, SessionState.ClueTossup);
+
+    const windowOpenTimeMs = ann.windowOpenTimeMs;
+    host.connect();
+    await host.socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, host.clientID);
+    await until(() => !ann.pauseReason, "the game is back");
+    await until(() => ann.windowOpenTimeMs >= windowOpenTimeMs + 6000, "the window moved too");
+
+    await answer(bob, "correct");
+    await until(() => bob.me.score > 0, "bob scored");
+});
+
+test("only the host can pause", async () => {
+    const { host, players } = await createGame("ann");
+    host.socket.emit(HostSocket.UpdatePaused, true);
+    await wait(50);
+    assert.ok(!players[0].pauseReason, "there's nothing to pause in the lobby");
+
+    await startGame(host, players);
+    players[0].socket.emit(HostSocket.UpdatePaused, true);
+    await wait(50);
+    assert.ok(!players[0].pauseReason);
+
+    host.socket.emit(HostSocket.UpdatePaused, true);
+    await until(() => players[0].pauseReason === PauseReason.Manual, "paused");
+    players[0].socket.emit(PlayerSocket.SelectClue, 0, 0);
+    await wait(50);
+    assert.equal(host.sessionState, SessionState.PromptClueSelection);
+
+    host.socket.emit(HostSocket.UpdatePaused, false);
+    await until(() => !players[0].pauseReason, "resumed");
+    players[0].socket.emit(PlayerSocket.SelectClue, 0, 0);
+    await until(() => host.sessionState !== SessionState.PromptClueSelection, "clues can be selected again");
+});
+
+test("the host can remove a player", async () => {
+    const { host, players } = await createGame("ann", "bob", "cat");
+    const [ann, bob, cat] = players;
+
+    // nobody has a score in the lobby, so there's nothing to keep
+    const catID = cat.socket.id!;
+    bob.socket.emit(HostSocket.RemovePlayer, catID);
+    await wait(50);
+    assert.ok(host.players[catID]);
+    host.socket.emit(HostSocket.RemovePlayer, catID);
+    await until(() => cat.wasRemoved && !host.players[catID], "cat is gone");
+
+    await startGame(host, [ann, bob]);
+    await openTossup(host, [ann, bob]);
+    ann.socket.emit(CheatSocket.AddMoney);
+
+    // nobody should have to wait on them
+    ann.socket.emit(PlayerSocket.Buzz);
+    await until(() => ann.me.state === PlayerState.PromptClueResponse, "ann can respond");
+    const annID = ann.socket.id!;
+    host.socket.emit(HostSocket.RemovePlayer, annID);
+    await until(() => host.sessionState === SessionState.ReadingClueDecision, "the game moves on", 2500);
+    assert.equal(host.players[annID].removed, true, "their score stays up");
+
+    // they can't come back
+    await ann.socket.emitWithAck(PlayerSocket.Connect, host.sessionName, ann.clientID, "ann");
+    await until(() => ann.messages.some(message => message.includes("removed")), "ann knows why");
+    assert.equal(await ann.socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, ann.clientID), AttemptReconnectResult.InvalidClientID);
+
+    await skipUntil(host, () => bob.me.state === PlayerState.PromptClueSelection || bob.me.state === PlayerState.PromptBuzz, "bob keeps playing");
+});
+
+test("a player without any money can answer the final clue for fun", async () => {
+    const { host, players } = await createGame("ann", "bob", "cat");
+    const [ann, bob, cat] = players;
+    await startGame(host, players);
+    ann.socket.emit(CheatSocket.AddMoney);
+    cat.socket.emit(CheatSocket.SubtractMoney);
+
+    ann.socket.emit(CheatSocket.SkipToRound3);
+    await skipUntil(host, () => ann.me.state === PlayerState.PromptWager, "ann can wager");
+    assert.equal(bob.me.state, PlayerState.Idle);
+    await until(() => Date.now() > ann.windowOpenTimeMs + 20, "wager window is open");
+    ann.socket.emit(PlayerSocket.SubmitResponse);
+
+    await skipUntil(host, () => players.every(player => player.me.state === PlayerState.PromptClueResponse), "everyone can respond");
+    assert.ok(bob.me.playingAlong && !ann.me.playingAlong);
+    await until(() => players.every(player => Date.now() > player.windowOpenTimeMs + 20), "response window is open");
+
+    let wasSpoiled = false;
+    let alsoGotIt: string[] = [];
+    host.socket.on(ServerSocket.UpdateSessionPlayers, (sessionPlayers: SessionPlayers) => {
+        const names = Object.values(sessionPlayers).filter(player => player.playedAlongCorrectly).map(player => player.name);
+        alsoGotIt = names.length ? names : alsoGotIt;
+        wasSpoiled ||= (host.sessionState < SessionState.GameOver) && !!sessionPlayers[bob.socket.id!].responses[0];
+    });
+
+    for (const [player, response] of [[ann, "incorrect"], [bob, "correct"], [cat, "incorrect"]] as [Client, string][]) {
+        player.socket.emit(PlayerSocket.UpdateResponse, response);
+        player.socket.emit(PlayerSocket.SubmitResponse);
+    }
+
+    await skipUntil(host, () => alsoGotIt.length, "bob gets some credit");
+    await skipUntil(host, () => host.sessionState === SessionState.GameOver, "game over");
+    assert.deepEqual(alsoGotIt, ["bob"]);
+    assert.equal(wasSpoiled, false);
+    assert.deepEqual([bob.me.score, cat.me.score], [0, -100]);
 });
 
 test("the game goes on when whoever buzzed in disconnects", async () => {

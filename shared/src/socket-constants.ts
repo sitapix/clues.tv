@@ -26,7 +26,9 @@ export enum ServerSocket {
     SelectClue = "server_select_clue",
     UpdateSpotlightResponderID = "server_update_spotlight_responder_id",
     StartTimeout = "server_start_timeout",
-    StopTimeout = "server_stop_timeout"
+    StopTimeout = "server_stop_timeout",
+    UpdatePaused = "server_update_paused",
+    RemovedFromGame = "server_removed_from_game"
 }
 
 export enum ClientSocket {
@@ -53,7 +55,9 @@ export enum HostSocket {
     GenerateCustomGame = "host_generate_custom_game",
     GenerateGamePreview = "host_generate_game_preview",
     StartGame = "host_start_game",
-    PlayAgain = "host_play_again"
+    PlayAgain = "host_play_again",
+    UpdatePaused = "host_update_paused",
+    RemovePlayer = "host_remove_player"
 }
 
 export type HostSocketCallback = {
@@ -77,7 +81,8 @@ export enum HostServerSocket {
     HideAnnouncement = "host_server_hide_announcement",
     UpdateNumSubmittedResponders = "host_server_update_num_submitted_responders",
     RevealClueDecision = "host_server_reveal_clue_decision",
-    PracticeBuzz = "host_server_practice_buzz"
+    PracticeBuzz = "host_server_practice_buzz",
+    UpdateAppeal = "host_server_update_appeal"
 }
 
 export enum PlayerSocket {
@@ -97,6 +102,7 @@ export enum PlayerSocket {
 export type PlayerSocketCallback = {
     [PlayerSocket.Connect]: (resetSessionName: boolean, resetPlayerName: boolean) => any;
     [PlayerSocket.StartGame]: (success: boolean) => any;
+    [PlayerSocket.Buzz]: (wasReceived: boolean) => any;
     [PlayerSocket.LeaveSession]: () => any;
 }
 
