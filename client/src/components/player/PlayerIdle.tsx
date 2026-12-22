@@ -3,7 +3,6 @@ import { FinalRevealStage, type Player, PlayerResponseType, PlayerSocket, Player
 import { useEffect, useState } from "react";
 import { isMobile } from "react-device-detect";
 
-import { buzzerUnmountTimeMs } from "./PlayerBuzzer";
 import PlayerClue from "./PlayerClue";
 import PlayerDecisions from "./PlayerDecisions";
 import PlayerPracticeBuzzer from "./PlayerPracticeBuzzer";
@@ -37,15 +36,6 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
     const [isLoading, setIsLoading] = useState(false);
 
     const isLobby = context.sessionState === SessionState.Lobby;
-
-    const handleEditSignature = () => {
-        // prevent an accidental tap if a player was spamming the buzzer and gets switched to the idle screen
-        if (Date.now() - buzzerUnmountTimeMs < 1000) {
-            return;
-        }
-
-        setIsEditingSignature(true);
-    };
 
     // biome-ignore lint/correctness/useExhaustiveDependencies: the state isn't used in here, but it's what we're waiting for
     useEffect(() => {
@@ -255,7 +245,7 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
 
                         <PlayerPracticeBuzzer />
 
-                        <Button onClick={handleEditSignature} className={"secondary-button"}>
+                        <Button onClick={() => setIsEditingSignature(true)} className={"secondary-button"}>
                             {player.signatureImageBase64 ? "Edit your signature" : "Draw your signature"}
                         </Button>
 

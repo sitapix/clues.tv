@@ -17,8 +17,6 @@ const TOO_SOON_LOCKOUT_MS = 250;
 
 const BUZZ_CONFIRMATION_TIMEOUT_MS = 1200;
 
-export let buzzerUnmountTimeMs = 0;
-
 // did this player try to buzz in the last time they had the chance? if so, they'll want to know who got it instead
 export let didBuzzLast = false;
 
@@ -119,7 +117,6 @@ export default function PlayerBuzzer() {
             window.removeEventListener("keydown", handleKeyDown);
             clearTimeout(lockoutTimeoutRef.current);
             clearTimeout(tooSoonTimeoutRef.current);
-            buzzerUnmountTimeMs = Date.now();
         };
     }, []);
 

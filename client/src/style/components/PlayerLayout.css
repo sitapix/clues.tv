@@ -443,3 +443,8 @@ one dark surface, one accent color, and nothing that's only there for decoration
 .credit + .credit {
     border-top: 1px solid var(--phone-surface);
 }
+
+/* only the buttons. their answer needs to be ready to type in right away */
+.player-screen.cooling-down button {
+    pointer-events: none;
+}
