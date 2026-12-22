@@ -8,7 +8,7 @@ import { Layer } from "../../misc/ui-constants";
 
 import "../../style/components/HostAppeal.css";
 
-// it's in the way of the categories, so it only stays for long enough to read
+// everything else has to shrink to make room for this, so it only stays for long enough to read
 const APPEAL_DURATION_MS = 9000;
 
 // anyone can vote from their phone, but the whole room should get to argue about it
@@ -36,18 +36,18 @@ export default function HostAppeal({ appeal }: { appeal: ClueAppeal | undefined 
 
     return (
         <CSSTransition nodeRef={appealRef} in={isVisible} timeout={{ appear: 300, enter: 300, exit: 200 }} classNames={"host-appeal"} appear mountOnEnter unmountOnExit>
-            <Box ref={appealRef} id={"host-appeal"} className={"box screen"} zIndex={Layer.Middle} role={"status"}>
+            <Box ref={appealRef} id={"host-appeal"} className={"screen"} zIndex={Layer.Middle} role={"status"}>
                 {shownAppeal && (
                     <>
                         <Text className={"title-text"} fontSize={"1.4em"}>
                             {shownAppeal.isOverturned ? "Ruling overturned!" : `Wrong call? ${shownAppeal.numVotes} of ${shownAppeal.numVotesNeeded} votes to overturn`}
                         </Text>
 
-                        <Text fontSize={"1.25em"}>
+                        <Text fontSize={"1.25em"} noOfLines={1}>
                             {formatPlayerName(shownAppeal.playerName)} {shownAppeal.response ? <>said <b>"{shownAppeal.response}"</b></> : "didn't answer"}, {shownAppeal.isOverturned ? "now " : ""}ruled {(shownAppeal.wasRuledCorrect !== shownAppeal.isOverturned) ? "correct" : "incorrect"}
                         </Text>
 
-                        {shownAppeal.correctAnswer && <Text fontSize={"1.25em"}>Correct answer: <b>{shownAppeal.correctAnswer}</b></Text>}
+                        {shownAppeal.correctAnswer && <Text fontSize={"1.25em"} noOfLines={1}>Correct answer: <b>{shownAppeal.correctAnswer}</b></Text>}
                     </>
                 )}
             </Box>

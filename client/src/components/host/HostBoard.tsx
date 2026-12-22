@@ -45,7 +45,7 @@ export default function HostBoard({ triviaRound, fill }: HostBoardProps) {
 
     // adjust for the additional panel at the top of each column that displays the category name
     const numPanels = numClues + 1;
-    const boardPanelHeight = `calc((100vh - ${BOARD_FOOTER_HEIGHT}) / ${numPanels})`;
+    const boardPanelHeight = `calc((100vh - var(--appeal-height) - ${BOARD_FOOTER_HEIGHT}) / ${numPanels})`;
     const boardPanelWidth = `${100 / numCategories}vw`;
 
     const BoardPanel = (content: string | number, categoryIndex: number, panelIndex: number) => {
