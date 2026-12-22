@@ -37,19 +37,41 @@ export default function HostAppeal({ appeal }: { appeal: ClueAppeal | undefined 
     const shownAppeal = appeal || lastAppealRef.current;
 
     return (
-        <CSSTransition nodeRef={appealRef} in={isVisible} timeout={{ appear: 300, enter: 300, exit: 200 }} classNames={"host-appeal"} appear mountOnEnter unmountOnExit>
+        <CSSTransition
+            nodeRef={appealRef}
+            in={isVisible}
+            timeout={{ appear: 300, enter: 300, exit: 200 }}
+            classNames={"host-appeal"}
+            appear
+            mountOnEnter
+            unmountOnExit
+        >
             <Box ref={appealRef} id={"host-appeal"} className={"screen"} zIndex={Layer.Middle} role={"status"}>
                 {shownAppeal && (
                     <>
                         <Text className={"title-text"} fontSize={"1.4em"}>
-                            {shownAppeal.isOverturned ? "Ruling overturned!" : `Wrong call? ${shownAppeal.numVotes} of ${shownAppeal.numVotesNeeded} votes to overturn`}
+                            {shownAppeal.isOverturned
+                                ? "Ruling overturned!"
+                                : `Wrong call? ${shownAppeal.numVotes} of ${shownAppeal.numVotesNeeded} votes to overturn`}
                         </Text>
 
                         <Text fontSize={"1.25em"} noOfLines={1}>
-                            {formatPlayerName(shownAppeal.playerName)} {shownAppeal.response ? <>said <b>"{shownAppeal.response}"</b></> : "didn't answer"}, {shownAppeal.isOverturned ? "now " : ""}ruled {(shownAppeal.wasRuledCorrect !== shownAppeal.isOverturned) ? "correct" : "incorrect"}
+                            {formatPlayerName(shownAppeal.playerName)}{" "}
+                            {shownAppeal.response ? (
+                                <>
+                                    said <b>"{shownAppeal.response}"</b>
+                                </>
+                            ) : (
+                                "didn't answer"
+                            )}
+                            , {shownAppeal.isOverturned ? "now " : ""}ruled {shownAppeal.wasRuledCorrect !== shownAppeal.isOverturned ? "correct" : "incorrect"}
                         </Text>
 
-                        {shownAppeal.correctAnswer && <Text fontSize={"1.25em"} noOfLines={1}>Correct answer: <b>{shownAppeal.correctAnswer}</b></Text>}
+                        {shownAppeal.correctAnswer && (
+                            <Text fontSize={"1.25em"} noOfLines={1}>
+                                Correct answer: <b>{shownAppeal.correctAnswer}</b>
+                            </Text>
+                        )}
                     </>
                 )}
             </Box>

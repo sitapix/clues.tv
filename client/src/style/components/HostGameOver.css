@@ -12,7 +12,10 @@
 #game-over-title {
     font-size: min(5vw, 9vh);
     line-height: 1.1;
-    text-shadow: 0.02em 0.02em 0 black, 0.04em 0.04em 0 black, 0.06em 0.06em 0 black;
+    text-shadow:
+        0.02em 0.02em 0 black,
+        0.04em 0.04em 0 black,
+        0.06em 0.06em 0 black;
 }
 
 #game-over-buttons {

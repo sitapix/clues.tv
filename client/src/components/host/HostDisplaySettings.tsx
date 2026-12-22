@@ -16,10 +16,22 @@ export default function HostDisplaySettings() {
                 <Text className={"setting-group-name"}>Size</Text>
 
                 {/* everything moves around when this changes, including the slider. wait until they let go */}
-                <SettingSlider label={"Text and menus"} value={uiScale} displayValue={`${uiScale}%`} min={MIN_UI_SCALE} max={MAX_UI_SCALE} step={5}
-                    onChange={setUIScale} onChangeEnd={updateUIScale} />
+                <SettingSlider
+                    label={"Text and menus"}
+                    value={uiScale}
+                    displayValue={`${uiScale}%`}
+                    min={MIN_UI_SCALE}
+                    max={MAX_UI_SCALE}
+                    step={5}
+                    onChange={setUIScale}
+                    onChangeEnd={updateUIScale}
+                />
 
-                {canUseFullscreen && <Button onClick={toggleFullscreen} className={"secondary-button"} flexShrink={0}>{isFullscreen ? "Exit fullscreen" : "Fullscreen"}</Button>}
+                {canUseFullscreen && (
+                    <Button onClick={toggleFullscreen} className={"secondary-button"} flexShrink={0}>
+                        {isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+                    </Button>
+                )}
             </Box>
 
             <Box className={"setting-group"}>

@@ -1,6 +1,13 @@
-
 import {
-    AudioType, HostServerSocket, PauseReason, type ServerEventArgs, ServerSocket, SessionAnnouncement, SessionTimeoutType, type SocketID, VoiceLineType
+    AudioType,
+    HostServerSocket,
+    PauseReason,
+    type ServerEventArgs,
+    ServerSocket,
+    SessionAnnouncement,
+    SessionTimeoutType,
+    type SocketID,
+    VoiceLineType
 } from "jparty-shared";
 
 import { Broadcast } from "./broadcast.js";
@@ -36,7 +43,11 @@ export class Stage {
     // whatever finished waiting while the game was paused
     private resumeCallbacks: (() => void)[] = [];
 
-    constructor(private session: Session, private broadcast: Broadcast, private handleError: (error: unknown, clientID?: SocketID) => void) { }
+    constructor(
+        private session: Session,
+        private broadcast: Broadcast,
+        private handleError: (error: unknown, clientID?: SocketID) => void
+    ) {}
 
     get isClosed() {
         return this.closed;
@@ -75,8 +86,7 @@ export class Stage {
             }
 
             return result;
-        }
-        catch (e) {
+        } catch (e) {
             this.handleError(e, clientID);
             return undefined;
         }
@@ -92,27 +102,28 @@ export class Stage {
 
         try {
             return await promise;
-        }
-        finally {
+        } finally {
             // nobody would see what happens next
             while (this.session.isPaused) {
                 await new Promise<void>(resolve => this.resumeCallbacks.push(resolve));
             }
 
-            if (this.closed || (scene !== this.scene)) {
-                await new Promise(() => { });
+            if (this.closed || scene !== this.scene) {
+                await new Promise(() => {});
             }
         }
     }
 
     // wait for a timer to run out, or for someone to finish it early
     async wait(type: SessionTimeoutType, durationMs: number = getTimerDurationMs(this.session, type)) {
-        await this.until(new Promise<void>(resolve => {
-            if (!this.closed) {
-                this.timers.start(type, durationMs, resolve);
-                this.broadcastWindow(type);
-            }
-        }));
+        await this.until(
+            new Promise<void>(resolve => {
+                if (!this.closed) {
+                    this.timers.start(type, durationMs, resolve);
+                    this.broadcastWindow(type);
+                }
+            })
+        );
     }
 
     async sleep(durationMs: number) {
@@ -140,7 +151,7 @@ export class Stage {
 
     // these are the only timers that clients need to know about
     private broadcastWindow(type: SessionTimeoutType, clientID?: SocketID) {
-        const isWindow = (type === SessionTimeoutType.BuzzWindow) || (type === SessionTimeoutType.ResponseWindow);
+        const isWindow = type === SessionTimeoutType.BuzzWindow || type === SessionTimeoutType.ResponseWindow;
 
         // everyone gets an update once the clock is running again
         if (!isWindow || !this.timers.isRunning(type) || this.session.isPaused) {
@@ -153,8 +164,7 @@ export class Stage {
 
         if (clientID) {
             this.broadcast.toClient(clientID, ServerSocket.StartTimeout, ...args);
-        }
-        else {
+        } else {
             this.broadcast.toEveryone(ServerSocket.StartTimeout, ...args);
         }
     }
@@ -216,7 +226,7 @@ export class Stage {
         session.actionWindow.postpone(pauseDurationMs);
         timers.types.forEach(type => this.broadcastWindow(type));
 
-        const didHostMissVoiceLine = session.currentVoiceLineHeld || (reason === PauseReason.Manual) || (pauseDurationMs >= MIN_PAUSE_DURATION_TO_REPEAT_VOICE_MS);
+        const didHostMissVoiceLine = session.currentVoiceLineHeld || reason === PauseReason.Manual || pauseDurationMs >= MIN_PAUSE_DURATION_TO_REPEAT_VOICE_MS;
         if (didHostMissVoiceLine && !session.currentVoiceLineFinished) {
             this.repeatVoiceLine();
         }
@@ -263,8 +273,7 @@ export class Stage {
                     this.sayCurrentVoiceLine();
                 }
             });
-        }
-        else {
+        } else {
             this.sayCurrentVoiceLine();
         }
     }
@@ -276,7 +285,13 @@ export class Stage {
         session.currentVoiceLineHeld = session.isPaused;
 
         if (!session.isPaused) {
-            broadcast.toHosts(HostServerSocket.PlayVoice, session.voiceType, session.currentVoiceLine, shouldStreamVoiceAudio(session.voiceType), session.voiceSpeed);
+            broadcast.toHosts(
+                HostServerSocket.PlayVoice,
+                session.voiceType,
+                session.currentVoiceLine,
+                shouldStreamVoiceAudio(session.voiceType),
+                session.voiceSpeed
+            );
         }
     }
 
@@ -285,7 +300,7 @@ export class Stage {
         const { session, timers } = this;
 
         // a voice line that gets cut off by a pause isn't really finished
-        if ((voiceLine !== session.currentVoiceLine) || !Number.isFinite(durationMs) || session.isPaused) {
+        if (voiceLine !== session.currentVoiceLine || !Number.isFinite(durationMs) || session.isPaused) {
             return;
         }
 

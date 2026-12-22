@@ -1,7 +1,16 @@
 import type { AudioType, VoiceType } from "./audio-constants";
 import type { LeaderboardPlayers, LeaderboardStatsSchema, LeaderboardType } from "./leaderboard-constants";
 import type {
-    AttemptReconnectResult, ClueAppeal, PauseReason, Player, PlayerSignatures, SessionAnnouncement, SessionState, SessionTimeoutType, SignaturePath, SocketID
+    AttemptReconnectResult,
+    ClueAppeal,
+    PauseReason,
+    Player,
+    PlayerSignatures,
+    SessionAnnouncement,
+    SessionState,
+    SessionTimeoutType,
+    SignaturePath,
+    SocketID
 } from "./session-constants";
 import type { CheatSocket, ClientSocket, Feedback, HostServerSocket, HostSocket, PlayerSocket, ServerSocket, ServerSocketMessage } from "./socket-constants";
 import type { TriviaRound } from "./trivia-game";
@@ -68,7 +77,12 @@ export interface ClientToServerEvents extends Record<CheatSocket, () => void> {
     [HostSocket.UpdatePaused]: (isPaused: boolean) => void;
     [HostSocket.RemovePlayer]: (playerID: SocketID) => void;
 
-    [PlayerSocket.Connect]: (sessionName: string, clientID: string, playerName: string, callback: (resetSessionName: boolean, resetPlayerName: boolean) => void) => void;
+    [PlayerSocket.Connect]: (
+        sessionName: string,
+        clientID: string,
+        playerName: string,
+        callback: (resetSessionName: boolean, resetPlayerName: boolean) => void
+    ) => void;
     [PlayerSocket.LeaveSession]: (callback: () => void) => void;
     [PlayerSocket.UpdateSignature]: (imageBase64: string, canvasPath: SignaturePath[]) => void;
     [PlayerSocket.StartGame]: (callback: (success: boolean) => void) => void;

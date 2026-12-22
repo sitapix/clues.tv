@@ -114,7 +114,8 @@
 }
 
 @keyframes practice-buzz {
-    0%, 40% {
+    0%,
+    40% {
         opacity: 1;
     }
 

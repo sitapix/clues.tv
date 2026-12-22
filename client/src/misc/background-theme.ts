@@ -1,4 +1,3 @@
-
 import { isEnumValue } from "jparty-shared";
 
 import { LocalStorageKey } from "./ui-constants";
@@ -12,18 +11,18 @@ export const BackgroundTheme = {
     Kaleidoscope: "kaleidoscope"
 } as const;
 
-export type BackgroundTheme = typeof BackgroundTheme[keyof typeof BackgroundTheme];
+export type BackgroundTheme = (typeof BackgroundTheme)[keyof typeof BackgroundTheme];
 
 export const BACKGROUND_THEME_DISPLAY_NAMES: Record<BackgroundTheme, string> = {
     [BackgroundTheme.Blue]: "Blue",
     [BackgroundTheme.Red]: "Red",
     [BackgroundTheme.Green]: "Green",
     [BackgroundTheme.Kaleidoscope]: "Rainbow"
-}
+};
 
 interface BackgroundThemeColors {
-    backgroundColor: string,
-    accentColor: string
+    backgroundColor: string;
+    accentColor: string;
 }
 
 export const BACKGROUND_THEME_COLORS: Record<BackgroundTheme, BackgroundThemeColors> = {
@@ -31,14 +30,14 @@ export const BACKGROUND_THEME_COLORS: Record<BackgroundTheme, BackgroundThemeCol
     [BackgroundTheme.Red]: { backgroundColor: "#9d1818", accentColor: "#5c0000" },
     [BackgroundTheme.Green]: { backgroundColor: "#1b5e20", accentColor: "#003300" },
     [BackgroundTheme.Kaleidoscope]: { backgroundColor: "#46178f", accentColor: "#ffffff" }
-}
+};
 
 export const BACKGROUND_THEME_SWATCHES: Record<BackgroundTheme, string> = {
     [BackgroundTheme.Blue]: "#0b0b9a",
     [BackgroundTheme.Red]: "#9d1818",
     [BackgroundTheme.Green]: "#1b5e20",
     [BackgroundTheme.Kaleidoscope]: "linear-gradient(135deg, #8a5ab9 0%, #ff4a55 25%, #ffa70b 50%, #5faf3d 75%, #3a9ddd 100%)"
-}
+};
 
 export function getBackgroundTheme(): BackgroundTheme {
     const storedTheme = localStorage.getItem(LocalStorageKey.BackgroundTheme);

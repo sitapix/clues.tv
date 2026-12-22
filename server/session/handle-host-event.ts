@@ -1,7 +1,18 @@
-
 import {
-    clampVoiceSpeed, HostServerSocket, HostSocket, isClueYearRangeValid, isEnumValue, PauseReason, ServerSocket, ServerSocketMessage, type Serialized,
-    SessionState, TriviaGameSettings, TriviaGameSettingsPreset, type UntrustedEventArgs, VoiceType
+    clampVoiceSpeed,
+    HostServerSocket,
+    HostSocket,
+    isClueYearRangeValid,
+    isEnumValue,
+    PauseReason,
+    ServerSocket,
+    ServerSocketMessage,
+    type Serialized,
+    SessionState,
+    TriviaGameSettings,
+    TriviaGameSettingsPreset,
+    type UntrustedEventArgs,
+    VoiceType
 } from "jparty-shared";
 import { generate as generateRandomWord } from "random-words";
 
@@ -14,7 +25,7 @@ import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 import { formatText } from "../misc/text-utils.js";
 
 function handleConnect(socket: GameSocket, clientID: unknown) {
-    if (!clientID || (typeof clientID !== "string")) {
+    if (!clientID || typeof clientID !== "string") {
         return undefined;
     }
 
@@ -39,7 +50,7 @@ function handleConnect(socket: GameSocket, clientID: unknown) {
 }
 
 function handleAttemptSpectate(socket: GameSocket, ...[untrustedSessionName, clientID]: UntrustedEventArgs<typeof HostSocket.AttemptSpectate>) {
-    if (!clientID || (typeof clientID !== "string")) {
+    if (!clientID || typeof clientID !== "string") {
         return;
     }
 
@@ -95,11 +106,10 @@ async function rollGame(socket: GameSocket, game: GameFlow) {
     const { session, broadcast } = game;
 
     try {
-        if (!await session.preparation.rollGame()) {
+        if (!(await session.preparation.rollGame())) {
             return;
         }
-    }
-    catch (e) {
+    } catch (e) {
         game.handleError(e, socket.id, "Couldn't find enough clues for a game with those settings. Try a wider range of years");
     }
 
@@ -127,7 +137,7 @@ function handleGenerateGamePreview(socket: GameSocket, game: GameFlow) {
 }
 
 function handleUpdateGameSettingsPreset(socket: GameSocket, game: GameFlow, ...[preset]: UntrustedEventArgs<typeof HostSocket.UpdateGameSettingsPreset>) {
-    if ((preset !== TriviaGameSettingsPreset.Normal) && (preset !== TriviaGameSettingsPreset.Party)) {
+    if (preset !== TriviaGameSettingsPreset.Normal && preset !== TriviaGameSettingsPreset.Party) {
         return undefined;
     }
 
@@ -141,9 +151,17 @@ function handleUpdateGameSettingsPreset(socket: GameSocket, game: GameFlow, ...[
     return rollGame(socket, game);
 }
 
-function handleUpdateClueYearRange(socket: GameSocket, game: GameFlow, ...[minClueYear, maxClueYear]: UntrustedEventArgs<typeof HostSocket.UpdateClueYearRange>) {
-    if ((typeof minClueYear !== "number") || (typeof maxClueYear !== "number") || !isClueYearRangeValid(minClueYear, maxClueYear) ||
-        !canChangeSettings(socket, game)) {
+function handleUpdateClueYearRange(
+    socket: GameSocket,
+    game: GameFlow,
+    ...[minClueYear, maxClueYear]: UntrustedEventArgs<typeof HostSocket.UpdateClueYearRange>
+) {
+    if (
+        typeof minClueYear !== "number" ||
+        typeof maxClueYear !== "number" ||
+        !isClueYearRangeValid(minClueYear, maxClueYear) ||
+        !canChangeSettings(socket, game)
+    ) {
         return undefined;
     }
 
@@ -153,8 +171,12 @@ function handleUpdateClueYearRange(socket: GameSocket, game: GameFlow, ...[minCl
     return rollGame(socket, game);
 }
 
-async function handleGenerateCustomGame(socket: GameSocket, game: GameFlow, ...[gameSettings, untrustedCallback]: UntrustedEventArgs<typeof HostSocket.GenerateCustomGame>) {
-    const callback = (typeof untrustedCallback === "function") ? untrustedCallback : () => { };
+async function handleGenerateCustomGame(
+    socket: GameSocket,
+    game: GameFlow,
+    ...[gameSettings, untrustedCallback]: UntrustedEventArgs<typeof HostSocket.GenerateCustomGame>
+) {
+    const callback = typeof untrustedCallback === "function" ? untrustedCallback : () => {};
 
     if (!canChangeSettings(socket, game)) {
         callback(false);
@@ -172,20 +194,18 @@ async function handleGenerateCustomGame(socket: GameSocket, game: GameFlow, ...[
         if (cleanGameSettings.isInvalid()) {
             throw new Error("invalid custom game settings");
         }
-    }
-    catch (e) {
+    } catch (e) {
         socket.emit(ServerSocket.Message, new ServerSocketMessage("Those custom game settings are invalid", true));
         callback(false);
         return;
     }
 
     try {
-        if (!await game.session.preparation.useCustomSettings(cleanGameSettings)) {
+        if (!(await game.session.preparation.useCustomSettings(cleanGameSettings))) {
             callback(false);
             return;
         }
-    }
-    catch (e) {
+    } catch (e) {
         game.handleError(e, socket.id, "Couldn't find enough clues for a game with those settings");
         callback(false);
         return;
@@ -216,7 +236,7 @@ function handlePlayAgain(socket: GameSocket, game: GameFlow) {
 }
 
 function handleRemovePlayer(socket: GameSocket, game: GameFlow, ...[playerID]: UntrustedEventArgs<typeof HostSocket.RemovePlayer>) {
-    if ((typeof playerID !== "string") || !Object.hasOwn(game.session.players, playerID)) {
+    if (typeof playerID !== "string" || !Object.hasOwn(game.session.players, playerID)) {
         return;
     }
 
@@ -244,7 +264,11 @@ function handleUpdateVoiceType(_: GameSocket, { session, broadcast }: GameFlow, 
     broadcast.toHosts(HostServerSocket.UpdateVoiceType, voiceType, !process.env.USE_OPENAI_TTS /* modernVoicesDisabled */);
 }
 
-function handleUpdateVoiceSpeed(_: GameSocket, { session, broadcast }: GameFlow, ...[untrustedVoiceSpeed]: UntrustedEventArgs<typeof HostSocket.UpdateVoiceSpeed>) {
+function handleUpdateVoiceSpeed(
+    _: GameSocket,
+    { session, broadcast }: GameFlow,
+    ...[untrustedVoiceSpeed]: UntrustedEventArgs<typeof HostSocket.UpdateVoiceSpeed>
+) {
     const voiceSpeed = clampVoiceSpeed(untrustedVoiceSpeed);
 
     debugLog(LogCategory.Voice, `updating session (${session.name}) to use voice speed: ${voiceSpeed}`, LogVerbosity.Verbose);
@@ -254,7 +278,7 @@ function handleUpdateVoiceSpeed(_: GameSocket, { session, broadcast }: GameFlow,
 }
 
 function handleUpdateVoiceDuration(_: GameSocket, game: GameFlow, ...[voiceLine, durationSec]: UntrustedEventArgs<typeof HostSocket.UpdateVoiceDuration>) {
-    if ((typeof voiceLine === "string") && (typeof durationSec === "number")) {
+    if (typeof voiceLine === "string" && typeof durationSec === "number") {
         game.updateVoiceDuration(voiceLine, durationSec * 1000);
     }
 }
@@ -275,7 +299,7 @@ const creatorHandlers: { [E in CreatorEvent]: (socket: GameSocket, game: GameFlo
     [HostSocket.UpdateVoiceType]: handleUpdateVoiceType,
     [HostSocket.UpdateVoiceSpeed]: handleUpdateVoiceSpeed,
     [HostSocket.UpdateVoiceDuration]: handleUpdateVoiceDuration
-}
+};
 
 // these arguments could be anything (literally), so it's up to each handler to check its own
 export default function handleHostEvent(socket: GameSocket, event: HostSocket, ...args: any[]) {

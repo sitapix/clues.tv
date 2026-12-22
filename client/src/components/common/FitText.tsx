@@ -5,11 +5,11 @@ const FONT_SIZE_STEP = 0.94;
 
 interface FitTextProps {
     // the text is measured again whenever this changes
-    text: string,
-    maxFontSizeEm: number,
-    minFontSizeEm: number,
-    className?: string,
-    children?: ReactNode
+    text: string;
+    maxFontSizeEm: number;
+    minFontSizeEm: number;
+    className?: string;
+    children?: ReactNode;
 }
 
 // fills its parent with text that's as large as it can be without overflowing
@@ -28,12 +28,11 @@ export default function FitText({ text, maxFontSizeEm, minFontSizeEm, className,
             let fontSizeEm = maxFontSizeEm;
             textElement.style.fontSize = `${fontSizeEm}em`;
 
-            while ((fontSizeEm > minFontSizeEm) &&
-                ((textElement.offsetHeight > container.clientHeight) || (textElement.scrollWidth > container.clientWidth))) {
+            while (fontSizeEm > minFontSizeEm && (textElement.offsetHeight > container.clientHeight || textElement.scrollWidth > container.clientWidth)) {
                 fontSizeEm = Math.max(fontSizeEm * FONT_SIZE_STEP, minFontSizeEm);
                 textElement.style.fontSize = `${fontSizeEm}em`;
             }
-        }
+        };
 
         fit();
 
@@ -47,12 +46,21 @@ export default function FitText({ text, maxFontSizeEm, minFontSizeEm, className,
         return () => {
             isMounted = false;
             resizeObserver.disconnect();
-        }
+        };
     }, [text, maxFontSizeEm, minFontSizeEm]);
 
     // if the text doesn't fit at its smallest size, "safe" centering makes sure that the top of it can still be scrolled to
     return (
-        <Box ref={containerRef} width={"100%"} height={"100%"} minHeight={0} display={"flex"} justifyContent={"center"} alignItems={"safe center"} overflow={"auto"}>
+        <Box
+            ref={containerRef}
+            width={"100%"}
+            height={"100%"}
+            minHeight={0}
+            display={"flex"}
+            justifyContent={"center"}
+            alignItems={"safe center"}
+            overflow={"auto"}
+        >
             <Box ref={textRef} className={`fit-text ${className ?? ""}`} width={"100%"}>
                 {children ?? text}
             </Box>

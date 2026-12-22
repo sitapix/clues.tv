@@ -1,4 +1,3 @@
-
 import { type ClaimedLeaderboardSpot, MAX_EARNED_REVERSAL_SCORE_FOR_LEADERBOARD } from "./leaderboard-constants";
 import { TriviaClueDecisionInfo } from "./trivia-game";
 import type { Serialized } from "./utils";
@@ -17,7 +16,7 @@ export const SessionState = {
     GameOver: 10
 } as const;
 
-export type SessionState = typeof SessionState[keyof typeof SessionState];
+export type SessionState = (typeof SessionState)[keyof typeof SessionState];
 
 export const SessionTimeoutType = {
     ReadingCategoryName: 0,
@@ -31,7 +30,7 @@ export const SessionTimeoutType = {
     ClueSelectionNudge: 8
 } as const;
 
-export type SessionTimeoutType = typeof SessionTimeoutType[keyof typeof SessionTimeoutType];
+export type SessionTimeoutType = (typeof SessionTimeoutType)[keyof typeof SessionTimeoutType];
 
 export const SessionAnnouncement = {
     StartGame: 0,
@@ -44,7 +43,7 @@ export const SessionAnnouncement = {
     GameOver: 7
 } as const;
 
-export type SessionAnnouncement = typeof SessionAnnouncement[keyof typeof SessionAnnouncement];
+export type SessionAnnouncement = (typeof SessionAnnouncement)[keyof typeof SessionAnnouncement];
 
 // a game can be paused for more than one reason at a time, and it only resumes once none of them are left
 export const PauseReason = {
@@ -52,7 +51,7 @@ export const PauseReason = {
     Manual: "manual"
 } as const;
 
-export type PauseReason = typeof PauseReason[keyof typeof PauseReason];
+export type PauseReason = (typeof PauseReason)[keyof typeof PauseReason];
 
 // a decision that players are voting to overturn, as it's shown on the big screen
 export interface ClueAppeal {
@@ -73,7 +72,7 @@ export const AttemptReconnectResult = {
     PlayerSuccess: 4
 } as const;
 
-export type AttemptReconnectResult = typeof AttemptReconnectResult[keyof typeof AttemptReconnectResult];
+export type AttemptReconnectResult = (typeof AttemptReconnectResult)[keyof typeof AttemptReconnectResult];
 
 export const PlayerState = {
     Idle: 0,
@@ -84,14 +83,14 @@ export const PlayerState = {
     PromptWager: 5
 } as const;
 
-export type PlayerState = typeof PlayerState[keyof typeof PlayerState];
+export type PlayerState = (typeof PlayerState)[keyof typeof PlayerState];
 
 export const PlayerResponseType = {
     Clue: 0,
     Wager: 1
 } as const;
 
-export type PlayerResponseType = typeof PlayerResponseType[keyof typeof PlayerResponseType];
+export type PlayerResponseType = (typeof PlayerResponseType)[keyof typeof PlayerResponseType];
 
 // how much of a player's final response everyone else has seen so far. their decision comes after all of this
 export const FinalRevealStage = {
@@ -100,16 +99,16 @@ export const FinalRevealStage = {
     Response: 2
 } as const;
 
-export type FinalRevealStage = typeof FinalRevealStage[keyof typeof FinalRevealStage];
+export type FinalRevealStage = (typeof FinalRevealStage)[keyof typeof FinalRevealStage];
 
 export interface PlayerResponses {
-    [PlayerResponseType.Clue]: string,
-    [PlayerResponseType.Wager]: number
+    [PlayerResponseType.Clue]: string;
+    [PlayerResponseType.Wager]: number;
 }
 
 // one stroke of a signature, in the same format as react-sketch-canvas
 export interface SignaturePath {
-    readonly paths: { readonly x: number, readonly y: number }[];
+    readonly paths: { readonly x: number; readonly y: number }[];
     readonly strokeWidth: number;
     readonly strokeColor: string;
     readonly drawMode: boolean;
@@ -149,7 +148,10 @@ export class Player {
     playedAlongCorrectly = false;
     claimedLeaderboardSpot: ClaimedLeaderboardSpot | undefined;
 
-    constructor(public clientID: string, public name: string) { }
+    constructor(
+        public clientID: string,
+        public name: string
+    ) {}
 
     static clone(source: Serialized<Player>): Player {
         return Object.assign(new Player(source.clientID, source.name), source, {
@@ -197,7 +199,7 @@ export class Player {
     }
 
     qualifiesForLeaderboard() {
-        return !this.removed && (this.score > 0) && (this.earnedReversalScore <= MAX_EARNED_REVERSAL_SCORE_FOR_LEADERBOARD);
+        return !this.removed && this.score > 0 && this.earnedReversalScore <= MAX_EARNED_REVERSAL_SCORE_FOR_LEADERBOARD;
     }
 }
 
@@ -225,7 +227,7 @@ export type SessionPlayers = Record<SocketID, Player>;
 
 export function getSortedSessionPlayers(sessionPlayers: SessionPlayers): [SocketID, Player][] {
     // sort players by score; break ties with alphabetical order
-    return Object.entries(sessionPlayers).sort(([_a, a], [_b, b]) => (b.score - a.score) || a.name.localeCompare(b.name));
+    return Object.entries(sessionPlayers).sort(([_a, a], [_b, b]) => b.score - a.score || a.name.localeCompare(b.name));
 }
 
 export function getSortedSessionPlayerIDs(sessionPlayers: SessionPlayers): SocketID[] {

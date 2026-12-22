@@ -1,4 +1,3 @@
-
 import { debugLog, LogCategory, LogVerbosity } from "./log.js";
 
 export const TelemetryEvent = {
@@ -10,7 +9,7 @@ export const TelemetryEvent = {
     LeaderboardChange: "leaderboard_change"
 } as const;
 
-export type TelemetryEvent = typeof TelemetryEvent[keyof typeof TelemetryEvent];
+export type TelemetryEvent = (typeof TelemetryEvent)[keyof typeof TelemetryEvent];
 
 const GA_ENDPOINT = "https://www.google-analytics.com/mp/collect";
 
@@ -27,7 +26,7 @@ export function sendTelemetryEvent(event: TelemetryEvent, sessionName: string, p
 
     for (const key in params) {
         const value = params[key];
-        if ((typeof value === "string") && (value.length > MAX_PARAM_VALUE_LENGTH)) {
+        if (typeof value === "string" && value.length > MAX_PARAM_VALUE_LENGTH) {
             params[key] = value.slice(0, MAX_PARAM_VALUE_LENGTH);
         }
     }
@@ -35,10 +34,12 @@ export function sendTelemetryEvent(event: TelemetryEvent, sessionName: string, p
     const body = JSON.stringify({
         // treat each session as a distinct GA user so that "active users" really means "active sessions"
         client_id: sessionName,
-        events: [{
-            name: event,
-            params: { session_name: sessionName, ...params }
-        }]
+        events: [
+            {
+                name: event,
+                params: { session_name: sessionName, ...params }
+            }
+        ]
     });
 
     debugLog(LogCategory.Telemetry, `sending telemetry event: ${event}`, LogVerbosity.Verbose);

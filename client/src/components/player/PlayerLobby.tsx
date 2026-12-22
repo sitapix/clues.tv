@@ -1,4 +1,3 @@
-
 import { Box, Button, FormControl, FormErrorMessage, FormLabel, Heading, Input, Stack, Text } from "@chakra-ui/react";
 import { PlayerSocket } from "jparty-shared";
 import { type FormEvent, useEffect, useRef, useState } from "react";
@@ -19,7 +18,7 @@ const LobbyError = {
     Timeout: 2
 } as const;
 
-type LobbyError = typeof LobbyError[keyof typeof LobbyError];
+type LobbyError = (typeof LobbyError)[keyof typeof LobbyError];
 
 export default function PlayerLobby() {
     const [sessionName, setSessionName] = useState(joinSessionName);
@@ -53,64 +52,110 @@ export default function PlayerLobby() {
         setIsLoading(true);
         setError(undefined);
 
-        socket.timeout(CONNECT_TIMEOUT_MS).emit(PlayerSocket.Connect, sessionName.trim(), getClientID(), playerName.trim(),
-            (timeoutError: Error | null, resetSessionName: boolean, resetPlayerName: boolean) => {
-                setIsLoading(false);
+        socket
+            .timeout(CONNECT_TIMEOUT_MS)
+            .emit(
+                PlayerSocket.Connect,
+                sessionName.trim(),
+                getClientID(),
+                playerName.trim(),
+                (timeoutError: Error | null, resetSessionName: boolean, resetPlayerName: boolean) => {
+                    setIsLoading(false);
 
-                if (timeoutError) {
-                    setError(LobbyError.Timeout);
+                    if (timeoutError) {
+                        setError(LobbyError.Timeout);
+                    } else if (resetSessionName && resetPlayerName) {
+                        // success! remember their name for next time
+                        localStorage.setItem(LocalStorageKey.PlayerName, playerName.trim());
+                    } else if (resetSessionName) {
+                        setShowSessionName(true);
+                        setError(LobbyError.SessionName);
+                    } else if (resetPlayerName) {
+                        setError(LobbyError.PlayerName);
+                    }
                 }
-                else if (resetSessionName && resetPlayerName) {
-                    // success! remember their name for next time
-                    localStorage.setItem(LocalStorageKey.PlayerName, playerName.trim());
-                }
-                else if (resetSessionName) {
-                    setShowSessionName(true);
-                    setError(LobbyError.SessionName);
-                }
-                else if (resetPlayerName) {
-                    setError(LobbyError.PlayerName);
-                }
-            });
-    }
+            );
+    };
 
     const switchToHost = () => {
         localStorage.removeItem(LocalStorageKey.IsPlayer);
         emitLeaveSession(true);
-    }
+    };
 
     return (
         <Box>
-            <Heading fontSize={"3em"} className={"logo-text"}>jparty!</Heading>
-            <Text>{showSessionName ? "Enter the game code from the host's screen" : <>Joining game <b>{sessionName.toUpperCase()}</b></>}</Text>
+            <Heading fontSize={"3em"} className={"logo-text"}>
+                jparty!
+            </Heading>
+            <Text>
+                {showSessionName ? (
+                    "Enter the game code from the host's screen"
+                ) : (
+                    <>
+                        Joining game <b>{sessionName.toUpperCase()}</b>
+                    </>
+                )}
+            </Text>
 
             <form onSubmit={emitConnect}>
                 <Stack direction={"column"} gap={"1em"} marginTop={"1em"}>
                     {showSessionName && (
                         <FormControl isInvalid={error === LobbyError.SessionName}>
                             <FormLabel>Game code</FormLabel>
-                            <Input value={sessionName} onChange={(e) => setSessionName(e.target.value)} size={"lg"} autoFocus={!sessionName}
-                                textTransform={"uppercase"} autoCapitalize={"characters"} autoComplete={"off"} autoCorrect={"off"} spellCheck={false} enterKeyHint={"next"} />
+                            <Input
+                                value={sessionName}
+                                onChange={e => setSessionName(e.target.value)}
+                                size={"lg"}
+                                autoFocus={!sessionName}
+                                textTransform={"uppercase"}
+                                autoCapitalize={"characters"}
+                                autoComplete={"off"}
+                                autoCorrect={"off"}
+                                spellCheck={false}
+                                enterKeyHint={"next"}
+                            />
                             <FormErrorMessage className={"error-text"}>No game has that code. Check the host's screen</FormErrorMessage>
                         </FormControl>
                     )}
 
                     <FormControl isInvalid={error === LobbyError.PlayerName}>
                         <FormLabel>Your name</FormLabel>
-                        <Input value={playerName} onChange={(e) => setPlayerName(e.target.value)} size={"lg"} maxLength={MAX_PLAYER_NAME_LENGTH}
-                            autoFocus={!showSessionName && !playerName} autoCapitalize={"words"} autoComplete={"off"} autoCorrect={"off"} spellCheck={false} enterKeyHint={"go"} />
+                        <Input
+                            value={playerName}
+                            onChange={e => setPlayerName(e.target.value)}
+                            size={"lg"}
+                            maxLength={MAX_PLAYER_NAME_LENGTH}
+                            autoFocus={!showSessionName && !playerName}
+                            autoCapitalize={"words"}
+                            autoComplete={"off"}
+                            autoCorrect={"off"}
+                            spellCheck={false}
+                            enterKeyHint={"go"}
+                        />
                         <FormErrorMessage className={"error-text"}>That name can't be used here. Try another one</FormErrorMessage>
                     </FormControl>
 
-                    <Button type={"submit"} isDisabled={!canSubmit} isLoading={isLoading} loadingText={"Joining"} className={"primary-button"} size={"lg"}>Join game</Button>
-                    {(error === LobbyError.Timeout) && <Text role={"alert"} className={"error-text"}>Couldn't reach the server. Try again in a moment</Text>}
+                    <Button type={"submit"} isDisabled={!canSubmit} isLoading={isLoading} loadingText={"Joining"} className={"primary-button"} size={"lg"}>
+                        Join game
+                    </Button>
+                    {error === LobbyError.Timeout && (
+                        <Text role={"alert"} className={"error-text"}>
+                            Couldn't reach the server. Try again in a moment
+                        </Text>
+                    )}
                 </Stack>
             </form>
 
             <Box className={"muted-text"} marginTop={"1.5em"} fontSize={"0.9em"}>
-                {isMobile ?
-                    <Text>No game yet? Open <b>{window.location.host}</b> on a computer or TV to host one</Text> :
-                    <Button onClick={switchToHost} variant={"link"} className={"link-button"}>Host a game on this computer instead</Button>}
+                {isMobile ? (
+                    <Text>
+                        No game yet? Open <b>{window.location.host}</b> on a computer or TV to host one
+                    </Text>
+                ) : (
+                    <Button onClick={switchToHost} variant={"link"} className={"link-button"}>
+                        Host a game on this computer instead
+                    </Button>
+                )}
             </Box>
         </Box>
     );

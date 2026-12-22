@@ -1,4 +1,3 @@
-
 // events whose names are specifically reserved by socket.io or built-in JS
 // (this isn't an enum, because whoever reserved these is expecting the exact strings)
 export const ReservedEvent = {
@@ -30,7 +29,7 @@ export const ServerSocket = {
     RemovedFromGame: "server_removed_from_game"
 } as const;
 
-export type ServerSocket = typeof ServerSocket[keyof typeof ServerSocket];
+export type ServerSocket = (typeof ServerSocket)[keyof typeof ServerSocket];
 
 export const ClientSocket = {
     AttemptReconnect: "client_attempt_reconnect",
@@ -38,7 +37,7 @@ export const ClientSocket = {
     SyncClock: "client_sync_clock"
 } as const;
 
-export type ClientSocket = typeof ClientSocket[keyof typeof ClientSocket];
+export type ClientSocket = (typeof ClientSocket)[keyof typeof ClientSocket];
 
 export const HostSocket = {
     Connect: "host_connect",
@@ -57,7 +56,7 @@ export const HostSocket = {
     RemovePlayer: "host_remove_player"
 } as const;
 
-export type HostSocket = typeof HostSocket[keyof typeof HostSocket];
+export type HostSocket = (typeof HostSocket)[keyof typeof HostSocket];
 
 export const HostServerSocket = {
     UpdateLeaderboardPlayers: "host_server_update_leaderboard_players",
@@ -78,7 +77,7 @@ export const HostServerSocket = {
     UpdateAppeal: "host_server_update_appeal"
 } as const;
 
-export type HostServerSocket = typeof HostServerSocket[keyof typeof HostServerSocket];
+export type HostServerSocket = (typeof HostServerSocket)[keyof typeof HostServerSocket];
 
 export const PlayerSocket = {
     Connect: "player_connect",
@@ -94,7 +93,7 @@ export const PlayerSocket = {
     ResponseWindowArrived: "player_response_window_arrived"
 } as const;
 
-export type PlayerSocket = typeof PlayerSocket[keyof typeof PlayerSocket];
+export type PlayerSocket = (typeof PlayerSocket)[keyof typeof PlayerSocket];
 
 export class ServerSocketMessage {
     message: string;
@@ -117,7 +116,7 @@ export const CheatSocket = {
     SkipTimeout: "cheat_skip_timeout"
 } as const;
 
-export type CheatSocket = typeof CheatSocket[keyof typeof CheatSocket];
+export type CheatSocket = (typeof CheatSocket)[keyof typeof CheatSocket];
 
 export const FeedbackType = {
     Bug: 0,
@@ -125,9 +124,9 @@ export const FeedbackType = {
     Suggestion: 2
 } as const;
 
-export type FeedbackType = typeof FeedbackType[keyof typeof FeedbackType];
+export type FeedbackType = (typeof FeedbackType)[keyof typeof FeedbackType];
 
 export interface Feedback {
-    type: FeedbackType,
-    message: string
+    type: FeedbackType;
+    message: string;
 }

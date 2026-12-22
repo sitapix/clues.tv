@@ -1,4 +1,3 @@
-
 import { getRandomChoice } from "jparty-shared";
 
 // a joke is only funny the first time. remember which ones each host has already heard, even if they start a new game

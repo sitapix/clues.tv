@@ -5,7 +5,7 @@ export const Hint = {
     PickClue: "pickClue"
 } as const;
 
-export type Hint = typeof Hint[keyof typeof Hint];
+export type Hint = (typeof Hint)[keyof typeof Hint];
 
 const getHintKey = (hint: Hint) => `learned-${hint}`;
 

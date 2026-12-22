@@ -39,7 +39,7 @@ function VolumeSlider({ label, volumeType, onChangeEnd }: VolumeSliderProps) {
     const selectVolume = (newVolume: number) => {
         setVolume(newVolume);
         updateVolume(volumeType, newVolume / 100);
-    }
+    };
 
     const toggleMuted = () => {
         if (volume) {
@@ -47,15 +47,21 @@ function VolumeSlider({ label, volumeType, onChangeEnd }: VolumeSliderProps) {
         }
 
         selectVolume(volume ? 0 : unmutedVolumeRef.current);
-    }
+    };
 
     return (
-        <SettingSlider label={label} value={volume} displayValue={volume ? `${volume}%` : "Off"} onChange={selectVolume} onChangeEnd={onChangeEnd}
-            button={(
+        <SettingSlider
+            label={label}
+            value={volume}
+            displayValue={volume ? `${volume}%` : "Off"}
+            onChange={selectVolume}
+            onChangeEnd={onChangeEnd}
+            button={
                 <button className={"mute-button"} aria-label={`${volume ? "Mute" : "Unmute"} ${label.toLowerCase()}`} onClick={toggleMuted}>
                     {volume ? <GoUnmute size={"1.4em"} /> : <GoMute size={"1.4em"} />}
                 </button>
-            )} />
+            }
+        />
     );
 }
 
@@ -70,11 +76,13 @@ export default function HostSoundSettings() {
     const canPreview = context.sessionState === SessionState.Lobby;
 
     // the server only reads out lines that belong to a game, so these can't be heard ahead of time
-    const isStreamed = (type: VoiceType) => !modernVoicesDisabled && ((type === VoiceType.ModernMasculine) || (type === VoiceType.ModernFeminine));
+    const isStreamed = (type: VoiceType) => !modernVoicesDisabled && (type === VoiceType.ModernMasculine || type === VoiceType.ModernFeminine);
     const isModernVoice = isStreamed(voiceType);
 
     useEffect(() => {
-        setVoiceSpeedPosition(currentPosition => (sliderPositionToVoiceSpeed(currentPosition) === voiceSpeed) ? currentPosition : voiceSpeedToSliderPosition(voiceSpeed));
+        setVoiceSpeedPosition(currentPosition =>
+            sliderPositionToVoiceSpeed(currentPosition) === voiceSpeed ? currentPosition : voiceSpeedToSliderPosition(voiceSpeed)
+        );
     }, [voiceSpeed]);
 
     // speech synthesis voices can load in asynchronously after the page does
@@ -95,11 +103,11 @@ export default function HostSoundSettings() {
         if (canPreview && !isStreamed(previewVoiceType)) {
             previewVoice(previewVoiceType, previewVoiceSpeed);
         }
-    }
+    };
 
     const getVoiceOptions = (isMasculine: boolean) => {
         const classicVoiceType = isMasculine ? VoiceType.ClassicMasculine : VoiceType.ClassicFeminine;
-        const options: { value: string, label: string }[] = [];
+        const options: { value: string; label: string }[] = [];
 
         if (!modernVoicesDisabled) {
             options.push(isMasculine ? { value: VoiceType.ModernMasculine, label: "OpenAI Echo" } : { value: VoiceType.ModernFeminine, label: "OpenAI Nova" });
@@ -109,30 +117,34 @@ export default function HostSoundSettings() {
             options.push({ value: VoiceType.LocalFeminine, label: "Heart" });
         }
 
-        for (const voice of (isMasculine ? classicVoices.masculine : classicVoices.feminine)) {
+        for (const voice of isMasculine ? classicVoices.masculine : classicVoices.feminine) {
             options.push({ value: `${classicVoiceType}:${voice.voiceURI}`, label: voice.name });
         }
 
-        return options.map(({ value, label }) => <option key={value} value={value}>{label}</option>);
-    }
+        return options.map(({ value, label }) => (
+            <option key={value} value={value}>
+                {label}
+            </option>
+        ));
+    };
 
     const getSelectedVoice = () => {
-        if ((voiceType === VoiceType.LocalFeminine) || isModernVoice) {
+        if (voiceType === VoiceType.LocalFeminine || isModernVoice) {
             return voiceType;
         }
 
-        const isFeminine = (voiceType === VoiceType.ClassicFeminine) || (voiceType === VoiceType.ModernFeminine);
+        const isFeminine = voiceType === VoiceType.ClassicFeminine || voiceType === VoiceType.ModernFeminine;
         const classicVoiceType = isFeminine ? VoiceType.ClassicFeminine : VoiceType.ClassicMasculine;
         const hasOverride = (isFeminine ? classicVoices.feminine : classicVoices.masculine).some(voice => voice.voiceURI === classicVoiceURI);
         const voiceURI = hasOverride ? classicVoiceURI : getAutomaticClassicVoice(classicVoiceType)?.voiceURI;
 
         return voiceURI ? `${classicVoiceType}:${voiceURI}` : "";
-    }
+    };
 
     const selectVoice = (value: string) => {
         // classic voices also say which one of the browser's voices to use
         const separatorIndex = value.indexOf(":");
-        const newVoiceType = (separatorIndex < 0) ? value : value.substring(0, separatorIndex);
+        const newVoiceType = separatorIndex < 0 ? value : value.substring(0, separatorIndex);
         if (!isEnumValue(VoiceType, newVoiceType)) {
             return;
         }
@@ -145,13 +157,13 @@ export default function HostSoundSettings() {
 
         socket.emit(HostSocket.UpdateVoiceType, newVoiceType);
         attemptPreviewVoice(newVoiceType);
-    }
+    };
 
     const selectVoiceSpeed = (sliderPosition: number) => {
         const newVoiceSpeed = sliderPositionToVoiceSpeed(sliderPosition);
         socket.emit(HostSocket.UpdateVoiceSpeed, newVoiceSpeed);
         attemptPreviewVoice(voiceType, newVoiceSpeed);
-    }
+    };
 
     return (
         <Box className={"setting-columns"}>
@@ -167,18 +179,30 @@ export default function HostSoundSettings() {
                 <Text className={"setting-group-name"}>Host</Text>
 
                 <Box className={"setting"}>
-                    <Text className={"setting-name"} marginBottom={"0.5em"}>Voice</Text>
-                    <Select aria-label={"Host voice"} isDisabled={context.isSpectator} value={getSelectedVoice()} onChange={(e) => selectVoice(e.target.value)}>
+                    <Text className={"setting-name"} marginBottom={"0.5em"}>
+                        Voice
+                    </Text>
+                    <Select aria-label={"Host voice"} isDisabled={context.isSpectator} value={getSelectedVoice()} onChange={e => selectVoice(e.target.value)}>
                         <optgroup label={"Masculine"}>{getVoiceOptions(true)}</optgroup>
                         <optgroup label={"Feminine"}>{getVoiceOptions(false)}</optgroup>
                     </Select>
                 </Box>
 
-                <SettingSlider label={"Talking speed"} value={voiceSpeedPosition} displayValue={`${sliderPositionToVoiceSpeed(voiceSpeedPosition)}x`}
-                    max={VOICE_SPEED_SLIDER_MAX} step={VOICE_SPEED_SLIDER_STEP} isDisabled={context.isSpectator} onChange={setVoiceSpeedPosition} onChangeEnd={selectVoiceSpeed} />
+                <SettingSlider
+                    label={"Talking speed"}
+                    value={voiceSpeedPosition}
+                    displayValue={`${sliderPositionToVoiceSpeed(voiceSpeedPosition)}x`}
+                    max={VOICE_SPEED_SLIDER_MAX}
+                    step={VOICE_SPEED_SLIDER_STEP}
+                    isDisabled={context.isSpectator}
+                    onChange={setVoiceSpeedPosition}
+                    onChangeEnd={selectVoiceSpeed}
+                />
 
                 {canPreview && !isModernVoice && (
-                    <Button onClick={() => attemptPreviewVoice()} className={"secondary-button"} leftIcon={<GoPlay size={"1.2em"} />} width={"100%"}>Hear the host</Button>
+                    <Button onClick={() => attemptPreviewVoice()} className={"secondary-button"} leftIcon={<GoPlay size={"1.2em"} />} width={"100%"}>
+                        Hear the host
+                    </Button>
                 )}
             </Box>
         </Box>

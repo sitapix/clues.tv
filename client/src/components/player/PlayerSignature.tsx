@@ -1,4 +1,3 @@
-
 import { Box, Button, Heading, IconButton, Stack } from "@chakra-ui/react";
 import { Player, PlayerSocket } from "jparty-shared";
 import { useEffect, useRef, useState } from "react";
@@ -10,8 +9,8 @@ import { socket } from "../../misc/socket";
 const INK_COLOR = "#f2f6ff";
 
 interface PlayerSignatureProps {
-    player: Player,
-    setIsEditingSignature: (isEditingSignature: boolean) => void
+    player: Player;
+    setIsEditingSignature: (isEditingSignature: boolean) => void;
 }
 
 export default function PlayerSignature({ player, setIsEditingSignature }: PlayerSignatureProps) {
@@ -43,21 +42,21 @@ export default function PlayerSignature({ player, setIsEditingSignature }: Playe
     const onStroke = () => {
         setNumUndos(numUndos => numUndos + 1);
         setHasChanges(true);
-    }
+    };
 
     const undo = () => {
         canvasRef.current?.undo();
         setNumUndos(numUndos - 1);
         setNumRedos(numRedos + 1);
         setHasChanges(true);
-    }
+    };
 
     const redo = () => {
         canvasRef.current?.redo();
         setNumUndos(numUndos + 1);
         setNumRedos(numRedos - 1);
         setHasChanges(true);
-    }
+    };
 
     // this is just another step in the history, in case it was an accident
     const clearCanvas = () => {
@@ -65,7 +64,7 @@ export default function PlayerSignature({ player, setIsEditingSignature }: Playe
         setNumUndos(numUndos + 1);
         setNumRedos(0);
         setHasChanges(true);
-    }
+    };
 
     const saveSignature = async () => {
         const canvas = canvasRef.current;
@@ -80,25 +79,29 @@ export default function PlayerSignature({ player, setIsEditingSignature }: Playe
 
         socket.emit(PlayerSocket.UpdateSignature, imageBase64, canvasPath);
         setIsEditingSignature(false);
-    }
+    };
 
     return (
         <Box>
-            <Heading className={"title-text"} fontSize={"2em"}>{player.signatureImageBase64 ? "Edit" : "Draw"} your signature</Heading>
+            <Heading className={"title-text"} fontSize={"2em"}>
+                {player.signatureImageBase64 ? "Edit" : "Draw"} your signature
+            </Heading>
             <Button onClick={() => setIsEditingSignature(false)} className={"secondary-button"} margin={"0.5em"}>
                 Cancel
             </Button>
 
             {/* there's nothing to redo as soon as a new stroke begins */}
-            <Box onPointerDownCapture={() => setNumRedos(0)} className={"signature-tile signature-screen"} height={"12em"} width={"18em"} maxWidth={"100%"} marginLeft={"auto"} marginRight={"auto"} marginTop={"1em"}>
-                <ReactSketchCanvas
-                    ref={canvasRef}
-                    style={{}}
-                    onStroke={onStroke}
-                    strokeWidth={6}
-                    strokeColor={INK_COLOR}
-                    canvasColor={"transparent"}
-                />
+            <Box
+                onPointerDownCapture={() => setNumRedos(0)}
+                className={"signature-tile signature-screen"}
+                height={"12em"}
+                width={"18em"}
+                maxWidth={"100%"}
+                marginLeft={"auto"}
+                marginRight={"auto"}
+                marginTop={"1em"}
+            >
+                <ReactSketchCanvas ref={canvasRef} style={{}} onStroke={onStroke} strokeWidth={6} strokeColor={INK_COLOR} canvasColor={"transparent"} />
             </Box>
 
             <Stack direction={"row"} justifyContent={"center"} marginTop={"1em"} paddingLeft={"1em"} paddingRight={"1em"}>
@@ -107,7 +110,9 @@ export default function PlayerSignature({ player, setIsEditingSignature }: Playe
                 <IconButton className={"secondary-button"} aria-label={"Start over"} icon={<FaTrash />} onClick={clearCanvas} />
             </Stack>
 
-            <Button isDisabled={!hasChanges} onClick={saveSignature} className={"primary-button"} size={"lg"} width={"100%"} marginTop={"1em"}>Save</Button>
+            <Button isDisabled={!hasChanges} onClick={saveSignature} className={"primary-button"} size={"lg"} width={"100%"} marginTop={"1em"}>
+                Save
+            </Button>
         </Box>
     );
 }

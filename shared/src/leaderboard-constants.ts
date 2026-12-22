@@ -1,4 +1,3 @@
-
 export const MAX_EARNED_REVERSAL_SCORE_FOR_LEADERBOARD = 2000;
 export const NUM_LEADERBOARD_SPOTS = 10;
 
@@ -9,7 +8,7 @@ export const LeaderboardType = {
     Weekly: "weekly"
 } as const;
 
-export type LeaderboardType = typeof LeaderboardType[keyof typeof LeaderboardType];
+export type LeaderboardType = (typeof LeaderboardType)[keyof typeof LeaderboardType];
 
 export const LEADERBOARD_TYPE_DISPLAY_NAMES: Record<LeaderboardType, string> = {
     [LeaderboardType.AllTime]: "all time",
@@ -86,5 +85,5 @@ export const PLACEHOLDER_LEADERBOARD_PLAYERS: LeaderboardPlayers = [
         name: "jinbe",
         score: 1,
         timestampMs: 0
-    },
-]
+    }
+];

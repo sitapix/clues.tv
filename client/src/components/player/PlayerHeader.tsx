@@ -21,8 +21,15 @@ export default function PlayerHeader({ player }: { player: Player }) {
             </Box>
 
             <Box textAlign={"left"} lineHeight={1.15} whiteSpace={"nowrap"} aria-label={"Your score"} role={"group"}>
-                <Text className={"score-text"} fontSize={"1.6em"}>{formatDollarValueString(player.score)}</Text>
-                {(scores.length > 1) && <Text className={"muted-text"} fontSize={"0.85em"}>{isTied ? "Tied for " : ""}{formatOrdinal(place)} of {scores.length}</Text>}
+                <Text className={"score-text"} fontSize={"1.6em"}>
+                    {formatDollarValueString(player.score)}
+                </Text>
+                {scores.length > 1 && (
+                    <Text className={"muted-text"} fontSize={"0.85em"}>
+                        {isTied ? "Tied for " : ""}
+                        {formatOrdinal(place)} of {scores.length}
+                    </Text>
+                )}
             </Box>
         </Flex>
     );

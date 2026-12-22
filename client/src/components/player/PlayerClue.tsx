@@ -14,7 +14,13 @@ export default function PlayerClue() {
     return (
         <Box className={"player-clue"}>
             <Text className={"category-text"}>
-                {triviaCategory.name}{!triviaClue.isWagerClue() && <> <span className={"gold-text"}>{formatDollarValueString(triviaClue.value)}</span></>}
+                {triviaCategory.name}
+                {!triviaClue.isWagerClue() && (
+                    <>
+                        {" "}
+                        <span className={"gold-text"}>{formatDollarValueString(triviaClue.value)}</span>
+                    </>
+                )}
             </Text>
 
             {/* we won't know what it says until it's being read */}

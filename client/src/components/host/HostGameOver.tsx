@@ -29,18 +29,26 @@ export default function HostGameOver() {
         }
 
         const [winner, ...otherWinners] = winners;
-        return (!winner || otherWinners.length) ? "It's a tie!" : `${formatPlayerName(winner.name)} wins!`;
-    }
+        return !winner || otherWinners.length ? "It's a tie!" : `${formatPlayerName(winner.name)} wins!`;
+    };
 
     return (
         <Flex id={"game-over"}>
-            <Heading id={"game-over-title"} className={"title-text"}>{getTitle()}</Heading>
+            <Heading id={"game-over-title"} className={"title-text"}>
+                {getTitle()}
+            </Heading>
 
             <HostScoreboard sessionPlayers={finalSessionPlayersRef.current} />
 
             <Flex id={"game-over-buttons"}>
-                {!context.isSpectator && <Button onClick={() => socket.emit(HostSocket.PlayAgain)} className={"play-again-button"} size={"lg"}>Play again</Button>}
-                <Button onClick={() => emitLeaveSession(false)} className={"leave-button"} size={"lg"}>Leave</Button>
+                {!context.isSpectator && (
+                    <Button onClick={() => socket.emit(HostSocket.PlayAgain)} className={"play-again-button"} size={"lg"}>
+                        Play again
+                    </Button>
+                )}
+                <Button onClick={() => emitLeaveSession(false)} className={"leave-button"} size={"lg"}>
+                    Leave
+                </Button>
             </Flex>
         </Flex>
     );

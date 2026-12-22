@@ -1,4 +1,3 @@
-
 import { Box, Button, Center, Heading, Text } from "@chakra-ui/react";
 import { Component, type ReactNode } from "react";
 
@@ -19,8 +18,12 @@ export default class ErrorBoundary extends Component<{ children: ReactNode }, { 
             <Center height={"100dvh"} position={"relative"}>
                 <Box className={"box"} padding={"2em"} margin={"1em"}>
                     <Heading className={"title-text"}>Oops!</Heading>
-                    <Text marginTop={"0.5em"} marginBottom={"1em"}>Something went wrong on this screen, but your game is still going</Text>
-                    <Button colorScheme={"blue"} onClick={() => location.reload()}>Get back in the game</Button>
+                    <Text marginTop={"0.5em"} marginBottom={"1em"}>
+                        Something went wrong on this screen, but your game is still going
+                    </Text>
+                    <Button colorScheme={"blue"} onClick={() => location.reload()}>
+                        Get back in the game
+                    </Button>
                 </Box>
             </Center>
         );

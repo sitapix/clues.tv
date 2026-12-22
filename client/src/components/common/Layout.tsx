@@ -1,4 +1,3 @@
-
 import { SessionState } from "jparty-shared";
 import { useEffect, useLayoutEffect } from "react";
 
@@ -24,13 +23,13 @@ export default function Layout() {
         return () => {
             stopActionWindows();
             stopSession();
-        }
+        };
     }, []);
 
     // the TV is part of the room, so its text needs to be a lot larger
     useLayoutEffect(() => setIsBigScreen(!isPlayer), [isPlayer]);
 
-    useWakeLock(!!sessionName && (sessionState !== SessionState.GameOver));
+    useWakeLock(!!sessionName && sessionState !== SessionState.GameOver);
 
     return (
         <SessionContext.Provider value={session}>

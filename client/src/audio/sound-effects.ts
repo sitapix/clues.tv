@@ -26,7 +26,7 @@ const soundEffectAudios: { [key in AudioType]?: HTMLAudioElement } = {
     [AudioType.IncorrectDecision]: createAudio(IncorrectDecisionMP3),
     [AudioType.ClueSelected]: createAudio(ClueSelectedMP3),
     [AudioType.FoundWagerBonus]: createAudio(FoundWagerBonusMP3),
-    [AudioType.AllWagerCategoryRevealed]: createAudio(AllWagerCategoryRevealedMP3),
+    [AudioType.AllWagerCategoryRevealed]: createAudio(AllWagerCategoryRevealedMP3)
 };
 
 const DEFAULT_BASE_VOLUME = 0.75;
@@ -36,7 +36,7 @@ const baseVolumeOverrides: { [key in AudioType]?: number } = {
     [AudioType.LongApplause]: 0.5,
     [AudioType.CorrectDecision]: 0.2,
     [AudioType.IncorrectDecision]: 0.2,
-    [AudioType.AllWagerCategoryRevealed]: 0.4,
+    [AudioType.AllWagerCategoryRevealed]: 0.4
 };
 
 onVolumeChange(() => {
@@ -63,7 +63,7 @@ export function playSoundEffect(audioType: AudioType) {
     soundEffectAudio.currentTime = 0;
 
     // browsers won't play anything until the user interacts with the page. that's what the mute icon is for
-    soundEffectAudio.play().catch(() => { });
+    soundEffectAudio.play().catch(() => {});
 }
 
 // this is done by pausing it. it'll always be restarted the next time it plays anyway

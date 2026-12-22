@@ -1,4 +1,3 @@
-
 import { TriviaClueBonus, TriviaGameDifficulty, TriviaRoundType } from "./trivia-game-constants";
 import { isEnumValue, getEnumName, getEnumValues, type Serialized } from "./utils";
 
@@ -28,13 +27,19 @@ export class TriviaGameSettings {
         public responseDurationSec: number,
         public revealDecisionDurationSec: number,
         public roundSettings: TriviaRoundSettings[]
-    ) { }
+    ) {}
 
     static clone(source: Serialized<TriviaGameSettings>) {
         const clonedRoundSettings = source.roundSettings.map(roundSettings => TriviaRoundSettings.clone(roundSettings));
-        return new TriviaGameSettings(source.minClueYear, source.maxClueYear, source.difficulty,
-            source.buzzWindowDurationSec, source.responseDurationSec, source.revealDecisionDurationSec,
-            clonedRoundSettings);
+        return new TriviaGameSettings(
+            source.minClueYear,
+            source.maxClueYear,
+            source.difficulty,
+            source.buzzWindowDurationSec,
+            source.responseDurationSec,
+            source.revealDecisionDurationSec,
+            clonedRoundSettings
+        );
     }
 
     getTotalNumClues() {
@@ -105,48 +110,62 @@ export class TriviaGameSettings {
     }
 
     isMinClueYearInvalid() {
-        return this.minClueYear < TriviaGameSettings.MIN_CLUE_YEAR ||
-            this.minClueYear > TriviaGameSettings.MAX_CLUE_YEAR ||
-            this.minClueYear > this.maxClueYear;
+        return (
+            this.minClueYear < TriviaGameSettings.MIN_CLUE_YEAR || this.minClueYear > TriviaGameSettings.MAX_CLUE_YEAR || this.minClueYear > this.maxClueYear
+        );
     }
 
     isMaxClueYearInvalid() {
-        return this.maxClueYear < TriviaGameSettings.MIN_CLUE_YEAR ||
-            this.maxClueYear > TriviaGameSettings.MAX_CLUE_YEAR ||
-            this.maxClueYear < this.minClueYear;
+        return (
+            this.maxClueYear < TriviaGameSettings.MIN_CLUE_YEAR || this.maxClueYear > TriviaGameSettings.MAX_CLUE_YEAR || this.maxClueYear < this.minClueYear
+        );
     }
 
     isBuzzWindowDurationInvalid() {
-        return this.buzzWindowDurationSec < TriviaGameSettings.MIN_BUZZ_WINDOW_DURATION_SEC ||
-            this.buzzWindowDurationSec > TriviaGameSettings.MAX_BUZZ_WINDOW_DURATION_SEC;
+        return (
+            this.buzzWindowDurationSec < TriviaGameSettings.MIN_BUZZ_WINDOW_DURATION_SEC ||
+            this.buzzWindowDurationSec > TriviaGameSettings.MAX_BUZZ_WINDOW_DURATION_SEC
+        );
     }
 
     isResponseDurationInvalid() {
-        return this.responseDurationSec < TriviaGameSettings.MIN_RESPONSE_DURATION_SEC ||
-            this.responseDurationSec > TriviaGameSettings.MAX_RESPONSE_DURATION_SEC;
+        return (
+            this.responseDurationSec < TriviaGameSettings.MIN_RESPONSE_DURATION_SEC || this.responseDurationSec > TriviaGameSettings.MAX_RESPONSE_DURATION_SEC
+        );
     }
 
     isRevealDecisionDurationInvalid() {
-        return this.revealDecisionDurationSec < TriviaGameSettings.MIN_REVEAL_DECISION_DURATION_SEC ||
-            this.revealDecisionDurationSec > TriviaGameSettings.MAX_REVEAL_DECISION_DURATION_SEC;
+        return (
+            this.revealDecisionDurationSec < TriviaGameSettings.MIN_REVEAL_DECISION_DURATION_SEC ||
+            this.revealDecisionDurationSec > TriviaGameSettings.MAX_REVEAL_DECISION_DURATION_SEC
+        );
     }
 
     isInvalid() {
         // these settings may have come from an untrusted client. NaN, strings, etc. would slip through all of the range checks below
-        const values = [this.minClueYear, this.maxClueYear, this.difficulty, this.buzzWindowDurationSec, this.responseDurationSec, this.revealDecisionDurationSec];
+        const values = [
+            this.minClueYear,
+            this.maxClueYear,
+            this.difficulty,
+            this.buzzWindowDurationSec,
+            this.responseDurationSec,
+            this.revealDecisionDurationSec
+        ];
         if (values.some(value => !Number.isInteger(value)) || !isEnumValue(TriviaGameDifficulty, this.difficulty)) {
             return true;
         }
 
-        if ((this.roundSettings.length < TriviaGameSettings.MIN_NUM_ROUNDS) || (this.roundSettings.length > TriviaGameSettings.MAX_NUM_ROUNDS)) {
+        if (this.roundSettings.length < TriviaGameSettings.MIN_NUM_ROUNDS || this.roundSettings.length > TriviaGameSettings.MAX_NUM_ROUNDS) {
             return true;
         }
 
-        if (this.isMinClueYearInvalid() ||
+        if (
+            this.isMinClueYearInvalid() ||
             this.isMaxClueYearInvalid() ||
             this.isBuzzWindowDurationInvalid() ||
             this.isResponseDurationInvalid() ||
-            this.isRevealDecisionDurationInvalid()) {
+            this.isRevealDecisionDurationInvalid()
+        ) {
             return true;
         }
 
@@ -155,7 +174,7 @@ export class TriviaGameSettings {
 }
 
 // "rated" means that this game will count for competitive player statistics (especially the public leaderboard)
-export type TriviaGameRating = { isRated: true } | { isRated: false, notRatedReason: string };
+export type TriviaGameRating = { isRated: true } | { isRated: false; notRatedReason: string };
 
 // how many of each clue bonus will appear in a given round (if any)
 export type TriviaClueBonusCounts = Partial<Record<TriviaClueBonus, number>>;
@@ -176,7 +195,7 @@ export class TriviaRoundSettings {
         public numClues: number,
         public clueValueStep: number,
         public clueBonusCounts: TriviaClueBonusCounts
-    ) { }
+    ) {}
 
     static clone(source: Serialized<TriviaRoundSettings>) {
         return new TriviaRoundSettings(source.type, source.numCategories, source.numClues, source.clueValueStep, structuredClone(source.clueBonusCounts));
@@ -198,25 +217,22 @@ export class TriviaRoundSettings {
         }
 
         return totalNumCluesWithBonus;
-    };
+    }
 
     getTotalNumCluesWithoutBonus(exclude?: TriviaClueBonus) {
         return Math.abs(this.getTotalNumClues() - this.getTotalNumCluesWithAnyBonus(exclude));
     }
 
     isNumCategoriesInvalid() {
-        return this.numCategories < TriviaRoundSettings.MIN_NUM_CATEGORIES_PER_ROUND ||
-            this.numCategories > TriviaRoundSettings.MAX_NUM_CATEGORIES_PER_ROUND;
+        return this.numCategories < TriviaRoundSettings.MIN_NUM_CATEGORIES_PER_ROUND || this.numCategories > TriviaRoundSettings.MAX_NUM_CATEGORIES_PER_ROUND;
     }
 
     isNumCluesInvalid() {
-        return this.numClues < TriviaRoundSettings.MIN_NUM_CLUES_PER_CATEGORY ||
-            this.numClues > TriviaRoundSettings.MAX_NUM_CLUES_PER_CATEGORY;
+        return this.numClues < TriviaRoundSettings.MIN_NUM_CLUES_PER_CATEGORY || this.numClues > TriviaRoundSettings.MAX_NUM_CLUES_PER_CATEGORY;
     }
 
     isClueValueStepInvalid() {
-        return this.clueValueStep < TriviaRoundSettings.MIN_CLUE_VALUE_STEP ||
-            this.clueValueStep > TriviaRoundSettings.MAX_CLUE_VALUE_STEP;
+        return this.clueValueStep < TriviaRoundSettings.MIN_CLUE_VALUE_STEP || this.clueValueStep > TriviaRoundSettings.MAX_CLUE_VALUE_STEP;
     }
 
     areClueBonusCountsInvalid() {
@@ -225,14 +241,11 @@ export class TriviaRoundSettings {
 
     isInvalid() {
         const values = [this.numCategories, this.numClues, this.clueValueStep, ...Object.values(this.clueBonusCounts)];
-        if (values.some(value => !Number.isInteger(value) || (value < 0))) {
+        if (values.some(value => !Number.isInteger(value) || value < 0)) {
             return true;
         }
 
-        return (this.isNumCategoriesInvalid() ||
-            this.isNumCluesInvalid() ||
-            this.isClueValueStepInvalid() ||
-            this.areClueBonusCountsInvalid());
+        return this.isNumCategoriesInvalid() || this.isNumCluesInvalid() || this.isClueValueStepInvalid() || this.areClueBonusCountsInvalid();
     }
 }
 
@@ -242,42 +255,53 @@ export const TriviaGameSettingsPreset = {
     Custom: 2
 } as const;
 
-export type TriviaGameSettingsPreset = typeof TriviaGameSettingsPreset[keyof typeof TriviaGameSettingsPreset];
+export type TriviaGameSettingsPreset = (typeof TriviaGameSettingsPreset)[keyof typeof TriviaGameSettingsPreset];
 
 // normal game settings
 export const NORMAL_SINGLE_ROUND_SETTINGS = new TriviaRoundSettings(TriviaRoundType.Standard, 6, 5, 200, { [TriviaClueBonus.Wager]: 1 });
 export const NORMAL_DOUBLE_ROUND_SETTINGS = new TriviaRoundSettings(TriviaRoundType.Standard, 6, 5, 400, { [TriviaClueBonus.Wager]: 2 });
 export const NORMAL_FINAL_ROUND_SETTINGS = new TriviaRoundSettings(TriviaRoundType.Standard, 1, 1, 0, { [TriviaClueBonus.AllWager]: 1 });
 export const NORMAL_ROUND_SETTINGS = [NORMAL_SINGLE_ROUND_SETTINGS, NORMAL_DOUBLE_ROUND_SETTINGS, NORMAL_FINAL_ROUND_SETTINGS];
-export const NORMAL_GAME_SETTINGS = new TriviaGameSettings(2010, TriviaGameSettings.MAX_CLUE_YEAR, TriviaGameDifficulty.Normal, 5, 15, 3, NORMAL_ROUND_SETTINGS);
+export const NORMAL_GAME_SETTINGS = new TriviaGameSettings(
+    2010,
+    TriviaGameSettings.MAX_CLUE_YEAR,
+    TriviaGameDifficulty.Normal,
+    5,
+    15,
+    3,
+    NORMAL_ROUND_SETTINGS
+);
 
 // party game settings
-export const PARTY_SINGLE_ROUND_SETTINGS = new TriviaRoundSettings(TriviaRoundType.Standard, 5, 3, 200,
-    { [TriviaClueBonus.Wager]: 1, [TriviaClueBonus.AllPlay]: 2 });
-export const PARTY_DOUBLE_ROUND_SETTINGS = new TriviaRoundSettings(TriviaRoundType.Standard, 5, 3, 400,
-    { [TriviaClueBonus.Wager]: 2, [TriviaClueBonus.AllPlay]: 3 });
-export const PARTY_FINAL_ROUND_SETTINGS = new TriviaRoundSettings(TriviaRoundType.Standard, 1, 1, 0,
-    { [TriviaClueBonus.AllWager]: 1 });
+export const PARTY_SINGLE_ROUND_SETTINGS = new TriviaRoundSettings(TriviaRoundType.Standard, 5, 3, 200, {
+    [TriviaClueBonus.Wager]: 1,
+    [TriviaClueBonus.AllPlay]: 2
+});
+export const PARTY_DOUBLE_ROUND_SETTINGS = new TriviaRoundSettings(TriviaRoundType.Standard, 5, 3, 400, {
+    [TriviaClueBonus.Wager]: 2,
+    [TriviaClueBonus.AllPlay]: 3
+});
+export const PARTY_FINAL_ROUND_SETTINGS = new TriviaRoundSettings(TriviaRoundType.Standard, 1, 1, 0, { [TriviaClueBonus.AllWager]: 1 });
 export const PARTY_ROUND_SETTINGS = [PARTY_SINGLE_ROUND_SETTINGS, PARTY_DOUBLE_ROUND_SETTINGS, PARTY_FINAL_ROUND_SETTINGS];
 export const PARTY_GAME_SETTINGS = new TriviaGameSettings(2020, TriviaGameSettings.MAX_CLUE_YEAR, TriviaGameDifficulty.Easy, 5, 15, 3, PARTY_ROUND_SETTINGS);
 
 // test game settings (use as a scratchpad for testing, only available in debug mode)
-export const TEST_SINGLE_ROUND_SETTINGS = new TriviaRoundSettings(TriviaRoundType.Standard, 1, 2, 500,
-    { [TriviaClueBonus.AllPlay]: 1 });
-export const TEST_DOUBLE_ROUND_SETTINGS = new TriviaRoundSettings(TriviaRoundType.Standard, 2, 1, 1000,
-    { [TriviaClueBonus.Wager]: 0 });
-export const TEST_FINAL_ROUND_SETTINGS = new TriviaRoundSettings(TriviaRoundType.Standard, 1, 1, 0,
-    { [TriviaClueBonus.AllWager]: 1 });
+export const TEST_SINGLE_ROUND_SETTINGS = new TriviaRoundSettings(TriviaRoundType.Standard, 1, 2, 500, { [TriviaClueBonus.AllPlay]: 1 });
+export const TEST_DOUBLE_ROUND_SETTINGS = new TriviaRoundSettings(TriviaRoundType.Standard, 2, 1, 1000, { [TriviaClueBonus.Wager]: 0 });
+export const TEST_FINAL_ROUND_SETTINGS = new TriviaRoundSettings(TriviaRoundType.Standard, 1, 1, 0, { [TriviaClueBonus.AllWager]: 1 });
 export const TEST_ROUND_SETTINGS = [TEST_SINGLE_ROUND_SETTINGS, TEST_DOUBLE_ROUND_SETTINGS, TEST_FINAL_ROUND_SETTINGS];
 export const TEST_GAME_SETTINGS = new TriviaGameSettings(2010, TriviaGameSettings.MAX_CLUE_YEAR, TriviaGameDifficulty.Easy, 5, 15, 3, TEST_ROUND_SETTINGS);
 
 export function getPresetGameSettings(preset: TriviaGameSettingsPreset) {
-    return TriviaGameSettings.clone((preset === TriviaGameSettingsPreset.Party) ? PARTY_GAME_SETTINGS : NORMAL_GAME_SETTINGS);
+    return TriviaGameSettings.clone(preset === TriviaGameSettingsPreset.Party ? PARTY_GAME_SETTINGS : NORMAL_GAME_SETTINGS);
 }
 
 export function isClueYearRangeValid(minClueYear: number, maxClueYear: number) {
-    return Number.isInteger(minClueYear) && Number.isInteger(maxClueYear) &&
-        (minClueYear >= TriviaGameSettings.MIN_CLUE_YEAR) &&
-        (maxClueYear <= TriviaGameSettings.MAX_CLUE_YEAR) &&
-        (minClueYear <= maxClueYear);
+    return (
+        Number.isInteger(minClueYear) &&
+        Number.isInteger(maxClueYear) &&
+        minClueYear >= TriviaGameSettings.MIN_CLUE_YEAR &&
+        maxClueYear <= TriviaGameSettings.MAX_CLUE_YEAR &&
+        minClueYear <= maxClueYear
+    );
 }

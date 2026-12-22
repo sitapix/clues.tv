@@ -29,7 +29,7 @@ export function loadLocalVoice(): Promise<Worker> {
             }
 
             reject(new Error(message));
-        }
+        };
 
         let isLoaded = false;
 
@@ -38,8 +38,7 @@ export function loadLocalVoice(): Promise<Worker> {
             if (data.op === "loaded") {
                 isLoaded = true;
                 resolve(worker);
-            }
-            else if ((data.op === "error") && !isLoaded) {
+            } else if (data.op === "error" && !isLoaded) {
                 discard(data.message);
             }
         };
@@ -53,16 +52,16 @@ export function loadLocalVoice(): Promise<Worker> {
 
 function encodeWav(chunks: Float32Array[]) {
     const numSamples = chunks.reduce((total, chunk) => total + chunk.length, 0);
-    const view = new DataView(new ArrayBuffer(44 + (numSamples * 2)));
+    const view = new DataView(new ArrayBuffer(44 + numSamples * 2));
 
     const writeText = (offset: number, text: string) => {
         for (let i = 0; i < text.length; i++) {
             view.setUint8(offset + i, text.charCodeAt(i));
         }
-    }
+    };
 
     writeText(0, "RIFF");
-    view.setUint32(4, 36 + (numSamples * 2), true);
+    view.setUint32(4, 36 + numSamples * 2, true);
     writeText(8, "WAVEfmt ");
     view.setUint32(16, 16, true);
     view.setUint16(20, 1, true); // PCM
@@ -77,7 +76,7 @@ function encodeWav(chunks: Float32Array[]) {
     let offset = 44;
     for (const chunk of chunks) {
         for (const sample of chunk) {
-            view.setInt16(offset, Math.max(-1, Math.min(1, sample)) * 0x7FFF, true);
+            view.setInt16(offset, Math.max(-1, Math.min(1, sample)) * 0x7fff, true);
             offset += 2;
         }
     }
@@ -95,12 +94,12 @@ export function synthesizeLocalVoice(voiceLine: string): Promise<Blob> {
         const finish = () => {
             clearTimeout(timeout);
             activeWorker?.removeEventListener("message", handleMessage);
-        }
+        };
 
         const fail = (e: Error) => {
             finish();
             reject(e);
-        }
+        };
 
         const handleMessage = ({ data }: MessageEvent) => {
             if (data.id !== id) {
@@ -109,11 +108,9 @@ export function synthesizeLocalVoice(voiceLine: string): Promise<Blob> {
 
             if (data.op === "chunk") {
                 chunks.push(data.samples);
-            }
-            else if (data.op === "error") {
+            } else if (data.op === "error") {
                 fail(new Error(data.message));
-            }
-            else if (data.op === "done") {
+            } else if (data.op === "done") {
                 if (!chunks.length) {
                     fail(new Error("local voice didn't produce any audio"));
                     return;
@@ -122,7 +119,7 @@ export function synthesizeLocalVoice(voiceLine: string): Promise<Blob> {
                 finish();
                 resolve(encodeWav(chunks));
             }
-        }
+        };
 
         let timedOut = false;
         const timeout = setTimeout(() => {
@@ -130,14 +127,16 @@ export function synthesizeLocalVoice(voiceLine: string): Promise<Blob> {
             fail(new Error("local voice timed out"));
         }, SYNTHESIS_TIMEOUT_MS);
 
-        loadLocalVoice().then((loadedWorker) => {
-            if (timedOut) {
-                return;
-            }
+        loadLocalVoice()
+            .then(loadedWorker => {
+                if (timedOut) {
+                    return;
+                }
 
-            activeWorker = loadedWorker;
-            activeWorker.addEventListener("message", handleMessage);
-            activeWorker.postMessage({ op: "speak", id, text: formatLocalVoiceText(voiceLine) });
-        }).catch(fail);
+                activeWorker = loadedWorker;
+                activeWorker.addEventListener("message", handleMessage);
+                activeWorker.postMessage({ op: "speak", id, text: formatLocalVoiceText(voiceLine) });
+            })
+            .catch(fail);
     });
 }

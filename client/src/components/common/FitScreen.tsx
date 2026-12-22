@@ -22,7 +22,7 @@ export default function FitScreen({ children }: { children: ReactNode }) {
             content.style.fontSize = `${scale}em`;
             content.style.setProperty("--fit", `${scale}`);
             return content.offsetHeight <= screen.clientHeight + 1;
-        }
+        };
 
         const fit = () => {
             if (!screen.clientHeight || tryScale(1)) {
@@ -37,14 +37,13 @@ export default function FitScreen({ children }: { children: ReactNode }) {
 
                 if (tryScale(scale)) {
                     min = scale;
-                }
-                else {
+                } else {
                     max = scale;
                 }
             }
 
             tryScale(min);
-        }
+        };
 
         fit();
 
@@ -63,7 +62,7 @@ export default function FitScreen({ children }: { children: ReactNode }) {
             isMounted = false;
             resizeObserver.disconnect();
             mutationObserver.disconnect();
-        }
+        };
     }, []);
 
     return (

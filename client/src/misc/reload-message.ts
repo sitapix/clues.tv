@@ -1,4 +1,3 @@
-
 import { type Serialized, ServerSocketMessage } from "jparty-shared";
 
 const RELOAD_MESSAGE_KEY = "reloadMessage";

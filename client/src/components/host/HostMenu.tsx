@@ -29,7 +29,7 @@ export const HostMenuSection = {
     Debug: 6
 } as const;
 
-export type HostMenuSection = typeof HostMenuSection[keyof typeof HostMenuSection];
+export type HostMenuSection = (typeof HostMenuSection)[keyof typeof HostMenuSection];
 
 interface HostMenuProps {
     // the menu is closed when there isn't one
@@ -45,32 +45,45 @@ export default function HostMenu({ section, setSection }: HostMenuProps) {
     const handleClose = () => {
         setSection(undefined);
         setIsConfirmingLeave(false);
-    }
+    };
 
     const isLobby = context.sessionState === SessionState.Lobby;
-    const isInGame = !isLobby && (context.sessionState !== SessionState.GameOver);
+    const isInGame = !isLobby && context.sessionState !== SessionState.GameOver;
 
     const emitPause = () => {
         socket.emit(HostSocket.UpdatePaused, true);
         handleClose();
-    }
+    };
 
     return (
         <>
             {/* the menu should always be within reach without getting in the way. the top of the screen belongs to the board while a game is in progress */}
             <Flex id={"host-buttons"} className={isLobby ? "in-lobby" : ""} zIndex={context.debugMode ? Layer.Fixed : Layer.Middle}>
-                {isLobby && canUseFullscreen && !isFullscreen &&
-                    <Button onClick={toggleFullscreen} leftIcon={<GoScreenFull size={"1.2em"} />}>Fullscreen</Button>}
+                {isLobby && canUseFullscreen && !isFullscreen && (
+                    <Button onClick={toggleFullscreen} leftIcon={<GoScreenFull size={"1.2em"} />}>
+                        Fullscreen
+                    </Button>
+                )}
 
-                <Button onClick={() => setSection(isInGame ? HostMenuSection.Players : HostMenuSection.Sound)} leftIcon={<GoGear size={"1.2em"} />}>Menu</Button>
+                <Button onClick={() => setSection(isInGame ? HostMenuSection.Players : HostMenuSection.Sound)} leftIcon={<GoGear size={"1.2em"} />}>
+                    Menu
+                </Button>
             </Flex>
 
             <Modal motionPreset={"none"} isOpen={section !== undefined} onClose={handleClose} isCentered>
                 <ModalOverlay />
                 <ModalContent className={"host-panel host-menu"} aria-label={"Menu"}>
-                    <Tabs orientation={"vertical"} variant={"unstyled"} isLazy index={section ?? HostMenuSection.Sound} onChange={index => isEnumValue(HostMenuSection, index) && setSection(index)}>
+                    <Tabs
+                        orientation={"vertical"}
+                        variant={"unstyled"}
+                        isLazy
+                        index={section ?? HostMenuSection.Sound}
+                        onChange={index => isEnumValue(HostMenuSection, index) && setSection(index)}
+                    >
                         <Flex id={"host-menu-sidebar"}>
-                            <Heading className={"title-text"} fontSize={"1.6em"}>Menu</Heading>
+                            <Heading className={"title-text"} fontSize={"1.6em"}>
+                                Menu
+                            </Heading>
 
                             <TabList>
                                 <Tab>Players</Tab>
@@ -85,21 +98,32 @@ export default function HostMenu({ section, setSection }: HostMenuProps) {
                             {/* as far away from everything else as possible */}
                             {context.sessionName && (
                                 <Box id={"host-menu-leave"}>
-                                    {isInGame && !context.isSpectator && !isConfirmingLeave &&
-                                        <Button onClick={emitPause} className={"primary-button"} size={"sm"} width={"100%"} marginBottom={"1.25em"}>Pause game</Button>}
+                                    {isInGame && !context.isSpectator && !isConfirmingLeave && (
+                                        <Button onClick={emitPause} className={"primary-button"} size={"sm"} width={"100%"} marginBottom={"1.25em"}>
+                                            Pause game
+                                        </Button>
+                                    )}
 
                                     {isConfirmingLeave ? (
                                         <>
                                             <Text marginBottom={"0.6em"}>{context.isSpectator ? "Stop watching?" : "End this game for everyone?"}</Text>
                                             <Flex gap={"0.5em"}>
-                                                <Button onClick={() => setIsConfirmingLeave(false)} className={"secondary-button"} size={"sm"} flex={1}>Stay</Button>
-                                                <Button onClick={() => emitLeaveSession(false)} className={"danger-button"} size={"sm"} flex={1}>Leave</Button>
+                                                <Button onClick={() => setIsConfirmingLeave(false)} className={"secondary-button"} size={"sm"} flex={1}>
+                                                    Stay
+                                                </Button>
+                                                <Button onClick={() => emitLeaveSession(false)} className={"danger-button"} size={"sm"} flex={1}>
+                                                    Leave
+                                                </Button>
                                             </Flex>
                                         </>
                                     ) : (
                                         <>
-                                            <Text className={"muted-text"} marginBottom={"0.6em"}>Game <b>{context.sessionName.toUpperCase()}</b></Text>
-                                            <Button onClick={() => setIsConfirmingLeave(true)} className={"secondary-button"} size={"sm"} width={"100%"}>Leave game</Button>
+                                            <Text className={"muted-text"} marginBottom={"0.6em"}>
+                                                Game <b>{context.sessionName.toUpperCase()}</b>
+                                            </Text>
+                                            <Button onClick={() => setIsConfirmingLeave(true)} className={"secondary-button"} size={"sm"} width={"100%"}>
+                                                Leave game
+                                            </Button>
                                         </>
                                     )}
                                 </Box>
@@ -107,17 +131,41 @@ export default function HostMenu({ section, setSection }: HostMenuProps) {
                         </Flex>
 
                         <TabPanels>
-                            <TabPanel><HostPlayers /></TabPanel>
-                            <TabPanel><HostSoundSettings /></TabPanel>
-                            <TabPanel><HostDisplaySettings /></TabPanel>
-                            <TabPanel><GameSettings onCloseHostMenu={handleClose} /></TabPanel>
-                            <TabPanel><Flex className={"setting-group"}><MenuPanel_Feedback /></Flex></TabPanel>
-                            <TabPanel><MenuPanel_Credits /></TabPanel>
-                            {context.debugMode && <TabPanel className={"debug-panel"}><Tabs><TabPanels><MenuPanel_Debug /></TabPanels></Tabs></TabPanel>}
+                            <TabPanel>
+                                <HostPlayers />
+                            </TabPanel>
+                            <TabPanel>
+                                <HostSoundSettings />
+                            </TabPanel>
+                            <TabPanel>
+                                <HostDisplaySettings />
+                            </TabPanel>
+                            <TabPanel>
+                                <GameSettings onCloseHostMenu={handleClose} />
+                            </TabPanel>
+                            <TabPanel>
+                                <Flex className={"setting-group"}>
+                                    <MenuPanel_Feedback />
+                                </Flex>
+                            </TabPanel>
+                            <TabPanel>
+                                <MenuPanel_Credits />
+                            </TabPanel>
+                            {context.debugMode && (
+                                <TabPanel className={"debug-panel"}>
+                                    <Tabs>
+                                        <TabPanels>
+                                            <MenuPanel_Debug />
+                                        </TabPanels>
+                                    </Tabs>
+                                </TabPanel>
+                            )}
                         </TabPanels>
                     </Tabs>
 
-                    <button id={"host-menu-close"} aria-label={"Close menu"} onClick={handleClose}><GoX size={"1.6em"} /></button>
+                    <button id={"host-menu-close"} aria-label={"Close menu"} onClick={handleClose}>
+                        <GoX size={"1.6em"} />
+                    </button>
                 </ModalContent>
             </Modal>
         </>

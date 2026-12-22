@@ -1,4 +1,3 @@
-
 import { Box, Button, Heading, Stack, Text } from "@chakra-ui/react";
 import { FinalRevealStage, Player, PlayerResponseType, PlayerSocket, PlayerState, SessionState, TriviaClueBonus, TriviaClueDecision } from "jparty-shared";
 import { useEffect, useState } from "react";
@@ -17,15 +16,15 @@ import { canKeepScreenAwake } from "../../misc/wake-lock";
 import { useClueView, useSession } from "../../session/session-context";
 
 interface PlayerStatus {
-    title: string,
-    detail?: string | undefined,
-    tone?: "correct" | "incorrect"
+    title: string;
+    detail?: string | undefined;
+    tone?: "correct" | "incorrect";
 }
 
 interface PlayerIdleProps {
-    player: Player,
-    setIsEditingSignature: (isEditingSignature: boolean) => void,
-    promptStartGame?: boolean
+    player: Player;
+    setIsEditingSignature: (isEditingSignature: boolean) => void;
+    promptStartGame?: boolean;
 }
 
 export default function PlayerIdle({ player: initialPlayer, setIsEditingSignature, promptStartGame }: PlayerIdleProps) {
@@ -46,7 +45,7 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
         }
 
         setIsEditingSignature(true);
-    }
+    };
 
     useEffect(() => {
         // turn off the loading animation on state change in case the callback in emitStartGame doesn't work for some reason
@@ -59,7 +58,7 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
         socket.emit(PlayerSocket.StartGame, () => {
             setIsLoading(false);
         });
-    }
+    };
 
     // a player who isn't being asked to do anything should still be able to tell what's going on
     const getStatus = (): PlayerStatus => {
@@ -68,183 +67,190 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
         const spotlightName = spotlightResponder && formatPlayerName(spotlightResponder.name);
 
         // not every announcement has something to say
-        const announcementMessage = (announcement !== undefined) && SESSION_ANNOUNCEMENT_MESSAGES[announcement];
+        const announcementMessage = announcement !== undefined && SESSION_ANNOUNCEMENT_MESSAGES[announcement];
 
-        if (announcementMessage && (context.sessionState !== SessionState.GameOver)) {
+        if (announcementMessage && context.sessionState !== SessionState.GameOver) {
             return { title: announcementMessage, detail: "Watch the big screen" };
         }
 
         // same rule as the show: nobody can wager money that they don't have
-        const isFinalClueLive = (triviaClue?.bonus === TriviaClueBonus.AllWager) &&
-            ((context.sessionState === SessionState.ReadingClue) || (context.sessionState === SessionState.WagerResponse));
+        const isFinalClueLive =
+            triviaClue?.bonus === TriviaClueBonus.AllWager &&
+            (context.sessionState === SessionState.ReadingClue || context.sessionState === SessionState.WagerResponse);
 
-        if (isFinalClueLive && (player.score <= 0)) {
+        if (isFinalClueLive && player.score <= 0) {
             return { title: "No wager this time", detail: "Play along for pride" };
         }
 
         switch (context.sessionState) {
-            case SessionState.Lobby:
-                {
-                    if (promptStartGame) {
-                        return { title: "You're in!", detail: "Start the game once everyone's here" };
-                    }
-
-                    const gameStarter = players.find(player => player.state === PlayerState.PromptStartGame);
-                    return { title: "You're in!", detail: `Waiting for ${gameStarter ? `${formatPlayerName(gameStarter.name)} to start` : "the game to start"}` };
+            case SessionState.Lobby: {
+                if (promptStartGame) {
+                    return { title: "You're in!", detail: "Start the game once everyone's here" };
                 }
+
+                const gameStarter = players.find(player => player.state === PlayerState.PromptStartGame);
+                return { title: "You're in!", detail: `Waiting for ${gameStarter ? `${formatPlayerName(gameStarter.name)} to start` : "the game to start"}` };
+            }
             case SessionState.ReadingCategoryNames:
                 return { title: "Here come the categories", detail: "Watch the big screen" };
-            case SessionState.PromptClueSelection:
-                {
-                    const clueSelector = players.find(player => player.state === PlayerState.PromptClueSelection);
-                    return { title: clueSelector ? `${formatPlayerName(clueSelector.name)} is picking` : "Picking the next clue" };
-                }
+            case SessionState.PromptClueSelection: {
+                const clueSelector = players.find(player => player.state === PlayerState.PromptClueSelection);
+                return { title: clueSelector ? `${formatPlayerName(clueSelector.name)} is picking` : "Picking the next clue" };
+            }
             case SessionState.ReadingClueSelection:
                 return { title: "Get ready" };
-            case SessionState.ReadingClue:
-                {
-                    if (isSpotlight || triviaClue?.isAllPlayClue()) {
-                        return { title: "Get ready to type" };
-                    }
-
-                    return { title: spotlightName ? `This one's for ${spotlightName}` : "Get ready" };
+            case SessionState.ReadingClue: {
+                if (isSpotlight || triviaClue?.isAllPlayClue()) {
+                    return { title: "Get ready to type" };
                 }
+
+                return { title: spotlightName ? `This one's for ${spotlightName}` : "Get ready" };
+            }
             case SessionState.ClueTossup:
                 // anyone who hasn't had a turn yet is looking at their buzzer instead
                 return { title: "You've had your turn", detail: "Everyone else can still buzz in" };
             case SessionState.WagerResponse:
-            case SessionState.ClueResponse:
-                {
-                    const isWager = context.sessionState === SessionState.WagerResponse;
+            case SessionState.ClueResponse: {
+                const isWager = context.sessionState === SessionState.WagerResponse;
 
-                    if (player.submitted) {
-                        const promptState = isWager ? PlayerState.PromptWager : PlayerState.PromptClueResponse;
-                        const numWaiting = players.filter(player => player.connected && !player.submitted && (player.state === promptState)).length;
+                if (player.submitted) {
+                    const promptState = isWager ? PlayerState.PromptWager : PlayerState.PromptClueResponse;
+                    const numWaiting = players.filter(player => player.connected && !player.submitted && player.state === promptState).length;
 
-                        return { title: "Locked in", detail: numWaiting ? `Waiting on ${numWaiting} more` : undefined };
-                    }
-
-                    if (isSpotlight || (player.state === PlayerState.PromptWager) || (player.state === PlayerState.PromptClueResponse)) {
-                        return { title: "You're up!" };
-                    }
-
-                    if (!spotlightName) {
-                        return { title: isWager ? "Wagers are being made" : "Waiting for everyone's answers" };
-                    }
-
-                    if (isWager) {
-                        return { title: `${spotlightName} is wagering` };
-                    }
-
-                    return { title: `${spotlightName} is answering` };
+                    return { title: "Locked in", detail: numWaiting ? `Waiting on ${numWaiting} more` : undefined };
                 }
-            case SessionState.WaitingForClueDecision:
-                {
-                    if (triviaClue?.bonus === TriviaClueBonus.AllWager) {
-                        if (!spotlightResponder && players.every(player => player.score <= 0)) {
-                            return { title: "No wagers this time", detail: "Nobody finished above $0" };
-                        }
 
-                        if (!spotlightResponder) {
-                            return { title: "Here come the answers" };
-                        }
-
-                        const wager = spotlightResponder.responses[PlayerResponseType.Wager];
-                        const stakes = `${formatDollarValueString(spotlightResponder.score + wager)} if ${isSpotlight ? "you're" : "they're"} right`;
-
-                        if (spotlightResponder.finalRevealStage >= FinalRevealStage.Response) {
-                            const response = spotlightResponder.responses[PlayerResponseType.Clue];
-                            return { title: `${isSpotlight ? "You" : spotlightName} ${response ? `said "${response}"` : "didn't answer"}`, detail: stakes };
-                        }
-
-                        return { title: `${isSpotlight ? "You" : spotlightName} wagered ${formatDollarValueString(wager)}`, detail: stakes };
-                    }
-
-                    const didRespond = isSpotlight || !!triviaClue?.isAllPlayClue();
-                    const response = player.responses[PlayerResponseType.Clue];
-
-                    return {
-                        title: (didRespond || !spotlightName) ? "Is it right?" : `Checking ${spotlightName}'s answer…`,
-                        detail: (didRespond && response) ? `You said "${response}"` : undefined
-                    };
+                if (isSpotlight || player.state === PlayerState.PromptWager || player.state === PlayerState.PromptClueResponse) {
+                    return { title: "You're up!" };
                 }
-            case SessionState.ReadingClueDecision:
-                {
-                    // our own decision is the only one that matters to us, but otherwise show how it went for whoever responded
-                    const info = getDecision(player);
-                    const isOwnDecision = !!info && (isSpotlight || (triviaClue?.bonus === TriviaClueBonus.AllPlay));
-                    const shownInfo = isOwnDecision ? info : getDecision(spotlightResponder);
 
-                    if (!shownInfo) {
-                        const playAlongNames = players.filter(player => player.playedAlongCorrectly).map(player => formatPlayerName(player.name));
-
-                        if (player.playedAlongCorrectly) {
-                            return { title: "You got it!", detail: "Worth nothing but pride" };
-                        }
-
-                        if (playAlongNames.length) {
-                            return { title: `${playAlongNames.join(", ")} got it too`, detail: "Just for pride" };
-                        }
-
-                        const didAnyoneAnswer = players.some(getDecision);
-
-                        if ((triviaClue?.bonus === TriviaClueBonus.AllWager) && !didAnyoneAnswer) {
-                            return { title: "No wagers this time", detail: "Nobody finished above $0" };
-                        }
-
-                        const isAllPlay = triviaClue?.bonus === TriviaClueBonus.AllPlay;
-                        return { title: isAllPlay ? "Here's how everyone did" : didAnyoneAnswer ? "Nobody got it" : "No one buzzed in" };
-                    }
-
-                    const value = formatDollarValueString(shownInfo.clueValue);
-
-                    // a big splash of color always means that something happened to you. for anyone else, it's enough to see their score change
-                    switch (shownInfo.decision) {
-                        case TriviaClueDecision.Correct:
-                            return isOwnDecision ? { title: "Correct!", detail: `+${value}`, tone: "correct" } : { title: `${spotlightName} got it!` };
-                        case TriviaClueDecision.Incorrect:
-                            return isOwnDecision ? { title: "Not quite", detail: `-${value}`, tone: "incorrect" } : { title: `${spotlightName} missed it` };
-                        default:
-                            return isOwnDecision ? { title: "Be more specific", detail: "Get ready to answer again" } : { title: `${spotlightName} is answering` };
-                    }
+                if (!spotlightName) {
+                    return { title: isWager ? "Wagers are being made" : "Waiting for everyone's answers" };
                 }
-            case SessionState.GameOver:
-                {
-                    const scores = players.map(player => player.score);
-                    const place = getPlace(player.score, scores);
-                    const isTied = scores.filter(score => score === player.score).length > 1;
 
-                    if (place === 1) {
-                        return { title: isTied ? "It's a tie for first!" : "You won!", detail: formatDollarValueString(player.score), tone: "correct" };
+                if (isWager) {
+                    return { title: `${spotlightName} is wagering` };
+                }
+
+                return { title: `${spotlightName} is answering` };
+            }
+            case SessionState.WaitingForClueDecision: {
+                if (triviaClue?.bonus === TriviaClueBonus.AllWager) {
+                    if (!spotlightResponder && players.every(player => player.score <= 0)) {
+                        return { title: "No wagers this time", detail: "Nobody finished above $0" };
                     }
 
-                    return { title: `You finished ${formatOrdinal(place)}`, detail: `with ${formatDollarValueString(player.score)}` };
+                    if (!spotlightResponder) {
+                        return { title: "Here come the answers" };
+                    }
+
+                    const wager = spotlightResponder.responses[PlayerResponseType.Wager];
+                    const stakes = `${formatDollarValueString(spotlightResponder.score + wager)} if ${isSpotlight ? "you're" : "they're"} right`;
+
+                    if (spotlightResponder.finalRevealStage >= FinalRevealStage.Response) {
+                        const response = spotlightResponder.responses[PlayerResponseType.Clue];
+                        return { title: `${isSpotlight ? "You" : spotlightName} ${response ? `said "${response}"` : "didn't answer"}`, detail: stakes };
+                    }
+
+                    return { title: `${isSpotlight ? "You" : spotlightName} wagered ${formatDollarValueString(wager)}`, detail: stakes };
                 }
+
+                const didRespond = isSpotlight || !!triviaClue?.isAllPlayClue();
+                const response = player.responses[PlayerResponseType.Clue];
+
+                return {
+                    title: didRespond || !spotlightName ? "Is it right?" : `Checking ${spotlightName}'s answer…`,
+                    detail: didRespond && response ? `You said "${response}"` : undefined
+                };
+            }
+            case SessionState.ReadingClueDecision: {
+                // our own decision is the only one that matters to us, but otherwise show how it went for whoever responded
+                const info = getDecision(player);
+                const isOwnDecision = !!info && (isSpotlight || triviaClue?.bonus === TriviaClueBonus.AllPlay);
+                const shownInfo = isOwnDecision ? info : getDecision(spotlightResponder);
+
+                if (!shownInfo) {
+                    const playAlongNames = players.filter(player => player.playedAlongCorrectly).map(player => formatPlayerName(player.name));
+
+                    if (player.playedAlongCorrectly) {
+                        return { title: "You got it!", detail: "Worth nothing but pride" };
+                    }
+
+                    if (playAlongNames.length) {
+                        return { title: `${playAlongNames.join(", ")} got it too`, detail: "Just for pride" };
+                    }
+
+                    const didAnyoneAnswer = players.some(getDecision);
+
+                    if (triviaClue?.bonus === TriviaClueBonus.AllWager && !didAnyoneAnswer) {
+                        return { title: "No wagers this time", detail: "Nobody finished above $0" };
+                    }
+
+                    const isAllPlay = triviaClue?.bonus === TriviaClueBonus.AllPlay;
+                    return { title: isAllPlay ? "Here's how everyone did" : didAnyoneAnswer ? "Nobody got it" : "No one buzzed in" };
+                }
+
+                const value = formatDollarValueString(shownInfo.clueValue);
+
+                // a big splash of color always means that something happened to you. for anyone else, it's enough to see their score change
+                switch (shownInfo.decision) {
+                    case TriviaClueDecision.Correct:
+                        return isOwnDecision ? { title: "Correct!", detail: `+${value}`, tone: "correct" } : { title: `${spotlightName} got it!` };
+                    case TriviaClueDecision.Incorrect:
+                        return isOwnDecision ? { title: "Not quite", detail: `-${value}`, tone: "incorrect" } : { title: `${spotlightName} missed it` };
+                    default:
+                        return isOwnDecision ? { title: "Be more specific", detail: "Get ready to answer again" } : { title: `${spotlightName} is answering` };
+                }
+            }
+            case SessionState.GameOver: {
+                const scores = players.map(player => player.score);
+                const place = getPlace(player.score, scores);
+                const isTied = scores.filter(score => score === player.score).length > 1;
+
+                if (place === 1) {
+                    return { title: isTied ? "It's a tie for first!" : "You won!", detail: formatDollarValueString(player.score), tone: "correct" };
+                }
+
+                return { title: `You finished ${formatOrdinal(place)}`, detail: `with ${formatDollarValueString(player.score)}` };
+            }
             default:
                 return { title: "" };
         }
-    }
+    };
 
     const status = getStatus();
 
-    const isCrowded = isPlaying && (Object.keys(context.sessionPlayers).length > MAX_COMPACT_SCOREBOARD_PLAYERS);
+    const isCrowded = isPlaying && Object.keys(context.sessionPlayers).length > MAX_COMPACT_SCOREBOARD_PLAYERS;
 
     return (
         <Stack direction={"column"} gap={"1em"}>
             <PlayerClue />
 
             <Box>
-                {isLobby && <Heading fontSize={"3em"} className={"logo-text"} marginBottom={"0.25em"}>jparty!</Heading>}
+                {isLobby && (
+                    <Heading fontSize={"3em"} className={"logo-text"} marginBottom={"0.25em"}>
+                        jparty!
+                    </Heading>
+                )}
 
                 <Box role={"status"} key={`${status.title}-${status.detail}`} className={`player-status ${status.tone || ""}`}>
-                    <Text className={"title-text"} fontSize={"1.75em"} lineHeight={1.2} overflowWrap={"anywhere"}>{status.title}</Text>
-                    {status.detail && <Text className={status.tone ? "score-text" : "muted-text"} fontSize={status.tone ? "1.75em" : "1em"} overflowWrap={"anywhere"}>{status.detail}</Text>}
+                    <Text className={"title-text"} fontSize={"1.75em"} lineHeight={1.2} overflowWrap={"anywhere"}>
+                        {status.title}
+                    </Text>
+                    {status.detail && (
+                        <Text className={status.tone ? "score-text" : "muted-text"} fontSize={status.tone ? "1.75em" : "1em"} overflowWrap={"anywhere"}>
+                            {status.detail}
+                        </Text>
+                    )}
                 </Box>
 
                 {isLobby && (
                     <Stack direction={"column"} marginTop={"1em"} gap={"0.75em"}>
-                        {promptStartGame &&
-                            <Button onClick={emitStartGame} isLoading={isLoading} loadingText={"Starting"} className={"primary-button"} size={"lg"}>Start game</Button>}
+                        {promptStartGame && (
+                            <Button onClick={emitStartGame} isLoading={isLoading} loadingText={"Starting"} className={"primary-button"} size={"lg"}>
+                                Start game
+                            </Button>
+                        )}
 
                         <PlayerPracticeBuzzer />
 
@@ -252,7 +258,11 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
                             {player.signatureImageBase64 ? "Edit your signature" : "Draw your signature"}
                         </Button>
 
-                        {isMobile && !canKeepScreenAwake && <Text className={"muted-text"} fontSize={"0.9em"}>Turn off auto-lock in your phone's settings so it stays awake</Text>}
+                        {isMobile && !canKeepScreenAwake && (
+                            <Text className={"muted-text"} fontSize={"0.9em"}>
+                                Turn off auto-lock in your phone's settings so it stays awake
+                            </Text>
+                        )}
                     </Stack>
                 )}
 

@@ -1,4 +1,3 @@
-
 import { SessionAnnouncement } from "./session-constants";
 import { TriviaClueDecision } from "./trivia-game-constants";
 
@@ -9,7 +8,7 @@ export const ESTIMATE_VOICE_DURATION_BASE_MS = 2500;
 export const ESTIMATE_VOICE_DURATION_MS_PER_CHARACTER = 120;
 
 export function getVoiceDurationMs(text: string) {
-    return ESTIMATE_VOICE_DURATION_BASE_MS + (text.length * ESTIMATE_VOICE_DURATION_MS_PER_CHARACTER);
+    return ESTIMATE_VOICE_DURATION_BASE_MS + text.length * ESTIMATE_VOICE_DURATION_MS_PER_CHARACTER;
 }
 
 export const MIN_VOICE_SPEED = 0.5;
@@ -17,7 +16,7 @@ export const MAX_VOICE_SPEED = 2;
 export const DEFAULT_VOICE_SPEED = 1;
 
 export function clampVoiceSpeed(voiceSpeed: unknown) {
-    if ((typeof voiceSpeed !== "number") || !Number.isFinite(voiceSpeed)) {
+    if (typeof voiceSpeed !== "number" || !Number.isFinite(voiceSpeed)) {
         return DEFAULT_VOICE_SPEED;
     }
 
@@ -31,7 +30,7 @@ export const VolumeType = {
     SoundEffects: "sound_effects_volume"
 } as const;
 
-export type VolumeType = typeof VolumeType[keyof typeof VolumeType];
+export type VolumeType = (typeof VolumeType)[keyof typeof VolumeType];
 
 export const AudioType = {
     LobbyMusic: 0,
@@ -49,10 +48,10 @@ export const AudioType = {
     IncorrectDecision: 12,
     ClueSelected: 13,
     FoundWagerBonus: 14,
-    AllWagerCategoryRevealed: 15,
+    AllWagerCategoryRevealed: 15
 } as const;
 
-export type AudioType = typeof AudioType[keyof typeof AudioType];
+export type AudioType = (typeof AudioType)[keyof typeof AudioType];
 
 export const VoiceType = {
     ModernMasculine: "modern_masculine",
@@ -62,7 +61,7 @@ export const VoiceType = {
     LocalFeminine: "local_feminine"
 } as const;
 
-export type VoiceType = typeof VoiceType[keyof typeof VoiceType];
+export type VoiceType = (typeof VoiceType)[keyof typeof VoiceType];
 
 export const VoiceLineType = {
     ReadCategoryName: 0,
@@ -83,7 +82,7 @@ export const VoiceLineType = {
     PlayedAlongCorrectly: 15
 } as const;
 
-export type VoiceLineType = typeof VoiceLineType[keyof typeof VoiceLineType];
+export type VoiceLineType = (typeof VoiceLineType)[keyof typeof VoiceLineType];
 
 // "voice line variables" are used to inject live game data into voice lines without needing to construct voice line strings during runtime
 // voice line randomization and variable data injection happens on the server in voice-lines::chooseVoiceLine
@@ -103,7 +102,7 @@ export const VoiceLineVariable = {
     ReactionAmount: "{reactionAmount}"
 } as const;
 
-export type VoiceLineVariable = typeof VoiceLineVariable[keyof typeof VoiceLineVariable];
+export type VoiceLineVariable = (typeof VoiceLineVariable)[keyof typeof VoiceLineVariable];
 
 // things that are worth pointing out in between clues, from most to least interesting
 export const HostReaction = {
@@ -114,14 +113,14 @@ export const HostReaction = {
     Streak: 4
 } as const;
 
-export type HostReaction = typeof HostReaction[keyof typeof HostReaction];
+export type HostReaction = (typeof HostReaction)[keyof typeof HostReaction];
 
 export const WELCOME_VOICE_LINES = [
     "Welcome to j-party! Let's begin.",
     "It's time to play j-party! Let's get started.",
     "Welcome to j-party! Let's get right into it.",
     "Welcome to j-party! Let's get started.",
-    "This is j-party! Let's get started.",
+    "This is j-party! Let's get started."
 ];
 
 export const READ_FIRST_CATEGORY_NAME_VOICE_LINES = [
@@ -194,7 +193,7 @@ export const SESSION_ANNOUNCEMENT_VOICE_LINES: Record<SessionAnnouncement, strin
     ],
     [SessionAnnouncement.StartRound]: [
         `${VoiceLineVariable.LeaderName} is in the lead with ${VoiceLineVariable.LeaderScore}. Clue values will be doubled in the next round.`,
-        `${VoiceLineVariable.LeaderName} has the lead as we head to double j-party. All clue values are doubled in this round.`, 
+        `${VoiceLineVariable.LeaderName} has the lead as we head to double j-party. All clue values are doubled in this round.`,
         `It's time for double j-party! All the clues are worth twice as much here. ${VoiceLineVariable.LeaderName} has the lead with ${VoiceLineVariable.LeaderScore}.`,
         `Well played everyone. We're headed to double j-party! There's plenty of money on the board to take the lead from ${VoiceLineVariable.LeaderName}.`
     ],
@@ -213,11 +212,7 @@ export const SESSION_ANNOUNCEMENT_VOICE_LINES: Record<SessionAnnouncement, strin
 
 export const REVEAL_ALL_WAGER_CATEGORY_VOICE_LINE = `"${VoiceLineVariable.CategoryName}".`;
 
-export const INTRODUCE_ALL_WAGER_CLUE_VOICE_LINES = [
-    "And here's your final clue...",
-    "Here's your final clue...",
-    "Now, here's your final clue..."
-];
+export const INTRODUCE_ALL_WAGER_CLUE_VOICE_LINES = ["And here's your final clue...", "Here's your final clue...", "Now, here's your final clue..."];
 
 export const FIRST_WAGER_BONUS_VOICE_LINES = [
     `${VoiceLineVariable.ClueSelectorName} found our first daily double in "${VoiceLineVariable.CategoryName}"! Best of luck.`,
@@ -256,7 +251,7 @@ export const PROMPT_CLUE_SELECTION_VOICE_LINES = [
     `Go ahead ${VoiceLineVariable.ClueSelectorName}.`,
     `Where are we headed ${VoiceLineVariable.ClueSelectorName}?`,
     WHERE_TO_NEXT_VOICE_LINE,
-    `It's all yours ${VoiceLineVariable.ClueSelectorName}.`,
+    `It's all yours ${VoiceLineVariable.ClueSelectorName}.`
 ];
 
 export const FIRST_PROMPT_CLUE_SELECTION_VOICE_LINES = PROMPT_CLUE_SELECTION_VOICE_LINES.filter(voiceLine => voiceLine !== WHERE_TO_NEXT_VOICE_LINE);
@@ -270,44 +265,28 @@ export const CLEARED_CATEGORY_PROMPT_CLUE_SELECTION_VOICE_LINES = [
 ];
 
 export const TOSSUP_REVEAL_CLUE_DECISION_VOICE_LINES: Record<TriviaClueDecision, string[]> = {
-    [TriviaClueDecision.Correct]: [
-        "Correct!", 
-        "Right!",
-        "Well done.", 
-        `Good.`,
-        "That's the answer.",
-        "That was it.",
-        "That's right.",
-        "You got it.",
-    ],
-    [TriviaClueDecision.Incorrect]: [
-        "Incorrect.",
-        "Sorry, no.", 
-        "That isn't it.",
-        "No, I'm sorry.",
-        "No, that isn't it.",
-        "I'm afraid not."
-    ],
+    [TriviaClueDecision.Correct]: ["Correct!", "Right!", "Well done.", `Good.`, "That's the answer.", "That was it.", "That's right.", "You got it."],
+    [TriviaClueDecision.Incorrect]: ["Incorrect.", "Sorry, no.", "That isn't it.", "No, I'm sorry.", "No, that isn't it.", "I'm afraid not."],
     [TriviaClueDecision.NeedsMoreDetail]: [
         `Be more specific, ${VoiceLineVariable.SpotlightResponderName}.`,
         "Could you be more specific?",
         "Could you add some detail?",
-        `Could you please clarify, ${VoiceLineVariable.SpotlightResponderName}?`,
+        `Could you please clarify, ${VoiceLineVariable.SpotlightResponderName}?`
     ]
 };
 
 export const ALL_PLAY_REVEAL_CLUE_DECISION_VOICE_LINES: Record<TriviaClueDecision, string[]> = {
     [TriviaClueDecision.Correct]: [
-        `${VoiceLineVariable.SpotlightResponderName} got it.`, 
+        `${VoiceLineVariable.SpotlightResponderName} got it.`,
         `Well done ${VoiceLineVariable.SpotlightResponderName}.`,
         `Nice one ${VoiceLineVariable.SpotlightResponderName}`,
         `That's right ${VoiceLineVariable.SpotlightResponderName}.`,
         `${VoiceLineVariable.SpotlightResponderName} knew it.`
     ],
     [TriviaClueDecision.Incorrect]: [
-        `Sorry ${VoiceLineVariable.SpotlightResponderName}, that wasn't it.`, 
+        `Sorry ${VoiceLineVariable.SpotlightResponderName}, that wasn't it.`,
         `Not this time, ${VoiceLineVariable.SpotlightResponderName}.`,
-        `Sorry ${VoiceLineVariable.SpotlightResponderName}, that's not right.`,
+        `Sorry ${VoiceLineVariable.SpotlightResponderName}, that's not right.`
     ],
     [TriviaClueDecision.NeedsMoreDetail]: [] // all play/wager clues decisions can never be "needs more detail"
 };
@@ -349,11 +328,7 @@ export const NOBODY_BUZZED_VOICE_LINES = [
 ];
 
 // only heard when a decision is taking a while
-export const CHECKING_RESPONSE_VOICE_LINES = [
-    "Let me check that.",
-    "One moment.",
-    "Let's see."
-];
+export const CHECKING_RESPONSE_VOICE_LINES = ["Let me check that.", "One moment.", "Let's see."];
 
 export const CLUE_SELECTION_NUDGE_VOICE_LINES = [
     `${VoiceLineVariable.ClueSelectorName}, the board's waiting on you.`,
@@ -418,7 +393,4 @@ export const RUNAWAY_FINAL_VOICE_LINES = [
     `${VoiceLineVariable.ReactionName} has more than double anyone else. Only a reckless wager could change that.`
 ];
 
-export const TIED_FINAL_VOICE_LINES = [
-    "We're tied for first going into the final round.",
-    "It's all square at the top."
-];
+export const TIED_FINAL_VOICE_LINES = ["We're tied for first going into the final round.", "It's all square at the top."];

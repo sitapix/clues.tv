@@ -1,4 +1,3 @@
-
 import { TriviaClueBonus, TriviaClueDecision, TriviaClueDifficulty } from "./trivia-game-constants";
 import { TriviaGameSettings, TriviaRoundSettings } from "./trivia-game-settings";
 import type { Serialized } from "./utils";
@@ -7,7 +6,7 @@ export class TriviaGame {
     constructor(
         public settings: TriviaGameSettings,
         public rounds: TriviaRound[]
-    ) { }
+    ) {}
 
     static clone(source: Serialized<TriviaGame>) {
         const clonedRounds = source.rounds.map(round => TriviaRound.clone(round));
@@ -20,7 +19,7 @@ export class TriviaRound {
         public settings: TriviaRoundSettings,
         public categories: TriviaCategory[],
         public completed?: boolean
-    ) { }
+    ) {}
 
     static clone(source: Serialized<TriviaRound>) {
         const clonedCategories = source.categories.map(category => TriviaCategory.clone(category));
@@ -68,7 +67,7 @@ export class TriviaCluePosition {
     constructor(
         public categoryIndex: number,
         public clueIndex: number
-    ) { }
+    ) {}
 
     validate() {
         return this.categoryIndex >= 0 && this.clueIndex >= 0;
@@ -77,9 +76,9 @@ export class TriviaCluePosition {
 
 // DO NOT TOUCH: mongo schema
 export interface TriviaCategorySchema {
-    id: number,
-    name: string,
-    clues: Record<TriviaClueDifficulty, TriviaClueSchema[]>
+    id: number;
+    name: string;
+    clues: Record<TriviaClueDifficulty, TriviaClueSchema[]>;
 }
 
 export function createCluesByDifficulty(getClues: (difficulty: TriviaClueDifficulty) => TriviaClueSchema[]): TriviaCategorySchema["clues"] {
@@ -98,10 +97,15 @@ export class TriviaCategory {
         public name: string,
         public clues: TriviaClue[] = [],
         public completed?: boolean
-    ) { }
+    ) {}
 
     static clone(source: Serialized<TriviaCategory>) {
-        return new TriviaCategory(source.id, source.name, source.clues.map(clue => TriviaClue.clone(clue)), source.completed);
+        return new TriviaCategory(
+            source.id,
+            source.name,
+            source.clues.map(clue => TriviaClue.clone(clue)),
+            source.completed
+        );
     }
 
     setClueCompleted(clueIndex: number) {
@@ -122,21 +126,21 @@ export class TriviaCategory {
 
 // DO NOT TOUCH: mongo schema
 export interface TriviaClueSchema {
-    id: number,
-    category_id: number,
-    question: string,
-    answer: string,
-    difficulty: TriviaClueDifficulty,
-    year: number
+    id: number;
+    category_id: number;
+    question: string;
+    answer: string;
+    difficulty: TriviaClueDifficulty;
+    year: number;
 }
 
 // DO NOT TOUCH: mongo schema
 export interface TriviaFinalClueSchema {
-    id: number,
-    category_name: string,
-    question: string,
-    answer: string,
-    year: number
+    id: number;
+    category_name: string;
+    question: string;
+    answer: string;
+    year: number;
 }
 
 export class TriviaClue {
@@ -151,7 +155,7 @@ export class TriviaClue {
         public difficulty: TriviaClueDifficulty,
         public year: number,
         public bonus: TriviaClueBonus = TriviaClueBonus.None
-    ) { }
+    ) {}
 
     static fromSchema({ id, question, answer, difficulty, year }: TriviaClueSchema, clueValueStep: number, clueIndex: number) {
         return new TriviaClue(id, question, answer, clueValueStep * (clueIndex + 1), difficulty, year);
@@ -165,10 +169,9 @@ export class TriviaClue {
     isAllPlayClue() {
         switch (this.bonus) {
             case TriviaClueBonus.AllWager:
-            case TriviaClueBonus.AllPlay:
-                {
-                    return true;
-                }
+            case TriviaClueBonus.AllPlay: {
+                return true;
+            }
         }
 
         return false;
@@ -177,10 +180,9 @@ export class TriviaClue {
     // only the selecting player can attempt a personal clue, even if they get it wrong
     isPersonalClue() {
         switch (this.bonus) {
-            case TriviaClueBonus.Wager:
-                {
-                    return true;
-                }
+            case TriviaClueBonus.Wager: {
+                return true;
+            }
         }
 
         return false;
@@ -189,10 +191,9 @@ export class TriviaClue {
     isWagerClue() {
         switch (this.bonus) {
             case TriviaClueBonus.Wager:
-            case TriviaClueBonus.AllWager:
-                {
-                    return true;
-                }
+            case TriviaClueBonus.AllWager: {
+                return true;
+            }
         }
 
         return false;

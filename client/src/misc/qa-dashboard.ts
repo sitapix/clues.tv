@@ -1,4 +1,3 @@
-
 import { CheatSocket, isEnumValue } from "jparty-shared";
 
 import { LocalStorageKey } from "./ui-constants";
@@ -26,7 +25,7 @@ export function leaveQASession() {
 }
 
 export function updateQASessionName(sessionName: string) {
-    if (isQAHost && (window.parent !== window)) {
+    if (isQAHost && window.parent !== window) {
         window.parent.postMessage({ type: "jparty-qa-session-name", sessionName: sessionName }, window.location.origin);
     }
 }
@@ -37,17 +36,25 @@ if (isQAMode) {
     const fakeLocalStorageRecord: Record<string, string> = {};
 
     const fakeLocalStorageMethods = {
-        getItem: (key: string) => (key in fakeLocalStorageRecord) ? fakeLocalStorageRecord[key] : null,
-        setItem: (key: string, value: string) => { fakeLocalStorageRecord[key] = String(value); },
-        removeItem: (key: string) => { delete fakeLocalStorageRecord[key]; },
-        clear: () => { Object.keys(fakeLocalStorageRecord).forEach(key => delete fakeLocalStorageRecord[key]); },
+        getItem: (key: string) => (key in fakeLocalStorageRecord ? fakeLocalStorageRecord[key] : null),
+        setItem: (key: string, value: string) => {
+            fakeLocalStorageRecord[key] = String(value);
+        },
+        removeItem: (key: string) => {
+            delete fakeLocalStorageRecord[key];
+        },
+        clear: () => {
+            Object.keys(fakeLocalStorageRecord).forEach(key => delete fakeLocalStorageRecord[key]);
+        },
         key: (index: number) => Object.keys(fakeLocalStorageRecord)[index] ?? null,
-        get length() { return Object.keys(fakeLocalStorageRecord).length; }
+        get length() {
+            return Object.keys(fakeLocalStorageRecord).length;
+        }
     };
 
     const fakeLocalStorage = new Proxy(fakeLocalStorageMethods, {
         get(target, prop) {
-            if ((typeof prop !== "string") || (prop in target)) {
+            if (typeof prop !== "string" || prop in target) {
                 return Reflect.get(target, prop);
             }
 
@@ -68,7 +75,7 @@ if (isQAMode) {
             return true;
         },
         has(target, prop) {
-            return (prop in target) || ((typeof prop === "string") && (prop in fakeLocalStorageRecord));
+            return prop in target || (typeof prop === "string" && prop in fakeLocalStorageRecord);
         }
     });
 
@@ -115,8 +122,7 @@ if (isQAMode) {
         return (...args: unknown[]) => {
             if (qaLagMs > 0) {
                 setTimeout(() => fn(...args), qaLagMs);
-            }
-            else {
+            } else {
                 fn(...args);
             }
         };
@@ -135,11 +141,9 @@ if (isQAMode) {
 
     // everything that the dashboard around us can ask for
     type QAMessage =
-        { type: "jparty-qa-font-size", fontSizePx: number } |
-        { type: "jparty-qa-cheat", cheat: unknown } |
-        { type: "jparty-qa-lag", lagMs: number };
+        { type: "jparty-qa-font-size"; fontSizePx: number } | { type: "jparty-qa-cheat"; cheat: unknown } | { type: "jparty-qa-lag"; lagMs: number };
 
-    window.addEventListener("message", (event) => {
+    window.addEventListener("message", event => {
         if (event.origin !== window.location.origin) {
             return;
         }
@@ -157,7 +161,7 @@ if (isQAMode) {
             }
         }
 
-        if ((data.type === "jparty-qa-cheat") && isEnumValue(CheatSocket, data.cheat)) {
+        if (data.type === "jparty-qa-cheat" && isEnumValue(CheatSocket, data.cheat)) {
             const { cheat } = data;
             import("./socket").then(({ socket }) => socket.emit(cheat));
         }
@@ -167,7 +171,7 @@ if (isQAMode) {
         }
     });
 
-    if (isQAPlayer && qaSessionName && (qaParams.get("rejoin") === "1")) {
+    if (isQAPlayer && qaSessionName && qaParams.get("rejoin") === "1") {
         fakeLocalStorageRecord[LocalStorageKey.SessionName] = qaSessionName;
 
         qaParams.delete("rejoin");

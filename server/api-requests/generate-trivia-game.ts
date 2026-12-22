@@ -1,8 +1,21 @@
-
 import {
-    CLUE_DIFFICULTY_DISTRIBUTIONS, getEnumName, getEnumValues, getRandomChoice, getRandomNum, getWeightedRandomNum, RATED_CLUE_BONUS_POSITION_DISTRIBUTION,
-    RATED_CLUE_DIFFICULTY_ORDER, TriviaCategory, TriviaClueBonus, TriviaClue, TriviaClueDifficulty, type TriviaClueSchema, TriviaGame, TriviaGameSettings,
-    TriviaRoundSettings, TriviaRound
+    CLUE_DIFFICULTY_DISTRIBUTIONS,
+    getEnumName,
+    getEnumValues,
+    getRandomChoice,
+    getRandomNum,
+    getWeightedRandomNum,
+    RATED_CLUE_BONUS_POSITION_DISTRIBUTION,
+    RATED_CLUE_DIFFICULTY_ORDER,
+    TriviaCategory,
+    TriviaClueBonus,
+    TriviaClue,
+    TriviaClueDifficulty,
+    type TriviaClueSchema,
+    TriviaGame,
+    TriviaGameSettings,
+    TriviaRoundSettings,
+    TriviaRound
 } from "jparty-shared";
 
 import { getRandomCategorySchema, getRandomFinalClueSchema } from "./trivia-db.js";
@@ -51,12 +64,17 @@ function rollClueDifficultyOrder(gameSettings: TriviaGameSettings, roundSettings
     }
 
     // clues should appear in increasing order of difficulty (and thus, value) i.e. $200, $400, $600...
-    return clueDifficultyOrder.sort((a, b) => { return a - b; });
+    return clueDifficultyOrder.sort((a, b) => {
+        return a - b;
+    });
 }
 
 // "The Beatles" and "beatles" are the same answer
 export function getNormalizedAnswer(answer: string) {
-    return formatText(answer).toLowerCase().replace(/^(the|a|an) /, "").replace(/[^a-z0-9]/g, "");
+    return formatText(answer)
+        .toLowerCase()
+        .replace(/^(the|a|an) /, "")
+        .replace(/[^a-z0-9]/g, "");
 }
 
 async function generateTriviaCategory(gameSettings: TriviaGameSettings, roundSettings: TriviaRoundSettings, deadlineMs: number) {
@@ -71,10 +89,12 @@ async function generateTriviaCategory(gameSettings: TriviaGameSettings, roundSet
     const likelyToBeImageClue = (clue: string) => {
         const imageClueKeywords = ["seen here", "pictured here", "featured here", "shown here"];
         return imageClueKeywords.some(keyword => clue.toLowerCase().includes(keyword));
-    }
+    };
 
     for (const difficulty of getEnumValues(TriviaClueDifficulty)) {
-        categorySchema.clues[difficulty] = (categorySchema.clues[difficulty] || []).filter((clueSchema: TriviaClueSchema) => !likelyToBeImageClue(clueSchema.question));
+        categorySchema.clues[difficulty] = (categorySchema.clues[difficulty] || []).filter(
+            (clueSchema: TriviaClueSchema) => !likelyToBeImageClue(clueSchema.question)
+        );
     }
 
     let triviaCategory = new TriviaCategory(categorySchema.id, categorySchema.name);
@@ -86,12 +106,13 @@ async function generateTriviaCategory(gameSettings: TriviaGameSettings, roundSet
     const isDuplicateAnswer = (answer: string) => {
         const answerInCategoryName = triviaCategory.name.toLowerCase().includes(answer.toLowerCase());
         return !answerInCategoryName && usedAnswers.has(getNormalizedAnswer(answer));
-    }
+    };
 
     // generate a clue for each difficulty in the rolled order
     for (const [clueIndex, difficulty] of clueDifficultyOrder.entries()) {
-        const possibleClues = categorySchema.clues[difficulty]
-            .filter((clueSchema: TriviaClueSchema) => !usedClueIDs.has(clueSchema.id) && !isDuplicateAnswer(clueSchema.answer));
+        const possibleClues = categorySchema.clues[difficulty].filter(
+            (clueSchema: TriviaClueSchema) => !usedClueIDs.has(clueSchema.id) && !isDuplicateAnswer(clueSchema.answer)
+        );
 
         if (!possibleClues.length) {
             debugLog(LogCategory.TriviaDatabase, `ran out of usable clues for "${triviaCategory.name}", trying a different category`, LogVerbosity.Verbose);
@@ -110,9 +131,7 @@ async function generateTriviaCategory(gameSettings: TriviaGameSettings, roundSet
 }
 
 function isFinalWagerRound(roundSettings: TriviaRoundSettings) {
-    return (roundSettings.numCategories === 1) &&
-        (roundSettings.numClues === 1) &&
-        ((roundSettings.clueBonusCounts[TriviaClueBonus.AllWager] || 0) > 0);
+    return roundSettings.numCategories === 1 && roundSettings.numClues === 1 && (roundSettings.clueBonusCounts[TriviaClueBonus.AllWager] || 0) > 0;
 }
 
 async function generateFinalWagerCategory(gameSettings: TriviaGameSettings, roundSettings: TriviaRoundSettings) {
@@ -145,9 +164,11 @@ async function generateTriviaRound(gameSettings: TriviaGameSettings, roundSettin
             return triviaRound;
         }
 
-        debugLog(LogCategory.TriviaDatabase,
+        debugLog(
+            LogCategory.TriviaDatabase,
             `couldn't find a final clue between ${gameSettings.minClueYear} and ${gameSettings.maxClueYear}, falling back to a normal category`,
-            LogVerbosity.Normal);
+            LogVerbosity.Normal
+        );
     }
 
     let roundCategoryIDs = new Set<number>();
@@ -169,7 +190,7 @@ async function generateTriviaRound(gameSettings: TriviaGameSettings, roundSettin
 
         // a very specific year range might not have enough categories to fill a whole game. in that case, repeating one from a previous round
         // is better than not having a game at all
-        if (usedCategoryIDs.has(triviaCategory.id) && (++numRepeats <= MAX_CATEGORY_REPEAT_ATTEMPTS)) {
+        if (usedCategoryIDs.has(triviaCategory.id) && ++numRepeats <= MAX_CATEGORY_REPEAT_ATTEMPTS) {
             continue;
         }
 
@@ -193,8 +214,7 @@ async function generateTriviaRound(gameSettings: TriviaGameSettings, roundSettin
 // rated games prefer their bonuses in the middle of the board. that preference only means something if the round is
 // deep enough to have those positions in the first place: a final round is a single clue sitting at position 0
 function canUseRatedClueBonusPosition(roundSettings: TriviaRoundSettings) {
-    return Object.entries(RATED_CLUE_BONUS_POSITION_DISTRIBUTION)
-        .some(([_, weight]) => (parseInt(_) < roundSettings.numClues) && (weight > 0));
+    return Object.entries(RATED_CLUE_BONUS_POSITION_DISTRIBUTION).some(([_, weight]) => parseInt(_) < roundSettings.numClues && weight > 0);
 }
 
 // apply clue bonuses to the specified number of clues after the game is fully generated from static data
@@ -220,7 +240,7 @@ function addClueBonuses(triviaGame: TriviaGame) {
 
             const useRatedCluePosition = triviaGame.settings.getRating().isRated && canUseRatedClueBonusPosition(roundSettings);
 
-            while ((cluesAssigned < bonusCount) && (++assignAttempts <= maxAssignAttempts)) {
+            while (cluesAssigned < bonusCount && ++assignAttempts <= maxAssignAttempts) {
                 const categoryIndex = getRandomNum(roundSettings.numCategories);
                 const clueIndex = useRatedCluePosition ? getWeightedRandomNum(RATED_CLUE_BONUS_POSITION_DISTRIBUTION) : getRandomNum(roundSettings.numClues);
 
@@ -241,7 +261,11 @@ function addClueBonuses(triviaGame: TriviaGame) {
                     continue;
                 }
 
-                debugLog(LogCategory.TriviaDatabase, `adding ${getEnumName(TriviaClueBonus, clueBonus)} to "${category.name}" for $${clue.value}`, LogVerbosity.Verbose);
+                debugLog(
+                    LogCategory.TriviaDatabase,
+                    `adding ${getEnumName(TriviaClueBonus, clueBonus)} to "${category.name}" for $${clue.value}`,
+                    LogVerbosity.Verbose
+                );
 
                 clue.bonus = clueBonus;
 
@@ -251,16 +275,17 @@ function addClueBonuses(triviaGame: TriviaGame) {
             }
 
             if (cluesAssigned < bonusCount) {
-                debugLog(LogCategory.TriviaDatabase,
+                debugLog(
+                    LogCategory.TriviaDatabase,
                     `failed to add ${bonusCount - cluesAssigned}/${bonusCount} ${getEnumName(TriviaClueBonus, clueBonus)} bonuses to round ${roundIndex + 1}`,
-                    LogVerbosity.Normal);
+                    LogVerbosity.Normal
+                );
             }
         }
     }
 }
 
 export async function generateTriviaGame(gameSettings: TriviaGameSettings) {
-
     debugLog(LogCategory.TriviaDatabase, `started generating trivia game`, LogVerbosity.Normal);
 
     let triviaGame = new TriviaGame(gameSettings, []);

@@ -23,7 +23,9 @@ export default function PlayerScoreboard() {
 
     return (
         <>
-            <Heading as={"h2"} className={"section-label"}>Scoreboard</Heading>
+            <Heading as={"h2"} className={"section-label"}>
+                Scoreboard
+            </Heading>
 
             <SimpleGrid gap={`${ROW_GAP_EM}em`} marginTop={"0.5em"}>
                 {sortedSessionPlayers.map(([playerID, player], index) => {
@@ -35,32 +37,43 @@ export default function PlayerScoreboard() {
 
                     // show where the money came from while everyone's looking at the decision
                     const info = player.clueDecisionInfo;
-                    const showChange = (context.sessionState === SessionState.ReadingClueDecision) && !!info && (info.decision !== TriviaClueDecision.NeedsMoreDetail) &&
+                    const showChange =
+                        context.sessionState === SessionState.ReadingClueDecision &&
+                        !!info &&
+                        info.decision !== TriviaClueDecision.NeedsMoreDetail &&
                         // the final decisions are revealed one at a time
-                        ((info.clue.bonus !== TriviaClueBonus.AllWager) || (playerID === context.spotlightResponderID));
+                        (info.clue.bonus !== TriviaClueBonus.AllWager || playerID === context.spotlightResponderID);
                     const isCorrect = info?.decision === TriviaClueDecision.Correct;
 
                     return (
-                        <Flex key={`${player.clientID}-${player.positionChange}`}
-                            className={`player-scoreboard-box ${(playerID === context.ownPlayerID) ? "you" : ""}`} style={{ "--height-change": heightChange } as React.CSSProperties}
-                            height={`${ROW_HEIGHT_EM}em`} zIndex={zIndex} opacity={player.connected ? 1 : 0.5}>
-
+                        <Flex
+                            key={`${player.clientID}-${player.positionChange}`}
+                            className={`player-scoreboard-box ${playerID === context.ownPlayerID ? "you" : ""}`}
+                            style={{ "--height-change": heightChange } as React.CSSProperties}
+                            height={`${ROW_HEIGHT_EM}em`}
+                            zIndex={zIndex}
+                            opacity={player.connected ? 1 : 0.5}
+                        >
                             <Box className={"player-scoreboard-signature signature-tile"}>
                                 <Signature player={player} />
                             </Box>
 
                             <Text className={"player-scoreboard-name"}>
-                                {(playerID === context.ownPlayerID) ? `${formatPlayerName(player.name)} (you)` : formatPlayerName(player.name)}{!player.connected && (player.removed ? " (removed)" : " (away)")}
+                                {playerID === context.ownPlayerID ? `${formatPlayerName(player.name)} (you)` : formatPlayerName(player.name)}
+                                {!player.connected && (player.removed ? " (removed)" : " (away)")}
                             </Text>
 
                             <Flex alignItems={"center"} gap={"0.4em"} flexShrink={0} whiteSpace={"nowrap"}>
                                 {showChange && info && (
                                     <Text className={`score-change score-text ${isCorrect ? "correct" : "incorrect"}`}>
-                                        {isCorrect ? "+" : ""}{formatDollarValueString(isCorrect ? info.clueValue : -info.clueValue)}
+                                        {isCorrect ? "+" : ""}
+                                        {formatDollarValueString(isCorrect ? info.clueValue : -info.clueValue)}
                                     </Text>
                                 )}
-                                {(place === 1) && (player.score > 0) && <PiCrownSimpleFill aria-label={"In the lead"} />}
-                                <Text className={"score-text"} fontSize={getScoreFontSize(player.score, 1.25)}>{formatDollarValueString(player.score)}</Text>
+                                {place === 1 && player.score > 0 && <PiCrownSimpleFill aria-label={"In the lead"} />}
+                                <Text className={"score-text"} fontSize={getScoreFontSize(player.score, 1.25)}>
+                                    {formatDollarValueString(player.score)}
+                                </Text>
                             </Flex>
                         </Flex>
                     );

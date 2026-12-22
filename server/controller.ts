@@ -1,4 +1,3 @@
-
 import compression from "compression";
 import dotenv from "dotenv";
 import express from "express";
@@ -44,12 +43,14 @@ app.get("/api/voice", streamVoiceAudio);
 // a phone can't open "localhost". if that's how the host opened this page: tell them which address will work for everyone else on their wifi
 app.get("/api/lan-address", (req, res) => {
     const isLocalRequest = !req.headers["x-forwarded-for"] && ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress || "");
-    const lanAddress = Object.values(networkInterfaces()).flat().find(info => info && (info.family === "IPv4") && !info.internal)?.address;
+    const lanAddress = Object.values(networkInterfaces())
+        .flat()
+        .find(info => info && info.family === "IPv4" && !info.internal)?.address;
 
     res.json({ address: isLocalRequest ? lanAddress : undefined });
 });
 
-io.on(ReservedEvent.Connection, (socket) => {
+io.on(ReservedEvent.Connection, socket => {
     if (process.env.DEBUG_MODE) {
         socket.emit(ServerSocket.EnableDebugMode);
     }
@@ -67,13 +68,12 @@ io.on(ReservedEvent.Connection, (socket) => {
     socket.on(ClientSocket.SubmitFeedback, (...args) => {
         try {
             handleSubmitFeedback(socket, ...args);
-        }
-        catch (e) {
+        } catch (e) {
             console.error(e);
         }
     });
 
-    socket.on(ClientSocket.SyncClock, (callback) => {
+    socket.on(ClientSocket.SyncClock, callback => {
         if (typeof callback === "function") {
             callback(Date.now());
         }
@@ -134,8 +134,7 @@ function shutdown(exitCode: number) {
             }));
 
             console.log(JSON.stringify(sessionSnapshots));
-        }
-        catch (e) {
+        } catch (e) {
             console.error(e);
         }
     }
@@ -150,7 +149,7 @@ for (const signal of ["SIGINT", "SIGTERM", "SIGQUIT"]) {
 }
 
 // a non-zero exit code lets our host know that this wasn't on purpose
-process.on("uncaughtException", (error) => {
+process.on("uncaughtException", error => {
     console.error(error);
     shutdown(1);
 });

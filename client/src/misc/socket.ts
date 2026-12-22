@@ -1,4 +1,3 @@
-
 import { ClientSocket, type ClientToServerEvents, ReservedEvent, type ServerToClientEvents } from "jparty-shared";
 import { io, Socket } from "socket.io-client";
 
@@ -23,7 +22,7 @@ export function syncClock() {
             // the sample with the lowest round trip time gives the most accurate offset estimate
             if (rttMs < bestClockSyncRttMs) {
                 bestClockSyncRttMs = rttMs;
-                serverClockOffsetMs = serverTimeMs - (sentTimeMs + (rttMs / 2));
+                serverClockOffsetMs = serverTimeMs - (sentTimeMs + rttMs / 2);
             }
         });
     }

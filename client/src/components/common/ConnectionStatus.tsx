@@ -1,4 +1,3 @@
-
 import { Box, Spinner } from "@chakra-ui/react";
 import { ReservedEvent } from "jparty-shared";
 import { useEffect, useState } from "react";
@@ -18,12 +17,12 @@ export default function ConnectionStatus() {
         const handleDisconnect = () => {
             clearTimeout(timeout);
             timeout = setTimeout(() => setIsDisconnected(true), SHOW_DISCONNECTED_DELAY_MS);
-        }
+        };
 
         const handleConnect = () => {
             clearTimeout(timeout);
             setIsDisconnected(false);
-        }
+        };
 
         socket.on(ReservedEvent.Connect, handleConnect);
         socket.on(ReservedEvent.Disconnect, handleDisconnect);
@@ -36,7 +35,7 @@ export default function ConnectionStatus() {
             clearTimeout(timeout);
             socket.off(ReservedEvent.Connect, handleConnect);
             socket.off(ReservedEvent.Disconnect, handleDisconnect);
-        }
+        };
     }, []);
 
     if (!isDisconnected) {
@@ -44,8 +43,20 @@ export default function ConnectionStatus() {
     }
 
     return (
-        <Box role={"status"} position={"fixed"} top={"1em"} left={"50%"} transform={"translateX(-50%)"} zIndex={Layer.ServerMessageAlert}
-            className={"mobile-box"} padding={"0.5em 1em"} display={"flex"} alignItems={"center"} gap={"0.75em"} whiteSpace={"nowrap"}>
+        <Box
+            role={"status"}
+            position={"fixed"}
+            top={"1em"}
+            left={"50%"}
+            transform={"translateX(-50%)"}
+            zIndex={Layer.ServerMessageAlert}
+            className={"mobile-box"}
+            padding={"0.5em 1em"}
+            display={"flex"}
+            alignItems={"center"}
+            gap={"0.75em"}
+            whiteSpace={"nowrap"}
+        >
             <Spinner size={"sm"} /> <b>Connection lost. Reconnecting...</b>
         </Box>
     );

@@ -1,4 +1,3 @@
-
 import { getVoiceDurationMs, SessionAnnouncement, SessionState, SessionTimeoutType, TriviaClueBonus } from "jparty-shared";
 
 import { Session } from "./session.js";
@@ -32,7 +31,7 @@ function getVoiceLineDurationMs(session: Session) {
 
 function getMinAnnouncementDurationMs(session: Session) {
     const { currentAnnouncement } = session;
-    const overrideDurationMs = (currentAnnouncement !== undefined) ? MIN_ANNOUNCEMENT_DURATION_MS_OVERRIDES[currentAnnouncement] : undefined;
+    const overrideDurationMs = currentAnnouncement !== undefined ? MIN_ANNOUNCEMENT_DURATION_MS_OVERRIDES[currentAnnouncement] : undefined;
 
     return overrideDurationMs ?? MIN_ANNOUNCEMENT_DURATION_MS;
 }
@@ -49,12 +48,15 @@ function getMinRevealDurationMs(session: Session) {
         }
     }
 
-    return session.triviaGame ? (session.triviaGame.settings.revealDecisionDurationSec * 1000) : DEFAULT_DURATION_MS;
+    return session.triviaGame ? session.triviaGame.settings.revealDecisionDurationSec * 1000 : DEFAULT_DURATION_MS;
 }
 
 // these wait for the host to finish talking
 export const VOICE_TIMER_TYPES: SessionTimeoutType[] = [
-    SessionTimeoutType.Announcement, SessionTimeoutType.ReadingCategoryName, SessionTimeoutType.ReadingClueSelection, SessionTimeoutType.ReadingClue,
+    SessionTimeoutType.Announcement,
+    SessionTimeoutType.ReadingCategoryName,
+    SessionTimeoutType.ReadingClueSelection,
+    SessionTimeoutType.ReadingClue,
     SessionTimeoutType.ReadingClueDecision
 ];
 
@@ -115,13 +117,12 @@ export function getRemainingDurationMs(session: Session, type: SessionTimeoutTyp
             return voiceDurationMs;
         case SessionTimeoutType.Announcement:
             return Math.max(voiceDurationMs, getMinAnnouncementDurationMs(session) - elapsedMs, 0);
-        case SessionTimeoutType.ReadingClueDecision:
-            {
-                const revealedAllPlayDecisions = session.getCurrentClue()?.isAllPlayClue() && session.displayingCorrectAnswer && !session.spotlightResponderID;
-                const readingPadMs = revealedAllPlayDecisions ? ALL_PLAY_DECISION_READING_PAD_MS : 0;
+        case SessionTimeoutType.ReadingClueDecision: {
+            const revealedAllPlayDecisions = session.getCurrentClue()?.isAllPlayClue() && session.displayingCorrectAnswer && !session.spotlightResponderID;
+            const readingPadMs = revealedAllPlayDecisions ? ALL_PLAY_DECISION_READING_PAD_MS : 0;
 
-                return Math.max(voiceDurationMs + readingPadMs, getMinRevealDurationMs(session) - elapsedMs, 0);
-            }
+            return Math.max(voiceDurationMs + readingPadMs, getMinRevealDurationMs(session) - elapsedMs, 0);
+        }
         default:
             return undefined;
     }

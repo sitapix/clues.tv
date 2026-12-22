@@ -1,5 +1,12 @@
 import {
-    AttemptReconnectResult, ClientSocket, getPresetGameSettings, HostSocket, ReservedEvent, ServerSocket, SessionState, TriviaGameSettingsPreset
+    AttemptReconnectResult,
+    ClientSocket,
+    getPresetGameSettings,
+    HostSocket,
+    ReservedEvent,
+    ServerSocket,
+    SessionState,
+    TriviaGameSettingsPreset
 } from "jparty-shared";
 import { useSyncExternalStore } from "react";
 import { isMobile } from "react-device-detect";
@@ -19,11 +26,11 @@ import { LocalStorageKey } from "../misc/ui-constants";
 const OFFLINE_PLAYER_ID = "socket1";
 
 export interface ClientSession extends SessionSnapshot {
-    debugMode: boolean,
+    debugMode: boolean;
     // is this client a player? otherwise, it's a host
-    isPlayer: boolean,
+    isPlayer: boolean;
     // which one of the session's players we are
-    ownPlayerID: string
+    ownPlayerID: string;
 }
 
 const builder = new SessionSnapshotBuilder(!isOffline);
@@ -34,7 +41,7 @@ let isPlayer: boolean = isQAPlayer || isMobile || !!joinSessionName || !!localSt
 let didRequestHostSession = false;
 
 function getOwnPlayerID() {
-    return isOffline ? OFFLINE_PLAYER_ID : (socket.id || "");
+    return isOffline ? OFFLINE_PLAYER_ID : socket.id || "";
 }
 
 let session: ClientSession = { ...builder.snapshot, debugMode, isPlayer, ownPlayerID: getOwnPlayerID() };
@@ -55,7 +62,9 @@ function notifyIfChanged() {
 
 function subscribe(listener: () => void) {
     listeners.add(listener);
-    return () => { listeners.delete(listener); };
+    return () => {
+        listeners.delete(listener);
+    };
 }
 
 export function useSessionStore() {
@@ -80,15 +89,13 @@ function handleConnect() {
         socket.emit(ClientSocket.AttemptReconnect, sessionName, getClientID(), result => {
             switch (result) {
                 case AttemptReconnectResult.StaleSession:
-                case AttemptReconnectResult.InvalidClientID:
-                    {
-                        localStorage.removeItem(LocalStorageKey.SessionName);
-                        reloadWithMessage("Your last game has ended");
-                    }
+                case AttemptReconnectResult.InvalidClientID: {
+                    localStorage.removeItem(LocalStorageKey.SessionName);
+                    reloadWithMessage("Your last game has ended");
+                }
             }
         });
-    }
-    else if (!isPlayer && !didRequestHostSession) {
+    } else if (!isPlayer && !didRequestHostSession) {
         didRequestHostSession = true;
         socket.emit(HostSocket.Connect, getClientID());
     }
@@ -119,8 +126,7 @@ function handleCancelGame(serverCrashed?: boolean) {
 
     if (serverCrashed && lostProgress) {
         reloadWithMessage("The server restarted and your game was lost. Sorry about that!", true);
-    }
-    else {
+    } else {
         reloadWithMessage("That game has ended");
     }
 }
@@ -188,7 +194,7 @@ export function selectGameSettingsPreset(gameSettingsPreset: TriviaGameSettingsP
 }
 
 export function selectClueYearRange(minClueYear: number, maxClueYear: number) {
-    if (session.isSpectator || ((minClueYear === session.minClueYear) && (maxClueYear === session.maxClueYear))) {
+    if (session.isSpectator || (minClueYear === session.minClueYear && maxClueYear === session.maxClueYear)) {
         return;
     }
 

@@ -1,8 +1,14 @@
-
 import { ExternalLinkIcon, RepeatIcon } from "@chakra-ui/icons";
 import { Box, Button, Center, Flex, Heading, Input, Link, Stack, Tab, TabList, TabPanel, TabPanels, Tabs, Text } from "@chakra-ui/react";
 import {
-    getSortedSessionPlayers, HostServerSocket, HostSocket, type LeaderboardPlayerSchema, LeaderboardType, Player, type SocketID, TriviaGameSettingsPreset
+    getSortedSessionPlayers,
+    HostServerSocket,
+    HostSocket,
+    type LeaderboardPlayerSchema,
+    LeaderboardType,
+    Player,
+    type SocketID,
+    TriviaGameSettingsPreset
 } from "jparty-shared";
 import { QRCodeSVG } from "qrcode.react";
 import { type FormEvent, useEffect, useState } from "react";
@@ -28,9 +34,13 @@ function JoinedPlayerBox(player: Player, numPracticeBuzzes = 0) {
     return (
         <Flex key={player.clientID} className={"lobby-player"} opacity={player.connected ? 1 : 0.5}>
             {/* a new key starts the animation over with every buzz */}
-            {(numPracticeBuzzes > 0) && <Box key={numPracticeBuzzes} className={"lobby-player-buzz"} />}
-            <Box className={"signature-tile"}><Signature player={player} /></Box>
-            <Text className={"lobby-player-name"} noOfLines={2}>{formatPlayerName(player.name)}</Text>
+            {numPracticeBuzzes > 0 && <Box key={numPracticeBuzzes} className={"lobby-player-buzz"} />}
+            <Box className={"signature-tile"}>
+                <Signature player={player} />
+            </Box>
+            <Text className={"lobby-player-name"} noOfLines={2}>
+                {formatPlayerName(player.name)}
+            </Text>
         </Flex>
     );
 }
@@ -38,9 +48,15 @@ function JoinedPlayerBox(player: Player, numPracticeBuzzes = 0) {
 function LeaderboardPlayerBox(leaderboardType: LeaderboardType, leaderboardPlayer: LeaderboardPlayerSchema, index: number) {
     return (
         <Flex key={`${leaderboardType}-${leaderboardPlayer.name}-${leaderboardPlayer.timestampMs}`} className={"leaderboard-player"}>
-            <Text className={"muted-text"} width={"1.5em"} flexShrink={0}>{index + 1}</Text>
-            <Text flex={1} textAlign={"left"} fontWeight={"bold"} noOfLines={1}>{formatPlayerName(leaderboardPlayer.name)}</Text>
-            <Text className={"score-text"} fontSize={"1.25em"}>{formatDollarValueString(leaderboardPlayer.score)}</Text>
+            <Text className={"muted-text"} width={"1.5em"} flexShrink={0}>
+                {index + 1}
+            </Text>
+            <Text flex={1} textAlign={"left"} fontWeight={"bold"} noOfLines={1}>
+                {formatPlayerName(leaderboardPlayer.name)}
+            </Text>
+            <Text className={"score-text"} fontSize={"1.25em"}>
+                {formatDollarValueString(leaderboardPlayer.score)}
+            </Text>
         </Flex>
     );
 }
@@ -60,7 +76,7 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
     useEffect(() => {
         const handlePracticeBuzz = (playerID: SocketID) => {
             setNumPracticeBuzzes(current => ({ ...current, [playerID]: (current[playerID] || 0) + 1 }));
-        }
+        };
 
         return onServerEvent(HostServerSocket.PracticeBuzz, handlePracticeBuzz);
     }, []);
@@ -76,7 +92,7 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
         fetch("/api/lan-address")
             .then(response => response.json())
             .then(({ address }) => address && setJoinOrigin(`${window.location.protocol}//${address}:${window.location.port}`))
-            .catch(() => { });
+            .catch(() => {});
     }, []);
     const [currentLeaderboardType, setCurrentLeaderboardType] = useState<LeaderboardType>(LeaderboardType.AllTime);
 
@@ -86,17 +102,17 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
         socket.emit(HostSocket.AttemptSpectate, spectateSessionName.trim(), getClientID());
         setSpectateSessionName("");
         setIsSpectateOpen(false);
-    }
+    };
 
     const emitStartGame = () => {
         setIsStarting(true);
         socket.timeout(START_GAME_TIMEOUT_MS).emit(HostSocket.StartGame, () => setIsStarting(false));
-    }
+    };
 
     const switchToPlayer = () => {
         localStorage.setItem(LocalStorageKey.IsPlayer, "true");
         emitLeaveSession(false);
-    }
+    };
 
     const sortedSessionPlayers = getSortedSessionPlayers(context.sessionPlayers);
 
@@ -117,47 +133,80 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
         ModeButton(name, description, gameSettingsPreset === preset, () => selectGameSettingsPreset(preset));
 
     const LeaderboardButton = (leaderboardType: LeaderboardType, name: string) => (
-        <ChoiceButton isSelected={currentLeaderboardType === leaderboardType} onClick={() => setCurrentLeaderboardType(leaderboardType)}>{name}</ChoiceButton>
+        <ChoiceButton isSelected={currentLeaderboardType === leaderboardType} onClick={() => setCurrentLeaderboardType(leaderboardType)}>
+            {name}
+        </ChoiceButton>
     );
 
     return (
         <Box id={"host-lobby"} className={"host-panel"}>
             <Box id={"lobby-header"}>
-                <Heading className={"logo-text"} fontSize={"4.5em"}>jparty!</Heading>
-                <Text className={"title-text"} fontSize={"1.4em"}>A free couch co-op Jeopardy! game</Text>
+                <Heading className={"logo-text"} fontSize={"4.5em"}>
+                    jparty!
+                </Heading>
+                <Text className={"title-text"} fontSize={"1.4em"}>
+                    A free couch co-op Jeopardy! game
+                </Text>
             </Box>
 
             <Box id={"lobby-columns"}>
                 {/* how to join */}
                 <Box id={"join-box"} className={"lobby-box"}>
-                    <Heading className={"title-text"} fontSize={"1.75em"}>Join on your phone</Heading>
+                    <Heading className={"title-text"} fontSize={"1.75em"}>
+                        Join on your phone
+                    </Heading>
 
                     <Box id={"qr-code-box"}>
                         <QRCodeSVG value={`${joinOrigin}/?join=${context.sessionName}`} marginSize={1} title={"Scan to join this game"} />
                     </Box>
 
                     <Text className={"muted-text"}>Scan with your camera, or go to</Text>
-                    <Text fontSize={"1.25em"} fontWeight={"bold"}>{joinOrigin.replace(/^https?:\/\//, "")}</Text>
-                    <Text className={"muted-text"} marginTop={"0.75em"}>and enter</Text>
+                    <Text fontSize={"1.25em"} fontWeight={"bold"}>
+                        {joinOrigin.replace(/^https?:\/\//, "")}
+                    </Text>
+                    <Text className={"muted-text"} marginTop={"0.75em"}>
+                        and enter
+                    </Text>
                     <Text id={"lobby-game-code"}>{context.sessionName}</Text>
                 </Box>
 
                 {/* who's here */}
                 <Box id={"joined-players-box"} className={"lobby-box"}>
-                    <Heading className={"title-text"} fontSize={"1.75em"}>{numPlayers ? `Players (${numPlayers})` : "Players"}</Heading>
-                    {(numPlayers > 0) && <Text className={"muted-text"}>Tap your buzzer to light up your name</Text>}
+                    <Heading className={"title-text"} fontSize={"1.75em"}>
+                        {numPlayers ? `Players (${numPlayers})` : "Players"}
+                    </Heading>
+                    {numPlayers > 0 && <Text className={"muted-text"}>Tap your buzzer to light up your name</Text>}
 
-                    <Box id={"joined-players-list-box"} className={(sortedSessionPlayers.length > MAX_SINGLE_COLUMN_PLAYERS) ? "crowded" : ""}>
-                        {sortedSessionPlayers.length ?
-                            sortedSessionPlayers.map(([playerID, player]) => JoinedPlayerBox(player, numPracticeBuzzes[playerID])) :
-                            <Center height={"100%"}><Text className={"muted-text"} fontSize={"1.1em"}>Nobody's here yet.<br />Players will show up as they join</Text></Center>}
+                    <Box id={"joined-players-list-box"} className={sortedSessionPlayers.length > MAX_SINGLE_COLUMN_PLAYERS ? "crowded" : ""}>
+                        {sortedSessionPlayers.length ? (
+                            sortedSessionPlayers.map(([playerID, player]) => JoinedPlayerBox(player, numPracticeBuzzes[playerID]))
+                        ) : (
+                            <Center height={"100%"}>
+                                <Text className={"muted-text"} fontSize={"1.1em"}>
+                                    Nobody's here yet.
+                                    <br />
+                                    Players will show up as they join
+                                </Text>
+                            </Center>
+                        )}
                     </Box>
 
-                    {context.isSpectator ?
-                        <Text>You're watching this game. It'll start when the host is ready</Text> :
-                        <Button onClick={emitStartGame} isDisabled={!numPlayers} isLoading={isStarting} loadingText={"Starting"} className={"primary-button"} size={"lg"} width={"100%"} flexShrink={0}>
+                    {context.isSpectator ? (
+                        <Text>You're watching this game. It'll start when the host is ready</Text>
+                    ) : (
+                        <Button
+                            onClick={emitStartGame}
+                            isDisabled={!numPlayers}
+                            isLoading={isStarting}
+                            loadingText={"Starting"}
+                            className={"primary-button"}
+                            size={"lg"}
+                            width={"100%"}
+                            flexShrink={0}
+                        >
                             {numPlayers ? "Start game" : "Waiting for players"}
-                        </Button>}
+                        </Button>
+                    )}
                 </Box>
 
                 {/* what we're playing */}
@@ -179,28 +228,53 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
                                 {isCustomGame ? (
                                     <Center flex={1} flexDirection={"column"} gap={"0.75em"}>
                                         <Text className={"muted-text"}>Your custom game is ready to go</Text>
-                                        {!context.isSpectator && <Button onClick={openCustomGameMenu} className={"secondary-button"}>Change settings</Button>}
+                                        {!context.isSpectator && (
+                                            <Button onClick={openCustomGameMenu} className={"secondary-button"}>
+                                                Change settings
+                                            </Button>
+                                        )}
                                     </Center>
                                 ) : (
                                     <>
-                                        <ClueYearSlider minClueYear={minClueYear} maxClueYear={maxClueYear} isDisabled={context.isSpectator} onChangeEnd={selectClueYearRange} />
+                                        <ClueYearSlider
+                                            minClueYear={minClueYear}
+                                            maxClueYear={maxClueYear}
+                                            isDisabled={context.isSpectator}
+                                            onChangeEnd={selectClueYearRange}
+                                        />
 
                                         <Flex className={"setting-row"} alignItems={"center"} marginBottom={"0.5em"}>
                                             <Text className={"setting-name"}>First categories</Text>
                                             {!context.isSpectator && (
-                                                <Button isDisabled={!gamePreviewCategoryNames} onClick={shuffleGamePreview} leftIcon={<RepeatIcon />} className={"quiet-button"} size={"sm"}>Shuffle</Button>
+                                                <Button
+                                                    isDisabled={!gamePreviewCategoryNames}
+                                                    onClick={shuffleGamePreview}
+                                                    leftIcon={<RepeatIcon />}
+                                                    className={"quiet-button"}
+                                                    size={"sm"}
+                                                >
+                                                    Shuffle
+                                                </Button>
                                             )}
                                         </Flex>
 
                                         <Box id={"game-preview-box"} aria-live={"polite"}>
                                             {!gamePreviewCategoryNames ? (
-                                                <Center height={"100%"}><Text className={"muted-text"}>Picking categories...</Text></Center>
+                                                <Center height={"100%"}>
+                                                    <Text className={"muted-text"}>Picking categories...</Text>
+                                                </Center>
                                             ) : !gamePreviewCategoryNames.length ? (
-                                                <Center height={"100%"}><Text className={"muted-text"}>Not enough clues from {minClueYear} to {maxClueYear}. Try a wider range</Text></Center>
+                                                <Center height={"100%"}>
+                                                    <Text className={"muted-text"}>
+                                                        Not enough clues from {minClueYear} to {maxClueYear}. Try a wider range
+                                                    </Text>
+                                                </Center>
                                             ) : (
                                                 <Box id={"game-preview-categories"}>
                                                     {gamePreviewCategoryNames.map((categoryName, index) => (
-                                                        <Center key={`game-preview-category-${index}`} className={"screen category-text"}><Text noOfLines={3}>{categoryName}</Text></Center>
+                                                        <Center key={`game-preview-category-${index}`} className={"screen category-text"}>
+                                                            <Text noOfLines={3}>{categoryName}</Text>
+                                                        </Center>
                                                     ))}
                                                 </Box>
                                             )}
@@ -218,14 +292,21 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
 
                                 {currentLeaderboardStats && (
                                     <Text className={"muted-text"} marginTop={"0.75em"} fontSize={"0.9em"}>
-                                        {currentLeaderboardStats.gamesPlayed} games played, {formatDollarValueString(currentLeaderboardStats.moneyEarned)} earned
+                                        {currentLeaderboardStats.gamesPlayed} games played, {formatDollarValueString(currentLeaderboardStats.moneyEarned)}{" "}
+                                        earned
                                     </Text>
                                 )}
 
                                 <Box id={"leaderboard-players-box"}>
-                                    {leaderboardPlayers?.length ?
-                                        leaderboardPlayers.map((leaderboardPlayer, index) => LeaderboardPlayerBox(currentLeaderboardType, leaderboardPlayer, index)) :
-                                        <Center height={"100%"}><Text className={"muted-text"}>No scores yet. Yours could be the first!</Text></Center>}
+                                    {leaderboardPlayers?.length ? (
+                                        leaderboardPlayers.map((leaderboardPlayer, index) =>
+                                            LeaderboardPlayerBox(currentLeaderboardType, leaderboardPlayer, index)
+                                        )
+                                    ) : (
+                                        <Center height={"100%"}>
+                                            <Text className={"muted-text"}>No scores yet. Yours could be the first!</Text>
+                                        </Center>
+                                    )}
                                 </Box>
                             </TabPanel>
                         </TabPanels>
@@ -238,18 +319,37 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
                 {isSpectateOpen ? (
                     <form onSubmit={emitAttemptSpectate}>
                         <Stack direction={"row"} alignItems={"center"}>
-                            <Input aria-label={"Code of the game to watch"} placeholder={"Game code"} value={spectateSessionName} onChange={(e) => setSpectateSessionName(e.target.value)}
-                                autoFocus autoComplete={"off"} spellCheck={false} size={"sm"} width={"10em"} />
-                            <Button type={"submit"} isDisabled={!spectateSessionName.trim()} className={"primary-button"} size={"sm"}>Watch</Button>
-                            <Button onClick={() => setIsSpectateOpen(false)} size={"sm"} variant={"link"} color={"white"}>Cancel</Button>
+                            <Input
+                                aria-label={"Code of the game to watch"}
+                                placeholder={"Game code"}
+                                value={spectateSessionName}
+                                onChange={e => setSpectateSessionName(e.target.value)}
+                                autoFocus
+                                autoComplete={"off"}
+                                spellCheck={false}
+                                size={"sm"}
+                                width={"10em"}
+                            />
+                            <Button type={"submit"} isDisabled={!spectateSessionName.trim()} className={"primary-button"} size={"sm"}>
+                                Watch
+                            </Button>
+                            <Button onClick={() => setIsSpectateOpen(false)} size={"sm"} variant={"link"} color={"white"}>
+                                Cancel
+                            </Button>
                         </Stack>
                     </form>
                 ) : (
-                    <Button onClick={() => setIsSpectateOpen(true)} variant={"link"} color={"white"}>Watch another game</Button>
+                    <Button onClick={() => setIsSpectateOpen(true)} variant={"link"} color={"white"}>
+                        Watch another game
+                    </Button>
                 )}
 
-                <Button onClick={switchToPlayer} variant={"link"} color={"white"}>Use this computer as a player</Button>
-                <Link href={PATCH_NOTES_LINK} isExternal fontWeight={"semibold"}>Patch notes <ExternalLinkIcon marginX={"2px"} /></Link>
+                <Button onClick={switchToPlayer} variant={"link"} color={"white"}>
+                    Use this computer as a player
+                </Button>
+                <Link href={PATCH_NOTES_LINK} isExternal fontWeight={"semibold"}>
+                    Patch notes <ExternalLinkIcon marginX={"2px"} />
+                </Link>
             </Box>
         </Box>
     );

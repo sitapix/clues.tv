@@ -1,4 +1,3 @@
-
 import { Box, Heading, Text } from "@chakra-ui/react";
 import { Player, PlayerResponseType, SessionState, TriviaCategory, TriviaClue, TriviaClueBonus } from "jparty-shared";
 import { useRef } from "react";
@@ -15,12 +14,12 @@ import { useClueView, useSession } from "../../session/session-context";
 import "../../style/components/HostClue.css";
 
 interface HostClueProps {
-    triviaCategory: TriviaCategory,
-    triviaClue: TriviaClue,
-    showCorrectAnswer?: boolean,
-    numSubmittedResponders?: number,
-    numResponders?: number,
-    buzzersOpen?: boolean
+    triviaCategory: TriviaCategory;
+    triviaClue: TriviaClue;
+    showCorrectAnswer?: boolean;
+    numSubmittedResponders?: number;
+    numResponders?: number;
+    buzzersOpen?: boolean;
 }
 
 export default function HostClue({ triviaCategory, triviaClue, showCorrectAnswer, numSubmittedResponders, numResponders, buzzersOpen }: HostClueProps) {
@@ -37,30 +36,36 @@ export default function HostClue({ triviaCategory, triviaClue, showCorrectAnswer
     if (context.sessionState === SessionState.ReadingClueDecision) {
         if (spotlightResponder) {
             frozenSpotlightResponderRef.current = spotlightResponder;
-        }
-        else if (!triviaClue.isAllPlayClue()) {
+        } else if (!triviaClue.isAllPlayClue()) {
             spotlightResponder = frozenSpotlightResponderRef.current;
         }
-    }
-    else {
+    } else {
         frozenSpotlightResponderRef.current = undefined;
     }
 
-    const showClueDecision = (context.sessionState === SessionState.ReadingClueDecision) && !!clueView.getDecision(spotlightResponder);
+    const showClueDecision = context.sessionState === SessionState.ReadingClueDecision && !!clueView.getDecision(spotlightResponder);
 
     // only show the correct answer if either: 1) nobody responded or 2) someone did respond and we're also showing their decision
     showCorrectAnswer = showCorrectAnswer && (triviaClue.isAllPlayClue() || showClueDecision || !spotlightResponder);
 
     // the final answers take turns being revealed, which is already a lot more interesting than waiting
-    const isChecking = (context.sessionState === SessionState.WaitingForClueDecision) && (triviaClue.bonus !== TriviaClueBonus.AllWager);
+    const isChecking = context.sessionState === SessionState.WaitingForClueDecision && triviaClue.bonus !== TriviaClueBonus.AllWager;
 
     return (
         <Box id={"clue"} className={isChecking ? "checking" : ""}>
             <Box id={"clue-header"} onClick={() => handleDebugCommand(DebugCommand.UpdateSessionState, SessionState.PromptClueSelection)}>
                 <Heading size={"lg"} className={"category-text"}>
-                    {triviaCategory.name}{!triviaClue.isWagerClue() && <> for <span className={"gold-text"}>{formatDollarValueString(triviaClue.value)}</span></>}
+                    {triviaCategory.name}
+                    {!triviaClue.isWagerClue() && (
+                        <>
+                            {" "}
+                            for <span className={"gold-text"}>{formatDollarValueString(triviaClue.value)}</span>
+                        </>
+                    )}
                 </Heading>
-                <Text fontSize={"1.25em"}><i>From {triviaClue.year}</i></Text>
+                <Text fontSize={"1.25em"}>
+                    <i>From {triviaClue.year}</i>
+                </Text>
             </Box>
 
             {/* it's still a dollar value from the board until the clue is read */}
@@ -76,7 +81,15 @@ export default function HostClue({ triviaCategory, triviaClue, showCorrectAnswer
 
             <Box id={"correct-answer-box"}>
                 {/* start over with every clue. otherwise the last answer would turn into this clue's answer on its way out */}
-                <CSSTransition key={triviaClue.id} nodeRef={correctAnswerRef} in={showCorrectAnswer} timeout={250} classNames={"correct-answer"} appear mountOnEnter>
+                <CSSTransition
+                    key={triviaClue.id}
+                    nodeRef={correctAnswerRef}
+                    in={showCorrectAnswer}
+                    timeout={250}
+                    classNames={"correct-answer"}
+                    appear
+                    mountOnEnter
+                >
                     <Box ref={correctAnswerRef} height={"100%"}>
                         <FitText text={triviaClue.answer} maxFontSizeEm={2.75} minFontSizeEm={1} className={"board-text gold-text"} />
                     </Box>
@@ -84,8 +97,16 @@ export default function HostClue({ triviaCategory, triviaClue, showCorrectAnswer
             </Box>
 
             <Box height={"7.25em"} flexShrink={0}>
-                <ResponderInfo triviaClue={triviaClue} responder={spotlightResponder} responseType={PlayerResponseType.Clue} showClueDecision={showClueDecision}
-                    numSubmittedResponders={numSubmittedResponders} numResponders={numResponders} buzzersOpen={buzzersOpen} isChecking={isChecking} />
+                <ResponderInfo
+                    triviaClue={triviaClue}
+                    responder={spotlightResponder}
+                    responseType={PlayerResponseType.Clue}
+                    showClueDecision={showClueDecision}
+                    numSubmittedResponders={numSubmittedResponders}
+                    numResponders={numResponders}
+                    buzzersOpen={buzzersOpen}
+                    isChecking={isChecking}
+                />
             </Box>
 
             <HostScoreStrip />

@@ -17,8 +17,9 @@ export default function PlayerScoreStrip() {
         <Flex id={"player-score-strip"} role={"group"} aria-label={"Scoreboard"}>
             {players.map(([playerID, player]) => {
                 return (
-                    <Box key={player.clientID} className={`score-chip ${(playerID === context.ownPlayerID) ? "you" : ""}`} opacity={player.connected ? 1 : 0.5}>
-                        <span className={"score-chip-name"}>{(playerID === context.ownPlayerID) ? "You" : formatPlayerName(player.name)}</span> <span className={"score-text"}>{formatDollarValueString(player.score)}</span>
+                    <Box key={player.clientID} className={`score-chip ${playerID === context.ownPlayerID ? "you" : ""}`} opacity={player.connected ? 1 : 0.5}>
+                        <span className={"score-chip-name"}>{playerID === context.ownPlayerID ? "You" : formatPlayerName(player.name)}</span>{" "}
+                        <span className={"score-text"}>{formatDollarValueString(player.score)}</span>
                     </Box>
                 );
             })}

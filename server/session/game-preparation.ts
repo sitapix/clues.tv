@@ -1,4 +1,3 @@
-
 import { getPresetGameSettings, TriviaGame, TriviaGameSettings, TriviaGameSettingsPreset } from "jparty-shared";
 
 import { generateTriviaGame } from "../api-requests/generate-trivia-game.js";
@@ -21,7 +20,7 @@ export class GamePreparation {
     private rollID = 0;
     private changeID = 0;
 
-    constructor(private generateGame: GenerateGame = generateTriviaGame) { }
+    constructor(private generateGame: GenerateGame = generateTriviaGame) {}
 
     // the settings are locked in as soon as someone starts the game
     get isLocked() {
@@ -64,7 +63,7 @@ export class GamePreparation {
         const changeID = ++this.changeID;
         const game = await this.generateGame(TriviaGameSettings.clone(settings));
 
-        if ((changeID !== this.changeID) || this.isTakingGame) {
+        if (changeID !== this.changeID || this.isTakingGame) {
             return false;
         }
 
@@ -99,8 +98,7 @@ export class GamePreparation {
 
             this.game = game;
             return true;
-        }
-        catch (e) {
+        } catch (e) {
             if (rollID !== this.rollID) {
                 return false;
             }
@@ -121,7 +119,7 @@ export class GamePreparation {
 
         try {
             // whoever asked for this roll will hear about it if it fails
-            await this.pendingRoll?.catch(() => { });
+            await this.pendingRoll?.catch(() => {});
 
             if (!this.game) {
                 await this.rollGame();
@@ -130,8 +128,7 @@ export class GamePreparation {
             const game = this.game;
             this.discardGame();
             return game;
-        }
-        finally {
+        } finally {
             this.isTakingGame = false;
         }
     }

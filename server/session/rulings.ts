@@ -1,7 +1,16 @@
-
 import {
-    canReverseDecision, type ClueAppeal, getNumRequiredReversalVotes, Player, PlayerResponseType, type SessionPlayers, type SocketID, TriviaCategory,
-    TriviaClue, TriviaClueBonus, TriviaClueDecision, TriviaClueDecisionInfo
+    canReverseDecision,
+    type ClueAppeal,
+    getNumRequiredReversalVotes,
+    Player,
+    PlayerResponseType,
+    type SessionPlayers,
+    type SocketID,
+    TriviaCategory,
+    TriviaClue,
+    TriviaClueBonus,
+    TriviaClueDecision,
+    TriviaClueDecisionInfo
 } from "jparty-shared";
 
 // a ruling is what happens to a player once we've decided whether their response was correct. this is the only place that knows what a decision
@@ -17,7 +26,7 @@ const rulings = new WeakMap<TriviaClueDecisionInfo, Ruling>();
 
 function getValue(clue: TriviaClue, stake: number, decision: TriviaClueDecision) {
     // "all plays" are intended to be casual, don't penalize incorrect answers
-    if ((clue.bonus === TriviaClueBonus.AllPlay) && (decision === TriviaClueDecision.Incorrect)) {
+    if (clue.bonus === TriviaClueBonus.AllPlay && decision === TriviaClueDecision.Incorrect) {
         return 0;
     }
 
@@ -50,7 +59,7 @@ export function rule(player: Player, category: TriviaCategory, clue: TriviaClue,
     const isFollowUpResponse = player.clueDecisionInfo?.decision === TriviaClueDecision.NeedsMoreDetail;
 
     // don't allow the decision to be "needs more detail" more than once in a row
-    if ((decision === TriviaClueDecision.NeedsMoreDetail) && (isFollowUpResponse || clue.isAllPlayClue())) {
+    if (decision === TriviaClueDecision.NeedsMoreDetail && (isFollowUpResponse || clue.isAllPlayClue())) {
         decision = TriviaClueDecision.Incorrect;
     }
 
@@ -70,7 +79,7 @@ function reverseRuling(player: Player, info: TriviaClueDecisionInfo) {
     }
 
     const { clue, stake, scoreChange } = ruling;
-    const decision = (info.decision === TriviaClueDecision.Correct) ? TriviaClueDecision.Incorrect : TriviaClueDecision.Correct;
+    const decision = info.decision === TriviaClueDecision.Correct ? TriviaClueDecision.Incorrect : TriviaClueDecision.Correct;
     const value = getValue(clue, stake, decision);
 
     applyRuling(player, new TriviaClueDecisionInfo(info.categoryID, info.categoryName, clue, info.response, decision, value, true), clue, stake, scoreChange);
@@ -110,7 +119,7 @@ export function voteToReverseRuling(players: SessionPlayers, voterID: SocketID, 
     }
 
     const { numVotes, numVotesNeeded } = countReversalVotes(players, info);
-    return (numVotes >= numVotesNeeded) && reverseRuling(responder, info);
+    return numVotes >= numVotesNeeded && reverseRuling(responder, info);
 }
 
 // what the big screen should say about a ruling that players are voting on

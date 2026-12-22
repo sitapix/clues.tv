@@ -1,15 +1,47 @@
-
 import {
-    ALL_PLAY_REVEAL_CLUE_DECISION_VOICE_LINES, CHECKING_RESPONSE_VOICE_LINES, CLEARED_CATEGORY_PROMPT_CLUE_SELECTION_VOICE_LINES, CLOSE_FINAL_VOICE_LINES,
-    CLUE_SELECTION_NUDGE_VOICE_LINES, DISPLAY_CORRECT_ANSWER_AFTER_MISS_VOICE_LINES, DISPLAY_CORRECT_ANSWER_VOICE_LINES,
-    FIRST_PROMPT_CLUE_SELECTION_VOICE_LINES, FIRST_WAGER_BONUS_VOICE_LINES, getEnumName, getOrdinalString, getRandomChoiceNoRepeat, HOST_REACTION_VOICE_LINES,
-    INTRODUCE_ALL_WAGER_CLUE_VOICE_LINES, LAST_WAGER_BONUS_VOICE_LINES, LEADERBOARD_GAME_OVER_VOICE_LINES, LEADERBOARD_TYPE_DISPLAY_NAMES,
-    NOBODY_BUZZED_VOICE_LINES, PLAYED_ALONG_CORRECTLY_VOICE_LINES, PROMPT_CLUE_SELECTION_VOICE_LINES, QUOTED_LETTER_CATEGORY_VOICE_LINES,
-    QUOTED_MULTIPLE_CATEGORY_VOICE_LINES, QUOTED_OTHER_CATEGORY_VOICE_LINES, QUOTED_WORD_CATEGORY_VOICE_LINES, READ_CLUE_SELECTION_VOICE_LINE,
-    READ_FIRST_CATEGORY_NAME_VOICE_LINES, READ_LAST_CATEGORY_NAME_VOICE_LINES, READ_MIDDLE_CATEGORY_NAME_VOICE_LINES, REVEAL_ALL_WAGER_CATEGORY_VOICE_LINE,
-    REVEAL_FINAL_WAGER_VOICE_LINES, REVEAL_FIRST_FINAL_WAGER_VOICE_LINES, RULING_REVERSED_VOICE_LINES, RUNAWAY_FINAL_VOICE_LINES,
-    SECOND_WAGER_BONUS_VOICE_LINES, SESSION_ANNOUNCEMENT_VOICE_LINES, SessionAnnouncement, TIED_FINAL_VOICE_LINES, TOSSUP_REVEAL_CLUE_DECISION_VOICE_LINES,
-    TriviaClueBonus, TriviaClueDecision, VoiceLineType, VoiceLineVariable, WELCOME_VOICE_LINES
+    ALL_PLAY_REVEAL_CLUE_DECISION_VOICE_LINES,
+    CHECKING_RESPONSE_VOICE_LINES,
+    CLEARED_CATEGORY_PROMPT_CLUE_SELECTION_VOICE_LINES,
+    CLOSE_FINAL_VOICE_LINES,
+    CLUE_SELECTION_NUDGE_VOICE_LINES,
+    DISPLAY_CORRECT_ANSWER_AFTER_MISS_VOICE_LINES,
+    DISPLAY_CORRECT_ANSWER_VOICE_LINES,
+    FIRST_PROMPT_CLUE_SELECTION_VOICE_LINES,
+    FIRST_WAGER_BONUS_VOICE_LINES,
+    getEnumName,
+    getOrdinalString,
+    getRandomChoiceNoRepeat,
+    HOST_REACTION_VOICE_LINES,
+    INTRODUCE_ALL_WAGER_CLUE_VOICE_LINES,
+    LAST_WAGER_BONUS_VOICE_LINES,
+    LEADERBOARD_GAME_OVER_VOICE_LINES,
+    LEADERBOARD_TYPE_DISPLAY_NAMES,
+    NOBODY_BUZZED_VOICE_LINES,
+    PLAYED_ALONG_CORRECTLY_VOICE_LINES,
+    PROMPT_CLUE_SELECTION_VOICE_LINES,
+    QUOTED_LETTER_CATEGORY_VOICE_LINES,
+    QUOTED_MULTIPLE_CATEGORY_VOICE_LINES,
+    QUOTED_OTHER_CATEGORY_VOICE_LINES,
+    QUOTED_WORD_CATEGORY_VOICE_LINES,
+    READ_CLUE_SELECTION_VOICE_LINE,
+    READ_FIRST_CATEGORY_NAME_VOICE_LINES,
+    READ_LAST_CATEGORY_NAME_VOICE_LINES,
+    READ_MIDDLE_CATEGORY_NAME_VOICE_LINES,
+    REVEAL_ALL_WAGER_CATEGORY_VOICE_LINE,
+    REVEAL_FINAL_WAGER_VOICE_LINES,
+    REVEAL_FIRST_FINAL_WAGER_VOICE_LINES,
+    RULING_REVERSED_VOICE_LINES,
+    RUNAWAY_FINAL_VOICE_LINES,
+    SECOND_WAGER_BONUS_VOICE_LINES,
+    SESSION_ANNOUNCEMENT_VOICE_LINES,
+    SessionAnnouncement,
+    TIED_FINAL_VOICE_LINES,
+    TOSSUP_REVEAL_CLUE_DECISION_VOICE_LINES,
+    TriviaClueBonus,
+    TriviaClueDecision,
+    VoiceLineType,
+    VoiceLineVariable,
+    WELCOME_VOICE_LINES
 } from "jparty-shared";
 
 import type { VoiceLineSubject } from "./host-reactions.js";
@@ -25,13 +57,15 @@ function chooseFresh(session: Session, voiceLines: string[]) {
 
 // set the stage before the final wagers. how close is it?
 function describeFinalStandings(session: Session) {
-    const [first, second] = Object.values(session.players).filter(player => !player.removed && (player.score > 0)).sort((a, b) => b.score - a.score);
+    const [first, second] = Object.values(session.players)
+        .filter(player => !player.removed && player.score > 0)
+        .sort((a, b) => b.score - a.score);
     if (!first || !second) {
         return undefined;
     }
 
     const isTied = first.score === second.score;
-    const canCatchUp = (second.score * 2) >= first.score;
+    const canCatchUp = second.score * 2 >= first.score;
 
     return {
         subject: { name: first.name, amount: first.score - second.score },
@@ -66,26 +100,21 @@ export function chooseVoiceLine(session: Session, type: VoiceLineType, subject?:
                         // if we're reading the first category for the first round, tack on an extra line welcoming players to the game
                         voiceLine = getRandomChoiceNoRepeat(WELCOME_VOICE_LINES) + voiceLine;
                     }
-                }
-                else if (session.readingCategoryIndex === (currentRound.settings.numCategories - 1)) {
+                } else if (session.readingCategoryIndex === currentRound.settings.numCategories - 1) {
                     voiceLine = getRandomChoiceNoRepeat(READ_LAST_CATEGORY_NAME_VOICE_LINES);
-                }
-                else {
+                } else {
                     voiceLine = getRandomChoiceNoRepeat(READ_MIDDLE_CATEGORY_NAME_VOICE_LINES);
                 }
 
                 const [quotedText, ...otherQuotedTexts] = getQuotedCategoryTexts(session.getReadingCategory()?.name || "");
                 if (otherQuotedTexts.length) {
                     voiceLine += `. ${getRandomChoiceNoRepeat(QUOTED_MULTIPLE_CATEGORY_VOICE_LINES)}`;
-                }
-                else if (quotedText !== undefined) {
+                } else if (quotedText !== undefined) {
                     if (/^[a-z]$/i.test(quotedText)) {
                         voiceLine += `. ${getRandomChoiceNoRepeat(QUOTED_LETTER_CATEGORY_VOICE_LINES)}`;
-                    }
-                    else if (/^[a-z]+$/i.test(quotedText)) {
+                    } else if (/^[a-z]+$/i.test(quotedText)) {
                         voiceLine += `. ${getRandomChoiceNoRepeat(QUOTED_WORD_CATEGORY_VOICE_LINES)}`;
-                    }
-                    else {
+                    } else {
                         voiceLine += `. ${getRandomChoiceNoRepeat(QUOTED_OTHER_CATEGORY_VOICE_LINES)}`;
                     }
                 }
@@ -101,22 +130,18 @@ export function chooseVoiceLine(session: Session, type: VoiceLineType, subject?:
                 if (session.currentAnnouncement === SessionAnnouncement.ClueBonusWager) {
                     if (session.wagerBonusCount <= 1) {
                         voiceLine = getRandomChoiceNoRepeat(FIRST_WAGER_BONUS_VOICE_LINES);
-                    }
-                    else if (session.wagerBonusCount === 2) {
+                    } else if (session.wagerBonusCount === 2) {
                         voiceLine = getRandomChoiceNoRepeat(SECOND_WAGER_BONUS_VOICE_LINES);
-                    }
-                    else {
+                    } else {
                         voiceLine = getRandomChoiceNoRepeat(LAST_WAGER_BONUS_VOICE_LINES);
                     }
-                }
-                else if ((session.currentAnnouncement === SessionAnnouncement.GameOver) && session.getCurrentLeader()?.claimedLeaderboardSpot) {
+                } else if (session.currentAnnouncement === SessionAnnouncement.GameOver && session.getCurrentLeader()?.claimedLeaderboardSpot) {
                     voiceLine = getRandomChoiceNoRepeat(LEADERBOARD_GAME_OVER_VOICE_LINES);
-                }
-                else {
+                } else {
                     voiceLine = getRandomChoiceNoRepeat(SESSION_ANNOUNCEMENT_VOICE_LINES[session.currentAnnouncement]);
                 }
 
-                const standings = (session.currentAnnouncement === SessionAnnouncement.ClueBonusAllWager) ? describeFinalStandings(session) : undefined;
+                const standings = session.currentAnnouncement === SessionAnnouncement.ClueBonusAllWager ? describeFinalStandings(session) : undefined;
                 if (standings) {
                     subject = standings.subject;
                     voiceLine = `${standings.voiceLine} ${voiceLine}`;
@@ -139,15 +164,14 @@ export function chooseVoiceLine(session: Session, type: VoiceLineType, subject?:
 
                 const currentClue = session.getCurrentClue();
 
-                const keptControlAfterWagerBonus = (currentClue?.bonus === TriviaClueBonus.Wager) &&
-                    (clueSelector.clueDecisionInfo?.clue.id === currentClue.id);
+                const keptControlAfterWagerBonus = currentClue?.bonus === TriviaClueBonus.Wager && clueSelector.clueDecisionInfo?.clue.id === currentClue.id;
 
                 if (didClueSelectorClearCategory(session)) {
                     voiceLine = getRandomChoiceNoRepeat(CLEARED_CATEGORY_PROMPT_CLUE_SELECTION_VOICE_LINES);
-                }
-                else if (session.hasNewClueSelector() || keptControlAfterWagerBonus) {
-                    voiceLine = getRandomChoiceNoRepeat(session.isFirstClueSelection() ?
-                        FIRST_PROMPT_CLUE_SELECTION_VOICE_LINES : PROMPT_CLUE_SELECTION_VOICE_LINES);
+                } else if (session.hasNewClueSelector() || keptControlAfterWagerBonus) {
+                    voiceLine = getRandomChoiceNoRepeat(
+                        session.isFirstClueSelection() ? FIRST_PROMPT_CLUE_SELECTION_VOICE_LINES : PROMPT_CLUE_SELECTION_VOICE_LINES
+                    );
                 }
 
                 const reaction = session.reactions.take();
@@ -188,11 +212,10 @@ export function chooseVoiceLine(session: Session, type: VoiceLineType, subject?:
 
                     // the correct answer shows up along with the first of the final decisions
                     const isFirstResponder = session.currentResponderIDs[0] === session.spotlightResponderID;
-                    if (isFirstResponder && (spotlightResponder.clueDecisionInfo.decision === TriviaClueDecision.Incorrect)) {
+                    if (isFirstResponder && spotlightResponder.clueDecisionInfo.decision === TriviaClueDecision.Incorrect) {
                         voiceLine += ` ${getRandomChoiceNoRepeat(DISPLAY_CORRECT_ANSWER_VOICE_LINES)}`;
                     }
-                }
-                else {
+                } else {
                     voiceLine = getRandomChoiceNoRepeat(TOSSUP_REVEAL_CLUE_DECISION_VOICE_LINES[spotlightResponder.clueDecisionInfo.decision]);
                 }
             }
@@ -296,7 +319,10 @@ export function chooseVoiceLine(session: Session, type: VoiceLineType, subject?:
 
         const claimedSpot = leader.claimedLeaderboardSpot;
         if (claimedSpot) {
-            voiceLine = voiceLine.replaceAll(VoiceLineVariable.ClaimedLeaderboardSpot, () => `the ${getOrdinalString(claimedSpot.spot)} spot on the ${LEADERBOARD_TYPE_DISPLAY_NAMES[claimedSpot.type]} leaderboard`);
+            voiceLine = voiceLine.replaceAll(
+                VoiceLineVariable.ClaimedLeaderboardSpot,
+                () => `the ${getOrdinalString(claimedSpot.spot)} spot on the ${LEADERBOARD_TYPE_DISPLAY_NAMES[claimedSpot.type]} leaderboard`
+            );
         }
     }
 

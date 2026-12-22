@@ -1,4 +1,3 @@
-
 import { createCluesByDifficulty, type TriviaCategorySchema, type TriviaFinalClueSchema } from "jparty-shared";
 
 const NUM_TEST_CLUES_PER_DIFFICULTY = 10;
@@ -10,18 +9,20 @@ let nextTestFinalClueID = 0;
 export function getTestCategorySchema(): TriviaCategorySchema {
     const categoryID = nextTestCategoryID++;
 
-    const clues = createCluesByDifficulty(difficulty => Array.from({ length: NUM_TEST_CLUES_PER_DIFFICULTY }, () => {
-        const clueID = nextTestClueID++;
+    const clues = createCluesByDifficulty(difficulty =>
+        Array.from({ length: NUM_TEST_CLUES_PER_DIFFICULTY }, () => {
+            const clueID = nextTestClueID++;
 
-        return {
-            id: clueID,
-            category_id: categoryID,
-            question: `this is test clue #${clueID} at difficulty ${difficulty}. its correct answer is "answer ${clueID}"`,
-            answer: `answer ${clueID}`,
-            difficulty: difficulty,
-            year: new Date().getFullYear()
-        };
-    }));
+            return {
+                id: clueID,
+                category_id: categoryID,
+                question: `this is test clue #${clueID} at difficulty ${difficulty}. its correct answer is "answer ${clueID}"`,
+                answer: `answer ${clueID}`,
+                difficulty: difficulty,
+                year: new Date().getFullYear()
+            };
+        })
+    );
 
     return {
         id: categoryID,

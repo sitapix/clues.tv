@@ -3,11 +3,11 @@ import type { ReactNode } from "react";
 import { FaTimes } from "react-icons/fa";
 
 interface PlayerSheetProps {
-    label: string,
-    header: ReactNode,
-    isOpen: boolean,
-    onClose: () => void,
-    children: ReactNode
+    label: string;
+    header: ReactNode;
+    isOpen: boolean;
+    onClose: () => void;
+    children: ReactNode;
 }
 
 // covers the whole phone, because a window inside of a screen this small only wastes space

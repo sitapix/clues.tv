@@ -2,17 +2,98 @@
 // spell those out before handing the text over
 
 const ORDINALS = [
-    "", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth", "eleventh", "twelfth", "thirteenth",
-    "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth", "twentieth", "twenty first", "twenty second", "twenty third"
+    "",
+    "first",
+    "second",
+    "third",
+    "fourth",
+    "fifth",
+    "sixth",
+    "seventh",
+    "eighth",
+    "ninth",
+    "tenth",
+    "eleventh",
+    "twelfth",
+    "thirteenth",
+    "fourteenth",
+    "fifteenth",
+    "sixteenth",
+    "seventeenth",
+    "eighteenth",
+    "nineteenth",
+    "twentieth",
+    "twenty first",
+    "twenty second",
+    "twenty third"
 ];
 
 // numerals after these names are spoken as ordinals: "Henry VIII" is "Henry the eighth", but "Rocky IV" is "Rocky 4"
 const REGNAL_NAMES = new Set([
-    "adrian", "albert", "alexander", "alfonso", "amenhotep", "benedict", "boniface", "carlos", "catherine", "charles", "christian", "clement",
-    "cleopatra", "constantine", "darius", "edward", "elizabeth", "emmanuel", "ferdinand", "francis", "frederick", "george", "gregory", "gustav",
-    "haakon", "harald", "henry", "innocent", "ivan", "james", "john", "julius", "leo", "leopold", "louis", "margrethe", "mary", "maximilian",
-    "mehmed", "murad", "napoleon", "nicholas", "olav", "otto", "paul", "peter", "philip", "pius", "ptolemy", "ramesses", "ramses", "richard",
-    "robert", "rudolf", "selim", "seti", "sixtus", "suleiman", "thutmose", "umberto", "urban", "wilhelm", "william", "xerxes"
+    "adrian",
+    "albert",
+    "alexander",
+    "alfonso",
+    "amenhotep",
+    "benedict",
+    "boniface",
+    "carlos",
+    "catherine",
+    "charles",
+    "christian",
+    "clement",
+    "cleopatra",
+    "constantine",
+    "darius",
+    "edward",
+    "elizabeth",
+    "emmanuel",
+    "ferdinand",
+    "francis",
+    "frederick",
+    "george",
+    "gregory",
+    "gustav",
+    "haakon",
+    "harald",
+    "henry",
+    "innocent",
+    "ivan",
+    "james",
+    "john",
+    "julius",
+    "leo",
+    "leopold",
+    "louis",
+    "margrethe",
+    "mary",
+    "maximilian",
+    "mehmed",
+    "murad",
+    "napoleon",
+    "nicholas",
+    "olav",
+    "otto",
+    "paul",
+    "peter",
+    "philip",
+    "pius",
+    "ptolemy",
+    "ramesses",
+    "ramses",
+    "richard",
+    "robert",
+    "rudolf",
+    "selim",
+    "seti",
+    "sixtus",
+    "suleiman",
+    "thutmose",
+    "umberto",
+    "urban",
+    "wilhelm",
+    "william",
+    "xerxes"
 ]);
 
 // a single letter is only treated as a numeral after a regnal name or one of these: we don't want to mangle "Malcolm X" or "Vitamin C"
@@ -21,16 +102,27 @@ const NUMBERED_WORDS = new Set(["act", "book", "chapter", "class", "episode", "m
 const ROMAN_DIGITS: Record<string, number> = { I: 1, V: 5, X: 10, L: 50 };
 
 const FRACTIONS: Record<string, string> = {
-    "1/2": "one half", "1/3": "one third", "2/3": "two thirds", "1/4": "one quarter", "3/4": "three quarters"
+    "1/2": "one half",
+    "1/3": "one third",
+    "2/3": "two thirds",
+    "1/4": "one quarter",
+    "3/4": "three quarters"
 };
 
 const UNITS: Record<string, string> = {
-    km: "kilometers", cm: "centimeters", mm: "millimeters", kg: "kilograms", lb: "pounds", lbs: "pounds", ft: "feet", mph: "miles per hour"
+    km: "kilometers",
+    cm: "centimeters",
+    mm: "millimeters",
+    kg: "kilograms",
+    lb: "pounds",
+    lbs: "pounds",
+    ft: "feet",
+    mph: "miles per hour"
 };
 
 function parseRomanNumeral(numeral: string) {
     const values = Array.from(numeral, digit => ROMAN_DIGITS[digit] ?? 0);
-    return values.reduce((total, value, i) => total + ((value < (values[i + 1] ?? 0)) ? -value : value), 0);
+    return values.reduce((total, value, i) => total + (value < (values[i + 1] ?? 0) ? -value : value), 0);
 }
 
 function speakRomanNumerals(text: string) {
@@ -38,7 +130,7 @@ function speakRomanNumerals(text: string) {
         const lowerWord = word.toLowerCase();
         const isRegnal = REGNAL_NAMES.has(lowerWord);
 
-        if ((numeral.length === 1) && !isRegnal && !NUMBERED_WORDS.has(lowerWord)) {
+        if (numeral.length === 1 && !isRegnal && !NUMBERED_WORDS.has(lowerWord)) {
             return match;
         }
 
@@ -48,7 +140,7 @@ function speakRomanNumerals(text: string) {
         }
 
         const value = parseRomanNumeral(numeral);
-        return (isRegnal && ORDINALS[value]) ? `${word} the ${ORDINALS[value]}` : `${word} ${value}`;
+        return isRegnal && ORDINALS[value] ? `${word} the ${ORDINALS[value]}` : `${word} ${value}`;
     });
 }
 
@@ -66,7 +158,7 @@ export function formatLocalVoiceText(text: string) {
     // times: "7:30" -> "7 30", "7:05" -> "7 oh 5", "7:00" -> "7"
     text = text.replace(/\b(\d{1,2}):([0-5])(\d)\b/g, (_, hour: string, tens: string, ones: string) => {
         if (tens === "0") {
-            return (ones === "0") ? hour : `${hour} oh ${ones}`;
+            return ones === "0" ? hour : `${hour} oh ${ones}`;
         }
 
         return `${hour} ${tens}${ones}`;

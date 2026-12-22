@@ -75,7 +75,7 @@ export function setMusicPaused(paused: boolean) {
     const audios = pausedMusicAudios || [];
     pausedMusicAudios = undefined;
 
-    const currentMusicAudio = (currentMusicAudioType !== undefined) ? musicAudios[currentMusicAudioType] : undefined;
+    const currentMusicAudio = currentMusicAudioType !== undefined ? musicAudios[currentMusicAudioType] : undefined;
     audios.filter(audio => audio === currentMusicAudio).forEach(audio => audio.play().catch(() => recomputeMusicPlaying()));
 
     if (queuedMusicAudioType !== undefined) {
@@ -86,7 +86,7 @@ export function setMusicPaused(paused: boolean) {
 }
 
 function isAnyMusicPlaying() {
-    return Object.values(musicAudios).some((audio) => !!audio && !audio.paused);
+    return Object.values(musicAudios).some(audio => !!audio && !audio.paused);
 }
 
 function setMusicPlaying(playing: boolean) {
@@ -95,7 +95,7 @@ function setMusicPlaying(playing: boolean) {
     }
 
     musicPlaying = playing;
-    muteStateListeners.forEach((listener) => listener(!musicPlaying));
+    muteStateListeners.forEach(listener => listener(!musicPlaying));
 }
 
 function recomputeMusicPlaying() {
@@ -174,7 +174,7 @@ const baseVolumeOverrides: { [key in AudioType]?: number } = {
     [AudioType.GameMusic]: 0.05625,
     [AudioType.GameMusic2]: 0.05625,
     [AudioType.GameMusic3]: 0.05625,
-    [AudioType.ThinkingMusic]: 0.25,
+    [AudioType.ThinkingMusic]: 0.25
 };
 
 function applyMusicVolume(audioType: AudioType) {
@@ -188,16 +188,16 @@ function tickMusicFade() {
     let anyStillFading = false;
 
     for (const audioType of MUSIC_AUDIO_TYPES) {
-        const target = (audioType === currentMusicAudioType) ? 1 : 0;
+        const target = audioType === currentMusicAudioType ? 1 : 0;
         const level = musicFadeLevels[audioType] ?? 0;
 
         if (level === target) {
             continue;
         }
 
-        const durationMs = (target > level) ? MUSIC_FADE_IN_DURATION_MS : MUSIC_FADE_OUT_DURATION_MS;
-        const step = (durationMs > 0) ? (MUSIC_FADE_TICK_MS / durationMs) : 1;
-        const newLevel = (target > level) ? Math.min(level + step, 1) : Math.max(level - step, 0);
+        const durationMs = target > level ? MUSIC_FADE_IN_DURATION_MS : MUSIC_FADE_OUT_DURATION_MS;
+        const step = durationMs > 0 ? MUSIC_FADE_TICK_MS / durationMs : 1;
+        const newLevel = target > level ? Math.min(level + step, 1) : Math.max(level - step, 0);
 
         musicFadeLevels[audioType] = newLevel;
         applyMusicVolume(audioType);
@@ -243,8 +243,8 @@ export function playMusic(audioType: AudioType) {
 
     // let thinking music play its last few notes. if everyone finished early, it fades out like any other music
     const thinkingMusic = musicAudios[AudioType.ThinkingMusic];
-    const isThinkingMusicEnding = !!thinkingMusic && !thinkingMusic.paused && ((thinkingMusic.duration - thinkingMusic.currentTime) <= THINKING_MUSIC_ENDING_SEC);
-    if ((audioType !== AudioType.ThinkingMusic) && isThinkingMusicEnding) {
+    const isThinkingMusicEnding = !!thinkingMusic && !thinkingMusic.paused && thinkingMusic.duration - thinkingMusic.currentTime <= THINKING_MUSIC_ENDING_SEC;
+    if (audioType !== AudioType.ThinkingMusic && isThinkingMusicEnding) {
         pendingMusicAudioType = audioType;
         return;
     }
@@ -256,7 +256,7 @@ export function playMusic(audioType: AudioType) {
         applyMusicVolume(audioType);
 
         // game music tracks don't loop themselves; their "ended" listeners chain to the next track in the rotation
-        musicAudio.loop = (audioType === AudioType.LobbyMusic);
+        musicAudio.loop = audioType === AudioType.LobbyMusic;
 
         if (audioType === AudioType.ThinkingMusic) {
             musicAudio.currentTime = 0;

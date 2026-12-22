@@ -14,7 +14,9 @@ export function onServerEvent<E extends ServerEvent>(event: E, handler: ServerEv
     // socket.io can't tell that this is the right handler until it knows which event it's for
     const listener = handler as Parameters<typeof socket.on<E>>[1];
     socket.on(event, listener);
-    return () => { socket.off(event, listener); };
+    return () => {
+        socket.off(event, listener);
+    };
 }
 
 // afterEach is called once an event has been handled, no matter which one it was
@@ -22,10 +24,13 @@ export function onServerEvents(handlers: ServerEventHandlers, afterEach?: () => 
     const listen = <E extends ServerEvent>(event: E) => {
         const handler: ServerEventHandler<E> | undefined = handlers[event];
 
-        return handler && onServerEvent(event, (...args) => {
-            handler(...args);
-            afterEach?.();
-        });
+        return (
+            handler &&
+            onServerEvent(event, (...args) => {
+                handler(...args);
+                afterEach?.();
+            })
+        );
     };
 
     const removeHandlers = (Object.keys(handlers) as ServerEvent[]).map(event => listen(event)).filter(removeHandler => !!removeHandler);

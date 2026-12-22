@@ -2,8 +2,13 @@ import { Checkbox, Flex } from "@chakra-ui/react";
 import { useState } from "react";
 
 import {
-    BACKGROUND_THEME_DISPLAY_NAMES, BACKGROUND_THEME_SWATCHES, BackgroundTheme, getBackgroundParticlesEnabled, getBackgroundTheme,
-    updateBackgroundParticlesEnabled, updateBackgroundTheme
+    BACKGROUND_THEME_DISPLAY_NAMES,
+    BACKGROUND_THEME_SWATCHES,
+    BackgroundTheme,
+    getBackgroundParticlesEnabled,
+    getBackgroundTheme,
+    updateBackgroundParticlesEnabled,
+    updateBackgroundTheme
 } from "../../misc/background-theme";
 
 export default function BackgroundSettings() {
@@ -13,12 +18,12 @@ export default function BackgroundSettings() {
     const selectBackgroundTheme = (theme: BackgroundTheme) => {
         setBackgroundTheme(theme);
         updateBackgroundTheme(theme);
-    }
+    };
 
     const selectParticlesEnabled = (enabled: boolean) => {
         setParticlesEnabled(enabled);
         updateBackgroundParticlesEnabled(enabled);
-    }
+    };
 
     return (
         <>
@@ -31,8 +36,13 @@ export default function BackgroundSettings() {
                 ))}
             </Flex>
 
-            <Checkbox className={"setting-checkbox"} colorScheme={"yellow"} isDisabled={backgroundTheme === BackgroundTheme.Kaleidoscope}
-                isChecked={particlesEnabled} onChange={(e) => selectParticlesEnabled(e.target.checked)}>
+            <Checkbox
+                className={"setting-checkbox"}
+                colorScheme={"yellow"}
+                isDisabled={backgroundTheme === BackgroundTheme.Kaleidoscope}
+                isChecked={particlesEnabled}
+                onChange={e => selectParticlesEnabled(e.target.checked)}
+            >
                 Show moving squares
             </Checkbox>
         </>

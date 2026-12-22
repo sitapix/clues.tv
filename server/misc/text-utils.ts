@@ -1,4 +1,3 @@
-
 import cleanTextUtils from "clean-text-utils";
 import { VoiceLineType } from "jparty-shared";
 import { containsProfanities, isProfane } from "no-profanity";
@@ -13,14 +12,23 @@ const profanityMatcher = new RegExpMatcher({
 });
 
 const LEET_SUBSTITUTIONS: Record<string, string> = {
-    "@": "a", "4": "a", "3": "e", "1": "i", "!": "i", "0": "o", "$": "s", "5": "s", "7": "t", "+": "t"
+    "@": "a",
+    "4": "a",
+    "3": "e",
+    "1": "i",
+    "!": "i",
+    "0": "o",
+    $: "s",
+    "5": "s",
+    "7": "t",
+    "+": "t"
 };
 
 function normalizeLeetspeak(text: string) {
     return text.toLowerCase().replace(/[@431!0$57+]/g, char => LEET_SUBSTITUTIONS[char] ?? char);
 }
 
-export type ValidationResults = { isValid: true } | { isValid: false, invalidReason: string };
+export type ValidationResults = { isValid: true } | { isValid: false; invalidReason: string };
 
 export function formatText(text: string) {
     // strip HTML tags
@@ -45,7 +53,7 @@ export function formatClueResponse(response: string) {
 // i.e. "ann, bob and cat"
 export function joinWithAnd(texts: string[]) {
     const last = texts.at(-1) ?? "";
-    return (texts.length > 1) ? `${texts.slice(0, -1).join(", ")} and ${last}` : last;
+    return texts.length > 1 ? `${texts.slice(0, -1).join(", ")} and ${last}` : last;
 }
 
 // captures every quoted segment in a category name (i.e. `hollowed "ground"` -> ["ground"])

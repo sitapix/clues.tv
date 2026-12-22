@@ -1,4 +1,3 @@
-
 import { Box, Flex, Spinner } from "@chakra-ui/react";
 import { Player, PlayerResponseType, PlayerState, SessionState } from "jparty-shared";
 import { type ReactNode, useEffect, useRef, useState } from "react";
@@ -34,7 +33,7 @@ const PlayerComponentState = {
     Response: 6
 } as const;
 
-type PlayerComponentState = typeof PlayerComponentState[keyof typeof PlayerComponentState];
+type PlayerComponentState = (typeof PlayerComponentState)[keyof typeof PlayerComponentState];
 
 // the idle screen already has a full scoreboard
 const SCORE_STRIP_STATES: PlayerComponentState[] = [PlayerComponentState.ClueSelection, PlayerComponentState.Buzzer, PlayerComponentState.Response];
@@ -47,13 +46,13 @@ export default function PlayerLayout() {
     const [isEditingSignature, setIsEditingSignature] = useState(false);
 
     const player: Player | undefined = context.sessionPlayers[context.ownPlayerID];
-    const isIdle = player ? ((player.state === PlayerState.Idle) || (player.state === PlayerState.PromptStartGame)) : false;
+    const isIdle = player ? player.state === PlayerState.Idle || player.state === PlayerState.PromptStartGame : false;
 
     const hasActivePrompt =
-        ((context.sessionState === SessionState.PromptClueSelection) && (player?.state === PlayerState.PromptClueSelection)) ||
-        ((context.sessionState === SessionState.ClueTossup) && (player?.state === PlayerState.PromptBuzz)) ||
-        ((context.sessionState === SessionState.ClueResponse) && (player?.state === PlayerState.PromptClueResponse)) ||
-        ((context.sessionState === SessionState.WagerResponse) && (player?.state === PlayerState.PromptWager));
+        (context.sessionState === SessionState.PromptClueSelection && player?.state === PlayerState.PromptClueSelection) ||
+        (context.sessionState === SessionState.ClueTossup && player?.state === PlayerState.PromptBuzz) ||
+        (context.sessionState === SessionState.ClueResponse && player?.state === PlayerState.PromptClueResponse) ||
+        (context.sessionState === SessionState.WagerResponse && player?.state === PlayerState.PromptWager);
 
     // an arriving prompt takes priority over anything else the player might be doing
     useEffect(() => {
@@ -69,27 +68,32 @@ export default function PlayerLayout() {
 
     const canStillBuzz = useClueView().canStillBuzz(context.ownPlayerID);
 
-    const isInGame = (context.sessionState !== SessionState.Lobby) && (context.sessionState !== SessionState.GameOver);
+    const isInGame = context.sessionState !== SessionState.Lobby && context.sessionState !== SessionState.GameOver;
 
     // returns both the JSX component and a state representing the specific component that was returned
     const getPlayerComponent = (): [ReactNode, PlayerComponentState] => {
         if (!player) {
             if (context.sessionState === SessionState.Lobby) {
                 return [<PlayerLobby />, PlayerComponentState.Lobby];
-            }
-            else {
-                return [<Box><Spinner size={"sm"} /> Getting you back in the game...</Box>, PlayerComponentState.None];
+            } else {
+                return [
+                    <Box>
+                        <Spinner size={"sm"} /> Getting you back in the game...
+                    </Box>,
+                    PlayerComponentState.None
+                ];
             }
         }
 
         if (isEditingSignature) {
             return [<PlayerSignature player={player} setIsEditingSignature={setIsEditingSignature} />, PlayerComponentState.Signature];
-        }
-        else if (canStillBuzz) {
+        } else if (canStillBuzz) {
             return [<PlayerBuzzer />, PlayerComponentState.Buzzer];
-        }
-        else if (isIdle) {
-            return [<PlayerIdle player={player} setIsEditingSignature={setIsEditingSignature} promptStartGame={player.state === PlayerState.PromptStartGame} />, PlayerComponentState.Idle];
+        } else if (isIdle) {
+            return [
+                <PlayerIdle player={player} setIsEditingSignature={setIsEditingSignature} promptStartGame={player.state === PlayerState.PromptStartGame} />,
+                PlayerComponentState.Idle
+            ];
         }
 
         // players are idle by default unless there's a specific combination of session and player state that indicates they're
@@ -119,13 +123,14 @@ export default function PlayerLayout() {
         }
 
         return [<PlayerIdle player={player} setIsEditingSignature={setIsEditingSignature} />, PlayerComponentState.Idle];
-    }
+    };
 
     const [PlayerComponent, componentState] = getPlayerComponent();
 
-    const showScoreStrip = SCORE_STRIP_STATES.includes(componentState) &&
+    const showScoreStrip =
+        SCORE_STRIP_STATES.includes(componentState) &&
         // the board needs all the space it can get
-        !((componentState === PlayerComponentState.ClueSelection) && (Object.keys(context.sessionPlayers).length > MAX_COMPACT_SCOREBOARD_PLAYERS));
+        !(componentState === PlayerComponentState.ClueSelection && Object.keys(context.sessionPlayers).length > MAX_COMPACT_SCOREBOARD_PLAYERS);
 
     return (
         <>
@@ -142,9 +147,15 @@ export default function PlayerLayout() {
             <Flex className={"player-screen"}>
                 <FitScreen>
                     <SwitchTransition>
-                        <CSSTransition key={componentState} nodeRef={sessionStateRef} timeout={0} classNames={"session-state"}
-                            appear mountOnEnter unmountOnExit>
-
+                        <CSSTransition
+                            key={componentState}
+                            nodeRef={sessionStateRef}
+                            timeout={0}
+                            classNames={"session-state"}
+                            appear
+                            mountOnEnter
+                            unmountOnExit
+                        >
                             <Box ref={sessionStateRef} className={"player-component"}>
                                 {PlayerComponent}
                                 {showScoreStrip && <PlayerScoreStrip />}

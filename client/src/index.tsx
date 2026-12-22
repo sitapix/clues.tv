@@ -1,4 +1,3 @@
-
 import "./misc/qa-dashboard";
 
 import { ChakraProvider } from "@chakra-ui/react";

@@ -16,7 +16,9 @@
     padding: 0 0.4em;
     border-bottom: 0.2em solid transparent;
     line-height: 1.15;
-    transition: left 0.6s cubic-bezier(0.3, 0, 0.1, 1), border-color 0.2s linear;
+    transition:
+        left 0.6s cubic-bezier(0.3, 0, 0.1, 1),
+        border-color 0.2s linear;
 }
 
 .host-score.spotlight {
@@ -69,7 +71,8 @@
         opacity: 0;
     }
 
-    15%, 65% {
+    15%,
+    65% {
         opacity: 1;
         transform: none;
     }

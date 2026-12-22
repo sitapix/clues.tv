@@ -1,7 +1,19 @@
-
 import {
-    AudioType, FinalRevealStage, getEnumName, HostServerSocket, Player, PlayerResponseType, ServerSocket, SessionAnnouncement, SessionState,
-    SessionTimeoutType, type SocketID, TriviaClue, TriviaClueBonus, TriviaClueDecision, VoiceLineType
+    AudioType,
+    FinalRevealStage,
+    getEnumName,
+    HostServerSocket,
+    Player,
+    PlayerResponseType,
+    ServerSocket,
+    SessionAnnouncement,
+    SessionState,
+    SessionTimeoutType,
+    type SocketID,
+    TriviaClue,
+    TriviaClueBonus,
+    TriviaClueDecision,
+    VoiceLineType
 } from "jparty-shared";
 
 import { Broadcast } from "./broadcast.js";
@@ -41,7 +53,12 @@ export class ClueFlow {
     // whoever wins the current tossup, once we know who that is
     private tossup: Promise<SocketID | undefined> | undefined;
 
-    constructor(private session: Session, private broadcast: Broadcast, private stage: Stage, private judgeResponse: JudgeResponse = getClueDecision) { }
+    constructor(
+        private session: Session,
+        private broadcast: Broadcast,
+        private stage: Stage,
+        private judgeResponse: JudgeResponse = getClueDecision
+    ) {}
 
     // ==================
     // how each kind of clue is played
@@ -268,7 +285,10 @@ export class ClueFlow {
 
         session.promptResponse(type, ...responderIDs);
 
-        const responseWindow = stage.wait(SessionTimeoutType.ResponseWindow, session.getPromptedPlayerIDs().length ? undefined : EMPTY_RESPONSE_WINDOW_DURATION_MS);
+        const responseWindow = stage.wait(
+            SessionTimeoutType.ResponseWindow,
+            session.getPromptedPlayerIDs().length ? undefined : EMPTY_RESPONSE_WINDOW_DURATION_MS
+        );
         broadcast.numSubmittedResponders();
         broadcast.state();
         await responseWindow;
@@ -309,7 +329,7 @@ export class ClueFlow {
             }
         });
 
-        return this.judge(responder, () => isDecided = true);
+        return this.judge(responder, () => (isDecided = true));
     }
 
     private ruleOnResponse(responder: Player, decision: TriviaClueDecision) {
@@ -319,8 +339,7 @@ export class ClueFlow {
     private playDecisionSound(decision: TriviaClueDecision) {
         if (decision === TriviaClueDecision.Correct) {
             this.stage.playAudio(AudioType.CorrectDecision);
-        }
-        else if (decision === TriviaClueDecision.Incorrect) {
+        } else if (decision === TriviaClueDecision.Incorrect) {
             this.stage.playAudio(AudioType.IncorrectDecision);
         }
     }
@@ -343,10 +362,10 @@ export class ClueFlow {
         stage.animatePositionChanges();
         broadcast.toHosts(HostServerSocket.RevealClueDecision, session.displayingCorrectAnswer);
 
-        const voiceLineType = (session.displayingCorrectAnswer && isIncorrect) ? VoiceLineType.ShowCorrectAnswerAfterMiss : VoiceLineType.RevealClueDecision;
+        const voiceLineType = session.displayingCorrectAnswer && isIncorrect ? VoiceLineType.ShowCorrectAnswerAfterMiss : VoiceLineType.RevealClueDecision;
         stage.playVoiceLine(voiceLineType, isIncorrect ? MISS_VOICE_DELAY_MS : 0);
 
-        if (isCorrect && (session.getCurrentClue()?.bonus === TriviaClueBonus.Wager)) {
+        if (isCorrect && session.getCurrentClue()?.bonus === TriviaClueBonus.Wager) {
             stage.playAudio(AudioType.Applause);
         }
 
@@ -402,7 +421,9 @@ export class ClueFlow {
 
         // request every decision at once, so that nobody has to wait for them later
         const responses = this.getResponders().map(responder => this.judgeFinalResponse(responder));
-        const playAlongResponses = Object.values(session.players).filter(player => player.playingAlong).map(player => this.judgeFinalResponse(player));
+        const playAlongResponses = Object.values(session.players)
+            .filter(player => player.playingAlong)
+            .map(player => this.judgeFinalResponse(player));
 
         // take a breath before the first one
         await this.waitInSilence();
@@ -462,7 +483,7 @@ export class ClueFlow {
             this.revealCorrectAnswer();
         }
 
-        stage.playVoiceLine(VoiceLineType.RevealClueDecision, (decision === TriviaClueDecision.Correct) ? 0 : MISS_VOICE_DELAY_MS);
+        stage.playVoiceLine(VoiceLineType.RevealClueDecision, decision === TriviaClueDecision.Correct ? 0 : MISS_VOICE_DELAY_MS);
         stage.animatePositionChanges();
         await stage.wait(SessionTimeoutType.ReadingClueDecision);
     }
@@ -473,7 +494,7 @@ export class ClueFlow {
         const names: string[] = [];
 
         for (const { responder, decision } of responses) {
-            if ((await decision === TriviaClueDecision.Correct) && !responder.removed) {
+            if ((await decision) === TriviaClueDecision.Correct && !responder.removed) {
                 responder.playedAlongCorrectly = true;
                 names.push(responder.name);
             }
@@ -501,7 +522,7 @@ export class ClueFlow {
         const info = responder.clueDecisionInfo;
 
         // "needs more detail" isn't a final decision. this responder is about to respond again and will get a real decision then
-        if (!info || (info.decision === TriviaClueDecision.NeedsMoreDetail)) {
+        if (!info || info.decision === TriviaClueDecision.NeedsMoreDetail) {
             return;
         }
 
@@ -510,7 +531,7 @@ export class ClueFlow {
             player_answer: info.response,
             clue: info.clue.question,
             answer: info.clue.answer,
-            clue_value: info.clueValue * ((info.decision === TriviaClueDecision.Correct) ? 1 : -1)
+            clue_value: info.clueValue * (info.decision === TriviaClueDecision.Correct ? 1 : -1)
         });
     }
 
@@ -579,14 +600,18 @@ export class ClueFlow {
         const { actionWindow, players, isPaused } = this.session;
 
         // if there's nobody to wait for, this window already has a shorter duration of its own (see waitForResponses)
-        const isEmptyResponseWindow = (actionWindow.type === SessionTimeoutType.ResponseWindow) && !this.session.getPromptedPlayerIDs().length;
+        const isEmptyResponseWindow = actionWindow.type === SessionTimeoutType.ResponseWindow && !this.session.getPromptedPlayerIDs().length;
 
-        if (isPaused || isEmptyResponseWindow || (actionWindow.type === undefined) || !this.stage.isTimerRunning(actionWindow.type)) {
+        if (isPaused || isEmptyResponseWindow || actionWindow.type === undefined || !this.stage.isTimerRunning(actionWindow.type)) {
             return;
         }
 
         if (actionWindow.accelerate(playerID => !!players[playerID]?.connected)) {
-            debugLog(LogCategory.Timeout, `every potential responder confirmed ${getEnumName(SessionTimeoutType, actionWindow.type)}. accelerating its open time`, LogVerbosity.VeryVerbose);
+            debugLog(
+                LogCategory.Timeout,
+                `every potential responder confirmed ${getEnumName(SessionTimeoutType, actionWindow.type)}. accelerating its open time`,
+                LogVerbosity.VeryVerbose
+            );
             this.stage.restartTimer(actionWindow.type, actionWindow.remainingMs);
         }
     }
@@ -606,7 +631,7 @@ export class ClueFlow {
         // if every responder disconnected, leave the window open. a phone that dropped its connection for a second should get a chance to come back
         const numSubmittedResponders = session.getNumSubmittedResponders();
 
-        if (numSubmittedResponders && (numSubmittedResponders >= session.getNumActiveResponders())) {
+        if (numSubmittedResponders && numSubmittedResponders >= session.getNumActiveResponders()) {
             stage.finishTimer(SessionTimeoutType.ResponseWindow);
         }
     }

@@ -30,7 +30,9 @@
     height: 1.55em;
     font-size: 1.9em;
     line-height: 1;
-    text-shadow: 0.03em 0.03em 0 black, 0.06em 0.06em 0 black;
+    text-shadow:
+        0.03em 0.03em 0 black,
+        0.06em 0.06em 0 black;
 }
 
 /* the show does this too */

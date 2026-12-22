@@ -1,4 +1,3 @@
-
 import { Flex } from "@chakra-ui/react";
 import { PlayerSocket, SessionState, SessionTimeoutType, TriviaClueDecision } from "jparty-shared";
 import { useEffect, useRef, useState } from "react";
@@ -48,7 +47,7 @@ export default function PlayerBuzzer() {
     const lockoutTimeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
     const tooSoonTimeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-    const canBuzz = () => !lockedRef.current && isActionWindowOpen(SessionTimeoutType.BuzzWindow) && (Date.now() >= lockedOutUntilTimeMsRef.current);
+    const canBuzz = () => !lockedRef.current && isActionWindowOpen(SessionTimeoutType.BuzzWindow) && Date.now() >= lockedOutUntilTimeMsRef.current;
 
     const attemptBuzz = () => {
         if (canBuzz()) {
@@ -68,19 +67,19 @@ export default function PlayerBuzzer() {
             clearTimeout(tooSoonTimeoutRef.current);
             tooSoonTimeoutRef.current = setTimeout(() => setTooSoon(false), TOO_SOON_DURATION_MS);
         }
-    }
+    };
 
     const emitBuzz = () => {
         const buzzID = ++buzzCountRef.current;
 
         const handleResult = (wasReceived: boolean) => {
             // this could be about an older buzz, or maybe someone else is already answering
-            if (!wasReceived && (buzzID === buzzCountRef.current) && !lockedRef.current) {
+            if (!wasReceived && buzzID === buzzCountRef.current && !lockedRef.current) {
                 didBuzzLast = false;
                 setBuzzed(false);
                 setFailed(true);
             }
-        }
+        };
 
         didBuzzLast = true;
         setBuzzed(true);
@@ -96,20 +95,21 @@ export default function PlayerBuzzer() {
         // the fastest reaction wins, so how long it takes for this to reach the server doesn't make a difference
         const reactionTimeMs = getActionWindowElapsedMs(SessionTimeoutType.BuzzWindow);
 
-        socket.timeout(BUZZ_CONFIRMATION_TIMEOUT_MS).emit(PlayerSocket.Buzz, reactionTimeMs, (timeoutError: Error | null, wasReceived: boolean) =>
-            handleResult(!timeoutError && wasReceived));
-    }
+        socket
+            .timeout(BUZZ_CONFIRMATION_TIMEOUT_MS)
+            .emit(PlayerSocket.Buzz, reactionTimeMs, (timeoutError: Error | null, wasReceived: boolean) => handleResult(!timeoutError && wasReceived));
+    };
 
     useEffect(() => {
         // it's a race, so anyone playing on a computer shouldn't need to go looking for their mouse
         const handleKeyDown = (e: KeyboardEvent) => {
             const isMenuOpen = !!document.querySelector("[role=dialog]");
 
-            if ((e.code === "Space") && !e.repeat && !isMenuOpen) {
+            if (e.code === "Space" && !e.repeat && !isMenuOpen) {
                 e.preventDefault();
                 attemptBuzz();
             }
-        }
+        };
 
         window.addEventListener("keydown", handleKeyDown);
 
@@ -126,8 +126,7 @@ export default function PlayerBuzzer() {
         if (locked) {
             setBuzzed(false);
             setFailed(false);
-        }
-        else {
+        } else {
             didBuzzLast = false;
         }
     }, [locked]);
@@ -152,7 +151,7 @@ export default function PlayerBuzzer() {
 
         const name = formatPlayerName(spotlightResponder.name);
 
-        if ((context.sessionState === SessionState.ReadingClueDecision) && (spotlightDecision?.decision === TriviaClueDecision.Incorrect)) {
+        if (context.sessionState === SessionState.ReadingClueDecision && spotlightDecision?.decision === TriviaClueDecision.Incorrect) {
             return `${name} missed it. Get ready!`;
         }
 
@@ -161,14 +160,18 @@ export default function PlayerBuzzer() {
         }
 
         return didBuzzLast ? `${name} got the buzz` : `${name} is answering`;
-    }
+    };
 
     // buzz as soon as the button is touched, rather than waiting for the finger to be lifted
     return (
         <Flex className={"buzzer-screen"}>
             <PlayerClue />
 
-            <button className={`buzzer board-text ${armed ? "armed" : ""} ${(buzzed && !locked) ? "buzzed" : ""} ${(failed && !locked) ? "failed" : ""}`} aria-disabled={!armed} onPointerDown={attemptBuzz}>
+            <button
+                className={`buzzer board-text ${armed ? "armed" : ""} ${buzzed && !locked ? "buzzed" : ""} ${failed && !locked ? "failed" : ""}`}
+                aria-disabled={!armed}
+                onPointerDown={attemptBuzz}
+            >
                 <span role={"status"}>{getLabel()}</span>
             </button>
         </Flex>
