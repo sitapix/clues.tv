@@ -46,6 +46,12 @@ npm run typecheck
 
 # run the unit tests, and play through real games against a real server
 npm test
+
+# check the formatting and look for common mistakes
+npm run lint
+
+# format everything
+npm run format
 ```
 
 # License and Disclaimer
