@@ -16,6 +16,7 @@ import PlayerSignature from "./PlayerSignature";
 import FitScreen from "../common/FitScreen";
 import ServerMessageAlert from "../common/ServerMessage";
 import Timer from "../common/Timer";
+import { useTapCooldown } from "../../misc/tap-cooldown";
 import { Layer } from "../../misc/ui-constants";
 import { useClueView, useSession } from "../../session/session-context";
 
@@ -132,6 +133,7 @@ export default function PlayerLayout() {
     };
 
     const { component, state: componentState } = getPlayerComponent();
+    const { isCoolingDown, tapHandlers } = useTapCooldown(componentState === PlayerComponentState.Buzzer);
 
     const showScoreStrip =
         SCORE_STRIP_STATES.includes(componentState) &&
@@ -150,7 +152,7 @@ export default function PlayerLayout() {
 
             {isInGame && player && <PlayerHeader player={player} />}
 
-            <Flex className={"player-screen"}>
+            <Flex className={`player-screen ${isCoolingDown ? "cooling-down" : ""}`} {...tapHandlers}>
                 <FitScreen>
                     <SwitchTransition>
                         <CSSTransition

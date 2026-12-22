@@ -18,6 +18,7 @@
 ### Fairer and faster
 - The fastest buzz wins, no matter how slow your connection is. A random draw only settles ties that are too close to call
 - Buzzing too early locks you out for a quarter of a second
+- Spamming the buzzer can't accidentally tap "I don't know", or anything else on the next screen
 - Your phone tells you if a buzz didn't go through
 - Small typos are forgiven, even when the AI judge isn't available
 - "I don't know" button, so nobody has to wait out the clock
