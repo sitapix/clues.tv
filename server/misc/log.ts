@@ -7,13 +7,10 @@ dotenv.config({ quiet: true });
 export const LogCategory = {
     Server: "server",
     ClientConnection: "client_connection",
-    Telemetry: "telemetry",
     TriviaDatabase: "trivia_db",
     Buzz: "buzz",
     ClueDecision: "clue_decision",
-    Email: "email",
     Voice: "voice",
-    Leaderboard: "leaderboard",
     Timeout: "timeout",
     Timing: "timing"
 } as const;

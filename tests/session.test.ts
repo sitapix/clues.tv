@@ -15,6 +15,7 @@ import {
     PlayerState,
     type ServerEvent,
     ServerSocket,
+    SessionAnnouncement,
     type SessionPlayers,
     SessionState,
     SessionTimeoutType,
@@ -28,7 +29,7 @@ import {
     TriviaRound,
     TriviaRoundSettings,
     TriviaRoundType,
-    wouldReversalDisqualify
+    VoiceLineType
 } from "jparty-shared";
 
 import "./no-services";
@@ -39,10 +40,11 @@ import { ClueFlow, type JudgeResponse } from "../server/session/clue-flow";
 import { GameFlow } from "../server/session/game-flow";
 import { GamePreparation } from "../server/session/game-preparation";
 import { HostReactions } from "../server/session/host-reactions";
-import { rule, voteToReverseRuling } from "../server/session/rulings";
+import { overturnRuling, rule, voteToReverseRuling } from "../server/session/rulings";
 import { Session } from "../server/session/session";
 import { SessionTimers } from "../server/session/session-timers";
 import { Stage } from "../server/session/stage";
+import { chooseVoiceLine } from "../server/session/voice-lines";
 
 console.log = () => {};
 
@@ -99,7 +101,6 @@ describe("rulings", () => {
 
                 assert.ok(reverse(players, "ann"));
                 assert.equal(players.ann.score, reversedScore);
-                assert.equal(players.ann.earnedReversalScore, Math.max(reversedScore, 0));
                 assert.equal(clue.correctClientIDs?.includes("client-ann"), decision === TriviaClueDecision.Incorrect);
 
                 assert.ok(!reverse(players, "ann"), "only once");
@@ -128,6 +129,35 @@ describe("rulings", () => {
         assert.ok(!reverse(players, "ann"));
     });
 
+    test("the host has the last word, even on the final wagers", () => {
+        const { ann } = createPlayers("ann");
+        const clue = createClue(TriviaClueBonus.AllWager);
+        ann.score = 1000;
+        ann.responses[PlayerResponseType.Wager] = 600;
+
+        rule(ann, createCategory(clue), clue, TriviaClueDecision.Incorrect);
+        assert.equal(ann.score, 400);
+
+        assert.ok(!overturnRuling(ann, clue.id + 1), "the host was looking at a different clue");
+        assert.equal(ann.score, 400);
+
+        assert.ok(overturnRuling(ann, clue.id));
+        assert.equal(ann.score, 1600);
+        assert.ok(ann.clueDecisionInfo?.isReversal);
+
+        assert.ok(overturnRuling(ann, clue.id), "misclicks can be undone");
+        assert.equal(ann.score, 400);
+        assert.ok(!ann.clueDecisionInfo?.isReversal);
+    });
+
+    test("there's nothing to overturn while someone still has to be more specific", () => {
+        const { ann } = createPlayers("ann");
+        const clue = createClue();
+        rule(ann, createCategory(clue), clue, TriviaClueDecision.NeedsMoreDetail);
+        assert.ok(!overturnRuling(ann, clue.id));
+        assert.equal(ann.score, 0);
+    });
+
     test("it takes a majority of whoever's here", () => {
         assert.deepEqual([1, 2, 3, 4, 5].map(getNumRequiredReversalVotes), [1, 2, 2, 3, 3]);
 
@@ -139,19 +169,6 @@ describe("rulings", () => {
         assert.ok(!voteToReverseRuling(players, "ann", "ann"));
         assert.ok(!voteToReverseRuling(players, "ann", "ann"));
         assert.ok(voteToReverseRuling(players, "bob", "ann"));
-    });
-
-    test("players are only warned about the leaderboard when there's something to lose", () => {
-        const { ann } = createPlayers("ann");
-        const clue = createClue();
-        rule(ann, createCategory(clue), clue, TriviaClueDecision.Incorrect);
-        ann.earnedReversalScore = 1900;
-
-        assert.ok(!wouldReversalDisqualify(ann));
-        ann.isLeaderboardGame = true;
-        assert.ok(wouldReversalDisqualify(ann));
-        ann.earnedReversalScore = 1800;
-        assert.ok(!wouldReversalDisqualify(ann));
     });
 });
 
@@ -270,6 +287,21 @@ describe("game preparation", () => {
         assert.equal(await taken, game);
         assert.equal(requests.length, 1);
         assert.ok(!preparation.isLocked);
+    });
+
+    test("playing again avoids whatever was already played", async () => {
+        const playedCategoryIDs: number[][] = [];
+        const preparation = new GamePreparation(async (settings, played) => {
+            playedCategoryIDs.push([...played]);
+            return new TriviaGame(settings, [createRound(createCategory(createClue()))]);
+        });
+
+        await preparation.rollGame();
+        await preparation.rollGame();
+        const game = await preparation.takeGame();
+        await preparation.rollGame();
+
+        assert.deepEqual(playedCategoryIDs, [[], [], [game!.rounds[0].categories[0].id]]);
     });
 
     test("a failed roll can be tried again", async () => {
@@ -567,6 +599,69 @@ describe("time", () => {
             const everything = JSON.stringify(updates);
             assert.ok(!everything.includes("client-ann"));
             assert.ok(!everything.includes(session.triviaGame!.rounds[0].categories[0].clues[0].answer));
+        });
+
+        test("the host can fix the final clue after the game is over", async () => {
+            const { session, audience, game, rounds, selectClue, skipUntil, respond, openWindow } = createGame(TriviaClueBonus.AllWager);
+            session.triviaGame!.rounds.splice(0, 2, createRound(createCategory(rounds[0].categories[0].clues[0])));
+            session.players.ann.score = 1000;
+            session.players.bob.score = 1500;
+
+            selectClue(0);
+            for (const name of ["ann", "bob"]) {
+                await openWindow(PlayerState.PromptWager, name);
+                game.clue.updateResponse(name, "1000");
+                game.clue.submitResponse(name);
+            }
+            await respond("ann", TriviaClueDecision.Incorrect);
+            await respond("bob", TriviaClueDecision.Incorrect);
+            await skipUntil(() => session.state === SessionState.GameOver);
+            assert.deepEqual([session.players.ann.score, session.players.bob.score], [0, 500]);
+
+            const clueID = session.players.ann.clueDecisionInfo!.clue.id;
+            game.overturnRuling("ann", clueID);
+            assert.equal(session.players.ann.score, 2000);
+            assert.deepEqual(audience.last(HostServerSocket.UpdateAppeal)?.[0], session.getAppeal());
+            assert.ok(session.getAppeal()?.isOverturned);
+
+            // back to how it was, so there's nothing left to show
+            game.overturnRuling("ann", clueID);
+            assert.equal(session.players.ann.score, 0);
+            assert.equal(audience.last(HostServerSocket.UpdateAppeal)?.[0], undefined);
+
+            game.adjustScore("ann", 500);
+            assert.equal(session.players.ann.score, 500);
+            assert.equal(session.getCurrentLeader(), undefined, "it's a tie now");
+        });
+
+        test("the host only says what's true", () => {
+            const { session } = createGame();
+            const announce = (announcement: SessionAnnouncement) => {
+                session.currentAnnouncement = announcement;
+                // these are random, so ask for plenty of them
+                return Array.from({ length: 30 }, () => chooseVoiceLine(session, VoiceLineType.Announcement)).join("\n");
+            };
+
+            session.roundIndex = 1;
+            assert.doesNotMatch(announce(SessionAnnouncement.StartRound), /ann|double|twice/, "both rounds are worth the same, and everyone's tied");
+
+            session.players.bob.score = 400;
+            assert.match(announce(SessionAnnouncement.StartRound), /bob/);
+            session.triviaGame!.rounds[1].settings.clueValueStep = 400;
+            assert.match(announce(SessionAnnouncement.StartRound), /double/);
+
+            assert.match(announce(SessionAnnouncement.GameOver), /bob/);
+            session.players.ann.score = 400;
+            assert.doesNotMatch(announce(SessionAnnouncement.GameOver), /ann|bob/);
+            assert.match(announce(SessionAnnouncement.GameOver), /tie/);
+
+            // the only daily double in the game is the last one too
+            session.roundIndex = 0;
+            session.wagerBonusCount = 1;
+            assert.match(announce(SessionAnnouncement.ClueBonusWager), /last|final/);
+            session.wagerBonusCount = 2;
+            session.triviaGame!.rounds[1].categories.forEach(({ clues }) => (clues[0].bonus = TriviaClueBonus.Wager));
+            assert.doesNotMatch(announce(SessionAnnouncement.ClueBonusWager), /last|final|one more/);
         });
 
         test("nobody waits around for a final clue that nobody can afford", async () => {

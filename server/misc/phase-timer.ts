@@ -42,6 +42,6 @@ export class PhaseTimer {
                     `  ${phase}: ${(totalMs / 1000).toFixed(1)}s total, ${count} times, ${(totalMs / count / 1000).toFixed(1)}s average, ${(maxMs / 1000).toFixed(1)}s longest`
             );
 
-        debugLog(LogCategory.Timing, `(${sessionName}) where the time went:\n${lines.join("\n")}`, LogVerbosity.Normal);
+        debugLog(LogCategory.Timing, `(${sessionName}) where the time went:\n${lines.join("\n")}`, LogVerbosity.Verbose);
     }
 }

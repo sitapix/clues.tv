@@ -1,6 +1,5 @@
 import { createHash } from "node:crypto";
 import {
-    countsForLeaderboard,
     FinalRevealStage,
     type Player,
     type PlayerResponses,
@@ -78,7 +77,6 @@ export function getPublicPlayers(session: Session, viewerID?: SocketID) {
             signatureCanvasPath: [],
             responses: hideResponse ? getPublicResponses(player) : player.responses,
             clueDecisionInfo: player.clueDecisionInfo && getPublicClueDecisionInfo(player.clueDecisionInfo),
-            isLeaderboardGame: countsForLeaderboard(session.preparation.preset),
 
             // wager limits are only relevant to the player who's wagering
             maxWager: player.state === PlayerState.PromptWager ? player.maxWager : 0

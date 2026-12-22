@@ -1,4 +1,4 @@
-import { FeedbackType, SessionAnnouncement, TriviaClueBonus, TriviaRoundType } from "jparty-shared";
+import { SessionAnnouncement, TriviaClueBonus, TriviaRoundType } from "jparty-shared";
 
 export const LocalStorageKey = {
     ClientID: "clientID",
@@ -28,7 +28,6 @@ export type Layer = (typeof Layer)[keyof typeof Layer];
 export const JARCHIVE_LINK = "https://j-archive.com";
 export const SOURCE_CODE_LINK = "https://github.com/sitapix/jparty";
 export const PATCH_NOTES_LINK = "https://github.com/sitapix/jparty/blob/main/documentation/patch-notes.md";
-export const KNOWN_ISSUES_LINK = "https://github.com/sitapix/jparty/blob/main/documentation/known-issues.md";
 
 export const TRIVIA_ROUND_TYPE_DISPLAY_NAMES: Record<TriviaRoundType, string> = {
     [TriviaRoundType.Standard]: "Standard"
@@ -57,12 +56,6 @@ export const SESSION_ANNOUNCEMENT_MESSAGES: Record<SessionAnnouncement, string> 
     [SessionAnnouncement.StartRound]: "Double Jparty!",
     [SessionAnnouncement.StartFinalRound]: "Final round!",
     [SessionAnnouncement.GameOver]: "Game over!"
-};
-
-export const FEEDBACK_TYPE_DISPLAY_NAMES: Record<FeedbackType, string> = {
-    [FeedbackType.Bug]: "Report a bug",
-    [FeedbackType.TriviaData]: "Report bad trivia data",
-    [FeedbackType.Suggestion]: "Make a suggestion/comment"
 };
 
 // todo: make the game settings presets use a list like this

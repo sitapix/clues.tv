@@ -323,9 +323,26 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
 }
 
 .host-player {
-    align-items: center;
-    gap: 0.75em;
     padding: 0.5em 0;
+}
+
+.score-fixer {
+    margin-top: 0.5em;
+    padding: 0.25em 0.75em;
+    background-color: rgba(16, 16, 60, 0.07);
+    border-radius: var(--phone-radius);
+    text-align: left;
+}
+
+.host-panel .score-fixer button.secondary-button:not(:hover),
+.host-panel .score-fixer input:not(.stepper input) {
+    background-color: white;
+}
+
+.score-fixer-row {
+    align-items: center;
+    gap: 0.5em;
+    padding: 0.4em 0;
 }
 
 .host-player + .host-player {

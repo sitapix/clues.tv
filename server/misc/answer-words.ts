@@ -1,0 +1,222 @@
+// the vocabulary that our answer checker knows about. there's no logic in here, so it's safe to add to any of these lists
+
+const toSet = (words: string) => new Set(words.trim().split(/\s+/));
+
+export const FILLER_WORDS = toSet("a an the of and n jr sr");
+
+export const NUMBER_WORDS: Record<string, number> = {
+    zero: 0,
+    one: 1,
+    two: 2,
+    three: 3,
+    four: 4,
+    five: 5,
+    six: 6,
+    seven: 7,
+    eight: 8,
+    nine: 9,
+    ten: 10,
+    eleven: 11,
+    twelve: 12,
+    thirteen: 13,
+    fourteen: 14,
+    fifteen: 15,
+    sixteen: 16,
+    seventeen: 17,
+    eighteen: 18,
+    nineteen: 19,
+    twenty: 20,
+    thirty: 30,
+    forty: 40,
+    fifty: 50,
+    sixty: 60,
+    seventy: 70,
+    eighty: 80,
+    ninety: 90,
+    first: 1,
+    second: 2,
+    third: 3,
+    fourth: 4,
+    fifth: 5,
+    sixth: 6,
+    seventh: 7,
+    eighth: 8,
+    ninth: 9,
+    tenth: 10,
+    eleventh: 11,
+    twelfth: 12,
+    thirteenth: 13,
+    fourteenth: 14,
+    fifteenth: 15,
+    sixteenth: 16,
+    seventeenth: 17,
+    eighteenth: 18,
+    nineteenth: 19,
+    twentieth: 20
+};
+
+export const ROMAN_NUMERALS: Record<string, number> = {
+    ii: 2,
+    iii: 3,
+    iv: 4,
+    vi: 6,
+    vii: 7,
+    viii: 8,
+    ix: 9,
+    xi: 11,
+    xii: 12,
+    xiii: 13,
+    xiv: 14,
+    xv: 15,
+    xvi: 16,
+    xvii: 17,
+    xviii: 18,
+    xix: 19,
+    xx: 20
+};
+
+// these are usually just letters, unless they're at the very end (i.e. "World War I")
+export const SINGLE_LETTER_ROMAN_NUMERALS: Record<string, number> = { i: 1, v: 5, x: 10 };
+
+export const WORD_ABBREVIATIONS: Record<string, string> = { mt: "mount", ft: "fort", dr: "doctor", mr: "mister", prof: "professor" };
+
+// only when they're the entire answer. "Captain America" isn't a country
+export const ANSWER_ABBREVIATIONS: Record<string, string> = {
+    us: "united states",
+    usa: "united states",
+    america: "united states",
+    "united states america": "united states",
+    uk: "united kingdom",
+    uae: "united arab emirates",
+    ussr: "soviet union",
+    un: "united nations",
+    eu: "european union",
+    la: "los angeles",
+    ny: "new york",
+    nyc: "new york city",
+    dc: "washington dc",
+    ww1: "world war 1",
+    wwi: "world war 1",
+    ww2: "world war 2",
+    wwii: "world war 2",
+    tv: "television",
+    jfk: "john f kennedy",
+    rfk: "robert f kennedy",
+    fdr: "franklin d roosevelt",
+    lbj: "lyndon b johnson",
+    mlk: "martin luther king"
+};
+
+export const PERSON_CLUE =
+    /\b(he|she|his|her|hers|him|himself|herself|man|woman|actor|actress|author|president|singer|poet|composer|king|queen|playwright|novelist|scientist|inventor|explorer|general|senator|painter|artist|director|philosopher)\b/;
+
+// the end of a last name that has more than one word in it (i.e. "van Gogh")
+export const SURNAME_PARTICLES = toSet("van von der den da de del della di du la le el al bin ibn ter st saint");
+
+// too many famous people have these for the last name to be enough
+export const SHARED_SURNAMES = toSet(`
+    adams allen antony armstrong barrymore berry brady bronte brown browning buffett bunyan burns burroughs bush carson chamberlain clinton
+    collins cooper dole douglas fonda ford franklin gandhi harrison henry hughes jackson james johnson jones joplin king lee lewis marlowe
+    marshall martin marx mccarthy miller monroe moore morrison obama parker penn peron perry potter rice rockefeller rogers roosevelt sawyer
+    sheen shelley shepard simon smith stevenson stewart strauss swift taylor thomas turner wallace webster wilder williams wilson wolfe
+    wright
+`);
+
+// for these, even the first and last name together aren't enough. there are two President George Bushes, and two President John Adamses
+export const SHARED_FULL_NAMES = toSet("adams bush");
+
+// "island" isn't Rhode's last name
+export const GENERIC_NOUNS = toSet(`
+    airport avenue awards battle bay beach book bowl building bridge canal castle cat church city club company country county cup day desert dog empire
+    falls fever forest fort gambit game gate gulf hall house island islands isles kingdom lake land law league march monument mountain mountains museum ocean
+    palace park park pass party peninsula prize river road republic revolution school sea square state states street team theater theory tower town
+    treaty tree union university valley virus wall war wars
+`);
+
+// nobody needs to hear the rest of their name
+export const MONONYMS = toSet(`
+    adele aristotle beyonce bjork buddha caligula cher cleopatra confucius dante donatello elvis enya galileo liberace madonna michelangelo
+    moby napoleon nefertiti oprah pele plato pocahontas raphael rembrandt rihanna sacagawea shakira socrates tutankhamun voltaire
+`);
+
+// if an answer starts with one of these, it's probably a person
+export const FIRST_NAMES = toSet(`
+    aaron abel abigail abner abraham adam adlai adolf adolph adrien agatha akira al alan alben albert alberto aldous alec aleksandr
+    alessandro alex alexander alexandre alf alfred alice alison allan allen alvin amanda ambrose amelia amerigo amy anais anders andre
+    andrei andres andrew andy angela angelina ann anna anne annie annika ansel anthony antoine anton antonin antonio anwar aretha arianna
+    aristotle arnold art arthur audrey auguste augusto ayn babe barack barbara barry beatrix bela ben benazir benedict benito benjamin benny
+    bernard bernardo bernie bessie beth betsy bette betty beverly bill billie billy blaise blake bob bobby bonnie booker boris brad bram
+    bret brett brian bruce bruno buckminster bud buddy bugsy burt buzz byron calvin cameron camille candace carl carol carolus carrie
+    carroll carson cary casey catherine cecil cesar charles charlie charlotte che chester chris christian christina christopher chuck cindy
+    clara clarence clark claude claudia clement clifford clint clyde coco colin colleen colson conan condoleezza constantin corazon cordell
+    cormac cornelius cyrus dag dale dalton dan dana daniel danielle danny darius darryl daryl dashiell dave david davy dean debbie demi
+    dennis denzel derek desmond dewitt dian diana diane dianne dick diego dizzy dmitri dolly don donald doris dorothy doug douglas drew duke
+    dwight dylan ebenezer ed eddie edgar edith edmond edmund edna edouard edvard edward edwin eero elaine elbridge eleanor elena eli elias
+    elie eliot elisha elizabeth ella ellen elton emile emiliano emily emma enrico eric erica erich erik erle erma ernest ernesto ernst erwin
+    ethan ethel eugene eva evelyn everett ezra federico felix ferdinand fernando fidel florence frances francis francisco francois frank
+    frankie franklin franz fred freddie frederic frederick frida friedrich fulgencio fyodor gabriel gabrielle gail gamal garry gary gene
+    geoffrey georg george georges gerald geraldine gerard gerardus gertrude giacomo gian gianni gilbert gioacchino gioachino giorgio
+    giovanni giuseppe gloria golda gordon grace graham greg gregg gregor greta gretchen grover guglielmo gustav gustave gutzon guy gwen
+    haile hakeem halle hank hannibal hans harold harper harriet harrison harry harvey hector heinrich helen helmut henri henrik henry
+    herbert hercule herman hermann hernando hideki hieronymus hilary hillary homer honore horace horatio hosni howard hubert huey hugh hugo
+    humphrey ian ida igor immanuel indira ingmar ingrid irving isaac isabel isak itzhak ivan izaak jack jackie jacob jacqueline jacques jake
+    james jamie jan jane janet janis jason jasper jawaharlal jay jean jeane jeff jeffrey jennifer jeremy jerry jesse jessica jhumpa jim jimi
+    jimmy joan joe joel johann johannes john johnny jomo jon jonas jonathan jose joseph josephine joyce juan judith judy jules julia julian
+    julie juliette julius justin kamala karl kate katharine katherine kathryn kathy katie keith kelly kemal ken kenneth kenny kevin kiefer
+    kim kit kobe kofi konrad konstantin kristen kurt lance langston larry laura lauren laurence lech lee leif leland lena leo leon leona
+    leonard leonardo leonid leopold les leslie levi lewis lillian linda lindsey linus lionel lisa lizzie lloyd lorenz lorraine lou louis
+    louisa louise luciano lucille lucy ludwig luther lyndon madeleine mae mahatma malcolm manuel mao marc marcel marco marcus margaret
+    margot maria marie marilyn mario marion mark marlon marshall martha martin marvin mary mathew matt matthew maurice max maya medgar
+    meghan mel melvil menachem meriwether meryl michael michelle mickey miguel mike mikhail miles millard milton mitch mitt mohandas molly
+    morgan moses moshe muammar muhammad nancy naomi nat natalie nathan nathanael nathaniel neil nellie nelson neville niccolo nicholas nick
+    nicolas nicolaus nicole niels nikita nikola noah noel norman octavia octavio ogden oliver olivia omar orrin orson orville oscar oskar
+    otto paavo pablo pat patricia patrick patsy patti paul paula pearl pedro peggy percy pete peter phil philip pierre piet pieter placido
+    pontius pyotr rabbie rachel rafael rainer ralph randy raoul ray raymond reese rene renee richard rick ringo rita roald rob robbie robert
+    roberto robin rocky rod rodney roger roland ron ronald rosa rosalind rosalynn ross roy ruby rudolf rudolph rudy rudyard rupert russ
+    russell ruth rutherford ryan saddam sally salman salvador sam samuel sandra sarah saul scarlett scott sean sebastian serena sergei
+    sergey sergio seth sharon sheryl shirley sidney sigmund simon simone sinclair sofia solomon somerset sonia sophia spencer spike spiro
+    stan stanley stephen stephenie steve steven stevie stieg stonewall strom sue sully susan suzanne sylvia tammy taylor ted tennessee
+    tenzing teresa terry theodore thomas thornton thurgood tiger tim timothy tina tom tommy toni tony truman ty tycho ulysses umberto upton
+    ursula usain valentina vanessa vasco venus victor victoria vidkun vijay vince vincent vincente virgil virginia vitus vladimir wallis
+    walt walter warren washington wayne wendy wilhelm will willa william willie willy wilt winnie winslow winston wolfgang woodrow woody
+    wyatt yakov yasser yitzhak yoko yuri zachary zane zebulon zora
+`);
+
+// each line is one name
+export const NICKNAMES = [
+    "abraham abe",
+    "alexander alex",
+    "andrew andy",
+    "anthony tony",
+    "benjamin ben",
+    "charles charlie chuck",
+    "christopher chris",
+    "daniel dan danny",
+    "david dave",
+    "donald don",
+    "edward ed eddie ted",
+    "elizabeth liz beth",
+    "franklin frank",
+    "frederick fred",
+    "gerald gerry jerry",
+    "james jim jimmy",
+    "john johnny jack",
+    "joseph joe",
+    "katherine catherine kate",
+    "lawrence larry",
+    "leonard leo",
+    "margaret maggie",
+    "matthew matt",
+    "michael mike",
+    "nicholas nick",
+    "richard dick rick",
+    "robert bob bobby rob",
+    "ronald ron",
+    "samuel sam",
+    "stephen steven steve",
+    "theodore teddy ted",
+    "thomas tom",
+    "timothy tim",
+    "walter walt",
+    "william bill billy will"
+].map(toSet);

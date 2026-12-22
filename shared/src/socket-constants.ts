@@ -33,7 +33,6 @@ export type ServerSocket = (typeof ServerSocket)[keyof typeof ServerSocket];
 
 export const ClientSocket = {
     AttemptReconnect: "client_attempt_reconnect",
-    SubmitFeedback: "client_submit_feedback",
     SyncClock: "client_sync_clock"
 } as const;
 
@@ -53,17 +52,18 @@ export const HostSocket = {
     StartGame: "host_start_game",
     PlayAgain: "host_play_again",
     UpdatePaused: "host_update_paused",
-    RemovePlayer: "host_remove_player"
+    RemovePlayer: "host_remove_player",
+    OverturnRuling: "host_overturn_ruling",
+    AdjustScore: "host_adjust_score"
 } as const;
 
 export type HostSocket = (typeof HostSocket)[keyof typeof HostSocket];
 
 export const HostServerSocket = {
-    UpdateLeaderboardPlayers: "host_server_update_leaderboard_players",
-    UpdateLeaderboardStats: "host_server_update_leaderboard_stats",
     UpdateGameSettingsPreset: "host_server_update_game_settings_preset",
     UpdateClueYearRange: "host_server_update_clue_year_range",
     UpdateGamePreview: "host_server_update_game_preview",
+    UpdateTestCluesStatus: "host_server_update_test_clues_status",
     UpdateReadingCategoryIndex: "host_server_update_reading_category_index",
     UpdateVoiceType: "host_server_update_voice_type",
     UpdateVoiceSpeed: "host_server_update_voice_speed",
@@ -117,16 +117,3 @@ export const CheatSocket = {
 } as const;
 
 export type CheatSocket = (typeof CheatSocket)[keyof typeof CheatSocket];
-
-export const FeedbackType = {
-    Bug: 0,
-    TriviaData: 1,
-    Suggestion: 2
-} as const;
-
-export type FeedbackType = (typeof FeedbackType)[keyof typeof FeedbackType];
-
-export interface Feedback {
-    type: FeedbackType;
-    message: string;
-}

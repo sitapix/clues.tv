@@ -3,6 +3,7 @@ import {
     DEFAULT_VOICE_SPEED,
     getRandomChoice,
     getSortedSessionPlayerIDs,
+    getSortedSessionPlayers,
     getWeightedRandomKey,
     Host,
     PauseReason,
@@ -25,7 +26,7 @@ import {
 import { ActionWindow } from "./action-window.js";
 import { GamePreparation } from "./game-preparation.js";
 import { HostReactions } from "./host-reactions.js";
-import { canVoteToReverseRuling, getAppeal, rule, voteToReverseRuling } from "./rulings.js";
+import { canVoteToReverseRuling, getAppeal, overturnRuling, rule, voteToReverseRuling } from "./rulings.js";
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 import { PhaseTimer } from "../misc/phase-timer.js";
 import { formatClueResponse } from "../misc/text-utils.js";
@@ -37,11 +38,6 @@ const BUZZ_TIE_MARGIN_MS = 40;
 export class Session {
     // keep this in memory so we can clear out sessions that have been idle for too long
     lastUpdatedTimeMs = Date.now();
-
-    // telemetry bookkeeping
-    creationTimeMs = Date.now();
-    gameStartTimeMs = 0;
-    gameCount = 0;
 
     // this game can be spectated by any number of hosts simultaneously, but only the creator of the session (see creatorSocketID) has certain privileges
     hosts: SessionHosts = {};
@@ -562,21 +558,17 @@ export class Session {
         }
     }
 
+    // nobody's in the lead if there's a tie for first
     getCurrentLeader() {
-        const [leaderID] = getSortedSessionPlayerIDs(this.players);
-        return leaderID === undefined ? undefined : this.players[leaderID];
+        const [first, second] = getSortedSessionPlayers(this.players)
+            .map(([_, player]) => player)
+            .filter(player => !player.removed);
+
+        return first?.score === second?.score ? undefined : first;
     }
 
     getLowestScorePlayerID(): SocketID {
         return getSortedSessionPlayerIDs(this.players).findLast(playerID => this.players[playerID]?.connected) ?? "";
-    }
-
-    getSessionDurationSec() {
-        return Math.round((Date.now() - this.creationTimeMs) / 1000);
-    }
-
-    getGameDurationSec() {
-        return Math.round((Date.now() - this.gameStartTimeMs) / 1000);
     }
 
     endGame() {
@@ -1049,6 +1041,24 @@ export class Session {
         this.updateScores(responderID, () => (didReverse = voteToReverseRuling(this.players, voterID, responderID)));
 
         return didReverse;
+    }
+
+    // the host overturned this player's ruling, or changed their mind about it. returns true if anything changed
+    overturnRuling(responderID: SocketID, clueID: number) {
+        const responder = this.players[responderID];
+        if (!responder) {
+            return false;
+        }
+
+        let didOverturn = false;
+        this.updateScores(responderID, () => (didOverturn = overturnRuling(responder, clueID)));
+
+        if (didOverturn) {
+            // everyone should hear about this, unless it's back to how it was
+            this.appealingResponder = responder.clueDecisionInfo?.isReversal ? responder : undefined;
+        }
+
+        return didOverturn;
     }
 
     // the decision that players are voting on, if there is one

@@ -1,6 +1,6 @@
-import { Button, Flex, Heading } from "@chakra-ui/react";
+import { Button, Flex, Heading, Text } from "@chakra-ui/react";
 import { HostSocket, SessionState } from "jparty-shared";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 
 import HostScoreboard from "./HostScoreboard";
 import { formatPlayerName, getPlace } from "../../misc/client-utils";
@@ -12,6 +12,7 @@ import "../../style/components/HostGameOver.css";
 
 export default function HostGameOver() {
     const context = useSession();
+    const [isConfirmingLeave, setIsConfirmingLeave] = useState(false);
 
     // everyone's score resets as soon as the next game is on its way
     const finalSessionPlayersRef = useRef(context.sessionPlayers);
@@ -41,14 +42,33 @@ export default function HostGameOver() {
             <HostScoreboard sessionPlayers={finalSessionPlayersRef.current} />
 
             <Flex id={"game-over-buttons"}>
-                {!context.isSpectator && (
-                    <Button onClick={() => socket.emit(HostSocket.PlayAgain)} className={"play-again-button"} size={"lg"}>
-                        Play again
-                    </Button>
+                {isConfirmingLeave ? (
+                    <>
+                        <Text fontSize={"1.25em"}>Everyone will have to join again. Leave anyway?</Text>
+                        <Button onClick={() => setIsConfirmingLeave(false)} className={"play-again-button"} size={"lg"}>
+                            Stay
+                        </Button>
+                        <Button onClick={() => emitLeaveSession(false)} className={"leave-button"} size={"lg"}>
+                            Leave
+                        </Button>
+                    </>
+                ) : (
+                    <>
+                        {!context.isSpectator && (
+                            <Button onClick={() => socket.emit(HostSocket.PlayAgain)} className={"play-again-button"} size={"lg"}>
+                                Play again
+                            </Button>
+                        )}
+                        {/* nobody else notices if a spectator leaves */}
+                        <Button
+                            onClick={() => (context.isSpectator ? emitLeaveSession(false) : setIsConfirmingLeave(true))}
+                            className={"leave-button"}
+                            size={"lg"}
+                        >
+                            Leave
+                        </Button>
+                    </>
                 )}
-                <Button onClick={() => emitLeaveSession(false)} className={"leave-button"} size={"lg"}>
-                    Leave
-                </Button>
             </Flex>
         </Flex>
     );

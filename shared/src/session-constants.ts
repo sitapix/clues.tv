@@ -1,4 +1,3 @@
-import { type ClaimedLeaderboardSpot, MAX_EARNED_REVERSAL_SCORE_FOR_LEADERBOARD } from "./leaderboard-constants";
 import { TriviaClueDecisionInfo } from "./trivia-game";
 import type { Serialized } from "./utils";
 
@@ -101,6 +100,9 @@ export const FinalRevealStage = {
 
 export type FinalRevealStage = (typeof FinalRevealStage)[keyof typeof FinalRevealStage];
 
+// any longer than this and it wouldn't fit on the big screen
+export const MAX_CLUE_RESPONSE_LENGTH = 50;
+
 export interface PlayerResponses {
     [PlayerResponseType.Clue]: string;
     [PlayerResponseType.Wager]: number;
@@ -129,8 +131,6 @@ export class Player {
     connected = true;
     state: PlayerState = PlayerState.Idle;
     score = 0;
-    earnedReversalScore = 0;
-    isLeaderboardGame?: boolean; // only filled in for clients
     tossupWeight = 1;
     positionChange = 0;
     minWager = 0;
@@ -146,7 +146,6 @@ export class Player {
     // this player has nothing to wager on the final clue, but they get to answer it for fun
     playingAlong = false;
     playedAlongCorrectly = false;
-    claimedLeaderboardSpot: ClaimedLeaderboardSpot | undefined;
 
     constructor(
         public clientID: string,
@@ -163,7 +162,6 @@ export class Player {
     reset() {
         this.setIdle();
         this.score = 0;
-        this.earnedReversalScore = 0;
         this.tossupWeight = 1;
         this.positionChange = 0;
         this.minWager = 0;
@@ -172,7 +170,6 @@ export class Player {
         this.clearClueDecision();
         this.queuedForDeletion = false;
         this.removed = false;
-        this.claimedLeaderboardSpot = undefined;
     }
 
     setIdle() {
@@ -196,10 +193,6 @@ export class Player {
 
     clearClueDecision() {
         this.clueDecisionInfo = undefined;
-    }
-
-    qualifiesForLeaderboard() {
-        return !this.removed && this.score > 0 && this.earnedReversalScore <= MAX_EARNED_REVERSAL_SCORE_FOR_LEADERBOARD;
     }
 }
 

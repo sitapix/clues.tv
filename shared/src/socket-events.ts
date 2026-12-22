@@ -1,5 +1,4 @@
 import type { AudioType, VoiceType } from "./audio-constants";
-import type { LeaderboardPlayers, LeaderboardStatsSchema, LeaderboardType } from "./leaderboard-constants";
 import type {
     AttemptReconnectResult,
     ClueAppeal,
@@ -12,7 +11,7 @@ import type {
     SignaturePath,
     SocketID
 } from "./session-constants";
-import type { CheatSocket, ClientSocket, Feedback, HostServerSocket, HostSocket, PlayerSocket, ServerSocket, ServerSocketMessage } from "./socket-constants";
+import type { CheatSocket, ClientSocket, HostServerSocket, HostSocket, PlayerSocket, ServerSocket, ServerSocketMessage } from "./socket-constants";
 import type { TriviaRound } from "./trivia-game";
 import type { TriviaGameSettings, TriviaGameSettingsPreset } from "./trivia-game-settings";
 import type { Serialized } from "./utils";
@@ -39,11 +38,10 @@ export interface ServerToClientEvents {
     [ServerSocket.UpdatePaused]: (pauseReason: Nullable<PauseReason>) => void;
     [ServerSocket.RemovedFromGame]: () => void;
 
-    [HostServerSocket.UpdateLeaderboardPlayers]: (type: LeaderboardType, players: Nullable<LeaderboardPlayers>) => void;
-    [HostServerSocket.UpdateLeaderboardStats]: (type: LeaderboardType, stats: Nullable<LeaderboardStatsSchema>) => void;
     [HostServerSocket.UpdateGameSettingsPreset]: (preset: TriviaGameSettingsPreset) => void;
     [HostServerSocket.UpdateClueYearRange]: (minClueYear: number, maxClueYear: number) => void;
     [HostServerSocket.UpdateGamePreview]: (categoryNames: Nullable<string[]>) => void;
+    [HostServerSocket.UpdateTestCluesStatus]: (isUsingTestClues: boolean) => void;
     [HostServerSocket.UpdateReadingCategoryIndex]: (categoryIndex: number) => void;
     [HostServerSocket.UpdateVoiceType]: (voiceType: VoiceType, modernVoicesDisabled: boolean) => void;
     [HostServerSocket.UpdateVoiceSpeed]: (voiceSpeed: number) => void;
@@ -59,7 +57,6 @@ export interface ServerToClientEvents {
 
 export interface ClientToServerEvents extends Record<CheatSocket, () => void> {
     [ClientSocket.AttemptReconnect]: (sessionName: string, clientID: string, callback: (result: AttemptReconnectResult) => void) => void;
-    [ClientSocket.SubmitFeedback]: (feedback: Feedback, callback: (success: boolean) => void) => void;
     [ClientSocket.SyncClock]: (callback: (serverTimeMs: number) => void) => void;
 
     [HostSocket.Connect]: (clientID: string) => void;
@@ -76,6 +73,9 @@ export interface ClientToServerEvents extends Record<CheatSocket, () => void> {
     [HostSocket.PlayAgain]: () => void;
     [HostSocket.UpdatePaused]: (isPaused: boolean) => void;
     [HostSocket.RemovePlayer]: (playerID: SocketID) => void;
+    // clueID is whichever clue the host was looking at, in case the game has moved on since then
+    [HostSocket.OverturnRuling]: (playerID: SocketID, clueID: number) => void;
+    [HostSocket.AdjustScore]: (playerID: SocketID, amount: number) => void;
 
     [PlayerSocket.Connect]: (
         sessionName: string,

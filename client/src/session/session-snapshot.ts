@@ -3,9 +3,6 @@ import {
     cloneSessionPlayers,
     DEFAULT_VOICE_SPEED,
     HostServerSocket,
-    type LeaderboardPlayers,
-    type LeaderboardStatsSchema,
-    type LeaderboardType,
     NORMAL_GAME_SETTINGS,
     type PauseReason,
     type PlayerSignatures,
@@ -41,13 +38,13 @@ export interface SessionSnapshot {
     readingCategoryIndex: number;
     numSubmittedResponders: number;
     numResponders: number;
-    leaderboardPlayers: { [key in LeaderboardType]?: LeaderboardPlayers | undefined };
-    leaderboardStats: { [key in LeaderboardType]?: LeaderboardStatsSchema | undefined };
     gameSettingsPreset: TriviaGameSettingsPreset;
     minClueYear: number;
     maxClueYear: number;
     // undefined while the server is still deciding, and empty if it couldn't find any
     gamePreviewCategoryNames: string[] | undefined;
+    // the server doesn't have a clue database, so none of its clues are real
+    isUsingTestClues: boolean;
     voiceType: VoiceType;
     voiceSpeed: number;
     modernVoicesDisabled: boolean;
@@ -69,12 +66,11 @@ export const INITIAL_SESSION_SNAPSHOT: SessionSnapshot = {
     readingCategoryIndex: -1,
     numSubmittedResponders: 0,
     numResponders: 0,
-    leaderboardPlayers: {},
-    leaderboardStats: {},
     gameSettingsPreset: TriviaGameSettingsPreset.Normal,
     minClueYear: NORMAL_GAME_SETTINGS.minClueYear,
     maxClueYear: NORMAL_GAME_SETTINGS.maxClueYear,
     gamePreviewCategoryNames: undefined,
+    isUsingTestClues: false,
     voiceType: VoiceType.ModernMasculine,
     voiceSpeed: DEFAULT_VOICE_SPEED,
     modernVoicesDisabled: true
@@ -170,13 +166,9 @@ export class SessionSnapshotBuilder {
         [HostServerSocket.UpdateReadingCategoryIndex]: readingCategoryIndex => this.update({ readingCategoryIndex }),
         [HostServerSocket.UpdateNumSubmittedResponders]: (numSubmittedResponders, numResponders) => this.update({ numSubmittedResponders, numResponders }),
 
-        [HostServerSocket.UpdateLeaderboardPlayers]: (type, players) =>
-            this.update({ leaderboardPlayers: { ...this.snapshot.leaderboardPlayers, [type]: players ?? undefined } }),
-        [HostServerSocket.UpdateLeaderboardStats]: (type, stats) =>
-            this.update({ leaderboardStats: { ...this.snapshot.leaderboardStats, [type]: stats ?? undefined } }),
-
         [HostServerSocket.UpdateGameSettingsPreset]: gameSettingsPreset => this.update({ gameSettingsPreset, gamePreviewCategoryNames: undefined }),
         [HostServerSocket.UpdateClueYearRange]: (minClueYear, maxClueYear) => this.update({ minClueYear, maxClueYear }),
+        [HostServerSocket.UpdateTestCluesStatus]: isUsingTestClues => this.update({ isUsingTestClues }),
         [HostServerSocket.UpdateGamePreview]: categoryNames => this.update({ gamePreviewCategoryNames: categoryNames ?? undefined }),
 
         [HostServerSocket.UpdateVoiceType]: (voiceType, modernVoicesDisabled) => this.update({ voiceType, modernVoicesDisabled }),

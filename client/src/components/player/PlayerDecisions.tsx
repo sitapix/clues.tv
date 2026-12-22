@@ -29,7 +29,9 @@ export default function PlayerDecisions({ collapsed }: PlayerDecisionsProps) {
     });
 
     const [firstPlayer, ...otherPlayers] = decidedPlayers;
-    if (!firstPlayer) {
+
+    // only the host can change anything once the game is over
+    if (!firstPlayer || context.sessionState === SessionState.GameOver) {
         return null;
     }
 

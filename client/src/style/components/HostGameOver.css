@@ -5,7 +5,8 @@
     gap: 3.5vh;
     height: 100vh;
     width: 100vw;
-    padding: 2vh 2vw;
+    /* a ruling that's overturned after the game is over goes above all of this */
+    padding: max(2vh, var(--appeal-height)) 2vw 2vh;
     color: white;
 }
 
@@ -19,6 +20,7 @@
 }
 
 #game-over-buttons {
+    align-items: center;
     gap: 0.75em;
 }
 

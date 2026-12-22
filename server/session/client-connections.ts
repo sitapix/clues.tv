@@ -1,18 +1,8 @@
-import {
-    AttemptReconnectResult,
-    type ClientSocket,
-    getEnumName,
-    HostServerSocket,
-    LeaderboardType,
-    ServerSocket,
-    ServerSocketMessage,
-    type UntrustedEventArgs
-} from "jparty-shared";
+import { AttemptReconnectResult, type ClientSocket, getEnumName, ServerSocket, ServerSocketMessage, type UntrustedEventArgs } from "jparty-shared";
 
 import type { GameFlow } from "./game-flow.js";
 import { getGame } from "./sessions.js";
 import type { GameSocket } from "./sockets.js";
-import { getLeaderboardPlayers, getLeaderboardStats } from "../api-requests/leaderboard-db.js";
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 
 // which game each socket belongs to. a socket is never in more than one game at a time
@@ -56,25 +46,11 @@ export function runSafely(socket: GameSocket, callback: () => unknown) {
     }
 }
 
-export async function emitLeaderboardUpdate(socket: GameSocket) {
-    await Promise.all(
-        Object.values(LeaderboardType).map(async type => {
-            const [players, stats] = await Promise.all([getLeaderboardPlayers(type), getLeaderboardStats(type)]);
-
-            socket.emit(HostServerSocket.UpdateLeaderboardPlayers, type, players);
-            socket.emit(HostServerSocket.UpdateLeaderboardStats, type, stats);
-        })
-    );
-}
-
 export function joinAsHost(socket: GameSocket, game: GameFlow) {
     enterRoom(socket, game.session.name);
     game.welcomeHost(socket.id);
 
     debugLog(LogCategory.ClientConnection, `host socket ID (${socket.id}) joined session: ${game.session.name}`, LogVerbosity.VeryVerbose);
-
-    // nobody needs to wait for this
-    emitLeaderboardUpdate(socket).catch(e => console.error(e));
 }
 
 export function handleDisconnect(socket: GameSocket) {

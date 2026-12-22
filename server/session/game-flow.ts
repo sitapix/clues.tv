@@ -1,9 +1,7 @@
 import {
     AttemptReconnectResult,
     AudioType,
-    countsForLeaderboard,
     getEnumName,
-    getSortedSessionPlayerIDs,
     HostServerSocket,
     PauseReason,
     SessionAnnouncement,
@@ -22,9 +20,8 @@ import { ClueFlow, type JudgeResponse } from "./clue-flow.js";
 import type { Session } from "./session.js";
 import { Stage } from "./stage.js";
 import { didClueSelectorClearCategory } from "./voice-lines.js";
-import { addNewLeaderboardPlayer, recordLeaderboardGameStats } from "../api-requests/leaderboard-db.js";
+import { getGameGenerationErrorMessage } from "../api-requests/trivia-db.js";
 import { formatDebugLog } from "../misc/log.js";
-import { sendTelemetryEvent, TelemetryEvent } from "../misc/telemetry.js";
 
 // gives the board time to fill up before the first category is read. the first round doesn't need this, because we welcome everyone to the game first
 const BOARD_FILL_VOICE_DELAY_MS = 1500;
@@ -73,7 +70,7 @@ export class GameFlow {
         try {
             triviaGame = await preparation.takeGame();
         } catch (e) {
-            this.handleError(e, clientID, "Couldn't find enough clues for a game with those settings. Try a wider range of years");
+            this.handleError(e, clientID, getGameGenerationErrorMessage(e));
             this.broadcast.gamePreview();
             return false;
         }
@@ -83,16 +80,8 @@ export class GameFlow {
         }
 
         session.triviaGame = triviaGame;
-        session.gameStartTimeMs = Date.now();
-        session.gameCount++;
 
         this.broadcast.round();
-
-        sendTelemetryEvent(TelemetryEvent.GameStarted, this.session.name, {
-            num_players: session.getConnectedPlayerIDs().length,
-            session_duration_sec: session.getSessionDurationSec(),
-            session_game_count: session.gameCount
-        });
 
         this.run(() => this.readCategoryNames());
 
@@ -230,7 +219,6 @@ export class GameFlow {
             existingPlayer.name = playerName;
         }
 
-        sendTelemetryEvent(TelemetryEvent.PlayerJoined, this.session.name, { player_name: playerName });
         this.welcomePlayer(playerID);
     }
 
@@ -277,12 +265,9 @@ export class GameFlow {
 
     // this player left on purpose. unlike one who disconnected, we don't expect them to come back
     leave(playerID: SocketID) {
-        const player = this.session.players[playerID];
-        if (!player) {
+        if (!this.session.players[playerID]) {
             return;
         }
-
-        sendTelemetryEvent(TelemetryEvent.PlayerLeft, this.session.name, { player_name: player.name });
 
         this.disconnectPlayer(playerID);
         this.session.deletePlayer(playerID);
@@ -365,41 +350,9 @@ export class GameFlow {
         session.phaseTimer.logSummary(session.name);
         stage.playAudio(AudioType.LongApplause);
 
-        sendTelemetryEvent(TelemetryEvent.GameFinished, session.name, {
-            num_players: session.getConnectedPlayerIDs().length,
-            game_duration_sec: session.getGameDurationSec(),
-            session_duration_sec: session.getSessionDurationSec()
-        });
-
-        await stage.until(this.updateLeaderboard());
         await stage.announce(SessionAnnouncement.GameOver);
 
         broadcast.round();
-    }
-
-    private async updateLeaderboard() {
-        const { session, broadcast } = this;
-        const isLeaderboardGame = countsForLeaderboard(session.preparation.preset);
-
-        if (!process.env.DEBUG_MODE && !isLeaderboardGame) {
-            return;
-        }
-
-        session.clearPlayerClueDecisions();
-        broadcast.state();
-
-        const moneyEarned = Object.values(session.players).reduce((total, player) => total + Math.max(player.score, 0), 0);
-        await recordLeaderboardGameStats(moneyEarned);
-
-        for (const playerID of getSortedSessionPlayerIDs(session.players)) {
-            const player = session.players[playerID];
-
-            if (isLeaderboardGame && player?.qualifiesForLeaderboard()) {
-                await addNewLeaderboardPlayer(player, session.name);
-            }
-        }
-
-        broadcast.state();
     }
 
     // ==================
@@ -516,13 +469,22 @@ export class GameFlow {
         }
     }
 
-    // ==================
-    // shortcuts for testing
-    // ==================
+    // the host has the last word, even after the game is over
+    overturnRuling(responderID: SocketID, clueID: number) {
+        if (this.session.overturnRuling(responderID, clueID)) {
+            this.broadcast.appeal();
+            this.stage.animatePositionChanges();
+        }
+    }
+
     adjustScore(playerID: SocketID, amount: number) {
         this.session.adjustScore(playerID, amount);
         this.stage.animatePositionChanges();
     }
+
+    // ==================
+    // shortcuts for testing
+    // ==================
 
     // finish every category in this round except for the first one
     private completeMostOfRound() {

@@ -57,10 +57,6 @@ export function getSession(sessionName: string) {
     return getGame(sessionName)?.session;
 }
 
-export function getAllSessions() {
-    return [...games.values()].map(game => game.session);
-}
-
 export function deleteSession(sessionName: string) {
     games.get(sessionName)?.close();
     games.delete(sessionName);

@@ -10,6 +10,7 @@
 - Text and menus grow along with the screen, so they're readable from the couch
 - Votes to overturn a ruling are shown on the TV, along with the response and the correct answer
 - The host reacts to streaks, comebacks, lead changes and big misses, says "no" when someone is wrong, and calls on slow pickers
+- The host has the last word: "Fix score" in the host menu overturns a player's last ruling, or changes their score by any amount. This works for the final clue too, even after the game is over
 - Pause the game, or remove a player, from the host menu. The game also pauses by itself if the TV disconnects
 - Fullscreen button, and screens stay awake during a game (phones need https for this)
 
@@ -20,7 +21,7 @@
 - Buzzing too early locks you out for a quarter of a second
 - Spamming the buzzer can't accidentally tap "I don't know", or anything else on the next screen
 - Your phone tells you if a buzz didn't go through
-- Small typos are forgiven, even when the AI judge isn't available
+- Small typos are forgiven, even when the AI judge isn't available, or doesn't make any sense
 - "I don't know" button, so nobody has to wait out the clock
 - The wager screen shows where you'd end up either way
 - Players without any money can answer the final clue for fun
@@ -41,23 +42,31 @@
 - Everyone's score is shown when the game is over, not just the top three
 - Works with keyboards, screen readers, and reduced motion settings
 - Shows when you've lost your connection, instead of silently doing nothing
+- The lobby says so when a server doesn't have any real clues
+- Playing again avoids categories that you've already seen
+- Closing a game that other people have joined always asks first
 
 ---
 
 ### Fixes
+- Real names like Wang, Phuc, Harshit and Annalise aren't mistaken for profanity
+- The host voice doesn't congratulate anyone when it's a tie, and only says that clue values are doubled (or that there's one more daily double) when it's true
+- The QR code doesn't point to a VPN or a virtual machine when there's a better address
+- The lobby doesn't hang when the clue database is down
+- More clues that need a picture, a video or a sound are left out
+- Responses can't be longer than what the server keeps
 - Clues, answers, and other players' wagers and responses are only sent to a device once it's allowed to show them
 - The final clue and its answer no longer flash on screen before the final round is announced
 - Only the host can change settings, and only the right player can pick a clue, buzz or respond
 - Games no longer get stuck when the player whose turn it is disconnects
 - The host voice no longer repeats an old line after being interrupted
 - "Play again" can't start a new game by itself
-- Weekly and monthly leaderboards reset without deleting any scores
+- Removed the leaderboards, analytics and feedback form. Nothing about players or their games is saved or sent anywhere for statistics
 - Overturning a ruling while it's still being revealed no longer freezes the game
 - Overturning a ruling always undoes exactly what it cost (or won), even if the next clue has already started
 - The last clue's answer no longer lingers when a new clue comes up
 - Players who leave in the middle of a clue are gone by the next one
 - Settings can't change while a game is starting
-- Custom games say that they don't count for the leaderboard
 - Players' private IDs are never sent to other players
 
 ---

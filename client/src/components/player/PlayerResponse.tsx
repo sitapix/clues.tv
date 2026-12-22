@@ -1,5 +1,5 @@
 import { Box, Button, Heading, Input, Stack, Text } from "@chakra-ui/react";
-import { type Player, PlayerResponseType, PlayerSocket, SessionState, SessionTimeoutType } from "jparty-shared";
+import { MAX_CLUE_RESPONSE_LENGTH, type Player, PlayerResponseType, PlayerSocket, SessionState, SessionTimeoutType } from "jparty-shared";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import PlayerClue from "./PlayerClue";
@@ -118,7 +118,7 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
                         isInvalid={isWagerInvalid}
                         isDisabled={!windowOpen}
                         inputMode={isWager ? "numeric" : "text"}
-                        maxLength={isWager ? 9 : 200}
+                        maxLength={isWager ? 9 : MAX_CLUE_RESPONSE_LENGTH}
                         enterKeyHint={"send"}
                         autoCapitalize={"none"}
                         autoComplete={"off"}

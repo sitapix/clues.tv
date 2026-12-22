@@ -1,14 +1,5 @@
-import { Box, Button, Flex, Stack, Text } from "@chakra-ui/react";
-import {
-    canReverseDecision,
-    getNumRequiredReversalVotes,
-    PlayerSocket,
-    SessionState,
-    type SocketID,
-    TriviaClueDecision,
-    wouldReversalDisqualify
-} from "jparty-shared";
-import { useState } from "react";
+import { Box, Button, Flex, Text } from "@chakra-ui/react";
+import { canReverseDecision, getNumRequiredReversalVotes, PlayerSocket, SessionState, type SocketID, TriviaClueDecision } from "jparty-shared";
 
 import { MAX_COMPACT_SCOREBOARD_PLAYERS } from "./PlayerScoreboard";
 import { formatDollarValueString, formatPlayerName } from "../../misc/client-utils";
@@ -21,8 +12,6 @@ interface ClueDecisionInfoProps {
 
 export default function ClueDecisionInfo({ playerID }: ClueDecisionInfoProps) {
     const context = useSession();
-
-    const [isConfirmingVote, setIsConfirmingVote] = useState(false);
 
     const player = context.sessionPlayers[playerID];
     if (!player) {
@@ -45,18 +34,8 @@ export default function ClueDecisionInfo({ playerID }: ClueDecisionInfoProps) {
     const canVoteToReverseDecision = !hasVotedToReverseDecision && canReverseDecision(info);
 
     const emitVoteToReverseDecision = () => {
-        setIsConfirmingVote(false);
-
         // playerID is the socket ID of the player whose decision we want to reverse
         socket.emit(PlayerSocket.VoteToReverseDecision, playerID);
-    };
-
-    const handleVoteClick = () => {
-        if (wouldReversalDisqualify(player)) {
-            setIsConfirmingVote(true);
-        } else {
-            emitVoteToReverseDecision();
-        }
     };
 
     return (
@@ -84,9 +63,9 @@ export default function ClueDecisionInfo({ playerID }: ClueDecisionInfoProps) {
                     </Text>
                 )}
 
-                {canVoteToReverseDecision && !isConfirmingVote && (
+                {canVoteToReverseDecision && (
                     <Button
-                        onClick={handleVoteClick}
+                        onClick={emitVoteToReverseDecision}
                         className={"secondary-button"}
                         flexShrink={0}
                         height={"2.75em"}
@@ -97,23 +76,6 @@ export default function ClueDecisionInfo({ playerID }: ClueDecisionInfoProps) {
                     </Button>
                 )}
             </Flex>
-
-            {canVoteToReverseDecision && isConfirmingVote && (
-                <Box marginTop={"0.5em"}>
-                    <Text fontSize={"0.9em"}>
-                        Are you sure? {name} has earned {formatDollarValueString(player.earnedReversalScore)} from overturned rulings. They won't qualify for
-                        the leaderboard if this one is overturned too
-                    </Text>
-                    <Stack direction={"row"} justifyContent={"center"}>
-                        <Button onClick={emitVoteToReverseDecision} margin={"0.5em"} className={"primary-button"}>
-                            Yes, overturn it
-                        </Button>
-                        <Button onClick={() => setIsConfirmingVote(false)} className={"secondary-button"} margin={"0.5em"}>
-                            Cancel
-                        </Button>
-                    </Stack>
-                </Box>
-            )}
         </Box>
     );
 }

@@ -2,7 +2,7 @@ import { getPresetGameSettings, type TriviaGame, TriviaGameSettings, TriviaGameS
 
 import { generateTriviaGame } from "../api-requests/generate-trivia-game.js";
 
-type GenerateGame = (settings: TriviaGameSettings) => Promise<TriviaGame>;
+type GenerateGame = (settings: TriviaGameSettings, playedCategoryIDs: Iterable<number>) => Promise<TriviaGame>;
 
 // everything about the next game that's decided in the lobby: which settings it uses, and which game we've already generated with them.
 // generating a game takes a moment, and anything could change in the meantime. whatever finishes too late to matter is thrown out here,
@@ -15,6 +15,9 @@ export class GamePreparation {
     private rollFailed = false;
     private pendingRoll: Promise<boolean> | undefined;
     private isTakingGame = false;
+
+    // nobody wants to see the same category twice in one night
+    private playedCategoryIDs = new Set<number>();
 
     // only the latest roll and the latest change get to do anything
     private rollID = 0;
@@ -61,7 +64,7 @@ export class GamePreparation {
     // custom settings only take effect if we can actually make a game with them. returns false if something else changed in the meantime
     async useCustomSettings(settings: TriviaGameSettings) {
         const changeID = ++this.changeID;
-        const game = await this.generateGame(TriviaGameSettings.clone(settings));
+        const game = await this.generateGame(TriviaGameSettings.clone(settings), this.playedCategoryIDs);
 
         if (changeID !== this.changeID || this.isTakingGame) {
             return false;
@@ -91,7 +94,7 @@ export class GamePreparation {
         this.rollFailed = false;
 
         try {
-            const game = await this.generateGame(TriviaGameSettings.clone(this.settings));
+            const game = await this.generateGame(TriviaGameSettings.clone(this.settings), this.playedCategoryIDs);
             if (rollID !== this.rollID) {
                 return false;
             }
@@ -127,6 +130,7 @@ export class GamePreparation {
 
             const game = this.game;
             this.discardGame();
+            game?.rounds.forEach(round => round.categories.forEach(category => this.playedCategoryIDs.add(category.id)));
             return game;
         } finally {
             this.isTakingGame = false;
