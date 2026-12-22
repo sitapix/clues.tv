@@ -1,12 +1,17 @@
 import { createContext, useContext } from "react";
 
 import { getClueView } from "./clue-view";
-import { ClientSession } from "./session-store";
+import type { ClientSession } from "./session-store";
 
-export const SessionContext = createContext<ClientSession>({} as any);
+export const SessionContext = createContext<ClientSession | undefined>(undefined);
 
 export function useSession() {
-    return useContext(SessionContext);
+    const session = useContext(SessionContext);
+    if (!session) {
+        throw new Error("useSession: there's no session outside of the layout");
+    }
+
+    return session;
 }
 
 export function useClueView() {

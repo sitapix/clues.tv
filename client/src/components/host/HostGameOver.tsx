@@ -28,7 +28,8 @@ export default function HostGameOver() {
             return "Game over!";
         }
 
-        return (winners.length > 1) ? "It's a tie!" : `${formatPlayerName(winners[0].name)} wins!`;
+        const [winner, ...otherWinners] = winners;
+        return (!winner || otherWinners.length) ? "It's a tie!" : `${formatPlayerName(winner.name)} wins!`;
     }
 
     return (

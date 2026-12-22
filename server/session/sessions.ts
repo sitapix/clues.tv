@@ -1,7 +1,7 @@
 
-import { ServerSocket, SocketID, VoiceType } from "jparty-shared";
+import { ServerSocket, type SocketID, VoiceType } from "jparty-shared";
 
-import { Audience } from "./audience.js";
+import type { Audience } from "./audience.js";
 import { GameFlow } from "./game-flow.js";
 import { Session } from "./session.js";
 

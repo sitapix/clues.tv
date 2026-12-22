@@ -1,31 +1,33 @@
 
-import { AttemptReconnectResult, ClientSocket, ClientSocketCallback, HostServerSocket, LeaderboardType, ServerSocket, ServerSocketMessage } from "jparty-shared";
-import { Socket } from "socket.io";
+import {
+    AttemptReconnectResult, ClientSocket, HostServerSocket, LeaderboardType, ServerSocket, ServerSocketMessage, type UntrustedEventArgs
+} from "jparty-shared";
 
 import { GameFlow } from "./game-flow.js";
 import { getGame } from "./sessions.js";
+import type { GameSocket } from "./sockets.js";
 import { getLeaderboardPlayers, getLeaderboardStats } from "../api-requests/leaderboard-db.js";
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 
 // which game each socket belongs to. a socket is never in more than one game at a time
 
-export function getSocketGame(socket: Socket) {
-    return getGame((socket as any).sessionName);
+export function getSocketGame(socket: GameSocket) {
+    const { sessionName } = socket.data;
+    return (sessionName === undefined) ? undefined : getGame(sessionName);
 }
 
-export function enterRoom(socket: Socket, sessionName: string) {
-    // hacky way to assign custom properties to a typed object in typescript...
-    (socket as any).sessionName = sessionName;
+export function enterRoom(socket: GameSocket, sessionName: string) {
+    socket.data.sessionName = sessionName;
     socket.join(sessionName);
 }
 
-export function leaveRoom(socket: Socket, sessionName: string) {
+export function leaveRoom(socket: GameSocket, sessionName: string) {
     socket.leave(sessionName);
-    (socket as any).sessionName = undefined;
+    socket.data.sessionName = undefined;
 }
 
 // every socket event handler needs to go through here, see GameFlow.run
-export function runSafely(socket: Socket, callback: () => unknown) {
+export function runSafely(socket: GameSocket, callback: () => unknown) {
     const game = getSocketGame(socket);
     if (game) {
         game.run(callback, socket.id);
@@ -49,7 +51,7 @@ export function runSafely(socket: Socket, callback: () => unknown) {
     }
 }
 
-export async function emitLeaderboardUpdate(socket: Socket) {
+export async function emitLeaderboardUpdate(socket: GameSocket) {
     await Promise.all(Object.values(LeaderboardType).map(async (type) => {
         const [players, stats] = await Promise.all([getLeaderboardPlayers(type), getLeaderboardStats(type)]);
 
@@ -58,7 +60,7 @@ export async function emitLeaderboardUpdate(socket: Socket) {
     }));
 }
 
-export function joinAsHost(socket: Socket, game: GameFlow) {
+export function joinAsHost(socket: GameSocket, game: GameFlow) {
     enterRoom(socket, game.session.name);
     game.welcomeHost(socket.id);
 
@@ -68,7 +70,7 @@ export function joinAsHost(socket: Socket, game: GameFlow) {
     emitLeaderboardUpdate(socket).catch(e => console.error(e));
 }
 
-export function handleDisconnect(socket: Socket) {
+export function handleDisconnect(socket: GameSocket) {
     const game = getSocketGame(socket);
     if (!game) {
         return;
@@ -86,7 +88,7 @@ export function handleDisconnect(socket: Socket) {
     });
 }
 
-export function handleAttemptReconnect(socket: Socket, sessionName: string, clientID: string, callback: ClientSocketCallback[ClientSocket.AttemptReconnect]) {
+export function handleAttemptReconnect(socket: GameSocket, ...[sessionName, clientID, callback]: UntrustedEventArgs<ClientSocket.AttemptReconnect>) {
     debugLog(LogCategory.ClientConnection, `socket ID (${socket.id}), client ID (${clientID}), attempting to reconnect to session: ${sessionName}`, LogVerbosity.VeryVerbose);
 
     runSafely(socket, () => {
@@ -99,8 +101,8 @@ export function handleAttemptReconnect(socket: Socket, sessionName: string, clie
     });
 }
 
-function attemptReconnect(socket: Socket, sessionName: string, clientID: string) {
-    const game = getGame(sessionName);
+function attemptReconnect(socket: GameSocket, sessionName: unknown, clientID: unknown) {
+    const game = (typeof sessionName === "string") ? getGame(sessionName) : undefined;
     if (!game) {
         return AttemptReconnectResult.StaleSession;
     }

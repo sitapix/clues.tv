@@ -29,14 +29,8 @@ const UNITS: Record<string, string> = {
 };
 
 function parseRomanNumeral(numeral: string) {
-    let total = 0;
-
-    for (let i = 0; i < numeral.length; i++) {
-        const value = ROMAN_DIGITS[numeral[i]];
-        total += (value < (ROMAN_DIGITS[numeral[i + 1]] ?? 0)) ? -value : value;
-    }
-
-    return total;
+    const values = Array.from(numeral, digit => ROMAN_DIGITS[digit] ?? 0);
+    return values.reduce((total, value, i) => total + ((value < (values[i + 1] ?? 0)) ? -value : value), 0);
 }
 
 function speakRomanNumerals(text: string) {

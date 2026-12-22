@@ -3,7 +3,7 @@ import { Box, Button, Heading, IconButton, Stack } from "@chakra-ui/react";
 import { Player, PlayerSocket } from "jparty-shared";
 import { useEffect, useRef, useState } from "react";
 import { FaRedo, FaTrash, FaUndo } from "react-icons/fa";
-import { ReactSketchCanvas, ReactSketchCanvasRef } from "react-sketch-canvas";
+import { ReactSketchCanvas, type ReactSketchCanvasRef } from "react-sketch-canvas";
 
 import { socket } from "../../misc/socket";
 
@@ -11,7 +11,7 @@ const INK_COLOR = "#f2f6ff";
 
 interface PlayerSignatureProps {
     player: Player,
-    setIsEditingSignature: Function
+    setIsEditingSignature: (isEditingSignature: boolean) => void
 }
 
 export default function PlayerSignature({ player, setIsEditingSignature }: PlayerSignatureProps) {

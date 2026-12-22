@@ -1,7 +1,7 @@
 
 import {
     AudioType, FinalRevealStage, HostServerSocket, Player, PlayerResponseType, ServerSocket, SessionAnnouncement, SessionState, SessionTimeoutType,
-    SocketID, TriviaClue, TriviaClueBonus, TriviaClueDecision, VoiceLineType
+    type SocketID, TriviaClue, TriviaClueBonus, TriviaClueDecision, VoiceLineType
 } from "jparty-shared";
 
 import { Broadcast } from "./broadcast.js";
@@ -39,7 +39,7 @@ interface FinalResponse {
 // this file goes from the big picture down to the details: how each kind of clue is played, the steps they're made of, and what players can do
 export class ClueFlow {
     // whoever wins the current tossup, once we know who that is
-    private tossup?: Promise<SocketID | undefined>;
+    private tossup: Promise<SocketID | undefined> | undefined;
 
     constructor(private session: Session, private broadcast: Broadcast, private stage: Stage, private judgeResponse: JudgeResponse = getClueDecision) { }
 
@@ -106,7 +106,7 @@ export class ClueFlow {
     private async playAllPlay() {
         const { session } = this;
 
-        session.currentResponderIDs = Object.keys(session.players).filter(playerID => !session.players[playerID].removed);
+        session.currentResponderIDs = session.getRemainingPlayerIDs();
         await this.announceBonus(SessionAnnouncement.ClueBonusAllPlay);
 
         await this.readClue();
@@ -140,7 +140,7 @@ export class ClueFlow {
 
         await this.waitForResponses(PlayerResponseType.Clue, responderID);
 
-        const responder = session.players[session.currentResponderIDs[0]];
+        const responder = this.getResponders()[0];
         if (!responder) {
             // they're gone, but everyone else still wants to know the answer
             stage.playAudio(AudioType.BuzzWindowTimeout);
@@ -373,7 +373,7 @@ export class ClueFlow {
     private async revealAllPlayDecisions() {
         const { session, broadcast, stage } = this;
 
-        const responders = session.currentResponderIDs.map(responderID => session.players[responderID]).filter(responder => !!responder);
+        const responders = this.getResponders();
         const rulings = responders.map(async responder => this.ruleOnResponse(responder, await this.judge(responder)));
 
         broadcast.toHosts(HostServerSocket.RevealClueDecision, true);
@@ -401,7 +401,7 @@ export class ClueFlow {
         session.sortRespondersForFinalReveal();
 
         // request every decision at once, so that nobody has to wait for them later
-        const responses = session.currentResponderIDs.map(responderID => this.judgeFinalResponse(session.players[responderID]));
+        const responses = this.getResponders().map(responder => this.judgeFinalResponse(responder));
         const playAlongResponses = Object.values(session.players).filter(player => player.playingAlong).map(player => this.judgeFinalResponse(player));
 
         // take a breath before the first one
@@ -416,6 +416,11 @@ export class ClueFlow {
         }
 
         await this.creditPlayAlongResponses(playAlongResponses);
+    }
+
+    private getResponders() {
+        const { players, currentResponderIDs } = this.session;
+        return currentResponderIDs.map(responderID => players[responderID]).filter(responder => !!responder);
     }
 
     private judgeFinalResponse(responder: Player): FinalResponse {

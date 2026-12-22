@@ -1,7 +1,9 @@
 
 import dotenv from "dotenv";
-import { TriviaCategorySchema, TriviaClueDifficulty, TriviaClueSchema, TriviaFinalClueSchema } from "jparty-shared";
-import { AnyBulkWriteOperation, MongoClient } from "mongodb";
+import {
+    createCluesByDifficulty, getEnumValues, type TriviaCategorySchema, TriviaClueDifficulty, type TriviaClueSchema, type TriviaFinalClueSchema
+} from "jparty-shared";
+import { type AnyBulkWriteOperation, Collection, type Document, MongoClient } from "mongodb";
 
 import { CATEGORY_COLLECTION_NAME, FINAL_CLUE_COLLECTION_NAME, TRIVIA_DB_NAME } from "./trivia-db";
 import { debugLog, formatDebugLog, LogCategory, LogVerbosity } from "../misc/log";
@@ -11,6 +13,7 @@ const J_ARCHIVE_BASE_URL = "https://j-archive.com";
 const J_ARCHIVE_REQUEST_DELAY_MS = 1200;
 const J_ARCHIVE_USER_AGENT = "jparty-trivia-db-updater (jparty.io)";
 
+const CLUE_DIFFICULTIES = getEnumValues(TriviaClueDifficulty);
 const FIRST_JEOPARDY_SEASON_YEAR = 1983;
 const IMAGE_CLUE_KEYWORDS = ["seen here", "pictured here", "featured here", "shown here", "heard here"];
 
@@ -19,11 +22,11 @@ dotenv.config({ quiet: true });
 const client: MongoClient | undefined = process.env.MONGO_CONNECTION_STRING ? new MongoClient(process.env.MONGO_CONNECTION_STRING) : undefined;
 
 function getCategoryCollection() {
-    return client!.db(TRIVIA_DB_NAME).collection(CATEGORY_COLLECTION_NAME);
+    return client!.db(TRIVIA_DB_NAME).collection<TriviaCategorySchema>(CATEGORY_COLLECTION_NAME);
 }
 
 function getFinalClueCollection() {
-    return client!.db(TRIVIA_DB_NAME).collection(FINAL_CLUE_COLLECTION_NAME);
+    return client!.db(TRIVIA_DB_NAME).collection<TriviaFinalClueSchema>(FINAL_CLUE_COLLECTION_NAME);
 }
 
 // ======================
@@ -92,7 +95,7 @@ interface ScrapedFinalClue {
 
 interface ScrapedGame {
     categories: ScrapedCategory[],
-    finalClue?: ScrapedFinalClue
+    finalClue: ScrapedFinalClue | undefined
 }
 
 let lastFetchTimeMs = 0;
@@ -126,53 +129,49 @@ async function fetchPage(url: string) {
 
 // parses one board (single or double jeopardy) out of a game page. roundPrefix is "J" or "DJ" to match j-archive's clue IDs
 function parseRound(roundHTML: string, roundPrefix: string, year: number): ScrapedCategory[] {
-    const categoryNames = [...roundHTML.matchAll(/<td class="category_name">([\s\S]*?)<\/td>/g)].map(match => cleanScrapedHTML(match[1]));
+    const categoryNames = [...roundHTML.matchAll(/<td class="category_name">([\s\S]*?)<\/td>/g)].map(([_, name = ""]) => cleanScrapedHTML(name));
 
     let categories: ScrapedCategory[] = categoryNames.map(name => ({ name: name, clues: [] }));
 
     const clueMatches = [...roundHTML.matchAll(new RegExp(`<td id="clue_${roundPrefix}_(\\d+)_(\\d+)" class="clue_text">([\\s\\S]*?)<\\/td>`, "g"))];
 
-    for (const clueMatch of clueMatches) {
-        const categoryIndex = parseInt(clueMatch[1]) - 1;
-        const row = parseInt(clueMatch[2]);
+    for (const [_, column = "", row = "", clueHTML = ""] of clueMatches) {
+        const category = categories[parseInt(column) - 1];
+        const difficulty = CLUE_DIFFICULTIES.find(difficulty => difficulty === parseInt(row));
 
         // clues that reference video/image/audio media (i.e. "the film seen here...") are unplayable as text-only trivia
-        if (clueMatch[3].includes("j-archive.com/media")) {
+        if (clueHTML.includes("j-archive.com/media")) {
             continue;
         }
 
-        const question = cleanClueText(clueMatch[3]);
+        const question = cleanClueText(clueHTML);
 
         // the correct response lives in a hidden sibling cell with the same ID plus an "_r" suffix
-        const responseMatch = roundHTML.match(new RegExp(`<td id="clue_${roundPrefix}_${clueMatch[1]}_${clueMatch[2]}_r" class="clue_text"[^>]*>[\\s\\S]*?<em class="correct_response">([\\s\\S]*?)<\\/em>`));
-        const answer = responseMatch ? cleanClueText(responseMatch[1]) : "";
+        const responseMatch = roundHTML.match(new RegExp(`<td id="clue_${roundPrefix}_${column}_${row}_r" class="clue_text"[^>]*>[\\s\\S]*?<em class="correct_response">([\\s\\S]*?)<\\/em>`));
+        const answer = cleanClueText(responseMatch?.[1] ?? "");
 
-        if (!question || !answer || (categoryIndex < 0) || (categoryIndex >= categories.length)) {
+        if (!question || !answer || !category || !difficulty) {
             continue;
         }
 
-        if ((row < TriviaClueDifficulty.Easiest) || (row > TriviaClueDifficulty.Hardest)) {
-            continue;
-        }
-
-        categories[categoryIndex].clues.push({ question: question, answer: answer, difficulty: row as TriviaClueDifficulty, year: year });
+        category.clues.push({ question: question, answer: answer, difficulty: difficulty, year: year });
     }
 
     return categories.filter(category => category.name && category.clues.length);
 }
 
 function parseFinalJeopardy(roundHTML: string, year: number): ScrapedFinalClue | undefined {
-    const categoryNameMatch = roundHTML.match(/<td class="category_name">([\s\S]*?)<\/td>/);
-    const questionMatch = roundHTML.match(/<td id="clue_FJ" class="clue_text">([\s\S]*?)<\/td>/);
-    const responseMatch = roundHTML.match(/<td id="clue_FJ_r" class="clue_text"[^>]*>[\s\S]*?<em class="correct_response">([\s\S]*?)<\/em>/);
+    const categoryNameHTML = roundHTML.match(/<td class="category_name">([\s\S]*?)<\/td>/)?.[1];
+    const questionHTML = roundHTML.match(/<td id="clue_FJ" class="clue_text">([\s\S]*?)<\/td>/)?.[1];
+    const responseHTML = roundHTML.match(/<td id="clue_FJ_r" class="clue_text"[^>]*>[\s\S]*?<em class="correct_response">([\s\S]*?)<\/em>/)?.[1];
 
-    if (!categoryNameMatch || !questionMatch || !responseMatch || questionMatch[1].includes("j-archive.com/media")) {
+    if (!categoryNameHTML || !questionHTML || !responseHTML || questionHTML.includes("j-archive.com/media")) {
         return undefined;
     }
 
-    const categoryName = cleanScrapedHTML(categoryNameMatch[1]);
-    const question = cleanClueText(questionMatch[1]);
-    const answer = cleanClueText(responseMatch[1]);
+    const categoryName = cleanScrapedHTML(categoryNameHTML);
+    const question = cleanClueText(questionHTML);
+    const answer = cleanClueText(responseHTML);
 
     if (!categoryName || !question || !answer || IMAGE_CLUE_KEYWORDS.some(keyword => question.toLowerCase().includes(keyword))) {
         return undefined;
@@ -215,10 +214,8 @@ async function getGameListSinceYear(sinceYear: number) {
 
     let games: { gameID: number, airDate: string }[] = [];
 
-    for (const seasonMatch of seasonMatches) {
-        const season = seasonMatch[1];
-
-        if (!/^\d+$/.test(season) || (seasonMatch[3] < sinceDate)) {
+    for (const [_, season = "", _startDate, endDate = ""] of seasonMatches) {
+        if (!/^\d+$/.test(season) || (endDate < sinceDate)) {
             continue;
         }
 
@@ -227,9 +224,9 @@ async function getGameListSinceYear(sinceYear: number) {
         // each game row looks like: <a href="showgame.php?game_id=9262" ...>&#35;9385, aired&#160;2025-07-25</a>
         const gameMatches = [...seasonHTML.matchAll(/showgame\.php\?game_id=(\d+)"[^>]*>[\s\S]*?aired(?:&#160;|&nbsp;|\s)*(\d{4}-\d{2}-\d{2})/g)];
 
-        for (const gameMatch of gameMatches) {
-            if (gameMatch[2] >= sinceDate) {
-                games.push({ gameID: parseInt(gameMatch[1]), airDate: gameMatch[2] });
+        for (const [_, gameID = "", airDate = ""] of gameMatches) {
+            if (airDate >= sinceDate) {
+                games.push({ gameID: parseInt(gameID), airDate: airDate });
             }
         }
 
@@ -247,9 +244,7 @@ async function scrapeGamesSinceYear(sinceYear: number) {
 
     let scrapedGames: ScrapedGame[] = [];
 
-    for (let gameIndex = 0; gameIndex < gameList.length; gameIndex++) {
-        const { gameID, airDate } = gameList[gameIndex];
-
+    for (const [gameIndex, { gameID, airDate }] of gameList.entries()) {
         const gameHTML = await fetchPage(`${J_ARCHIVE_BASE_URL}/showgame.php?game_id=${gameID}`);
         scrapedGames.push(parseGame(gameHTML, airDate));
 
@@ -266,13 +261,13 @@ async function scrapeGamesSinceYear(sinceYear: number) {
 // ======================
 // db update
 // ======================
-async function getMaxFieldValue(collection: ReturnType<typeof getCategoryCollection>, projectExpression: Object) {
-    const results = await collection.aggregate([
+async function getMaxFieldValue<Schema extends Document>(collection: Collection<Schema>, projectExpression: Document | string) {
+    const [result] = await collection.aggregate<{ maxValue: unknown }>([
         { $project: { value: projectExpression } },
         { $group: { _id: null, maxValue: { $max: "$value" } } }
     ]).toArray();
 
-    return (results.length && (typeof results[0].maxValue === "number")) ? results[0].maxValue : 0;
+    return (typeof result?.maxValue === "number") ? result.maxValue : 0;
 }
 
 function getMaxClueFieldExpression(field: string) {
@@ -338,16 +333,17 @@ async function updateTriviaDatabase(scrapedGames: ScrapedGame[], write: boolean)
         let existingQuestionKeys: Set<string> = new Set();
 
         for (const sameNameCategoryID of (sameNameCategoryIDs || [])) {
-            const existingSchema = await categoryCollection.findOne({ id: sameNameCategoryID }) as unknown as TriviaCategorySchema | null;
+            const existingSchema = await categoryCollection.findOne({ id: sameNameCategoryID });
 
-            for (let difficulty = TriviaClueDifficulty.Easiest; difficulty <= TriviaClueDifficulty.Hardest; difficulty++) {
-                for (const clue of (existingSchema?.clues[difficulty as TriviaClueDifficulty] || [])) {
+            for (const difficulty of CLUE_DIFFICULTIES) {
+                for (const clue of (existingSchema?.clues[difficulty] || [])) {
                     existingQuestionKeys.add(getNormalizedKey(clue.question));
                 }
             }
         }
 
-        const categoryID = sameNameCategoryIDs ? sameNameCategoryIDs[0] : nextCategoryID;
+        const existingCategoryID = sameNameCategoryIDs?.[0];
+        const categoryID = existingCategoryID ?? nextCategoryID;
         let newClues: TriviaClueSchema[] = [];
 
         for (const clue of bucket.clues) {
@@ -375,17 +371,14 @@ async function updateTriviaDatabase(scrapedGames: ScrapedGame[], write: boolean)
 
         newClueCount += newClues.length;
 
-        if (sameNameCategoryIDs) {
+        if (existingCategoryID !== undefined) {
             debugLog(LogCategory.TriviaDatabase, `appending ${newClues.length} clues onto existing category "${bucket.name}" (id: ${categoryID})`, LogVerbosity.Verbose);
             existingCategoryUpdates.push({ categoryID: categoryID, newClues: newClues });
         }
         else {
             nextCategoryID++;
 
-            let clues = {} as Record<TriviaClueDifficulty, TriviaClueSchema[]>;
-            for (let difficulty = TriviaClueDifficulty.Easiest; difficulty <= TriviaClueDifficulty.Hardest; difficulty++) {
-                clues[difficulty as TriviaClueDifficulty] = newClues.filter(clue => clue.difficulty === difficulty);
-            }
+            const clues = createCluesByDifficulty(difficulty => newClues.filter(clue => clue.difficulty === difficulty));
 
             const name = bucket.name.toLowerCase();
 
@@ -401,16 +394,16 @@ async function updateTriviaDatabase(scrapedGames: ScrapedGame[], write: boolean)
     }
 
     if (newCategories.length) {
-        const insertResult = await categoryCollection.insertMany(newCategories as any[]);
+        const insertResult = await categoryCollection.insertMany(newCategories);
         debugLog(LogCategory.TriviaDatabase, `inserted ${insertResult.insertedCount}/${newCategories.length} new categories`, LogVerbosity.Normal);
     }
 
     if (existingCategoryUpdates.length) {
-        let bulkOperations: AnyBulkWriteOperation[] = [];
+        let bulkOperations: AnyBulkWriteOperation<TriviaCategorySchema>[] = [];
 
         for (const update of existingCategoryUpdates) {
             // append each new clue onto the array matching its difficulty
-            let pushOperation: Record<string, Object> = {};
+            let pushOperation: Record<string, { $each: TriviaClueSchema[] }> = {};
 
             for (let difficulty = TriviaClueDifficulty.Easiest; difficulty <= TriviaClueDifficulty.Hardest; difficulty++) {
                 const cluesAtDifficulty = update.newClues.filter(clue => clue.difficulty === difficulty);
@@ -419,7 +412,7 @@ async function updateTriviaDatabase(scrapedGames: ScrapedGame[], write: boolean)
                 }
             }
 
-            bulkOperations.push({ updateOne: { filter: { id: update.categoryID }, update: { $push: pushOperation } as any } });
+            bulkOperations.push({ updateOne: { filter: { id: update.categoryID }, update: { $push: pushOperation } } });
         }
 
         const bulkResult = await categoryCollection.bulkWrite(bulkOperations);
@@ -430,7 +423,7 @@ async function updateTriviaDatabase(scrapedGames: ScrapedGame[], write: boolean)
 async function updateFinalClueDatabase(scrapedGames: ScrapedGame[], write: boolean) {
     const finalClueCollection = getFinalClueCollection();
 
-    const scrapedFinalClues = scrapedGames.map(game => game.finalClue).filter(finalClue => !!finalClue) as ScrapedFinalClue[];
+    const scrapedFinalClues = scrapedGames.map(game => game.finalClue).filter(finalClue => !!finalClue);
 
     let existingQuestionKeys: Set<string> = new Set();
 
@@ -467,7 +460,7 @@ async function updateFinalClueDatabase(scrapedGames: ScrapedGame[], write: boole
         return;
     }
 
-    const insertResult = await finalClueCollection.insertMany(newFinalClues as any[]);
+    const insertResult = await finalClueCollection.insertMany(newFinalClues);
     debugLog(LogCategory.TriviaDatabase, `inserted ${insertResult.insertedCount}/${newFinalClues.length} new final clues`, LogVerbosity.Normal);
 }
 

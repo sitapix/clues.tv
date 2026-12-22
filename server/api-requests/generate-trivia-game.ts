@@ -1,9 +1,8 @@
 
 import {
-    CLUE_DIFFICULTY_DISTRIBUTIONS,
-    getRandomChoice, getRandomNum, getWeightedRandomNum,
-    RATED_CLUE_BONUS_POSITION_DISTRIBUTION, RATED_CLUE_DIFFICULTY_ORDER, TriviaCategory, TriviaCategorySchema,
-    TriviaClueBonus, TriviaClue, TriviaClueDifficulty, TriviaCluePosition, TriviaClueSchema, TriviaGame, TriviaGameSettings, TriviaRoundSettings, TriviaRound,
+    CLUE_DIFFICULTY_DISTRIBUTIONS, getEnumValues, getRandomChoice, getRandomNum, getWeightedRandomNum, RATED_CLUE_BONUS_POSITION_DISTRIBUTION,
+    RATED_CLUE_DIFFICULTY_ORDER, TriviaCategory, TriviaClueBonus, TriviaClue, TriviaClueDifficulty, type TriviaClueSchema, TriviaGame, TriviaGameSettings,
+    TriviaRoundSettings, TriviaRound
 } from "jparty-shared";
 
 import { getRandomCategorySchema, getRandomFinalClueSchema } from "./trivia-db.js";
@@ -23,7 +22,7 @@ function generateTriviaClue(roundSettings: TriviaRoundSettings, clueSchema: Triv
     clueSchema.question = formatText(clueSchema.question);
     clueSchema.answer = formatText(clueSchema.answer);
 
-    return new TriviaClue(clueSchema, roundSettings.clueValueStep, clueIndex);
+    return TriviaClue.fromSchema(clueSchema, roundSettings.clueValueStep, clueIndex);
 }
 
 /*
@@ -78,7 +77,7 @@ async function generateTriviaCategory(gameSettings: TriviaGameSettings, roundSet
         categorySchema.clues[difficulty] = (categorySchema.clues[difficulty] || []).filter((clueSchema: TriviaClueSchema) => !likelyToBeImageClue(clueSchema.question));
     }
 
-    let triviaCategory = new TriviaCategory(categorySchema);
+    let triviaCategory = new TriviaCategory(categorySchema.id, categorySchema.name);
 
     let usedClueIDs = new Set<number>();
     let usedAnswers = new Set<string>();
@@ -90,13 +89,13 @@ async function generateTriviaCategory(gameSettings: TriviaGameSettings, roundSet
     }
 
     // generate a clue for each difficulty in the rolled order
-    for (let clueIndex = 0; clueIndex < roundSettings.numClues; clueIndex++) {
-        const possibleClues = categorySchema.clues[clueDifficultyOrder[clueIndex]]
+    for (const [clueIndex, difficulty] of clueDifficultyOrder.entries()) {
+        const possibleClues = categorySchema.clues[difficulty]
             .filter((clueSchema: TriviaClueSchema) => !usedClueIDs.has(clueSchema.id) && !isDuplicateAnswer(clueSchema.answer));
 
         if (!possibleClues.length) {
             debugLog(LogCategory.TriviaDatabase, `ran out of usable clues for "${triviaCategory.name}", trying a different category`, LogVerbosity.Verbose);
-            return;
+            return undefined;
         }
 
         const clueSchema = getRandomChoice<TriviaClueSchema>(possibleClues);
@@ -119,16 +118,8 @@ function isFinalWagerRound(roundSettings: TriviaRoundSettings) {
 async function generateFinalWagerCategory(gameSettings: TriviaGameSettings, roundSettings: TriviaRoundSettings) {
     const finalClueSchema = await getRandomFinalClueSchema(gameSettings.minClueYear, gameSettings.maxClueYear);
     if (!finalClueSchema) {
-        return;
+        return undefined;
     }
-
-    const categorySchema: TriviaCategorySchema = {
-        id: finalClueSchema.id,
-        name: formatText(finalClueSchema.category_name),
-        clues: {} as Record<TriviaClueDifficulty, TriviaClueSchema[]>
-    };
-
-    let triviaCategory = new TriviaCategory(categorySchema);
 
     const clueSchema: TriviaClueSchema = {
         id: finalClueSchema.id,
@@ -139,9 +130,7 @@ async function generateFinalWagerCategory(gameSettings: TriviaGameSettings, roun
         year: finalClueSchema.year
     };
 
-    triviaCategory.clues = [generateTriviaClue(roundSettings, clueSchema, 0)];
-
-    return triviaCategory;
+    return new TriviaCategory(finalClueSchema.id, formatText(finalClueSchema.category_name), [generateTriviaClue(roundSettings, clueSchema, 0)]);
 }
 
 // usedCategoryIDs has every category that's already in this game, including the ones from previous rounds
@@ -210,14 +199,13 @@ function canUseRatedClueBonusPosition(roundSettings: TriviaRoundSettings) {
 
 // apply clue bonuses to the specified number of clues after the game is fully generated from static data
 function addClueBonuses(triviaGame: TriviaGame) {
-    for (let roundIndex = 0; roundIndex < triviaGame.settings.roundSettings.length; roundIndex++) {
-        const roundSettings = triviaGame.settings.roundSettings[roundIndex];
+    for (const [roundIndex, round] of triviaGame.rounds.entries()) {
+        const roundSettings = round.settings;
 
         let usedCategoryIDs: number[] = [];
-        let usedCluePositions: string[] = [];
+        let usedClues = new Set<TriviaClue>();
 
-        for (const _ of Object.keys(TriviaClueBonus)) {
-            const clueBonus: TriviaClueBonus = parseInt(_);
+        for (const clueBonus of getEnumValues(TriviaClueBonus)) {
             const bonusCount = roundSettings.clueBonusCounts[clueBonus];
 
             // skip any clue bonus that doesn't have a specified count
@@ -246,21 +234,19 @@ function addClueBonuses(triviaGame: TriviaGame) {
                     continue;
                 }
 
-                let position = { categoryIndex: categoryIndex, clueIndex: clueIndex } as TriviaCluePosition;
+                const category = round.categories[categoryIndex];
+                const clue = category?.clues[clueIndex];
 
-                if (usedCluePositions.includes(JSON.stringify(position))) {
+                if (!clue || usedClues.has(clue)) {
                     continue;
                 }
 
-                const categoryName = triviaGame.rounds[roundIndex].categories[categoryIndex].name;
-                const clueValue = triviaGame.rounds[roundIndex].categories[categoryIndex].clues[clueIndex].value;
+                debugLog(LogCategory.TriviaDatabase, `adding ${TriviaClueBonus[clueBonus]} to "${category.name}" for $${clue.value}`, LogVerbosity.Verbose);
 
-                debugLog(LogCategory.TriviaDatabase, `adding ${TriviaClueBonus[clueBonus]} to \"${categoryName}\" for $${clueValue}`, LogVerbosity.Verbose);
-
-                triviaGame.rounds[roundIndex].categories[categoryIndex].clues[clueIndex].bonus = clueBonus;
+                clue.bonus = clueBonus;
 
                 usedCategoryIDs.push(categoryIndex);
-                usedCluePositions.push(JSON.stringify(position));
+                usedClues.add(clue);
                 cluesAssigned++;
             }
 

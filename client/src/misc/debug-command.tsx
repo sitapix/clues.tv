@@ -20,6 +20,20 @@ export enum DebugCommand {
     UpdateReadingCategoryIndex
 }
 
+interface DebugCommandArgs {
+    [DebugCommand.PopulatePlaceholderData]: [];
+    [DebugCommand.UpdateSessionState]: [sessionState: SessionState];
+    [DebugCommand.UpdatePlayerState]: [playerState: PlayerState];
+    [DebugCommand.SelectClue]: [categoryIndex: number, clueIndex: number];
+    [DebugCommand.StartTimeout]: [];
+    [DebugCommand.ShowAnnouncement]: [];
+    [DebugCommand.HideAnnouncement]: [];
+    [DebugCommand.UpdateReadingCategoryIndex]: [categoryIndex?: number];
+}
+
+// a command, and whatever that specific command needs to know
+type DebugCommandCall = { [Command in DebugCommand]: [command: Command, ...args: DebugCommandArgs[Command]] }[DebugCommand];
+
 function getPlaceholderSessionPlayers(triviaCategory?: TriviaCategory, triviaClue?: TriviaClue) {
     let player1 = new Player("1", "luffy");
     let player2 = new Player("2", "zoro");
@@ -50,17 +64,17 @@ function getPlaceholderSessionPlayers(triviaCategory?: TriviaCategory, triviaClu
     return { "socket1": player1, "socket2": player2, "socket3": player3, };
 }
 
-export function handleDebugCommand(command: DebugCommand, ...args: any[]) {
+export function handleDebugCommand(...call: DebugCommandCall) {
     if (!isOffline) {
         return;
     }
 
-    switch (command) {
+    switch (call[0]) {
         case DebugCommand.PopulatePlaceholderData:
             {
                 const triviaRound = TriviaRound.clone(PLACEHOLDER_TRIVIA_ROUND);
                 const triviaCategory = triviaRound.categories[0];
-                const triviaClue = triviaCategory.clues[0];
+                const triviaClue = triviaCategory?.clues[0];
 
                 emitMockSocketEvent(ServerSocket.UpdateSessionName, "test");
                 emitMockSocketEvent(ServerSocket.UpdateSessionPlayers, getPlaceholderSessionPlayers(triviaCategory, triviaClue));
@@ -76,29 +90,33 @@ export function handleDebugCommand(command: DebugCommand, ...args: any[]) {
             break;
         case DebugCommand.UpdateSessionState:
             {
-                emitMockSocketEvent(ServerSocket.UpdateSessionState, ...args);
-                emitMockSocketEvent(HostServerSocket.RevealClueDecision, args[0] === SessionState.ReadingClueDecision);
+                const [_, sessionState] = call;
+                emitMockSocketEvent(ServerSocket.UpdateSessionState, sessionState);
+                emitMockSocketEvent(HostServerSocket.RevealClueDecision, sessionState === SessionState.ReadingClueDecision);
             }
             break;
         case DebugCommand.UpdatePlayerState:
             {
-                let sessionPlayers = getPlaceholderSessionPlayers();
-                sessionPlayers["socket1"].state = args[0] as PlayerState;
+                const [_, playerState] = call;
+                const sessionPlayers = getPlaceholderSessionPlayers();
+                sessionPlayers["socket1"].state = playerState;
 
                 emitMockSocketEvent(ServerSocket.UpdateSessionPlayers, sessionPlayers);
             }
             break;
         case DebugCommand.SelectClue:
             {
-                if (args[0] < 0 || args[1] < 0) {
+                const [_, categoryIndex, clueIndex] = call;
+
+                const triviaRound = TriviaRound.clone(PLACEHOLDER_TRIVIA_ROUND);
+                const triviaCategory = triviaRound.categories[categoryIndex];
+                const triviaClue = triviaCategory?.clues[clueIndex];
+
+                if (!triviaClue) {
                     return;
                 }
 
-                emitMockSocketEvent(ServerSocket.SelectClue, ...args);
-
-                const triviaRound = TriviaRound.clone(PLACEHOLDER_TRIVIA_ROUND);
-                const triviaCategory = triviaRound.categories[args[0]];
-                const triviaClue = triviaCategory.clues[args[1]];
+                emitMockSocketEvent(ServerSocket.SelectClue, categoryIndex, clueIndex);
 
                 // a decision only shows up on the clue it belongs to
                 emitMockSocketEvent(ServerSocket.UpdateSessionPlayers, getPlaceholderSessionPlayers(triviaCategory, triviaClue));
@@ -115,7 +133,7 @@ export function handleDebugCommand(command: DebugCommand, ...args: any[]) {
             break;
         case DebugCommand.StartTimeout:
             {
-                emitMockSocketEvent(ServerSocket.StartTimeout, SessionTimeoutType.Announcement, Date.now(), Date.now() + 60000);
+                emitMockSocketEvent(ServerSocket.StartTimeout, SessionTimeoutType.Announcement, Date.now(), Date.now() + 60000, 0);
             }
             break;
         case DebugCommand.ShowAnnouncement:
@@ -138,7 +156,7 @@ export function handleDebugCommand(command: DebugCommand, ...args: any[]) {
             break;
         case DebugCommand.UpdateReadingCategoryIndex:
             {
-                emitMockSocketEvent(HostServerSocket.UpdateReadingCategoryIndex, args[0] || 0);
+                emitMockSocketEvent(HostServerSocket.UpdateReadingCategoryIndex, call[1] ?? 0);
             }
     }
 }

@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import {
-    HostServerSocket, PLACEHOLDER_TRIVIA_ROUND, Player, PlayerState, ServerSocket, SessionAnnouncement, SessionPlayers, SessionState, TriviaClueBonus,
-    TriviaClueDecision, TriviaClueDecisionInfo, TriviaGameSettingsPreset, TriviaRound
+    HostServerSocket, PLACEHOLDER_TRIVIA_ROUND, Player, PlayerState, type ServerEvent, type ServerEventArgs, type ServerEventHandler, type ServerEventHandlers,
+    ServerSocket, SessionAnnouncement, type SessionPlayers, SessionState, type SignaturePath, TriviaClueBonus, TriviaClueDecision, TriviaClueDecisionInfo,
+    TriviaGameSettingsPreset, TriviaRound
 } from "jparty-shared";
 
 import { getClueView } from "../client/src/session/clue-view";
@@ -12,7 +13,13 @@ import { SessionSnapshotBuilder } from "../client/src/session/session-snapshot";
 
 function createBuilder(holdPartialUpdates?: boolean) {
     const builder = new SessionSnapshotBuilder(holdPartialUpdates);
-    const send = (event: ServerSocket | HostServerSocket, ...args: any[]) => builder.handlers[event](...args);
+    const handlers: ServerEventHandlers = builder.handlers;
+
+    const send = <E extends ServerEvent>(event: E, ...args: ServerEventArgs<E>) => {
+        const handler: ServerEventHandler<E> | undefined = handlers[event];
+        assert.ok(handler);
+        handler(...args);
+    };
 
     return { builder, send };
 }
@@ -71,14 +78,15 @@ describe("session snapshot", () => {
 
     test("signatures survive every other update", () => {
         const { builder, send } = createBuilder();
-        send(ServerSocket.UpdatePlayerSignatures, { ann: { imageBase64: "image", canvasPath: ["stroke"] } });
+        const stroke: SignaturePath = { drawMode: true, strokeColor: "white", strokeWidth: 6, paths: [{ x: 1, y: 2 }] };
+        send(ServerSocket.UpdatePlayerSignatures, { ann: { imageBase64: "image", canvasPath: [stroke] } });
         send(ServerSocket.UpdateSessionPlayers, { ann: new Player("1", "ann") });
         assert.equal(builder.snapshot.sessionPlayers.ann.signatureImageBase64, "image");
 
         // only whoever drew it gets the strokes, so an update without them doesn't mean they're gone
         send(ServerSocket.UpdatePlayerSignatures, { ann: { imageBase64: "new image" } });
         assert.equal(builder.snapshot.sessionPlayers.ann.signatureImageBase64, "new image");
-        assert.deepEqual(builder.snapshot.sessionPlayers.ann.signatureCanvasPath, ["stroke"]);
+        assert.deepEqual(builder.snapshot.sessionPlayers.ann.signatureCanvasPath, [stroke]);
     });
 
     test("new settings mean that there's a new preview on its way", () => {

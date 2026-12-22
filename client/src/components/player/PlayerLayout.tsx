@@ -1,7 +1,7 @@
 
 import { Box, Flex, Spinner } from "@chakra-ui/react";
 import { Player, PlayerResponseType, PlayerState, SessionState } from "jparty-shared";
-import { useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { CSSTransition, SwitchTransition } from "react-transition-group";
 
 import PlayerBuzzer from "./PlayerBuzzer";
@@ -67,7 +67,7 @@ export default function PlayerLayout() {
     const isInGame = (context.sessionState !== SessionState.Lobby) && (context.sessionState !== SessionState.GameOver);
 
     // returns both the JSX component and a state representing the specific component that was returned
-    const getPlayerComponent = () => {
+    const getPlayerComponent = (): [ReactNode, PlayerComponentState] => {
         if (!player) {
             if (context.sessionState === SessionState.Lobby) {
                 return [<PlayerLobby />, PlayerComponentState.Lobby];
@@ -119,7 +119,7 @@ export default function PlayerLayout() {
     const [PlayerComponent, componentState] = getPlayerComponent();
 
     // the idle screen already has a full scoreboard
-    const showScoreStrip = [PlayerComponentState.ClueSelection, PlayerComponentState.Buzzer, PlayerComponentState.Response].includes(componentState as PlayerComponentState) &&
+    const showScoreStrip = [PlayerComponentState.ClueSelection, PlayerComponentState.Buzzer, PlayerComponentState.Response].includes(componentState) &&
         // the board needs all the space it can get
         !((componentState === PlayerComponentState.ClueSelection) && (Object.keys(context.sessionPlayers).length > MAX_COMPACT_SCOREBOARD_PLAYERS));
 
@@ -138,7 +138,7 @@ export default function PlayerLayout() {
             <Flex className={"player-screen"}>
                 <FitScreen>
                     <SwitchTransition>
-                        <CSSTransition key={componentState as PlayerComponentState} nodeRef={sessionStateRef} timeout={0} classNames={"session-state"}
+                        <CSSTransition key={componentState} nodeRef={sessionStateRef} timeout={0} classNames={"session-state"}
                             appear mountOnEnter unmountOnExit>
 
                             <Box ref={sessionStateRef} className={"player-component"}>

@@ -1,5 +1,5 @@
 import { Box, Button, Heading, useDisclosure } from "@chakra-ui/react";
-import { getSortedSessionPlayerIDs, SessionState, TriviaClueBonus, TriviaClueDecision } from "jparty-shared";
+import { getSortedSessionPlayers, SessionState, TriviaClueBonus, TriviaClueDecision } from "jparty-shared";
 
 import ClueDecisionInfo from "./ClueDecisionInfo";
 import PlayerSheet from "./PlayerSheet";
@@ -23,20 +23,19 @@ export default function PlayerDecisions({ collapsed }: PlayerDecisionsProps) {
     // the big screen gets to reveal it first
     const isWaiting = context.sessionState === SessionState.WaitingForClueDecision;
 
-    const decidedPlayerIDs = getSortedSessionPlayerIDs(context.sessionPlayers).filter(playerID => {
-        const info = context.sessionPlayers[playerID].clueDecisionInfo;
-        
+    const decidedPlayers = getSortedSessionPlayers(context.sessionPlayers).filter(([_, { clueDecisionInfo: info }]) => {
         // some of the final decisions have been revealed already while we're waiting for the rest of them
         return !!info && (info.decision !== TriviaClueDecision.NeedsMoreDetail) && (!isWaiting || (info.clue.bonus === TriviaClueBonus.AllWager));
     });
 
-    if (!decidedPlayerIDs.length) {
+    const [firstPlayer, ...otherPlayers] = decidedPlayers;
+    if (!firstPlayer) {
         return null;
     }
 
-    const decisions = decidedPlayerIDs.map(playerID => <ClueDecisionInfo key={context.sessionPlayers[playerID].clientID} playerID={playerID} />);
+    const decisions = decidedPlayers.map(([playerID, player]) => <ClueDecisionInfo key={player.clientID} playerID={playerID} />);
 
-    if (!collapsed && (decidedPlayerIDs.length <= MAX_INLINE_DECISIONS)) {
+    if (!collapsed && (decidedPlayers.length <= MAX_INLINE_DECISIONS)) {
         return (
             <Box>
                 <Heading as={"h2"} className={"section-label"}>Answers</Heading>
@@ -45,10 +44,13 @@ export default function PlayerDecisions({ collapsed }: PlayerDecisionsProps) {
         );
     }
 
+    const [firstPlayerID, { name: firstPlayerName }] = firstPlayer;
+    const firstPlayerPossessive = (firstPlayerID === context.ownPlayerID) ? "your" : `${formatPlayerName(firstPlayerName)}'s`;
+
     return (
         <Box marginTop={"1em"}>
             <Button onClick={onOpen} className={"secondary-button"} width={"100%"}>
-                {(decidedPlayerIDs.length === 1) ? `See ${(decidedPlayerIDs[0] === context.ownPlayerID) ? "your" : `${formatPlayerName(context.sessionPlayers[decidedPlayerIDs[0]].name)}'s`} answer` : `See all ${decidedPlayerIDs.length} answers`}
+                {otherPlayers.length ? `See all ${decidedPlayers.length} answers` : `See ${firstPlayerPossessive} answer`}
             </Button>
 
             <PlayerSheet label={"Answers"} isOpen={isOpen} onClose={onClose} header={<Heading as={"h2"} className={"title-text"} fontSize={"1.4em"}>Answers</Heading>}>

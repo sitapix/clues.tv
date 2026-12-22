@@ -1,11 +1,11 @@
 import {
-    AttemptReconnectResult, ClientSocket, getPresetGameSettings, HostSocket, ReservedEvent, ServerSocket, SessionPlayers, SessionState, TriviaGameSettingsPreset
+    AttemptReconnectResult, ClientSocket, getPresetGameSettings, HostSocket, ReservedEvent, ServerSocket, SessionState, TriviaGameSettingsPreset
 } from "jparty-shared";
 import { useSyncExternalStore } from "react";
 import { isMobile } from "react-device-detect";
 
 import { onServerEvents } from "./server-events";
-import { SessionSnapshot, SessionSnapshotBuilder } from "./session-snapshot";
+import { type SessionSnapshot, SessionSnapshotBuilder } from "./session-snapshot";
 import { getClientID, joinSessionName } from "../misc/client-utils";
 import { isOffline } from "../misc/env";
 import { isQAPlayer, updateQASessionName } from "../misc/qa-dashboard";
@@ -74,8 +74,10 @@ function handleConnect() {
         localStorage.setItem(LocalStorageKey.IsPlayer, "true");
     }
 
-    if (localStorage[LocalStorageKey.SessionName]) {
-        socket.emit(ClientSocket.AttemptReconnect, localStorage[LocalStorageKey.SessionName], getClientID(), (result: AttemptReconnectResult) => {
+    const sessionName = localStorage.getItem(LocalStorageKey.SessionName);
+
+    if (sessionName) {
+        socket.emit(ClientSocket.AttemptReconnect, sessionName, getClientID(), result => {
             switch (result) {
                 case AttemptReconnectResult.StaleSession:
                 case AttemptReconnectResult.InvalidClientID:
@@ -130,10 +132,7 @@ function handleRemovedFromGame() {
 
 // returns a function that stops listening
 export function startSession() {
-    const removeSnapshotHandlers = onServerEvents(Object.fromEntries(Object.entries(builder.handlers).map(([event, handler]) => [event, (...args: any[]) => {
-        handler(...args);
-        notifyIfChanged();
-    }])));
+    const removeSnapshotHandlers = onServerEvents(builder.handlers, notifyIfChanged);
 
     const removeHandlers = onServerEvents({
         [ServerSocket.CancelGame]: handleCancelGame,
@@ -142,11 +141,11 @@ export function startSession() {
             debugMode = true;
             notify();
         },
-        [ServerSocket.UpdateSessionName]: (sessionName: string) => {
+        [ServerSocket.UpdateSessionName]: sessionName => {
             localStorage.setItem(LocalStorageKey.SessionName, sessionName);
             updateQASessionName(sessionName);
         },
-        [ServerSocket.UpdateSessionPlayers]: (sessionPlayers: SessionPlayers) => {
+        [ServerSocket.UpdateSessionPlayers]: sessionPlayers => {
             if (!isPlayer && socket.id && sessionPlayers[socket.id]) {
                 isPlayer = true;
                 notify();

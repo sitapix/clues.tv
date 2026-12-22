@@ -1,5 +1,5 @@
 
-import { CheatSocket } from "jparty-shared";
+import { CheatSocket, isEnumValue } from "jparty-shared";
 
 import { LocalStorageKey } from "./ui-constants";
 import { applyUIScale } from "./ui-scale";
@@ -48,7 +48,7 @@ if (isQAMode) {
     const fakeLocalStorage = new Proxy(fakeLocalStorageMethods, {
         get(target, prop) {
             if ((typeof prop !== "string") || (prop in target)) {
-                return (target as any)[prop];
+                return Reflect.get(target, prop);
             }
 
             return fakeLocalStorageRecord[prop];
@@ -79,13 +79,22 @@ if (isQAMode) {
         fakeLocalStorageRecord[LocalStorageKey.ClientID] = qaClientID;
     }
 
+    // the parts of a socket that we need to get in between of. socket.io keeps most of these to itself
+    interface LaggySocket {
+        emit: (...args: unknown[]) => unknown;
+        onevent: (...args: unknown[]) => void;
+        onack: (...args: unknown[]) => void;
+        flags: object;
+        qaLagWrapped?: boolean;
+    }
+
     let qaLagMs = 0;
 
     // things like socket.timeout() only apply to the very next message, which might be a different one by the time that this one is sent
-    function wrapEmitWithQALag(socket: any) {
+    function wrapEmitWithQALag(socket: LaggySocket) {
         const emit = socket.emit.bind(socket);
 
-        return (...args: any[]) => {
+        return (...args: unknown[]) => {
             if (qaLagMs <= 0) {
                 return emit(...args);
             }
@@ -102,8 +111,8 @@ if (isQAMode) {
         };
     }
 
-    function wrapWithQALag(fn: Function) {
-        return (...args: any[]) => {
+    function wrapWithQALag(fn: (...args: unknown[]) => void) {
+        return (...args: unknown[]) => {
             if (qaLagMs > 0) {
                 setTimeout(() => fn(...args), qaLagMs);
             }
@@ -113,7 +122,7 @@ if (isQAMode) {
         };
     }
 
-    function applyQALag(socket: any, lagMs: number) {
+    function applyQALag(socket: LaggySocket, lagMs: number) {
         qaLagMs = Math.max(lagMs || 0, 0);
 
         if (!socket.qaLagWrapped) {
@@ -124,12 +133,18 @@ if (isQAMode) {
         }
     }
 
+    // everything that the dashboard around us can ask for
+    type QAMessage =
+        { type: "jparty-qa-font-size", fontSizePx: number } |
+        { type: "jparty-qa-cheat", cheat: unknown } |
+        { type: "jparty-qa-lag", lagMs: number };
+
     window.addEventListener("message", (event) => {
         if (event.origin !== window.location.origin) {
             return;
         }
 
-        const data = event.data;
+        const data: QAMessage | null | undefined = event.data;
         if (!data) {
             return;
         }
@@ -142,12 +157,13 @@ if (isQAMode) {
             }
         }
 
-        if ((data.type === "jparty-qa-cheat") && Object.values(CheatSocket).includes(data.cheat)) {
-            import("./socket").then(({ socket }) => socket.emit(data.cheat));
+        if ((data.type === "jparty-qa-cheat") && isEnumValue(CheatSocket, data.cheat)) {
+            const { cheat } = data;
+            import("./socket").then(({ socket }) => socket.emit(cheat));
         }
 
         if (data.type === "jparty-qa-lag") {
-            import("./socket").then(({ socket }) => applyQALag(socket, data.lagMs));
+            import("./socket").then(({ socket }) => applyQALag(socket as unknown as LaggySocket, data.lagMs));
         }
     });
 

@@ -1,6 +1,6 @@
 
 import { Box, Heading, Stack, Text } from "@chakra-ui/react";
-import { FinalRevealStage, getSortedSessionPlayerIDs, Player, PlayerResponseType, SessionState, TriviaClue, TriviaClueBonus, TriviaClueDecision } from "jparty-shared";
+import { FinalRevealStage, getSortedSessionPlayers, Player, PlayerResponseType, SessionState, TriviaClue, TriviaClueBonus, TriviaClueDecision } from "jparty-shared";
 import { useRef } from "react";
 import { CSSTransition, SwitchTransition } from "react-transition-group";
 
@@ -14,11 +14,11 @@ interface ResponderInfoProps {
     triviaClue: TriviaClue,
     responder: Player | undefined,
     responseType: PlayerResponseType,
-    showClueDecision?: boolean,
-    numSubmittedResponders?: number,
-    numResponders?: number,
-    buzzersOpen?: boolean,
-    isChecking?: boolean
+    showClueDecision?: boolean | undefined,
+    numSubmittedResponders?: number | undefined,
+    numResponders?: number | undefined,
+    buzzersOpen?: boolean | undefined,
+    isChecking?: boolean | undefined
 }
 
 const MAX_SHOWN_NAMES = 3;
@@ -63,7 +63,7 @@ export default function ResponderInfo({ triviaClue, responder, responseType, sho
     const isPlayAlongReveal = showAllPlayResults && isFinalClue && (playAlongNames.length > 0);
     const didAnyoneWager = Object.values(context.sessionPlayers).some(getDecision);
 
-    let responderInfoState: any = "none";
+    let responderInfoState: string = "none";
     let responderInfoBox = <></>;
 
     if (context.sessionState === SessionState.ClueTossup) {
@@ -108,8 +108,8 @@ export default function ResponderInfo({ triviaClue, responder, responseType, sho
             );
         }
         else if (showAllPlayResults) {
-            const correctResponderNames = getSortedSessionPlayerIDs(context.sessionPlayers)
-                .map(playerID => context.sessionPlayers[playerID])
+            const correctResponderNames = getSortedSessionPlayers(context.sessionPlayers)
+                .map(([_, player]) => player)
                 .filter(player => getDecision(player)?.decision === TriviaClueDecision.Correct)
                 .map(player => player.name.toUpperCase());
 
@@ -183,7 +183,7 @@ export default function ResponderInfo({ triviaClue, responder, responseType, sho
                             appear mountOnEnter unmountOnExit>
 
                             <Box id={"signature-box"} className={`box screen ${verdictClassName}`} padding={showClueDecision ? "1em" : "0em"}>
-                                <Box ref={clueDecisionRef} height={showClueDecision ? undefined : "100%"} width={"100%"}>
+                                <Box ref={clueDecisionRef} height={showClueDecision ? "auto" : "100%"} width={"100%"}>
                                     {(showClueDecision && clueDecisionInfo) ?
                                         <>
                                             <Text fontSize={"1.25em"} lineHeight={1.15}><b>{clueDecisionInfo.decision.toUpperCase()}</b></Text>

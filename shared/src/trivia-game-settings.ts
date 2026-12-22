@@ -1,24 +1,24 @@
 
 import { TriviaClueBonus, TriviaGameDifficulty, TriviaRoundType } from "./trivia-game-constants";
-import { getEnumKeys } from "./utils";
+import { getEnumValues, type Serialized } from "./utils";
 
 export class TriviaGameSettings {
-    static MIN_CLUE_YEAR = 1983;
-    static MAX_CLUE_YEAR = Math.max(2026, new Date().getFullYear());
+    static readonly MIN_CLUE_YEAR = 1983;
+    static readonly MAX_CLUE_YEAR = Math.max(2026, new Date().getFullYear());
 
-    static MIN_BUZZ_WINDOW_DURATION_SEC = 1;
-    static MAX_BUZZ_WINDOW_DURATION_SEC = 10;
+    static readonly MIN_BUZZ_WINDOW_DURATION_SEC = 1;
+    static readonly MAX_BUZZ_WINDOW_DURATION_SEC = 10;
 
-    static MIN_RESPONSE_DURATION_SEC = 1;
-    static MAX_RESPONSE_DURATION_SEC = 30;
+    static readonly MIN_RESPONSE_DURATION_SEC = 1;
+    static readonly MAX_RESPONSE_DURATION_SEC = 30;
 
-    static MIN_REVEAL_DECISION_DURATION_SEC = 1;
-    static MAX_REVEAL_DECISION_DURATION_SEC = 10;
+    static readonly MIN_REVEAL_DECISION_DURATION_SEC = 1;
+    static readonly MAX_REVEAL_DECISION_DURATION_SEC = 10;
 
-    static MIN_NUM_ROUNDS = 1;
-    static MAX_NUM_ROUNDS = 10;
+    static readonly MIN_NUM_ROUNDS = 1;
+    static readonly MAX_NUM_ROUNDS = 10;
 
-    static ESTIMATED_MINUTES_PER_CLUE = 0.6;
+    static readonly ESTIMATED_MINUTES_PER_CLUE = 0.6;
 
     constructor(
         public minClueYear: number,
@@ -30,7 +30,7 @@ export class TriviaGameSettings {
         public roundSettings: TriviaRoundSettings[]
     ) { }
 
-    static clone(source: TriviaGameSettings) {
+    static clone(source: Serialized<TriviaGameSettings>) {
         const clonedRoundSettings = source.roundSettings.map(roundSettings => TriviaRoundSettings.clone(roundSettings));
         return new TriviaGameSettings(source.minClueYear, source.maxClueYear, source.difficulty,
             source.buzzWindowDurationSec, source.responseDurationSec, source.revealDecisionDurationSec,
@@ -62,9 +62,11 @@ export class TriviaGameSettings {
             return { isRated: false, notRatedReason: "wrong number of rounds" };
         }
 
-        for (let roundIndex = 0; roundIndex < this.roundSettings.length; roundIndex++) {
-            const roundSettings = this.roundSettings[roundIndex];
+        for (const [roundIndex, roundSettings] of this.roundSettings.entries()) {
             const defaultRoundSettings = NORMAL_GAME_SETTINGS.roundSettings[roundIndex];
+            if (!defaultRoundSettings) {
+                return { isRated: false, notRatedReason: "wrong number of rounds" };
+            }
 
             if (roundSettings.type != defaultRoundSettings.type) {
                 return { isRated: false, notRatedReason: `round ${roundIndex + 1} has wrong type` };
@@ -82,8 +84,7 @@ export class TriviaGameSettings {
                 return { isRated: false, notRatedReason: `round ${roundIndex + 1} has the wrong clue value step` };
             }
 
-            for (const _ of getEnumKeys(TriviaClueBonus)) {
-                const clueBonus: TriviaClueBonus = parseInt(_);
+            for (const clueBonus of getEnumValues(TriviaClueBonus)) {
                 const clueBonusName = TriviaClueBonus[clueBonus].toLowerCase();
 
                 if (roundSettings.clueBonusCounts[clueBonus] != defaultRoundSettings.clueBonusCounts[clueBonus]) {
@@ -149,39 +150,25 @@ export class TriviaGameSettings {
             return true;
         }
 
-        for (let roundIndex = 0; roundIndex < this.roundSettings.length; roundIndex++) {
-            if (this.roundSettings[roundIndex].isInvalid()) {
-                return true;
-            }
-        }
-
-        return false;
+        return this.roundSettings.some(roundSettings => roundSettings.isInvalid());
     }
 }
 
 // "rated" means that this game will count for competitive player statistics (especially the public leaderboard)
-export interface TriviaGameRating {
-    isRated: boolean,
-    notRatedReason?: string
-}
+export type TriviaGameRating = { isRated: true } | { isRated: false, notRatedReason: string };
 
 // how many of each clue bonus will appear in a given round (if any)
-export interface TriviaClueBonusCounts {
-    [TriviaClueBonus.None]?: number;
-    [TriviaClueBonus.Wager]?: number;
-    [TriviaClueBonus.AllWager]?: number;
-    [TriviaClueBonus.AllPlay]?: number;
-}
+export type TriviaClueBonusCounts = Partial<Record<TriviaClueBonus, number>>;
 
 export class TriviaRoundSettings {
-    static MIN_NUM_CATEGORIES_PER_ROUND = 1;
-    static MAX_NUM_CATEGORIES_PER_ROUND = 10;
+    static readonly MIN_NUM_CATEGORIES_PER_ROUND = 1;
+    static readonly MAX_NUM_CATEGORIES_PER_ROUND = 10;
 
-    static MIN_NUM_CLUES_PER_CATEGORY = 1;
-    static MAX_NUM_CLUES_PER_CATEGORY = 10;
+    static readonly MIN_NUM_CLUES_PER_CATEGORY = 1;
+    static readonly MAX_NUM_CLUES_PER_CATEGORY = 10;
 
-    static MIN_CLUE_VALUE_STEP = 0;
-    static MAX_CLUE_VALUE_STEP = 1000;
+    static readonly MIN_CLUE_VALUE_STEP = 0;
+    static readonly MAX_CLUE_VALUE_STEP = 1000;
 
     constructor(
         public type: TriviaRoundType,
@@ -191,9 +178,8 @@ export class TriviaRoundSettings {
         public clueBonusCounts: TriviaClueBonusCounts
     ) { }
 
-    static clone(source: TriviaRoundSettings) {
-        const clonedClueBonusCounts = JSON.parse(JSON.stringify(source.clueBonusCounts));
-        return new TriviaRoundSettings(source.type, source.numCategories, source.numClues, source.clueValueStep, clonedClueBonusCounts);
+    static clone(source: Serialized<TriviaRoundSettings>) {
+        return new TriviaRoundSettings(source.type, source.numCategories, source.numClues, source.clueValueStep, structuredClone(source.clueBonusCounts));
     }
 
     getTotalNumClues() {

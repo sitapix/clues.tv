@@ -4,15 +4,16 @@ import { afterEach, beforeEach, describe, mock, test } from "node:test";
 
 import {
     canReverseDecision, getNumRequiredReversalVotes, getPresetGameSettings, HostReaction, HostServerSocket, NORMAL_GAME_SETTINGS, PauseReason, Player,
-    PlayerResponseType, PlayerState, ServerSocket, SessionPlayers, SessionState, SessionTimeoutType, TriviaCategory, TriviaClue, TriviaClueBonus, TriviaClueDecision,
-    TriviaGame, TriviaGameSettings, TriviaGameSettingsPreset, TriviaRound, TriviaRoundSettings, TriviaRoundType, wouldReversalDisqualify
+    PlayerResponseType, PlayerState, type ServerEvent, ServerSocket, type SessionPlayers, SessionState, SessionTimeoutType, TriviaCategory, TriviaClue,
+    TriviaClueBonus, TriviaClueDecision, TriviaGame, TriviaGameSettings, TriviaGameSettingsPreset, TriviaRound, TriviaRoundSettings, TriviaRoundType,
+    wouldReversalDisqualify
 } from "jparty-shared";
 
 import "./no-services";
 import { ActionWindow } from "../server/session/action-window";
-import { Audience, AudienceEvent } from "../server/session/audience";
+import type { Audience } from "../server/session/audience";
 import { Broadcast } from "../server/session/broadcast";
-import { ClueFlow, JudgeResponse } from "../server/session/clue-flow";
+import { ClueFlow, type JudgeResponse } from "../server/session/clue-flow";
 import { GameFlow } from "../server/session/game-flow";
 import { GamePreparation } from "../server/session/game-preparation";
 import { HostReactions } from "../server/session/host-reactions";
@@ -30,17 +31,14 @@ let nextClueID = 1;
 
 function createClue(bonus = TriviaClueBonus.None, value = 200) {
     const id = nextClueID++;
-    const clue = new TriviaClue({ id, category_id: 1, question: `question ${id}`, answer: `answer ${id}`, difficulty: 1, year: 2020 }, value, 0);
+    const clue = TriviaClue.fromSchema({ id, category_id: 1, question: `question ${id}`, answer: `answer ${id}`, difficulty: 1, year: 2020 }, value, 0);
     clue.bonus = bonus;
 
     return clue;
 }
 
 function createCategory(...clues: TriviaClue[]) {
-    const category = new TriviaCategory({ id: nextClueID++, name: "things", clues: {} as any });
-    category.clues = clues;
-
-    return category;
+    return new TriviaCategory(nextClueID++, "things", clues);
 }
 
 function createRound(...categories: TriviaCategory[]) {
@@ -365,13 +363,13 @@ describe("time", () => {
 
     describe("game flow", () => {
         class FakeAudience implements Audience {
-            events: { event: AudienceEvent, args: any[] }[] = [];
+            events: { event: ServerEvent, args: unknown[] }[] = [];
 
-            toEveryone(event: AudienceEvent, ...args: any[]) { this.events.push({ event, args }); }
-            toEveryoneExcept(_: string[], event: AudienceEvent, ...args: any[]) { this.events.push({ event, args }); }
-            toClients(_: string[], event: AudienceEvent, ...args: any[]) { this.events.push({ event, args }); }
+            toEveryone(event: ServerEvent, ...args: unknown[]) { this.events.push({ event, args }); }
+            toEveryoneExcept(_: string[], event: ServerEvent, ...args: unknown[]) { this.events.push({ event, args }); }
+            toClients(_: string[], event: ServerEvent, ...args: unknown[]) { this.events.push({ event, args }); }
 
-            last(event: AudienceEvent) { return this.events.filter(sent => sent.event === event).at(-1)?.args; }
+            last(event: ServerEvent) { return this.events.filter(sent => sent.event === event).at(-1)?.args; }
         }
 
         // let anything that's waiting on a promise catch up
@@ -521,7 +519,7 @@ describe("time", () => {
             await skipUntil(() => session.state === SessionState.PromptClueSelection);
 
             const updates = audience.events.filter(({ event }) => event === ServerSocket.UpdateSessionPlayers);
-            assert.ok(updates.some(({ args }) => args[0].ann.clueDecisionInfo));
+            assert.ok(updates.some(({ args }) => (args[0] as SessionPlayers).ann.clueDecisionInfo));
 
             const everything = JSON.stringify(updates);
             assert.ok(!everything.includes("client-ann"));

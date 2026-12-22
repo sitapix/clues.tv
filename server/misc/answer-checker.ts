@@ -56,7 +56,7 @@ function getWords(text: string) {
 function getAcceptedAnswers(answer: string) {
     const accepted = [answer.replace(/\([^)]*\)/g, " "), answer.replace(/[()]/g, " ")];
 
-    for (const [_, aside] of answer.matchAll(/\(([^)]*)\)/g)) {
+    for (const [_, aside = ""] of answer.matchAll(/\(([^)]*)\)/g)) {
         const alternative = aside.match(/^\s*or\s+(.+)$/i)?.[1] ?? aside.match(/^(.+?)\s+(?:is\s+|was\s+)?(?:also\s+)?accepted\s*$/i)?.[1];
         if (alternative) {
             accepted.push(alternative);
@@ -68,23 +68,29 @@ function getAcceptedAnswers(answer: string) {
 
 // how many letters have to be added, removed, replaced or swapped to turn one word into another
 export function getEditDistance(a: string, b: string) {
-    const distances = Array.from({ length: a.length + 1 }, (_, i) => [i, ...new Array(b.length).fill(0)]);
-    for (let j = 0; j <= b.length; j++) {
-        distances[0][j] = j;
-    }
+    // distances[i][j] is how far apart the first i letters of a are from the first j letters of b
+    const distances: number[][] = [];
+    const getDistance = (i: number, j: number) => distances[i]?.[j] ?? Infinity;
 
-    for (let i = 1; i <= a.length; i++) {
-        for (let j = 1; j <= b.length; j++) {
-            const cost = (a[i - 1] === b[j - 1]) ? 0 : 1;
-            distances[i][j] = Math.min(distances[i - 1][j] + 1, distances[i][j - 1] + 1, distances[i - 1][j - 1] + cost);
+    for (let i = 0; i <= a.length; i++) {
+        const row: number[] = [];
+        distances.push(row);
 
-            if ((i > 1) && (j > 1) && (a[i - 1] === b[j - 2]) && (a[i - 2] === b[j - 1])) {
-                distances[i][j] = Math.min(distances[i][j], distances[i - 2][j - 2] + 1);
+        for (let j = 0; j <= b.length; j++) {
+            if (!i || !j) {
+                row.push(i + j);
+                continue;
             }
+
+            const cost = (a[i - 1] === b[j - 1]) ? 0 : 1;
+            const isSwapped = (i > 1) && (j > 1) && (a[i - 1] === b[j - 2]) && (a[i - 2] === b[j - 1]);
+
+            row.push(Math.min(getDistance(i - 1, j) + 1, getDistance(i, j - 1) + 1, getDistance(i - 1, j - 1) + cost,
+                isSwapped ? getDistance(i - 2, j - 2) + 1 : Infinity));
         }
     }
 
-    return distances[a.length][b.length];
+    return getDistance(a.length, b.length);
 }
 
 function isSameWord(answerWord: string, responseWord: string, allowTypos: boolean) {
@@ -105,7 +111,7 @@ function isSameWord(answerWord: string, responseWord: string, allowTypos: boolea
 }
 
 function isSameAnswer(answerWords: string[], responseWords: string[], allowTypos: boolean) {
-    if ((answerWords.length === responseWords.length) && answerWords.every((word, index) => isSameWord(word, responseWords[index], allowTypos))) {
+    if ((answerWords.length === responseWords.length) && answerWords.every((word, index) => isSameWord(word, responseWords[index] ?? "", allowTypos))) {
         return true;
     }
 
@@ -145,7 +151,7 @@ export function checkAnswer(question: string, answer: string, response: string):
             responseWords.some(word => (word.length > 2) && !questionWords.has(word));
 
         if (isPartial) {
-            const isSurname = (answerWords.length <= 3) && (responseWords.length === 1) && isSameWord(answerWords[answerWords.length - 1], responseWords[0], true);
+            const isSurname = (answerWords.length <= 3) && (responseWords.length === 1) && isSameWord(answerWords.at(-1) ?? "", responseWords[0] ?? "", true);
             return (isSurname && PERSON_CLUE.test(question.toLowerCase())) ? TriviaClueDecision.Correct : TriviaClueDecision.NeedsMoreDetail;
         }
     }

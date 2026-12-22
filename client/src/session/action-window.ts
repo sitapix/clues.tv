@@ -1,4 +1,4 @@
-import { PauseReason, PlayerSocket, ServerSocket, SessionTimeoutType } from "jparty-shared";
+import { PlayerSocket, ServerSocket, SessionTimeoutType } from "jparty-shared";
 import { useSyncExternalStore } from "react";
 
 import { onServerEvents } from "./server-events";
@@ -58,7 +58,7 @@ function handleStop() {
 // returns a function that stops listening
 export function startActionWindows() {
     return onServerEvents({
-        [ServerSocket.UpdatePaused]: (pauseReason: PauseReason | null | undefined) => { isPaused = !!pauseReason; },
+        [ServerSocket.UpdatePaused]: pauseReason => { isPaused = !!pauseReason; },
         [ServerSocket.StartTimeout]: handleStart,
         [ServerSocket.StopTimeout]: handleStop
     });

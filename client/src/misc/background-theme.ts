@@ -1,4 +1,6 @@
 
+import { isEnumValue } from "jparty-shared";
+
 import { LocalStorageKey } from "./ui-constants";
 
 export const BACKGROUND_THEME_CHANGE_EVENT = "backgroundThemeChange";
@@ -37,13 +39,8 @@ export const BACKGROUND_THEME_SWATCHES: Record<BackgroundTheme, string> = {
 }
 
 export function getBackgroundTheme(): BackgroundTheme {
-    const storedTheme = localStorage[LocalStorageKey.BackgroundTheme];
-
-    if (Object.values(BackgroundTheme).includes(storedTheme)) {
-        return storedTheme as BackgroundTheme;
-    }
-
-    return BackgroundTheme.Blue;
+    const storedTheme = localStorage.getItem(LocalStorageKey.BackgroundTheme);
+    return isEnumValue(BackgroundTheme, storedTheme) ? storedTheme : BackgroundTheme.Blue;
 }
 
 export function updateBackgroundTheme(theme: BackgroundTheme) {

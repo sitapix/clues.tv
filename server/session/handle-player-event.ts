@@ -1,12 +1,13 @@
 
 import {
-    HostServerSocket, PlayerSocket, PlayerSocketCallback, ServerSocket, ServerSocketMessage, SessionState, SessionTimeoutType, SocketID
+    HostServerSocket, isEnumValue, PlayerSocket, ServerSocket, ServerSocketMessage, SessionState, SessionTimeoutType, type SignaturePath,
+    type UntrustedEventArgs
 } from "jparty-shared";
-import { Socket } from "socket.io";
 
 import { enterRoom, getSocketGame, leaveRoom, runSafely } from "./client-connections.js";
 import { GameFlow } from "./game-flow.js";
 import { getGame } from "./sessions.js";
+import type { GameSocket } from "./sockets.js";
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 import { formatText, validatePlayerName } from "../misc/text-utils.js";
 
@@ -15,17 +16,15 @@ import { formatText, validatePlayerName } from "../misc/text-utils.js";
 const MAX_SIGNATURE_IMAGE_LENGTH = 300 * 1000;
 const MAX_SIGNATURE_PATHS = 1000;
 
-function handleConnect(socket: Socket, sessionName: string, clientID: string, playerName: string, callback: PlayerSocketCallback[PlayerSocket.Connect]) {
-    if (typeof callback !== "function") {
-        callback = () => { };
-    }
+function handleConnect(socket: GameSocket, ...[untrustedSessionName, clientID, untrustedPlayerName, untrustedCallback]: UntrustedEventArgs<PlayerSocket.Connect>) {
+    const callback = (typeof untrustedCallback === "function") ? untrustedCallback : () => { };
 
     if (!clientID || (typeof clientID !== "string")) {
         return;
     }
 
-    sessionName = formatText(`${sessionName}`.toLowerCase());
-    playerName = formatText(`${playerName}`.toLowerCase());
+    const sessionName = formatText(`${untrustedSessionName}`.toLowerCase());
+    const playerName = formatText(`${untrustedPlayerName}`.toLowerCase());
 
     const game = getGame(sessionName);
     if (!game) {
@@ -72,7 +71,7 @@ function handleConnect(socket: Socket, sessionName: string, clientID: string, pl
     callback(true, true);
 }
 
-function leaveGame(socket: Socket, game: GameFlow) {
+function leaveGame(socket: GameSocket, game: GameFlow) {
     leaveRoom(socket, game.session.name);
 
     if (game.session.players[socket.id]) {
@@ -83,7 +82,7 @@ function leaveGame(socket: Socket, game: GameFlow) {
     }
 }
 
-function handleLeaveSession(socket: Socket, game: GameFlow, callback?: PlayerSocketCallback[PlayerSocket.LeaveSession]) {
+function handleLeaveSession(socket: GameSocket, game: GameFlow, ...[callback]: UntrustedEventArgs<PlayerSocket.LeaveSession>) {
     leaveGame(socket, game);
 
     if (typeof callback === "function") {
@@ -91,7 +90,7 @@ function handleLeaveSession(socket: Socket, game: GameFlow, callback?: PlayerSoc
     }
 }
 
-function handleUpdateSignature(socket: Socket, game: GameFlow, imageBase64: string, canvasPath: any[]) {
+function handleUpdateSignature(socket: GameSocket, game: GameFlow, ...[imageBase64, canvasPath]: UntrustedEventArgs<PlayerSocket.UpdateSignature>) {
     // an empty image means that this player erased their signature
     if ((typeof imageBase64 !== "string") || (imageBase64 && !imageBase64.startsWith("data:image/")) || (imageBase64.length > MAX_SIGNATURE_IMAGE_LENGTH) ||
         !Array.isArray(canvasPath) || (canvasPath.length > MAX_SIGNATURE_PATHS)) {
@@ -99,13 +98,14 @@ function handleUpdateSignature(socket: Socket, game: GameFlow, imageBase64: stri
         return;
     }
 
-    game.session.updatePlayerSignature(socket.id, imageBase64, canvasPath);
+    // only the player who sent these strokes ever gets them back, so it's their own problem if they don't make any sense
+    game.session.updatePlayerSignature(socket.id, imageBase64, canvasPath as SignaturePath[]);
 
     game.broadcast.signatures([socket.id]);
     game.broadcast.signatures([socket.id], socket.id);
 }
 
-async function handleStartGame(socket: Socket, game: GameFlow, callback: PlayerSocketCallback[PlayerSocket.StartGame]) {
+async function handleStartGame(socket: GameSocket, game: GameFlow, ...[callback]: UntrustedEventArgs<PlayerSocket.StartGame>) {
     const success = (game.session.gameStarterID === socket.id) && await game.start(socket.id);
 
     if (typeof callback === "function") {
@@ -114,13 +114,13 @@ async function handleStartGame(socket: Socket, game: GameFlow, callback: PlayerS
 }
 
 // lights up this player's name in the lobby
-function handlePracticeBuzz(socket: Socket, game: GameFlow) {
+function handlePracticeBuzz(socket: GameSocket, game: GameFlow) {
     if (game.session.state === SessionState.Lobby) {
         game.broadcast.toHosts(HostServerSocket.PracticeBuzz, socket.id);
     }
 }
 
-function handleBuzz(socket: Socket, game: GameFlow, reactionTimeMs?: unknown, callback?: PlayerSocketCallback[PlayerSocket.Buzz]) {
+function handleBuzz(socket: GameSocket, game: GameFlow, ...[reactionTimeMs, callback]: UntrustedEventArgs<PlayerSocket.Buzz>) {
     const wasReceived = game.clue.buzz(socket.id, reactionTimeMs);
 
     if (typeof callback === "function") {
@@ -128,42 +128,60 @@ function handleBuzz(socket: Socket, game: GameFlow, reactionTimeMs?: unknown, ca
     }
 }
 
-function handleResponseWindowArrived(socket: Socket, game: GameFlow, timeoutType: SessionTimeoutType, windowID: number, slackMs: number) {
-    if (!Number.isFinite(slackMs)) {
+function handleResponseWindowArrived(socket: GameSocket, game: GameFlow, ...[timeoutType, windowID, untrustedSlackMs]: UntrustedEventArgs<PlayerSocket.ResponseWindowArrived>) {
+    if (!isEnumValue(SessionTimeoutType, timeoutType) || (typeof windowID !== "number") || (typeof untrustedSlackMs !== "number") ||
+        !Number.isFinite(untrustedSlackMs)) {
         return;
     }
 
     game.clue.confirmWindow(socket.id, windowID);
 
-    slackMs = Math.round(Math.min(Math.max(slackMs, -60000), 60000));
-    debugLog(LogCategory.Timeout, `(${game.session.players[socket.id].name}) received ${SessionTimeoutType[timeoutType]} with ${slackMs}ms of slack time remaining`, LogVerbosity.VeryVerbose);
+    const slackMs = Math.round(Math.min(Math.max(untrustedSlackMs, -60000), 60000));
+    debugLog(LogCategory.Timeout, `(${game.session.players[socket.id]?.name}) received ${SessionTimeoutType[timeoutType]} with ${slackMs}ms of slack time remaining`, LogVerbosity.VeryVerbose);
 }
 
-const handlers: Record<Exclude<PlayerSocket, PlayerSocket.Connect>, (socket: Socket, game: GameFlow, ...args: any[]) => unknown> = {
+function handleSelectClue(socket: GameSocket, game: GameFlow, ...[categoryIndex, clueIndex]: UntrustedEventArgs<PlayerSocket.SelectClue>) {
+    if ((typeof categoryIndex === "number") && (typeof clueIndex === "number")) {
+        game.selectClue(socket.id, categoryIndex, clueIndex);
+    }
+}
+
+function handleVoteToReverseDecision(socket: GameSocket, game: GameFlow, ...[responderID]: UntrustedEventArgs<PlayerSocket.VoteToReverseDecision>) {
+    if (typeof responderID === "string") {
+        game.voteToReverseDecision(socket.id, responderID);
+    }
+}
+
+type GameEvent = Exclude<PlayerSocket, PlayerSocket.Connect>;
+
+const handlers: { [E in GameEvent]: (socket: GameSocket, game: GameFlow, ...args: UntrustedEventArgs<E>) => unknown } = {
     [PlayerSocket.LeaveSession]: handleLeaveSession,
     [PlayerSocket.UpdateSignature]: handleUpdateSignature,
     [PlayerSocket.StartGame]: handleStartGame,
     [PlayerSocket.PracticeBuzz]: handlePracticeBuzz,
     [PlayerSocket.ResponseWindowArrived]: handleResponseWindowArrived,
-    [PlayerSocket.SelectClue]: (socket, game, categoryIndex: number, clueIndex: number) => game.selectClue(socket.id, categoryIndex, clueIndex),
+    [PlayerSocket.SelectClue]: handleSelectClue,
     [PlayerSocket.Buzz]: handleBuzz,
-    [PlayerSocket.UpdateResponse]: (socket, game, response: unknown) => game.clue.updateResponse(socket.id, `${response}`.toLowerCase()),
+    [PlayerSocket.UpdateResponse]: (socket, game, response) => game.clue.updateResponse(socket.id, `${response}`.toLowerCase()),
     [PlayerSocket.SubmitResponse]: (socket, game) => game.clue.submitResponse(socket.id),
-    [PlayerSocket.VoteToReverseDecision]: (socket, game, responderID: SocketID) => game.voteToReverseDecision(socket.id, responderID)
+    [PlayerSocket.VoteToReverseDecision]: handleVoteToReverseDecision
 }
 
-export default function handlePlayerEvent(socket: Socket, event: PlayerSocket, ...args: any[]) {
+// these arguments could be anything (literally), so it's up to each handler to check its own
+export default function handlePlayerEvent(socket: GameSocket, event: PlayerSocket, ...args: any[]) {
     runSafely(socket, () => {
         // this could occur before this player has joined a session
         if (event === PlayerSocket.Connect) {
-            const [sessionName, clientID, playerName, callback] = args;
-            return handleConnect(socket, sessionName, clientID, playerName, callback);
+            return handleConnect(socket, ...args);
         }
 
         // aside from connecting, these events only mean something if they came from someone who's actually playing
         const game = getSocketGame(socket);
-        if (game?.session.players[socket.id]) {
-            return handlers[event](socket, game, ...args);
+        if (!game?.session.players[socket.id]) {
+            return undefined;
         }
+
+        const handler: (socket: GameSocket, game: GameFlow, ...args: any[]) => unknown = handlers[event];
+        return handler(socket, game, ...args);
     });
 }

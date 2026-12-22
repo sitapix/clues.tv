@@ -1,19 +1,25 @@
+// what's left of a type once it's been sent as JSON: all of the data, but none of the methods
+export type Serialized<T> =
+    T extends (infer Item)[] ? Serialized<Item>[] :
+    T extends object ? { [K in keyof T as T[K] extends (...args: never[]) => unknown ? never : K]: Serialized<T[K]> } :
+    T;
+
 
 export function getRandomNum(maxValue: number) {
     return Math.floor(Math.random() * maxValue);
 }
 
-export function getRandomChoice<Type>(a: Type[]) {
+export function getRandomChoice<Type>(a: readonly Type[]): Type {
     if (!a.length) {
         throw new Error("getRandomChoice: empty input");
     }
 
-    return a[Math.floor(Math.random() * a.length)];
+    return a[Math.floor(Math.random() * a.length)]!;
 }
 
-const lastChoiceIndices = new WeakMap<unknown[], number>();
+const lastChoiceIndices = new WeakMap<readonly unknown[], number>();
 
-export function getRandomChoiceNoRepeat<Type>(a: Type[]) {
+export function getRandomChoiceNoRepeat<Type>(a: readonly Type[]): Type {
     if (!a.length) {
         throw new Error("getRandomChoiceNoRepeat: empty input");
     }
@@ -29,17 +35,19 @@ export function getRandomChoiceNoRepeat<Type>(a: Type[]) {
     }
 
     lastChoiceIndices.set(a, index);
-    return a[index];
+    return a[index]!;
 }
 
-export function getWeightedRandomNum(distribution: Object) {
-    return parseInt(getWeightedRandomKey(distribution));
+export function getWeightedRandomNum<Key extends number>(distribution: Readonly<Record<Key, number>>): Key {
+    return parseInt(getWeightedRandomKey(distribution)) as Key;
 }
 
-export function getWeightedRandomKey(distribution: Object) {
+export function getWeightedRandomKey(distribution: Readonly<Record<string, number>>): string {
     // ignore entries that can't be picked, so rounding error can never land us on one of them
     const entries = Object.entries(distribution).filter(([_, weight]) => weight > 0);
-    if (!entries.length) {
+    const lastEntry = entries.at(-1);
+
+    if (!lastEntry) {
         throw new Error("getWeightedRandomKey: no valid output");
     }
 
@@ -53,26 +61,36 @@ export function getWeightedRandomKey(distribution: Object) {
         }
     }
 
-    return entries[entries.length - 1][0];
+    return lastEntry[0];
 }
 
-export function getEnumKeys(e: Object) {
-    return Object.keys(e).filter(k => !isNaN(parseInt(k)));
+// numeric enums also map each value back to its name, so leave those out
+export function getEnumValues<Value extends number>(e: Readonly<Record<string, Value | string>>): Value[] {
+    return Object.values(e).filter((value): value is Value => typeof value === "number");
 }
 
-export function getEnumSize(e: Object) {
-    return getEnumKeys(e).length;
+export function getEnumSize(e: Readonly<Record<string, number | string>>) {
+    return getEnumValues(e).length;
+}
+
+function pad(n: number, length: number = 2) {
+    return `${n}`.padStart(length, "0").slice(-length);
+}
+
+// for anything that says it's one of an enum's values, but can't be trusted
+export function isEnumValue<Enum extends Readonly<Record<string, string | number>>>(e: Enum, value: unknown): value is Enum[keyof Enum] {
+    // a numeric enum also has all of its own names in here. it's the only kind that has a number for each of them
+    const isName = (typeof value === "string") && (typeof e[value] === "number");
+    return !isName && Object.values<unknown>(e).includes(value);
 }
 
 export function getDateStamp() {
-    const pad = (n: any, s = 2) => (`${new Array(s).fill(0)}${n}`).slice(-s);
     const d = new Date();
 
     return `${pad(d.getFullYear(), 4)}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 export function getTimeStamp() {
-    const pad = (n: any, s = 2) => (`${new Array(s).fill(0)}${n}`).slice(-s);
     const d = new Date();
 
     return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}:${pad(d.getMilliseconds())}`;

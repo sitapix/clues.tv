@@ -1,5 +1,5 @@
 import { Box, Button, Select, Text } from "@chakra-ui/react";
-import { HostSocket, MAX_VOICE_SPEED, MIN_VOICE_SPEED, SessionState, VoiceType, VolumeType } from "jparty-shared";
+import { HostSocket, isEnumValue, MAX_VOICE_SPEED, MIN_VOICE_SPEED, SessionState, VoiceType, VolumeType } from "jparty-shared";
 import { useEffect, useRef, useState } from "react";
 import { GoMute, GoPlay, GoUnmute } from "react-icons/go";
 
@@ -28,7 +28,7 @@ function sliderPositionToVoiceSpeed(sliderPosition: number) {
 interface VolumeSliderProps {
     label: string;
     volumeType: VolumeType;
-    onChangeEnd?: () => void;
+    onChangeEnd?: (() => void) | undefined;
 }
 
 function VolumeSlider({ label, volumeType, onChangeEnd }: VolumeSliderProps) {
@@ -132,7 +132,10 @@ export default function HostSoundSettings() {
     const selectVoice = (value: string) => {
         // classic voices also say which one of the browser's voices to use
         const separatorIndex = value.indexOf(":");
-        const newVoiceType = ((separatorIndex < 0) ? value : value.substring(0, separatorIndex)) as VoiceType;
+        const newVoiceType = (separatorIndex < 0) ? value : value.substring(0, separatorIndex);
+        if (!isEnumValue(VoiceType, newVoiceType)) {
+            return;
+        }
 
         if (separatorIndex >= 0) {
             const voiceURI = value.substring(separatorIndex + 1);

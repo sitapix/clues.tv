@@ -1,4 +1,4 @@
-import { AudioType, VolumeType } from "jparty-shared";
+import { AudioType, getEnumValues, VolumeType } from "jparty-shared";
 
 import { createAudio } from "./create-audio";
 import { getEffectiveVolume, onVolumeChange } from "./volume";
@@ -40,9 +40,11 @@ const baseVolumeOverrides: { [key in AudioType]?: number } = {
 };
 
 onVolumeChange(() => {
-    for (const audioTypeKey of Object.keys(soundEffectAudios)) {
-        const audioType = parseInt(audioTypeKey) as AudioType;
-        soundEffectAudios[audioType]!.volume = getEffectiveVolume(VolumeType.SoundEffects, baseVolumeOverrides[audioType] ?? DEFAULT_BASE_VOLUME);
+    for (const audioType of getEnumValues(AudioType)) {
+        const soundEffectAudio = soundEffectAudios[audioType];
+        if (soundEffectAudio) {
+            soundEffectAudio.volume = getEffectiveVolume(VolumeType.SoundEffects, baseVolumeOverrides[audioType] ?? DEFAULT_BASE_VOLUME);
+        }
     }
 });
 

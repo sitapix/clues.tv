@@ -1,16 +1,16 @@
 
 import { Box, Button, Center, Heading, Text } from "@chakra-ui/react";
-import { Component, ReactNode } from "react";
+import { Component, type ReactNode } from "react";
 
 // without this, an unexpected error in any component would leave the user staring at a blank screen. reloading puts them right back in their game
 export default class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
-    state = { hasError: false };
+    override state = { hasError: false };
 
     static getDerivedStateFromError() {
         return { hasError: true };
     }
 
-    render() {
+    override render() {
         if (!this.state.hasError) {
             return this.props.children;
         }

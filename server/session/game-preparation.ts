@@ -30,8 +30,9 @@ export class GamePreparation {
 
     // undefined while we're still deciding, and empty if there aren't enough clues for these settings
     get previewCategoryNames(): string[] | undefined {
-        if (this.game) {
-            return this.game.rounds[0].categories.map(category => category.name);
+        const firstRound = this.game?.rounds[0];
+        if (firstRound) {
+            return firstRound.categories.map(category => category.name);
         }
 
         return this.rollFailed ? [] : undefined;
@@ -113,7 +114,7 @@ export class GamePreparation {
     // or if the lobby was reset while we were waiting
     async takeGame() {
         if (this.isTakingGame) {
-            return;
+            return undefined;
         }
 
         this.isTakingGame = true;

@@ -1,9 +1,10 @@
 
 import { TriviaCategory, TriviaRound } from "./trivia-game";
 import { NORMAL_SINGLE_ROUND_SETTINGS } from "./trivia-game-settings";
+import type { Serialized } from "./utils";
 
 // used for testing a disconnected client with realistic trivia data
-const PLACEHOLDER_TRIVIA_ROUND_CATEGORIES: TriviaCategory[] = [
+const PLACEHOLDER_TRIVIA_ROUND_CATEGORIES: Serialized<TriviaCategory>[] = [
     {
         id: 11196,
         name: 'also a 2-letter postal abbreviation',
@@ -54,7 +55,7 @@ const PLACEHOLDER_TRIVIA_ROUND_CATEGORIES: TriviaCategory[] = [
                 bonus: 0
             }
         ]
-    } as TriviaCategory,
+    },
     {
         id: 9639,
         name: "jerusalem's noble sanctuary",
@@ -105,7 +106,7 @@ const PLACEHOLDER_TRIVIA_ROUND_CATEGORIES: TriviaCategory[] = [
                 bonus: 0
             }
         ]
-    } as TriviaCategory,
+    },
     {
         id: 5263,
         name: 'anagrammed british cities',
@@ -156,7 +157,7 @@ const PLACEHOLDER_TRIVIA_ROUND_CATEGORIES: TriviaCategory[] = [
                 bonus: 0
             }
         ]
-    } as TriviaCategory,
+    },
     {
         id: 773,
         name: 'animals in literature',
@@ -213,7 +214,7 @@ const PLACEHOLDER_TRIVIA_ROUND_CATEGORIES: TriviaCategory[] = [
                 "completed": true
             }
         ]
-    } as TriviaCategory,
+    },
     {
         id: 6575,
         name: 'presidential fast facts',
@@ -264,7 +265,7 @@ const PLACEHOLDER_TRIVIA_ROUND_CATEGORIES: TriviaCategory[] = [
                 bonus: 0
             }
         ]
-    } as TriviaCategory,
+    },
     {
         id: 15218,
         name: 'california wine',
@@ -315,7 +316,7 @@ const PLACEHOLDER_TRIVIA_ROUND_CATEGORIES: TriviaCategory[] = [
                 bonus: 0
             }
         ]
-    } as TriviaCategory
+    }
 ];
 
-export const PLACEHOLDER_TRIVIA_ROUND = new TriviaRound(NORMAL_SINGLE_ROUND_SETTINGS, PLACEHOLDER_TRIVIA_ROUND_CATEGORIES);
+export const PLACEHOLDER_TRIVIA_ROUND = new TriviaRound(NORMAL_SINGLE_ROUND_SETTINGS, PLACEHOLDER_TRIVIA_ROUND_CATEGORIES.map(category => TriviaCategory.clone(category)));

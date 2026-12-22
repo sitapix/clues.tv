@@ -1,11 +1,11 @@
 
-import { ClientSocket, ReservedEvent } from "jparty-shared";
-import { io } from "socket.io-client";
+import { ClientSocket, type ClientToServerEvents, ReservedEvent, type ServerToClientEvents } from "jparty-shared";
+import { io, Socket } from "socket.io-client";
 
 import { isOffline } from "./env";
 
 // while developing, vite forwards everything meant for the server (see vite.config.ts). so it's always at the same address as this page
-export const socket = io({ transports: ["websocket", "polling"], autoConnect: !isOffline });
+export const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io({ transports: ["websocket", "polling"], autoConnect: !isOffline });
 
 // estimate the offset between the server's clock and this client's clock
 const CLOCK_SYNC_SAMPLES = 3;

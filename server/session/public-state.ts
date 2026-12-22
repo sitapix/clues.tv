@@ -1,7 +1,7 @@
 
 import { createHash } from "crypto";
 import {
-    countsForLeaderboard, FinalRevealStage, Player, PlayerResponses, PlayerResponseType, PlayerState, SessionPlayers, SessionState, SocketID,
+    countsForLeaderboard, FinalRevealStage, Player, type PlayerResponses, PlayerResponseType, PlayerState, type Serialized, SessionState, type SocketID,
     TriviaClueBonus, TriviaClueDecisionInfo, TriviaRound
 } from "jparty-shared";
 
@@ -48,19 +48,18 @@ function getPublicResponses(player: Player): PlayerResponses {
 
 // this player already responded, but there might be other players who haven't yet. so this describes the clue without giving away its answer,
 // or the client IDs of whoever got it right
-function getPublicClueDecisionInfo(info: TriviaClueDecisionInfo) {
+function getPublicClueDecisionInfo(info: TriviaClueDecisionInfo): Serialized<TriviaClueDecisionInfo> {
     const { id, question, value, difficulty, year, bonus, completed } = info.clue;
     return { ...info, clue: { id, question, answer: "", value, difficulty, year, bonus, completed } };
 }
 
 // optionally specify a viewer, who's allowed to see their own response
 export function getPublicPlayers(session: Session, viewerID?: SocketID) {
-    const publicPlayers: SessionPlayers = {};
+    const publicPlayers: Record<SocketID, Serialized<Player>> = {};
 
     const hideResponses = shouldHideResponses(session);
 
-    for (const playerID in session.players) {
-        const player = session.players[playerID];
+    for (const [playerID, player] of Object.entries(session.players)) {
         const hideResponse = hideResponses && (playerID !== viewerID);
 
         publicPlayers[playerID] = {
@@ -74,7 +73,7 @@ export function getPublicPlayers(session: Session, viewerID?: SocketID) {
 
             // wager limits are only relevant to the player who's wagering
             maxWager: (player.state === PlayerState.PromptWager) ? player.maxWager : 0
-        } as unknown as SessionPlayers[SocketID];
+        };
     }
 
     return publicPlayers;
@@ -88,7 +87,7 @@ function areClueDetailsVisible(state: SessionState) {
 export function getPublicRound(session: Session, isHost: boolean) {
     const round = session.getCurrentRound();
     if (!round) {
-        return;
+        return undefined;
     }
 
     const publicRound = TriviaRound.clone(round);

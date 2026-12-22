@@ -16,8 +16,8 @@ export const MIN_VOICE_SPEED = 0.5;
 export const MAX_VOICE_SPEED = 2;
 export const DEFAULT_VOICE_SPEED = 1;
 
-export function clampVoiceSpeed(voiceSpeed: number) {
-    if (!Number.isFinite(voiceSpeed)) {
+export function clampVoiceSpeed(voiceSpeed: unknown) {
+    if ((typeof voiceSpeed !== "number") || !Number.isFinite(voiceSpeed)) {
         return DEFAULT_VOICE_SPEED;
     }
 

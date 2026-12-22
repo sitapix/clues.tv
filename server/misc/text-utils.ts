@@ -17,13 +17,10 @@ const LEET_SUBSTITUTIONS: Record<string, string> = {
 };
 
 function normalizeLeetspeak(text: string) {
-    return text.toLowerCase().replace(/[@431!0$57+]/g, char => LEET_SUBSTITUTIONS[char]);
+    return text.toLowerCase().replace(/[@431!0$57+]/g, char => LEET_SUBSTITUTIONS[char] ?? char);
 }
 
-export interface ValidationResults {
-    isValid: boolean,
-    invalidReason?: string
-}
+export type ValidationResults = { isValid: true } | { isValid: false, invalidReason: string };
 
 export function formatText(text: string) {
     // strip HTML tags
@@ -53,7 +50,7 @@ export function joinWithAnd(texts: string[]) {
 
 // captures every quoted segment in a category name (i.e. `hollowed "ground"` -> ["ground"])
 export function getQuotedCategoryTexts(categoryName: string) {
-    return [...categoryName.matchAll(/["“”]([^"“”]+)["“”]/g)].map(match => match[1].trim());
+    return [...categoryName.matchAll(/["“”]([^"“”]+)["“”]/g)].map(([_, quotedText = ""]) => quotedText.trim());
 }
 
 export function formatSpokenVoiceLine(text: string, type: VoiceLineType) {

@@ -1,6 +1,6 @@
-import { Player, PlayerState, SessionState, SocketID, TriviaClueBonus, TriviaClueDecision, TriviaClueDecisionInfo } from "jparty-shared";
+import { Player, PlayerState, SessionState, type SocketID, TriviaClueBonus, TriviaClueDecision, TriviaClueDecisionInfo } from "jparty-shared";
 
-import { SessionSnapshot } from "./session-snapshot";
+import type { SessionSnapshot } from "./session-snapshot";
 
 // what's happening with the current clue. decisions stick around after a clue is over, so anything that asks about one needs to know
 // whether it belongs to the clue that's on screen right now

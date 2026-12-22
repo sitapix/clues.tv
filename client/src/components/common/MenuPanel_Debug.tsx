@@ -12,7 +12,7 @@ import {
   Text,
   useColorModeValue,
 } from "@chakra-ui/react";
-import { getEnumKeys, SessionState } from "jparty-shared";
+import { getEnumValues, SessionState } from "jparty-shared";
 
 import { getClientID } from "../../misc/client-utils";
 import { DebugCommand, handleDebugCommand } from "../../misc/debug-command";
@@ -39,14 +39,11 @@ export function DebugSessionStateSelect(sessionState: SessionState) {
         )
       }
     >
-      {getEnumKeys(SessionState).map((_) => {
-        const state: SessionState = parseInt(_);
-        return (
-          <option key={state} value={state}>
-            {SessionState[state]}
-          </option>
-        );
-      })}
+      {getEnumValues(SessionState).map((state) => (
+        <option key={state} value={state}>
+          {SessionState[state]}
+        </option>
+      ))}
     </Select>
   );
 }

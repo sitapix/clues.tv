@@ -28,6 +28,8 @@ export default function GameSettings({ onCloseHostMenu }: GameSettingsProps) {
     const isLobby = context.sessionState === SessionState.Lobby;
     const isDisabled = context.isSpectator || !isLobby;
 
+    const selectedRoundSettings = gameSettings.roundSettings[selectedRoundIndex];
+
     // change a copy, otherwise we'd be editing the presets
     const updateGameSettings = (update: (newGameSettings: TriviaGameSettings) => void) => {
         const newGameSettings = TriviaGameSettings.clone(gameSettings);
@@ -36,6 +38,13 @@ export default function GameSettings({ onCloseHostMenu }: GameSettingsProps) {
         lastGameSettings = newGameSettings;
         setGameSettings(newGameSettings);
     }
+
+    const updateRoundSettings = (update: (roundSettings: TriviaRoundSettings) => void) => updateGameSettings(({ roundSettings }) => {
+        const newRoundSettings = roundSettings[selectedRoundIndex];
+        if (newRoundSettings) {
+            update(newRoundSettings);
+        }
+    });
 
     const applyPreset = (preset: TriviaGameSettings) => {
         lastGameSettings = preset;
@@ -126,9 +135,11 @@ export default function GameSettings({ onCloseHostMenu }: GameSettingsProps) {
                         {!isDisabled && gameSettings.canAddRound() && <ChoiceButton onClick={addRound}>+ Add</ChoiceButton>}
                     </Flex>
 
-                    <RoundSettings key={selectedRoundIndex} roundSettings={gameSettings.roundSettings[selectedRoundIndex]} isDisabled={isDisabled}
-                        updateRoundSettings={update => updateGameSettings(settings => update(settings.roundSettings[selectedRoundIndex]))}
-                        deleteRound={gameSettings.canDeleteRound() ? deleteRound : undefined} />
+                    {selectedRoundSettings && (
+                        <RoundSettings key={selectedRoundIndex} roundSettings={selectedRoundSettings} isDisabled={isDisabled}
+                            updateRoundSettings={updateRoundSettings}
+                            deleteRound={gameSettings.canDeleteRound() ? deleteRound : undefined} />
+                    )}
                 </Box>
             </Box>
 

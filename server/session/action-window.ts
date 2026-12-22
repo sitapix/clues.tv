@@ -1,5 +1,5 @@
 
-import { SessionTimeoutType, SocketID } from "jparty-shared";
+import { SessionTimeoutType, type SocketID } from "jparty-shared";
 
 // a short period of time where players may buzz in or respond. it's scheduled a little ahead of time, so that it opens on every screen at once.
 // see "scheduled action windows" in documentation/overview.md

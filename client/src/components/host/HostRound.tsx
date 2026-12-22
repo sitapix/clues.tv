@@ -1,6 +1,6 @@
 import { Box } from "@chakra-ui/react";
 import { SessionState, TriviaRound } from "jparty-shared";
-import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CSSTransition } from "react-transition-group";
 
 import FitText from "../common/FitText";
