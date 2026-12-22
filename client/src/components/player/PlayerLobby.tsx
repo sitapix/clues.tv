@@ -80,35 +80,35 @@ export default function PlayerLobby() {
     return (
         <Box className={"mobile-box"} padding={"1.5em"}>
             <Heading fontSize={"3em"} className={"logo-text"}>jparty!</Heading>
-            <Text>{showSessionName ? "enter the game code from the host's screen" : <>joining game <b>{sessionName}</b></>}</Text>
+            <Text>{showSessionName ? "Enter the game code from the host's screen" : <>Joining game <b>{sessionName.toUpperCase()}</b></>}</Text>
 
             <form onSubmit={emitConnect}>
                 <Stack direction={"column"} gap={"1em"} marginTop={"1em"}>
                     {showSessionName && (
                         <FormControl isInvalid={error === LobbyError.SessionName}>
-                            <FormLabel>game code</FormLabel>
+                            <FormLabel>Game code</FormLabel>
                             <Input value={sessionName} onChange={(e) => setSessionName(e.target.value)} size={"lg"} autoFocus={!sessionName}
-                                autoCapitalize={"none"} autoComplete={"off"} autoCorrect={"off"} spellCheck={false} enterKeyHint={"next"} />
-                            <FormErrorMessage>no game has that code. check the host's screen</FormErrorMessage>
+                                textTransform={"uppercase"} autoCapitalize={"characters"} autoComplete={"off"} autoCorrect={"off"} spellCheck={false} enterKeyHint={"next"} />
+                            <FormErrorMessage>No game has that code. Check the host's screen</FormErrorMessage>
                         </FormControl>
                     )}
 
                     <FormControl isInvalid={error === LobbyError.PlayerName}>
-                        <FormLabel>your name</FormLabel>
+                        <FormLabel>Your name</FormLabel>
                         <Input value={playerName} onChange={(e) => setPlayerName(e.target.value)} size={"lg"} maxLength={MAX_PLAYER_NAME_LENGTH}
-                            autoFocus={!showSessionName && !playerName} autoCapitalize={"none"} autoComplete={"off"} autoCorrect={"off"} spellCheck={false} enterKeyHint={"go"} />
-                        <FormErrorMessage>that name can't be used here. try another one</FormErrorMessage>
+                            autoFocus={!showSessionName && !playerName} autoCapitalize={"words"} autoComplete={"off"} autoCorrect={"off"} spellCheck={false} enterKeyHint={"go"} />
+                        <FormErrorMessage>That name can't be used here. Try another one</FormErrorMessage>
                     </FormControl>
 
-                    <Button type={"submit"} isDisabled={!canSubmit} isLoading={isLoading} loadingText={"joining"} colorScheme={"blue"} size={"lg"}>join game</Button>
-                    {(error === LobbyError.Timeout) && <Text role={"alert"} color={"red.600"}>couldn't reach the server. try again in a moment</Text>}
+                    <Button type={"submit"} isDisabled={!canSubmit} isLoading={isLoading} loadingText={"Joining"} colorScheme={"blue"} size={"lg"}>Join game</Button>
+                    {(error === LobbyError.Timeout) && <Text role={"alert"} color={"red.600"}>Couldn't reach the server. Try again in a moment</Text>}
                 </Stack>
             </form>
 
             <Box marginTop={"1.5em"} fontSize={"0.9em"}>
                 {isMobile ?
-                    <Text>no game yet? open <b>{window.location.host}</b> on a computer or TV to host one</Text> :
-                    <Button onClick={switchToHost} variant={"link"} colorScheme={"blue"}>host a game on this computer instead</Button>}
+                    <Text>No game yet? Open <b>{window.location.host}</b> on a computer or TV to host one</Text> :
+                    <Button onClick={switchToHost} variant={"link"} colorScheme={"blue"}>Host a game on this computer instead</Button>}
             </Box>
         </Box>
     );

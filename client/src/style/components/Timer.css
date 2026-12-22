@@ -22,10 +22,8 @@
     width: 100%;
 }
 
-#timer .logo-text {
-    letter-spacing: 0;
+#timer p {
     line-height: 1;
-    transform: translateY(0.1em);
 }
 
 /* timer anims */

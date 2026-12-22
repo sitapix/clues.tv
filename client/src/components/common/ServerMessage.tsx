@@ -45,7 +45,7 @@ export default function ServerMessage() {
         <Alert status={serverMessage.isError ? "error" : "success"} position={"fixed"} bottom={0} justifyContent={"center"} zIndex={Layer.ServerMessageAlert}>
             <AlertIcon />
             <AlertDescription>{serverMessage.message}</AlertDescription>
-            <CloseButton aria-label={"dismiss"} onClick={hideServerMessage} position={"relative"} alignSelf={"flex-start"} right={-1} />
+            <CloseButton aria-label={"Dismiss"} onClick={hideServerMessage} position={"relative"} alignSelf={"flex-start"} right={-1} />
         </Alert>
     );
 }

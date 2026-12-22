@@ -51,13 +51,13 @@ export const TRIVIA_CLUE_BONUS_DESCRIPTIONS: Record<TriviaClueBonus, string> = {
 
 export const SESSION_ANNOUNCEMENT_MESSAGES: Record<SessionAnnouncement, string> = {
     [SessionAnnouncement.StartGame]: "",
-    [SessionAnnouncement.ClueBonusWager]: "daily double!",
-    [SessionAnnouncement.ClueBonusAllWager]: "final jparty!",
-    [SessionAnnouncement.ClueBonusAllPlay]: "all play!",
-    [SessionAnnouncement.FinalClue]: "final clue for the round!",
-    [SessionAnnouncement.StartRound]: "double jparty!",
-    [SessionAnnouncement.StartFinalRound]: "final round!",
-    [SessionAnnouncement.GameOver]: "game over!"
+    [SessionAnnouncement.ClueBonusWager]: "Daily Double!",
+    [SessionAnnouncement.ClueBonusAllWager]: "Final Jparty!",
+    [SessionAnnouncement.ClueBonusAllPlay]: "All Play!",
+    [SessionAnnouncement.FinalClue]: "Final clue of the round!",
+    [SessionAnnouncement.StartRound]: "Double Jparty!",
+    [SessionAnnouncement.StartFinalRound]: "Final round!",
+    [SessionAnnouncement.GameOver]: "Game over!"
 }
 
 export const FEEDBACK_TYPE_DISPLAY_NAMES: Record<FeedbackType, string> = {

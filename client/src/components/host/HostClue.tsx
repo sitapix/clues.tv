@@ -1,31 +1,15 @@
 
-import { Box, Heading, Stack, Text } from "@chakra-ui/react";
+import { Box, Heading, Stack } from "@chakra-ui/react";
 import { Player, PlayerResponseType, SessionState, TriviaCategory, TriviaClue } from "jparty-shared";
 import { useContext, useRef } from "react";
 import { CSSTransition } from "react-transition-group";
 
 import CategoryBox from "./CategoryBox";
 import ResponderInfo from "./ResponderInfo";
+import FitText from "../common/FitText";
 import { LayoutContext } from "../common/Layout";
 
 import "../../style/components/HostClue.css";
-
-function getQuestionFontSize(question: string) {
-    if (question.length < 50) {
-        return "4em";
-    }
-    else if (question.length < 150) {
-        return "3em";
-    }
-    else if (question.length < 300) {
-        return "2.5em";
-    }
-    else if (question.length < 400) {
-        return "1.75em";
-    }
-
-    return "1.5em";
-}
 
 interface HostClueProps {
     triviaCategory: TriviaCategory,
@@ -72,19 +56,19 @@ export default function HostClue({ triviaCategory, triviaClue, showCorrectAnswer
 
             <Box margin={"0.25em"} />
 
-            <Box height={"50vh"} width={"50vw"} marginLeft={"auto"} marginRight={"auto"} position={"relative"}>
+            <Box height={"50vh"} width={"70vw"} marginLeft={"auto"} marginRight={"auto"} position={"relative"}>
                 <CSSTransition nodeRef={questionBoxRef} in={showQuestion} timeout={{ enter: 1050, exit: 1000 }} classNames={"question-box"}
                     appear mountOnEnter unmountOnExit>
 
-                    <Box ref={questionBoxRef} id={"question-box"} className={"box"}>
-                        <Text fontFamily={"clue"} fontSize={getQuestionFontSize(triviaClue.question)}>
-                            {triviaClue.question}
-                        </Text>
+                    <Box ref={questionBoxRef} id={"question-box"} className={"box screen"}>
+                        <Box id={"question-text-box"}>
+                            <FitText text={triviaClue.question} maxFontSizeEm={4} minFontSizeEm={1.25} className={"board-text"} />
+                        </Box>
 
                         <CSSTransition nodeRef={correctAnswerRef} in={showCorrectAnswer} timeout={500} classNames={"correct-answer"} appear mountOnEnter>
                             <Box ref={correctAnswerRef} id={"correct-answer"}>
-                                <Heading size={"lg"} fontFamily={"clue"}>
-                                    <i>"{triviaClue.answer}"</i>
+                                <Heading size={"lg"} className={"board-text"}>
+                                    {triviaClue.answer}
                                 </Heading>
                             </Box>
                         </CSSTransition>

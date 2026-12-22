@@ -13,18 +13,15 @@ interface CategoryBoxProps {
 export default function CategoryBox({ triviaCategory, triviaClue }: CategoryBoxProps) {
     const isWagerBonus = (triviaClue.bonus === TriviaClueBonus.Wager) || (triviaClue.bonus === TriviaClueBonus.AllWager);
 
-    let clueValueString = "";
-    if (!isWagerBonus) {
-        clueValueString = `for ${formatDollarValueString(triviaClue.value)}`;
-    }
-
     return (
-        <Box id={"category-box"} className={"box"} padding={"1em"} width={"fit-content"} minWidth={"25vw"} marginLeft={"auto"} marginRight={"auto"}
+        <Box id={"category-box"} className={"box screen"} padding={"1em"} width={"fit-content"} minWidth={"25vw"} marginLeft={"auto"} marginRight={"auto"}
             onClick={() => handleDebugCommand(DebugCommand.UpdateSessionState, SessionState.PromptClueSelection)}>
-            <Heading size={"lg"} fontFamily={"clue"}>{triviaCategory.name.toUpperCase()} {clueValueString}</Heading>
+            <Heading size={"lg"} className={"board-text"}>
+                {triviaCategory.name}{!isWagerBonus && <> for <span className={"dollar-value"}>{formatDollarValueString(triviaClue.value)}</span></>}
+            </Heading>
 
-            <Heading size={"sm"} fontFamily={"clue"}>
-                <i>from the year {triviaClue.year}</i>
+            <Heading fontSize={"1.2em"} fontWeight={"normal"} marginTop={"0.25em"}>
+                <i>From the year {triviaClue.year}</i>
             </Heading>
         </Box>
     )

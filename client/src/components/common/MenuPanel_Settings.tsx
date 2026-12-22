@@ -347,7 +347,7 @@ export default function MenuPanel_Settings({
               {context.sessionName && (
                 <Stack spacing={3}>
                   <Text>
-                    You are in session: <b>{context.sessionName}</b>
+                    You are in session: <b>{context.sessionName.toUpperCase()}</b>
                   </Text>
 
                   {!isConfirmingLeaveSession && (

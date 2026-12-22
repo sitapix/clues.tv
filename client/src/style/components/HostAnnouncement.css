@@ -10,8 +10,10 @@
     padding: 3em;
 }
 
-#desktop-announcement-box .logo-text {
-    transform: translateY(0.1em);
+#desktop-announcement-box p {
+    color: var(--jeopardy-gold);
+    text-transform: uppercase;
+    line-height: 1.1;
 }
 
 /* announcement-box anims */

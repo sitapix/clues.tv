@@ -82,26 +82,26 @@ export default function PlayerLayout() {
             return;
         }
 
-        let returnText = "go back";
+        let returnText = "Go back";
         switch (player.state) {
             case PlayerState.PromptClueSelection:
                 {
-                    returnText = "pick a clue";
+                    returnText = "Pick a clue";
                 }
                 break;
             case PlayerState.PromptBuzz:
                 {
-                    returnText = "buzz in";
+                    returnText = "Buzz in";
                 }
                 break;
             case PlayerState.PromptClueResponse:
                 {
-                    returnText = "enter your response";
+                    returnText = "Enter your response";
                 }
                 break;
             case PlayerState.PromptWager:
                 {
-                    returnText = "make your wager";
+                    returnText = "Make your wager";
                 }
                 break;
         }
@@ -118,7 +118,7 @@ export default function PlayerLayout() {
 
         return (
             <Button onClick={handleClick} pointerEvents={"auto"}>
-                {(forceIdle || isEditingSignature) ? returnText : "scoreboard"}
+                {(forceIdle || isEditingSignature) ? returnText : "Scoreboard"}
             </Button>
         );
     }
@@ -130,7 +130,7 @@ export default function PlayerLayout() {
                 return [<PlayerLobby />, PlayerComponentState.Lobby];
             }
             else {
-                return [<Box className={"mobile-box"} padding={"1em"}><Spinner size={"sm"} /> getting you back in the game...</Box>, PlayerComponentState.None];
+                return [<Box className={"mobile-box"} padding={"1em"}><Spinner size={"sm"} /> Getting you back in the game...</Box>, PlayerComponentState.None];
             }
         }
 

@@ -7,7 +7,7 @@ import { PiCrownSimpleFill } from "react-icons/pi";
 import ClueDecisionInfo from "./ClueDecisionInfo";
 import { LayoutContext } from "../common/Layout";
 import Signature from "../common/Signature";
-import { formatDollarValueString, getScoreFontSize } from "../../misc/client-utils";
+import { formatDollarValueString, formatPlayerName, getScoreFontSize } from "../../misc/client-utils";
 import { socket } from "../../misc/socket";
 
 import "../../style/components/PlayerScoreboard.css";
@@ -29,7 +29,7 @@ export default function PlayerScoreboard() {
 
     return (
         <>
-            <Heading size={"md"} className={"logo-text"} marginTop={"0.5em"}>scoreboard</Heading>
+            <Heading size={"md"} className={"title-text"} marginTop={"0.5em"}>Scoreboard</Heading>
 
             <Stack direction={"column"} gap={"1em"} alignItems={"center"} marginTop={"0.5em"}>
                 {sortedSessionPlayerIDs.map((playerID: SocketID, index: number) => {
@@ -60,7 +60,7 @@ export default function PlayerScoreboard() {
                                             <Box position={"relative"} top={"0.35em"}>
                                                 {(index === 0 && player.score > 0) && <PiCrownSimpleFill />}
                                             </Box>
-                                            <b>{isViewingPlayer ? `you (${player.name})` : player.name}{!player.connected && " (away)"}</b>
+                                            <b>{isViewingPlayer ? `You (${formatPlayerName(player.name)})` : formatPlayerName(player.name)}{!player.connected && " (away)"}</b>
                                         </Stack>
                                     </Box>
 
@@ -80,7 +80,7 @@ export default function PlayerScoreboard() {
                 clueDecisionInfoArray.length > 0 && (
                     <>
                         <Box margin={"1em"} />
-                        <Heading size={"md"} className={"logo-text"}>recent decisions</Heading>
+                        <Heading size={"md"} className={"title-text"}>Recent decisions</Heading>
 
                         <Stack direction={"column"} gap={0}>
                             {clueDecisionInfoArray}

@@ -11,7 +11,7 @@ import { FormEvent, useContext, useEffect, useState } from "react";
 import { LayoutContext } from "../common/Layout";
 import Signature from "../common/Signature";
 import { emitLeaveSession } from "../common/MenuPanel_Settings";
-import { formatDollarValueString, getClientID } from "../../misc/client-utils";
+import { formatDollarValueString, formatPlayerName, getClientID } from "../../misc/client-utils";
 import { socket } from "../../misc/socket";
 import { LocalStorageKey, PATCH_NOTES_LINK } from "../../misc/ui-constants";
 
@@ -40,7 +40,7 @@ function JoinedPlayerBox(player: Player) {
 
             <Box className={"child-box"} height={"4em"} width={"8em"} overflow={"hidden"} display={"flex"} justifyContent={"center"} alignItems={"center"} padding={"0.5em"}>
                 <Text fontSize={nameFontSize} lineHeight={"1.1em"} textAlign={"center"} overflowWrap={"anywhere"}>
-                    <b>{player.name}</b>
+                    <b>{formatPlayerName(player.name)}</b>
                 </Text>
             </Box>
         </Stack>
@@ -54,7 +54,7 @@ function LeaderboardPlayerBox(leaderboardType: LeaderboardType, leaderboardPlaye
 
             <Stack direction={"column"} paddingRight={"1em"} overflow={"hidden"}>
                 <Box textAlign={"left"} whiteSpace={"nowrap"}>
-                    <b>{index + 1}. {leaderboardPlayer.name}</b>
+                    <b>{index + 1}. {formatPlayerName(leaderboardPlayer.name)}</b>
                 </Box>
 
                 <Box textAlign={"left"} whiteSpace={"nowrap"}>
@@ -214,7 +214,7 @@ export default function HostLobby({ allTimeLeaderboardPlayers, monthlyLeaderboar
         <Button isDisabled={context.isSpectator} onClick={() => handleSelectGameSettingsPreset(preset)} aria-pressed={gameSettingsPreset === preset}
             colorScheme={"blue"} variant={gameSettingsPreset === preset ? "solid" : "outline"} height={"auto"} padding={"0.6em"} flex={1} flexDirection={"column"} whiteSpace={"normal"}>
             <Text fontSize={"1.1em"}>{name}</Text>
-            <Text fontSize={"0.75em"} fontWeight={"normal"}>{description}</Text>
+            <Text fontSize={"0.8em"} fontWeight={"normal"}>{description}</Text>
         </Button>
     );
 
@@ -229,37 +229,37 @@ export default function HostLobby({ allTimeLeaderboardPlayers, monthlyLeaderboar
         <Box id={"host-lobby"}>
             <Box id={"lobby-header"}>
                 <Heading className={"logo-text"} fontSize={"4.5em"}>jparty!</Heading>
-                <Text className={"logo-text"} fontSize={"1.4em"}>a free couch co-op Jeopardy! game</Text>
+                <Text className={"title-text"} fontSize={"1.4em"}>A free couch co-op Jeopardy! game</Text>
             </Box>
 
             <Box id={"lobby-columns"}>
                 {/* how to join */}
                 <Box id={"join-box"} className={"box lobby-box"}>
-                    <Heading className={"logo-text"} fontSize={"2em"}>join on your phone</Heading>
+                    <Heading className={"title-text"} fontSize={"2em"}>Join on your phone</Heading>
 
                     <Box className={"child-box"} id={"qr-code-box"}>
-                        <QRCodeSVG value={`${joinOrigin}/?join=${context.sessionName}`} marginSize={1} title={"scan to join this game"} />
+                        <QRCodeSVG value={`${joinOrigin}/?join=${context.sessionName}`} marginSize={1} title={"Scan to join this game"} />
                     </Box>
 
-                    <Text>scan this with your camera</Text>
-                    <Text marginTop={"0.75em"}>or go to <b>{joinOrigin.replace(/^https?:\/\//, "")}</b> and enter</Text>
-                    <Heading className={"logo-text"} fontSize={"3.5em"} lineHeight={"1.1"} userSelect={"text"}>{context.sessionName}</Heading>
+                    <Text>Scan this with your camera</Text>
+                    <Text marginTop={"0.75em"}>Or go to <b>{joinOrigin.replace(/^https?:\/\//, "")}</b> and enter</Text>
+                    <Heading className={"title-text"} fontSize={"3.5em"} lineHeight={"1.1"} userSelect={"text"} textTransform={"uppercase"}>{context.sessionName}</Heading>
                 </Box>
 
                 {/* who's here */}
                 <Box id={"joined-players-box"} className={"box lobby-box"}>
-                    <Heading className={"logo-text"} fontSize={"2em"}>{numPlayers ? `players (${numPlayers})` : "players"}</Heading>
+                    <Heading className={"title-text"} fontSize={"2em"}>{numPlayers ? `Players (${numPlayers})` : "Players"}</Heading>
 
                     <Box id={"joined-players-list-box"}>
                         {sortedSessionPlayerIDs.length ?
                             sortedSessionPlayerIDs.map((playerID: SocketID) => JoinedPlayerBox(context.sessionPlayers[playerID])) :
-                            <Center height={"100%"}><Text fontSize={"1.2em"} opacity={0.7}>nobody's here yet.<br />players will show up as they join</Text></Center>}
+                            <Center height={"100%"}><Text fontSize={"1.2em"} opacity={0.7}>Nobody's here yet.<br />Players will show up as they join</Text></Center>}
                     </Box>
 
                     {context.isSpectator ?
-                        <Text>you're watching this game. it'll start when the host is ready</Text> :
-                        <Button onClick={emitStartGame} isDisabled={!numPlayers} isLoading={isStarting} loadingText={"starting"} colorScheme={"blue"} size={"lg"} width={"100%"} flexShrink={0}>
-                            {numPlayers ? "start game" : "waiting for players"}
+                        <Text>You're watching this game. It'll start when the host is ready</Text> :
+                        <Button onClick={emitStartGame} isDisabled={!numPlayers} isLoading={isStarting} loadingText={"Starting"} colorScheme={"blue"} size={"lg"} width={"100%"} flexShrink={0}>
+                            {numPlayers ? "Start game" : "Waiting for players"}
                         </Button>}
                 </Box>
 
@@ -267,66 +267,66 @@ export default function HostLobby({ allTimeLeaderboardPlayers, monthlyLeaderboar
                 <Box id={"game-box"} className={"box lobby-box"}>
                     <Tabs isFitted colorScheme={"blue"} display={"flex"} flexDirection={"column"} height={"100%"}>
                         <TabList>
-                            <Tab className={"logo-text"} fontSize={"1.4em"}>game mode</Tab>
-                            <Tab className={"logo-text"} fontSize={"1.4em"}>leaderboard</Tab>
+                            <Tab className={"title-text"} fontSize={"1.25em"} paddingX={"0.25em"} whiteSpace={"nowrap"}>Game mode</Tab>
+                            <Tab className={"title-text"} fontSize={"1.25em"} paddingX={"0.25em"} whiteSpace={"nowrap"}>Leaderboard</Tab>
                         </TabList>
 
                         <TabPanels flexGrow={1} minHeight={0}>
                             <TabPanel paddingX={0} paddingBottom={0}>
                                 <Stack direction={"row"} align={"stretch"}>
-                                    {ModeButton(TriviaGameSettingsPreset.Normal, "normal", "standard rules. counts for the leaderboard")}
-                                    {ModeButton(TriviaGameSettingsPreset.Party, "party", "shorter and easier, with more bonuses")}
+                                    {ModeButton(TriviaGameSettingsPreset.Normal, "Normal", "Standard rules. Counts for the leaderboard")}
+                                    {ModeButton(TriviaGameSettingsPreset.Party, "Party", "Shorter and easier, with more bonuses")}
                                 </Stack>
 
-                                {isCustomGame && <Text marginTop={"0.5em"}><b>playing with your custom settings</b></Text>}
+                                {isCustomGame && <Text marginTop={"0.5em"}><b>Playing with your custom settings</b></Text>}
 
                                 {pendingGameSettingsPreset !== undefined && (
                                     <Box className={"child-box"} padding={"0.5em"} marginTop={"1em"}>
-                                        <Text>your custom game settings will be lost</Text>
+                                        <Text>Your custom game settings will be lost</Text>
                                         <Stack direction={"row"} justifyContent={"center"} marginTop={"0.5em"}>
-                                            <Button onClick={() => applyGameSettingsPreset(pendingGameSettingsPreset)} size={"sm"} colorScheme={"red"}>switch anyway</Button>
-                                            <Button onClick={() => setPendingGameSettingsPreset(undefined)} size={"sm"}>cancel</Button>
+                                            <Button onClick={() => applyGameSettingsPreset(pendingGameSettingsPreset)} size={"sm"} colorScheme={"red"}>Switch anyway</Button>
+                                            <Button onClick={() => setPendingGameSettingsPreset(undefined)} size={"sm"}>Cancel</Button>
                                         </Stack>
                                     </Box>
                                 )}
 
-                                <Text marginTop={"1em"}><b>clues aired between</b></Text>
+                                <Text marginTop={"1em"}><b>Clues aired between</b></Text>
                                 <Stack direction={"row"} justifyContent={"center"} alignItems={"center"} marginTop={"0.25em"}>
-                                    {clueYearSelect(minClueYear, selectMinClueYear, "min-clue-year", "earliest year", context.isSpectator)}
+                                    {clueYearSelect(minClueYear, selectMinClueYear, "min-clue-year", "Earliest year", context.isSpectator)}
                                     <Text>and</Text>
-                                    {clueYearSelect(maxClueYear, selectMaxClueYear, "max-clue-year", "latest year", context.isSpectator)}
+                                    {clueYearSelect(maxClueYear, selectMaxClueYear, "max-clue-year", "Latest year", context.isSpectator)}
                                 </Stack>
 
-                                <Text marginTop={"1em"}><b>first round categories</b></Text>
+                                <Text marginTop={"1em"}><b>First round categories</b></Text>
                                 <Center id={"game-preview-box"} aria-live={"polite"}>
                                     {gamePreviewCategoryNames && !gamePreviewCategoryNames.length ? (
-                                        <Text><i>not enough clues between {minClueYear} and {maxClueYear}. try a wider range</i></Text>
+                                        <Text><i>Not enough clues between {minClueYear} and {maxClueYear}. Try a wider range</i></Text>
                                     ) : gamePreviewCategoryNames ? (
                                         <UnorderedList listStyleType={"none"} margin={0} width={"100%"}>
                                             {gamePreviewCategoryNames.map((categoryName, index) => (
-                                                <ListItem key={`game-preview-category-${index}`} noOfLines={1}>{categoryName}</ListItem>
+                                                <ListItem key={`game-preview-category-${index}`} noOfLines={1} textTransform={"uppercase"}>{categoryName}</ListItem>
                                             ))}
                                         </UnorderedList>
                                     ) : isCustomGame ? (
-                                        <Text><i>custom game is ready to go</i></Text>
+                                        <Text><i>Custom game is ready to go</i></Text>
                                     ) : (
-                                        <Text><i>picking categories...</i></Text>
+                                        <Text><i>Picking categories...</i></Text>
                                     )}
                                 </Center>
 
                                 {!context.isSpectator && !isCustomGame && (
                                     <Button isDisabled={!gamePreviewCategoryNames} onClick={emitGenerateGamePreview} leftIcon={<RepeatIcon />}
                                         variant={"outline"} colorScheme={"blue"} size={"sm"} marginTop={"0.5em"}>
-                                        shuffle categories
+                                        Shuffle categories
                                     </Button>
                                 )}
                             </TabPanel>
 
                             <TabPanel paddingX={0} paddingBottom={0} height={"100%"} display={"flex"} flexDirection={"column"}>
                                 <Stack direction={"row"} justifyContent={"center"}>
-                                    {LeaderboardButton(LeaderboardType.AllTime, "all time")}
-                                    {LeaderboardButton(LeaderboardType.Monthly, "this month")}
-                                    {LeaderboardButton(LeaderboardType.Weekly, "this week")}
+                                    {LeaderboardButton(LeaderboardType.AllTime, "All time")}
+                                    {LeaderboardButton(LeaderboardType.Monthly, "This month")}
+                                    {LeaderboardButton(LeaderboardType.Weekly, "This week")}
                                 </Stack>
 
                                 {currentLeaderboardStats && (
@@ -338,7 +338,7 @@ export default function HostLobby({ allTimeLeaderboardPlayers, monthlyLeaderboar
                                 <Box id={"leaderboard-players-box"}>
                                     {leaderboardPlayers?.length ?
                                         leaderboardPlayers.map((leaderboardPlayer, index) => LeaderboardPlayerBox(currentLeaderboardType, leaderboardPlayer, index)) :
-                                        <Text marginTop={"2em"} opacity={0.7}>no scores yet. yours could be the first!</Text>}
+                                        <Text marginTop={"2em"} opacity={0.7}>No scores yet. Yours could be the first!</Text>}
                                 </Box>
                             </TabPanel>
                         </TabPanels>
@@ -351,18 +351,18 @@ export default function HostLobby({ allTimeLeaderboardPlayers, monthlyLeaderboar
                 {isSpectateOpen ? (
                     <form onSubmit={emitAttemptSpectate}>
                         <Stack direction={"row"} alignItems={"center"}>
-                            <Input aria-label={"code of the game to watch"} placeholder={"game code"} value={spectateSessionName} onChange={(e) => setSpectateSessionName(e.target.value)}
+                            <Input aria-label={"Code of the game to watch"} placeholder={"Game code"} value={spectateSessionName} onChange={(e) => setSpectateSessionName(e.target.value)}
                                 autoFocus autoComplete={"off"} spellCheck={false} size={"sm"} width={"10em"} backgroundColor={"white"} color={"black"} />
-                            <Button type={"submit"} isDisabled={!spectateSessionName.trim()} size={"sm"}>watch</Button>
-                            <Button onClick={() => setIsSpectateOpen(false)} size={"sm"} variant={"link"} color={"white"}>cancel</Button>
+                            <Button type={"submit"} isDisabled={!spectateSessionName.trim()} size={"sm"}>Watch</Button>
+                            <Button onClick={() => setIsSpectateOpen(false)} size={"sm"} variant={"link"} color={"white"}>Cancel</Button>
                         </Stack>
                     </form>
                 ) : (
-                    <Button onClick={() => setIsSpectateOpen(true)} variant={"link"} color={"white"}>watch another game</Button>
+                    <Button onClick={() => setIsSpectateOpen(true)} variant={"link"} color={"white"}>Watch another game</Button>
                 )}
 
-                <Button onClick={switchToPlayer} variant={"link"} color={"white"}>use this computer as a player</Button>
-                <Link href={PATCH_NOTES_LINK} isExternal fontWeight={"semibold"}>patch notes <ExternalLinkIcon marginX={"2px"} /></Link>
+                <Button onClick={switchToPlayer} variant={"link"} color={"white"}>Use this computer as a player</Button>
+                <Link href={PATCH_NOTES_LINK} isExternal fontWeight={"semibold"}>Patch notes <ExternalLinkIcon marginX={"2px"} /></Link>
             </Box>
         </Box>
     );

@@ -62,7 +62,7 @@ export default function HostMenu() {
 
   const menuTabs = [
     <Tab key={"settings-tab"}>Settings</Tab>,
-    <Tab key={"game-settings-tab"}>Custom Game</Tab>,
+    <Tab key={"game-settings-tab"}>Custom game</Tab>,
     <Tab key={"feedback-tab"}>Feedback</Tab>,
     <Tab key={"credits-tab"}>Credits</Tab>,
     context.debugMode && <Tab key={"debug-tab"}>Debug</Tab>,
@@ -102,7 +102,7 @@ export default function HostMenu() {
           : { bottom: "0.5em" })}
         right={"1em"}
       >
-        menu
+        Menu
       </Button>
 
       <Modal motionPreset={"none"} isOpen={isOpen} onClose={onClose}>

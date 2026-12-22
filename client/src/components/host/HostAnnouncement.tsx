@@ -14,8 +14,8 @@ export default function HostAnnouncement({ announcement }: HostAnnouncementProps
     const message = SESSION_ANNOUNCEMENT_MESSAGES[announcement];
 
     return (
-        <Box id={"desktop-announcement-box"} className={"announcement-box box"}>
-            <Text className={"logo-text"} fontSize={"8em"} maxWidth={"6em"}>{message}</Text>
+        <Box id={"desktop-announcement-box"} className={"announcement-box box screen"}>
+            <Text className={"title-text"} fontSize={"8em"} maxWidth={"6em"}>{message}</Text>
         </Box>
     );
 }

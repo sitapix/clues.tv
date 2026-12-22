@@ -1,43 +1,17 @@
 
-import { Box, Center, Flex, Heading, Text } from "@chakra-ui/react";
+import { Box, Center, Flex, Text } from "@chakra-ui/react";
 import { HostServerSocket, PlayerState, SessionState, TriviaRound } from "jparty-shared";
 import { useContext, useEffect, useState } from "react";
 
+import FitText from "../common/FitText";
 import FormattedDollarValue from "../common/FormattedDollarValue";
 import { LayoutContext } from "../common/Layout";
+import { formatPlayerName } from "../../misc/client-utils";
 import { DebugCommand, handleDebugCommand } from "../../misc/debug-command";
 import { addMockSocketEventHandler, removeMockSocketEventHandler } from "../../misc/mock-socket";
 import { socket } from "../../misc/socket";
 
 import "../../style/components/HostBoard.css";
-
-function getBoardPanelFontSize(isDollarValue: boolean, content: string) {
-    if (isDollarValue) {
-        return "4.5em";
-    }
-
-    if (content.length >= 35) {
-        return "1em";
-    }
-
-    if (content.length >= 25) {
-        return "1.25em";
-    }
-
-    if (content.length >= 20) {
-        return "1.5em";
-    }
-
-    if (content.length >= 15) {
-        return "1.75em";
-    }
-
-    if (content.length >= 10) {
-        return "2em";
-    }
-
-    return "2.5em";
-}
 
 // leaves enough room below the board to say whose turn it is
 const BOARD_FOOTER_HEIGHT = "3.5em";
@@ -77,16 +51,20 @@ export default function HostBoard({ triviaRound }: HostBoardProps) {
     const boardPanelHeight = `calc((100vh - ${BOARD_FOOTER_HEIGHT}) / ${numPanels})`;
     const boardPanelWidth = `${100 / numCategories}vw`;
 
-    const BoardPanel = (content: any, categoryIndex: number, panelIndex: number) => {
+    const BoardPanel = (content: string | number, categoryIndex: number, panelIndex: number) => {
         return (
             <Box
                 key={`category-${categoryIndex}-${panelIndex}`} className={"board-panel-wrapper"}
                 height={boardPanelHeight} width={boardPanelWidth}>
 
-                <Box onClick={() => handleDebugCommand(DebugCommand.SelectClue, categoryIndex, panelIndex - 1)} className={"board-panel box"}>
-                    <Heading className={"board-text"} lineHeight={1} fontSize={getBoardPanelFontSize(panelIndex > 0, content)} fontWeight={0}>
-                        {typeof content === "string" ? content.toUpperCase() : content}
-                    </Heading>
+                <Box onClick={() => handleDebugCommand(DebugCommand.SelectClue, categoryIndex, panelIndex - 1)} className={"board-panel screen"}>
+                    {(typeof content === "number") ? (
+                        <FitText text={`${content}`} maxFontSizeEm={5} minFontSizeEm={1} className={"board-text dollar-value"}>
+                            <FormattedDollarValue value={content} signOffsetY={"-14%"} />
+                        </FitText>
+                    ) : (
+                        <FitText text={content} maxFontSizeEm={2.25} minFontSizeEm={0.75} className={"board-text"} />
+                    )}
                 </Box>
             </Box>
         )
@@ -114,7 +92,7 @@ export default function HostBoard({ triviaRound }: HostBoardProps) {
 
                                 const triviaClue = triviaCategory.clues[panelIndex - 1];
 
-                                return BoardPanel(triviaClue.completed ? "" : <FormattedDollarValue value={triviaClue.value} signOffsetY={"-14%"} />, categoryIndex, panelIndex);
+                                return BoardPanel(triviaClue.completed ? "" : triviaClue.value, categoryIndex, panelIndex);
                             })}
                         </Box>
                     );
@@ -123,7 +101,7 @@ export default function HostBoard({ triviaRound }: HostBoardProps) {
 
             <Center height={BOARD_FOOTER_HEIGHT} color={"white"} fontSize={"1em"} role={"status"}>
                 {!readingCategoryNames && clueSelector && (
-                    <Text className={"logo-text"} fontSize={"1.75em"} textShadow={"2px 2px black"}>{clueSelector.name}, pick a clue on your phone!</Text>
+                    <Text className={"title-text"} fontSize={"1.75em"} textShadow={"2px 2px black"}>{formatPlayerName(clueSelector.name)}, pick a clue on your phone!</Text>
                 )}
             </Center>
         </>

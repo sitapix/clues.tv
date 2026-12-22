@@ -257,7 +257,7 @@ export default function GameSettings({ onCloseHostMenu }: GameSettingsProps) {
         leaderboard
       </Text>
       {!rating.isRated && (
-        <Text fontSize="xs">reason: {rating.notRatedReason}</Text>
+        <Text fontSize="xs">Reason: {rating.notRatedReason}</Text>
       )}
 
       {canUpdateSettings() && (
@@ -307,7 +307,7 @@ export default function GameSettings({ onCloseHostMenu }: GameSettingsProps) {
 
             <Box bg={sectionBg} p={4} borderRadius="xl">
               <Heading size="md" mb={4}>
-                Timer Durations
+                Timer durations
               </Heading>
               <Stack spacing={4}>
                 {buzzWindowDurationForm}
@@ -318,7 +318,7 @@ export default function GameSettings({ onCloseHostMenu }: GameSettingsProps) {
 
             <Box bg={sectionBg} p={4} borderRadius="xl">
               <Heading size="md" mb={4}>
-                Round Settings
+                Round settings
               </Heading>
 
               <Tabs index={selectedRoundIndex}>
@@ -339,7 +339,7 @@ export default function GameSettings({ onCloseHostMenu }: GameSettingsProps) {
                   )}
 
                   {gameSettings.canAddRound() && canUpdateSettings() && (
-                    <Tab onClick={addRound}>Add Round</Tab>
+                    <Tab onClick={addRound}>Add round</Tab>
                   )}
                 </TabList>
 

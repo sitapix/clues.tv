@@ -341,7 +341,7 @@ export default function HostLayout() {
             {isMuted && (
                 <button id={"mute-icon-box"}>
                     <GoMute size={"3em"} />
-                    <Text className={"logo-text"} fontSize={"1.25em"}>click anywhere to turn on sound</Text>
+                    <Text className={"title-text"} fontSize={"1.25em"}>Click anywhere to turn on sound</Text>
                 </button>
             )}
 

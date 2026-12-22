@@ -91,22 +91,22 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
     const isWagerInvalid = isWager && !isNaN(wager) && ((wager < player.minWager) || (wager > player.maxWager));
 
     const wagerOptions = [
-        { label: "min", value: player.minWager },
-        { label: "half", value: Math.max(Math.round(player.maxWager / 2), player.minWager) },
-        { label: "all in!", value: player.maxWager }
+        { label: "Min", value: player.minWager },
+        { label: "Half", value: Math.max(Math.round(player.maxWager / 2), player.minWager) },
+        { label: "All in!", value: player.maxWager }
     ];
 
     return (
         <Box className={"mobile-box"} padding={"1.5em"}>
-            <Heading size={"lg"} className={"logo-text"}>{isWager ? "make your wager" : "enter your response"}</Heading>
+            <Heading size={"lg"} className={"title-text"}>{isWager ? "Make your wager" : "Enter your response"}</Heading>
             <Text>
                 {isWager ?
-                    `anything from ${formatDollarValueString(player.minWager)} to ${formatDollarValueString(player.maxWager)}` :
-                    "no need to say \"what is\". spelling doesn't have to be perfect"}
+                    `Anything from ${formatDollarValueString(player.minWager)} to ${formatDollarValueString(player.maxWager)}` :
+                    "No need to say \"what is\". Spelling doesn't have to be perfect"}
             </Text>
 
             <form onSubmit={emitSubmitResponse}>
-                <Input ref={inputRef} aria-label={isWager ? "your wager" : "your response"} size={"lg"} marginTop={"1em"}
+                <Input ref={inputRef} aria-label={isWager ? "Your wager" : "Your response"} size={"lg"} marginTop={"1em"}
                     value={response} onChange={(e) => emitUpdateResponse(e.target.value)} isInvalid={isWagerInvalid} isDisabled={!windowOpen}
                     inputMode={isWager ? "numeric" : "text"} maxLength={isWager ? 9 : 200} enterKeyHint={"send"}
                     autoCapitalize={"none"} autoComplete={"off"} autoCorrect={"off"} spellCheck={false} />
@@ -123,11 +123,11 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
 
                 {isWagerInvalid && (
                     <Text role={"alert"} marginTop={"0.5em"} color={"red.600"}>
-                        this will count as {formatDollarValueString(Math.min(Math.max(wager, player.minWager), player.maxWager))}
+                        This will count as {formatDollarValueString(Math.min(Math.max(wager, player.minWager), player.maxWager))}
                     </Text>
                 )}
 
-                <Button type={"submit"} isDisabled={!windowOpen || !response.trim()} colorScheme={"blue"} size={"lg"} width={"100%"} marginTop={"1em"}>submit</Button>
+                <Button type={"submit"} isDisabled={!windowOpen || !response.trim()} colorScheme={"blue"} size={"lg"} width={"100%"} marginTop={"1em"}>Submit</Button>
             </form>
         </Box>
     );

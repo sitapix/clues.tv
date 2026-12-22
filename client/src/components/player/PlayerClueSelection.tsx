@@ -105,18 +105,18 @@ export default function PlayerClueSelection() {
 
     return (
         <Box className={"mobile-box"} padding={"1em"}>
-            <Heading size={"lg"} className={"logo-text"}>your pick!</Heading>
-            <Text>choose a category, then tap a clue</Text>
+            <Heading size={"lg"} className={"title-text"}>Your pick!</Heading>
+            <Text>Choose a category, then tap a clue</Text>
 
             <Stack direction={"column"} marginTop={"1em"} gap={"1em"} className={"board-text"}>
                 <Stack direction={"row"} justifyContent={"center"} alignItems={"center"}>
-                    {ArrowButton("previous category", <FaArrowLeft />, nextLeftCategoryIndex)}
+                    {ArrowButton("Previous category", <FaArrowLeft />, nextLeftCategoryIndex)}
 
-                    <Box id={"selected-category-box"} className={"child-box"} aria-live={"polite"}>
+                    <Box id={"selected-category-box"} className={"child-box screen"} aria-live={"polite"}>
                         {triviaCategory?.name.toUpperCase()}
                     </Box>
 
-                    {ArrowButton("next category", <FaArrowRight />, nextRightCategoryIndex)}
+                    {ArrowButton("Next category", <FaArrowRight />, nextRightCategoryIndex)}
                 </Stack>
 
                 <Stack direction={"row"} justifyContent={"center"} gap={"0.4em"} aria-hidden={true}>
@@ -127,7 +127,7 @@ export default function PlayerClueSelection() {
                 </Stack>
 
                 {triviaCategory?.clues.map((clue: TriviaClue, index: number) => !clue.completed && (
-                    <button key={index} className={"child-box clue-value-button"} onClick={() => emitSelectClue(index)}>
+                    <button key={index} className={"child-box screen board-text dollar-value clue-value-button"} onClick={() => emitSelectClue(index)}>
                         <FormattedDollarValue value={clue.value} signOffsetY={"-3%"} />
                     </button>
                 ))}

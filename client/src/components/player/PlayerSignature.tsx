@@ -78,9 +78,9 @@ export default function PlayerSignature({ player, setIsEditingSignature }: Playe
 
     return (
         <Box className={"mobile-box"} padding={"1em"}>
-            <Heading className={"logo-text"} fontSize={"2em"}>draw your signature</Heading>
+            <Heading className={"title-text"} fontSize={"2em"}>Draw your signature</Heading>
             <Button onClick={() => setIsEditingSignature(false)} size={"sm"} margin={"0.5em"}>
-                cancel
+                Cancel
             </Button>
 
             <Box className={"child-box"} height={"15em"} width={"15em"} marginLeft={"auto"} marginRight={"auto"} marginTop={"1em"}>
@@ -97,7 +97,7 @@ export default function PlayerSignature({ player, setIsEditingSignature }: Playe
                 <Box position={"relative"}>
                     <Box
                         as={"button"}
-                        aria-label={"pick a color"}
+                        aria-label={"Pick a color"}
                         outline={"black solid 2px"}
                         display={"block"}
                         height={"2.5em"}
@@ -114,12 +114,12 @@ export default function PlayerSignature({ player, setIsEditingSignature }: Playe
                     )}
                 </Box>
 
-                <IconButton aria-label={"undo"} icon={<FaUndo />} onClick={undo} />
-                <IconButton aria-label={"redo"} icon={<FaRedo />} onClick={redo} />
-                <IconButton aria-label={"start over"} icon={<FaTrash />} onClick={clearCanvas} />
+                <IconButton aria-label={"Undo"} icon={<FaUndo />} onClick={undo} />
+                <IconButton aria-label={"Redo"} icon={<FaRedo />} onClick={redo} />
+                <IconButton aria-label={"Start over"} icon={<FaTrash />} onClick={clearCanvas} />
             </Stack>
 
-            <Button isDisabled={!canUpdate} onClick={saveSignature} colorScheme={"blue"} size={"lg"} width={"100%"} marginTop={"1em"}>save</Button>
+            <Button isDisabled={!canUpdate} onClick={saveSignature} colorScheme={"blue"} size={"lg"} width={"100%"} marginTop={"1em"}>Save</Button>
         </Box>
     );
 }

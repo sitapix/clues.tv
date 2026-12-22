@@ -40,7 +40,7 @@ function handleConnect(socket: Socket, sessionName: string, clientID: string, pl
 
     let session = getSession(sessionName);
     if (!session) {
-        socket.emit(ServerSocket.Message, new ServerSocketMessage(`Couldn't find a game with the code "${sessionName}". Check the host's screen and try again`, true));
+        socket.emit(ServerSocket.Message, new ServerSocketMessage(`Couldn't find a game with the code "${sessionName.toUpperCase()}". Check the host's screen and try again`, true));
 
         // reset session name, don't reset player name
         callback(true, false);

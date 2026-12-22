@@ -105,14 +105,14 @@ export default function MenuPanel_Debug({
                 >
                   <Stack spacing={2}>
                     <Text fontSize="sm" color={muted}>
-                      socket ID
+                      Socket ID
                     </Text>
                     <Code borderRadius="md" px={2} py={1} fontSize="sm">
                       {socket.id}
                     </Code>
 
                     <Text fontSize="sm" color={muted} mt={2}>
-                      client ID
+                      Client ID
                     </Text>
                     <Code borderRadius="md" px={2} py={1} fontSize="sm">
                       {getClientID()}

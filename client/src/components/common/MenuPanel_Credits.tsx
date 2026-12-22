@@ -92,11 +92,11 @@ export default function MenuPanel_Credits() {
                 <Text>Isaac Redlon</Text>
               </CreditRow>
 
-              <CreditRow label="Additional Programming">
+              <CreditRow label="Additional programming">
                 <Text>Theodore Redlon</Text>
               </CreditRow>
 
-              <CreditRow label="Trivia Clues">
+              <CreditRow label="Trivia clues">
                 <Link
                   href={JARCHIVE_LINK}
                   isExternal
@@ -110,11 +110,11 @@ export default function MenuPanel_Credits() {
                 </Link>
               </CreditRow>
 
-              <CreditRow label="Clue Decisions">
+              <CreditRow label="Clue decisions">
                 <Text>OpenAI gpt-5.4-nano</Text>
               </CreditRow>
 
-              <CreditRow label="Host Voices">
+              <CreditRow label="Host voices">
                 <Text>OpenAI tts-1</Text>
                 <Text>mesm-tts Heart v3 (mesmer.tools)</Text>
               </CreditRow>
@@ -133,9 +133,7 @@ export default function MenuPanel_Credits() {
                 <Text>
                   Bringbold Nineties (Zarma Type)
                   <br />
-                  Alte Haas Grotesk (Yann Le Coroller)
-                  <br />
-                  OPTIKorinna-Agency (Castcraft Software)
+                  Merriweather (Sorkin Type)
                 </Text>
               </CreditRow>
             </Box>
@@ -149,7 +147,7 @@ export default function MenuPanel_Credits() {
             >
               <Text fontSize="sm" color={muted}>
                     <i>
-                      jparty! is fan-made. It is not affiliated with, endorsed by, or sponsored by Jeopardy Productions, Inc. or Sony
+                      JPARTY! is fan-made. It is not affiliated with, endorsed by, or sponsored by Jeopardy Productions, Inc. or Sony
                       Pictures Entertainment. <i>Jeopardy!</i> is a registered trademark of Jeopardy Productions, Inc.
                     </i>
                   </Text>

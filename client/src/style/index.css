@@ -1,5 +1,17 @@
+:root {
+    --jeopardy-blue: #060ce9;
+    --jeopardy-bright-blue: #115ff4;
+    --jeopardy-navy: #0b0b9a;
+    --jeopardy-yellow: #ffcc00;
+    --jeopardy-gold: #ffd700;
+    --jeopardy-light-gray: #cccccc;
+    --jeopardy-medium-gray: #bbbbbb;
+    --jeopardy-gray: #aaaaaa;
+}
+
 body {
     margin: 0;
+    font-variant-numeric: lining-nums;
     text-align: center;
     user-select: none;
 }
@@ -30,11 +42,32 @@ body {
     color: black;
 }
 
+/* anything that would be on one of the show's monitors */
+.screen {
+    background-color: var(--jeopardy-blue);
+    color: white;
+}
+
+/* the hard drop shadow that the show has used since the 80s. every element needs its own, otherwise large text would inherit a tiny shadow */
+.screen,
+.screen * {
+    text-shadow: 0.04em 0.06em 0 black;
+}
+
+.dollar-value {
+    color: var(--jeopardy-yellow);
+}
+
+.mobile-box .logo-text {
+    color: var(--jeopardy-blue);
+}
+
 .empty-signature {
-    font-family: "logo";
     font-size: 2em;
+    font-weight: 800;
     line-height: 1;
-    color: #0d47a1;
+    text-transform: uppercase;
+    color: var(--jeopardy-blue);
 }
 
 img {
@@ -43,7 +76,7 @@ img {
 
 .child-box:focus-visible,
 .buzzer:focus-visible {
-    outline: 3px solid #4299e1;
+    outline: 3px solid var(--jeopardy-bright-blue);
     outline-offset: 2px;
 }
 

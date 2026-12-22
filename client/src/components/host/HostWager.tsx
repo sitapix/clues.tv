@@ -23,8 +23,8 @@ export default function HostWager({ triviaCategory, triviaClue, numSubmittedResp
 
     return (
         <>
-            <Text id={"wager-category-preamble"} fontFamily={"clue"} fontSize={"2em"} color={"white"} textShadow={"2px 2px black"}>
-                the category will be...
+            <Text id={"wager-category-preamble"} fontSize={"2em"} color={"white"} textShadow={"2px 2px black"}>
+                The category will be...
             </Text>
             <Box margin={"0.5em"} />
 

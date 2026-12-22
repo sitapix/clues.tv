@@ -3,21 +3,19 @@
     src: url("../fonts/bringbold-nineties.ttf");
 }
 
+/* only used for the name of the game. everything else is Merriweather */
 .logo-text {
     font-family: "logo" !important;
     letter-spacing: 0.05em;
+    text-transform: uppercase;
 }
 
-@font-face {
-    font-family: "board";
-    src: url("../fonts/alte-haas-grotesk-bold.ttf");
+.title-text {
+    font-weight: 800 !important;
+    letter-spacing: 0.01em;
 }
 
 .board-text {
-    font-family: "board" !important;
-}
-
-@font-face {
-    font-family: "clue";
-    src: url("../fonts/optikorinna-agency.otf");
+    font-weight: 700 !important;
+    text-transform: uppercase;
 }
