@@ -13,7 +13,8 @@ const mockSocketEventHandlers: { [E in ServerEvent]?: Set<ServerEventHandler<E>>
 
 export function onMockSocketEvent<E extends ServerEvent>(event: E, handler: ServerEventHandler<E>) {
     const allHandlers: { [Event in E]?: Set<ServerEventHandler<Event>> } = mockSocketEventHandlers;
-    const handlers = (allHandlers[event] ??= new Set());
+    const handlers: Set<ServerEventHandler<E>> = allHandlers[event] ?? new Set();
+    allHandlers[event] = handlers;
     handlers.add(handler);
 
     return () => {

@@ -1,5 +1,5 @@
 import { Box, Flex, Spinner } from "@chakra-ui/react";
-import { Player, PlayerResponseType, PlayerState, SessionState } from "jparty-shared";
+import { type Player, PlayerResponseType, PlayerState, SessionState } from "jparty-shared";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { CSSTransition, SwitchTransition } from "react-transition-group";
 
@@ -54,46 +54,52 @@ export default function PlayerLayout() {
         (context.sessionState === SessionState.ClueResponse && player?.state === PlayerState.PromptClueResponse) ||
         (context.sessionState === SessionState.WagerResponse && player?.state === PlayerState.PromptWager);
 
-    // an arriving prompt takes priority over anything else the player might be doing
+    // an arriving prompt takes priority over anything else the player might be doing. one prompt can also lead straight into another
+    const activePrompt = hasActivePrompt ? player?.state : undefined;
+
     useEffect(() => {
-        if (hasActivePrompt) {
+        if (activePrompt !== undefined) {
             setIsEditingSignature(false);
 
             // the buzzer isn't always about to open, but anything else means that everyone's waiting on us
-            if (player?.state !== PlayerState.PromptBuzz) {
+            if (activePrompt !== PlayerState.PromptBuzz) {
                 navigator.vibrate?.(200);
             }
         }
-    }, [hasActivePrompt]);
+    }, [activePrompt]);
 
     const canStillBuzz = useClueView().canStillBuzz(context.ownPlayerID);
 
     const isInGame = context.sessionState !== SessionState.Lobby && context.sessionState !== SessionState.GameOver;
 
     // returns both the JSX component and a state representing the specific component that was returned
-    const getPlayerComponent = (): [ReactNode, PlayerComponentState] => {
+    const getPlayerComponent = (): { component: ReactNode; state: PlayerComponentState } => {
         if (!player) {
             if (context.sessionState === SessionState.Lobby) {
-                return [<PlayerLobby />, PlayerComponentState.Lobby];
+                return { component: <PlayerLobby />, state: PlayerComponentState.Lobby };
             } else {
-                return [
-                    <Box>
-                        <Spinner size={"sm"} /> Getting you back in the game...
-                    </Box>,
-                    PlayerComponentState.None
-                ];
+                return {
+                    component: (
+                        <Box>
+                            <Spinner size={"sm"} /> Getting you back in the game...
+                        </Box>
+                    ),
+                    state: PlayerComponentState.None
+                };
             }
         }
 
         if (isEditingSignature) {
-            return [<PlayerSignature player={player} setIsEditingSignature={setIsEditingSignature} />, PlayerComponentState.Signature];
+            return { component: <PlayerSignature player={player} setIsEditingSignature={setIsEditingSignature} />, state: PlayerComponentState.Signature };
         } else if (canStillBuzz) {
-            return [<PlayerBuzzer />, PlayerComponentState.Buzzer];
+            return { component: <PlayerBuzzer />, state: PlayerComponentState.Buzzer };
         } else if (isIdle) {
-            return [
-                <PlayerIdle player={player} setIsEditingSignature={setIsEditingSignature} promptStartGame={player.state === PlayerState.PromptStartGame} />,
-                PlayerComponentState.Idle
-            ];
+            return {
+                component: (
+                    <PlayerIdle player={player} setIsEditingSignature={setIsEditingSignature} promptStartGame={player.state === PlayerState.PromptStartGame} />
+                ),
+                state: PlayerComponentState.Idle
+            };
         }
 
         // players are idle by default unless there's a specific combination of session and player state that indicates they're
@@ -102,30 +108,30 @@ export default function PlayerLayout() {
             case SessionState.PromptClueSelection:
                 {
                     if (player.state === PlayerState.PromptClueSelection) {
-                        return [<PlayerClueSelection />, PlayerComponentState.ClueSelection];
+                        return { component: <PlayerClueSelection />, state: PlayerComponentState.ClueSelection };
                     }
                 }
                 break;
             case SessionState.ClueResponse:
                 {
                     if (player.state === PlayerState.PromptClueResponse) {
-                        return [<PlayerResponse player={player} responseType={PlayerResponseType.Clue} />, PlayerComponentState.Response];
+                        return { component: <PlayerResponse player={player} responseType={PlayerResponseType.Clue} />, state: PlayerComponentState.Response };
                     }
                 }
                 break;
             case SessionState.WagerResponse:
                 {
                     if (player.state === PlayerState.PromptWager) {
-                        return [<PlayerResponse player={player} responseType={PlayerResponseType.Wager} />, PlayerComponentState.Response];
+                        return { component: <PlayerResponse player={player} responseType={PlayerResponseType.Wager} />, state: PlayerComponentState.Response };
                     }
                 }
                 break;
         }
 
-        return [<PlayerIdle player={player} setIsEditingSignature={setIsEditingSignature} />, PlayerComponentState.Idle];
+        return { component: <PlayerIdle player={player} setIsEditingSignature={setIsEditingSignature} />, state: PlayerComponentState.Idle };
     };
 
-    const [PlayerComponent, componentState] = getPlayerComponent();
+    const { component, state: componentState } = getPlayerComponent();
 
     const showScoreStrip =
         SCORE_STRIP_STATES.includes(componentState) &&
@@ -157,7 +163,7 @@ export default function PlayerLayout() {
                             unmountOnExit
                         >
                             <Box ref={sessionStateRef} className={"player-component"}>
-                                {PlayerComponent}
+                                {component}
                                 {showScoreStrip && <PlayerScoreStrip />}
                             </Box>
                         </CSSTransition>

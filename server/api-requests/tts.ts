@@ -1,7 +1,7 @@
 import dotenv from "dotenv";
 import type { Request, Response } from "express";
 import { isEnumValue, VoiceType } from "jparty-shared";
-import { pipeline, Readable } from "stream";
+import { pipeline, Readable } from "node:stream";
 
 import { debugLog, formatDebugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 import { shouldStreamVoiceAudio } from "../misc/voice-streaming.js";

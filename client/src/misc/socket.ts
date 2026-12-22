@@ -1,5 +1,5 @@
 import { ClientSocket, type ClientToServerEvents, ReservedEvent, type ServerToClientEvents } from "jparty-shared";
-import { io, Socket } from "socket.io-client";
+import { io, type Socket } from "socket.io-client";
 
 import { isOffline } from "./env";
 

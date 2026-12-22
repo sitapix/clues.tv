@@ -1,4 +1,4 @@
-import { ClientSocket, getDateStamp, ServerSocket, ServerSocketMessage, type UntrustedEventArgs } from "jparty-shared";
+import { type ClientSocket, getDateStamp, ServerSocket, ServerSocketMessage, type UntrustedEventArgs } from "jparty-shared";
 import nodemailer from "nodemailer";
 
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log";

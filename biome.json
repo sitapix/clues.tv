@@ -25,27 +25,45 @@
         "enabled": true,
         "rules": {
             "preset": "recommended",
-            "a11y": {
-                "useButtonType": "warn",
-                "useGenericFontNames": "warn",
-                "useIframeTitle": "warn"
+            "complexity": {
+                "noImportantStyles": "off"
             },
-            "correctness": {
-                "useExhaustiveDependencies": "warn",
-                "useHookAtTopLevel": "warn",
-                "useJsxKeyInIterable": "warn"
+            "style": {
+                "noDescendingSpecificity": "off"
             },
             "suspicious": {
-                "noArrayIndexKey": "warn",
-                "noAssignInExpressions": "warn",
-                "noDoubleEquals": "warn",
-                "noDuplicateProperties": "warn",
-                "noImplicitAnyLet": "warn",
-                "useIterableCallbackReturn": "warn"
+                "useIterableCallbackReturn": {
+                    "level": "error",
+                    "options": {
+                        "checkForEach": false
+                    }
+                }
             }
         }
     },
     "assist": {
         "enabled": false
-    }
+    },
+    "overrides": [
+        {
+            "includes": ["server/**"],
+            "linter": {
+                "rules": {
+                    "correctness": {
+                        "useHookAtTopLevel": "off"
+                    }
+                }
+            }
+        },
+        {
+            "includes": ["tests/**"],
+            "linter": {
+                "rules": {
+                    "style": {
+                        "noNonNullAssertion": "off"
+                    }
+                }
+            }
+        }
+    ]
 }

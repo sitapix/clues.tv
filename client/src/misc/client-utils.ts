@@ -1,7 +1,7 @@
 import { LocalStorageKey } from "./ui-constants";
 
 export function formatDollarValueString(value: number) {
-    let sign = value < 0 ? "-" : "";
+    const sign = value < 0 ? "-" : "";
     return `${sign}$${Math.abs(value)}`;
 }
 

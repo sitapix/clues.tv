@@ -1,4 +1,4 @@
-import { AudioType, HostServerSocket, PauseReason, ServerSocket, SessionState, TriviaClueBonus, VoiceType } from "jparty-shared";
+import { AudioType, HostServerSocket, type PauseReason, ServerSocket, SessionState, TriviaClueBonus, type VoiceType } from "jparty-shared";
 import { useEffect, useState } from "react";
 
 import { getSpeechSynthesisVoices } from "./classic-voices";

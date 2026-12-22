@@ -1,5 +1,5 @@
 import { Box, Flex, Heading, Text } from "@chakra-ui/react";
-import { PlayerSocket, TriviaCategory, TriviaClue } from "jparty-shared";
+import { PlayerSocket, type TriviaCategory, type TriviaClue } from "jparty-shared";
 
 import PlayerDecisions from "./PlayerDecisions";
 import { formatDollarValueString } from "../../misc/client-utils";
@@ -30,12 +30,20 @@ export default function PlayerClueSelection() {
             {context.triviaRound?.categories.map(
                 (triviaCategory: TriviaCategory, categoryIndex: number) =>
                     !triviaCategory.completed && (
-                        <Box key={categoryIndex} className={"clue-selection-category"} role={"group"} aria-label={triviaCategory.name}>
+                        <Box
+                            // biome-ignore lint/suspicious/noArrayIndexKey: a category is a place on the board
+                            key={categoryIndex}
+                            className={"clue-selection-category"}
+                            role={"group"}
+                            aria-label={triviaCategory.name}
+                        >
                             <Text className={"clue-selection-category-name"}>{triviaCategory.name}</Text>
 
                             <Flex gap={"0.35em"}>
                                 {triviaCategory.clues.map((clue: TriviaClue, clueIndex: number) => (
                                     <button
+                                        type={"button"}
+                                        // biome-ignore lint/suspicious/noArrayIndexKey: a clue is a place on the board
                                         key={clueIndex}
                                         className={"clue-value-button score-text"}
                                         disabled={clue.completed}

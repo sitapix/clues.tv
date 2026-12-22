@@ -34,6 +34,7 @@ export default function HostScoreStrip() {
     const scoresRef = useRef(scores);
     scoresRef.current = scores;
 
+    // biome-ignore lint/correctness/useExhaustiveDependencies: compares what's in the scores, because they're new objects every time
     useEffect(() => {
         const newChanges: Scores = {};
 

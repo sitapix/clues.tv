@@ -1,4 +1,4 @@
-import { getPresetGameSettings, TriviaGame, TriviaGameSettings, TriviaGameSettingsPreset } from "jparty-shared";
+import { getPresetGameSettings, type TriviaGame, TriviaGameSettings, TriviaGameSettingsPreset } from "jparty-shared";
 
 import { generateTriviaGame } from "../api-requests/generate-trivia-game.js";
 

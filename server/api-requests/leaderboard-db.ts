@@ -6,7 +6,7 @@ import {
     LeaderboardType,
     NUM_LEADERBOARD_SPOTS,
     PLACEHOLDER_LEADERBOARD_PLAYERS,
-    Player
+    type Player
 } from "jparty-shared";
 import { MongoClient } from "mongodb";
 

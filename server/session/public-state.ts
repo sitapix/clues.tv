@@ -1,8 +1,8 @@
-import { createHash } from "crypto";
+import { createHash } from "node:crypto";
 import {
     countsForLeaderboard,
     FinalRevealStage,
-    Player,
+    type Player,
     type PlayerResponses,
     PlayerResponseType,
     PlayerState,
@@ -10,11 +10,11 @@ import {
     SessionState,
     type SocketID,
     TriviaClueBonus,
-    TriviaClueDecisionInfo,
+    type TriviaClueDecisionInfo,
     TriviaRound
 } from "jparty-shared";
 
-import { Session } from "./session.js";
+import type { Session } from "./session.js";
 
 // clients only need part of what the server knows, and anything that we send to a client can be seen by whoever is using it.
 // this is where we decide what they're allowed to see

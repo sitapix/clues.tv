@@ -1,5 +1,5 @@
 import { Box, Text } from "@chakra-ui/react";
-import { PlayerResponseType, TriviaCategory, TriviaClue } from "jparty-shared";
+import { PlayerResponseType, type TriviaCategory, type TriviaClue } from "jparty-shared";
 
 import HostScoreStrip from "./HostScoreStrip";
 import ResponderInfo from "./ResponderInfo";

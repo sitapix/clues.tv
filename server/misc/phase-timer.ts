@@ -20,7 +20,8 @@ export class PhaseTimer {
 
         if (this.currentPhase) {
             const durationMs = nowMs - this.currentPhaseStartTimeMs;
-            const total = (this.totals[this.currentPhase] ??= { count: 0, totalMs: 0, maxMs: 0 });
+            const total = this.totals[this.currentPhase] ?? { count: 0, totalMs: 0, maxMs: 0 };
+            this.totals[this.currentPhase] = total;
 
             total.count++;
             total.totalMs += durationMs;

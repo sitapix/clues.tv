@@ -1,7 +1,7 @@
 import { CheatSocket } from "jparty-shared";
 
 import { getSocketGame, runSafely } from "./client-connections.js";
-import { GameFlow } from "./game-flow.js";
+import type { GameFlow } from "./game-flow.js";
 import type { GameSocket } from "./sockets.js";
 
 const CHEAT_MONEY_INCREMENT = 100;

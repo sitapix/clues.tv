@@ -6,7 +6,7 @@ import {
     ReservedEvent,
     ServerSocket,
     SessionState,
-    TriviaGameSettingsPreset
+    type TriviaGameSettingsPreset
 } from "jparty-shared";
 import { useSyncExternalStore } from "react";
 import { isMobile } from "react-device-detect";

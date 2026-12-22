@@ -1,4 +1,4 @@
-import { TriviaClueBonus, TriviaClueDecision, TriviaClueDifficulty } from "./trivia-game-constants";
+import { TriviaClueBonus, type TriviaClueDecision, TriviaClueDifficulty } from "./trivia-game-constants";
 import { TriviaGameSettings, TriviaRoundSettings } from "./trivia-game-settings";
 import type { Serialized } from "./utils";
 

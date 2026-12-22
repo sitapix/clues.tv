@@ -9,7 +9,7 @@ import {
     Player,
     PlayerResponseType,
     PlayerState,
-    SessionAnnouncement,
+    type SessionAnnouncement,
     type SessionHosts,
     type SessionPlayers,
     SessionState,
@@ -18,7 +18,7 @@ import {
     type SocketID,
     TriviaClueBonus,
     TriviaClueDecision,
-    TriviaGame,
+    type TriviaGame,
     VoiceType
 } from "jparty-shared";
 
@@ -173,7 +173,7 @@ export class Session {
     }
 
     disconnectHost(hostID: SocketID) {
-        let host = this.hosts[hostID];
+        const host = this.hosts[hostID];
         if (host) {
             host.connected = false;
         }
@@ -242,7 +242,7 @@ export class Session {
     }
 
     updatePlayerSignature(playerID: SocketID, imageBase64: string, canvasPath: SignaturePath[]) {
-        let player = this.players[playerID];
+        const player = this.players[playerID];
         if (!player) {
             return;
         }
@@ -252,7 +252,7 @@ export class Session {
     }
 
     disconnectPlayer(playerID: SocketID) {
-        let player = this.players[playerID];
+        const player = this.players[playerID];
         if (player) {
             player.connected = false;
 
@@ -329,7 +329,7 @@ export class Session {
     }
 
     deletePlayer(playerID: SocketID) {
-        let player = this.players[playerID];
+        const player = this.players[playerID];
         if (!player) {
             return;
         }
@@ -439,7 +439,7 @@ export class Session {
         // if this player happens to be wagering right now, their current wager limits and wager response should be updated with their updated score
         if (player.state === PlayerState.PromptWager) {
             this.updateWagerLimits(playerID);
-            this.updateResponse(playerID, player.responses[PlayerResponseType.Wager] + "");
+            this.updateResponse(playerID, `${player.responses[PlayerResponseType.Wager]}`);
         }
     }
 
@@ -454,7 +454,7 @@ export class Session {
         const newSortedPlayerIDs = getSortedSessionPlayerIDs(this.players);
 
         for (const playerID of newSortedPlayerIDs) {
-            let player = this.players[playerID];
+            const player = this.players[playerID];
             if (!player) {
                 continue;
             }
@@ -471,7 +471,7 @@ export class Session {
     }
 
     updateWagerLimits(responderID: SocketID) {
-        let responder = this.players[responderID];
+        const responder = this.players[responderID];
         if (!responder) {
             return;
         }
@@ -644,7 +644,7 @@ export class Session {
         const connectedPlayerIDs = this.getConnectedPlayerIDs();
         const previousCorrectResponderIDs = connectedPlayerIDs.filter((playerID: SocketID) => {
             const player = this.players[playerID];
-            if (!player || !player.connected || !player.clueDecisionInfo) {
+            if (!player?.connected || !player.clueDecisionInfo) {
                 return false;
             }
 
@@ -706,7 +706,7 @@ export class Session {
         this.categoryIndex = categoryIndex;
         this.clueIndex = clueIndex;
 
-        let currentRound = this.getCurrentRound();
+        const currentRound = this.getCurrentRound();
         if (!currentRound) {
             return;
         }
@@ -739,7 +739,7 @@ export class Session {
         this.buzzReactionTimesMs = {};
         this.spotlightResponderID = "";
 
-        let potentialResponderIDs: SocketID[] = [];
+        const potentialResponderIDs: SocketID[] = [];
 
         for (const [playerID, player] of Object.entries(this.players)) {
             // players may only respond to each clue once
@@ -866,8 +866,8 @@ export class Session {
         this.setPlayersIdle();
         this.currentResponderIDs = [];
 
-        for (let responderID of responderIDs) {
-            let responder = this.players[responderID];
+        for (const responderID of responderIDs) {
+            const responder = this.players[responderID];
             if (!responder) {
                 continue;
             }
@@ -914,7 +914,7 @@ export class Session {
     }
 
     updateResponse(responderID: SocketID, response: string) {
-        let responder = this.players[responderID];
+        const responder = this.players[responderID];
         if (!responder) {
             return;
         }
@@ -927,9 +927,9 @@ export class Session {
                 break;
             case PlayerState.PromptWager:
                 {
-                    let wager = parseInt(response);
+                    let wager = parseInt(response, 10);
 
-                    if (isNaN(wager)) {
+                    if (Number.isNaN(wager)) {
                         wager = 0;
                     }
 
@@ -955,7 +955,7 @@ export class Session {
     }
 
     submitResponse(responderID: SocketID) {
-        let responder = this.players[responderID];
+        const responder = this.players[responderID];
         if (!responder) {
             return;
         }

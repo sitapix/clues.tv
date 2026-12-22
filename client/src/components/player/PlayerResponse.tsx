@@ -1,5 +1,5 @@
 import { Box, Button, Heading, Input, Stack, Text } from "@chakra-ui/react";
-import { Player, PlayerResponseType, PlayerSocket, SessionState, SessionTimeoutType } from "jparty-shared";
+import { type Player, PlayerResponseType, PlayerSocket, SessionState, SessionTimeoutType } from "jparty-shared";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import PlayerClue from "./PlayerClue";
@@ -20,6 +20,7 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
     const inputRef = useRef<HTMLInputElement>(null);
 
     // if we re-connect, this will restore whatever our response was
+    // biome-ignore lint/correctness/useExhaustiveDependencies: the server's copy is always a little behind, so it can't replace what they're typing
     useEffect(() => {
         switch (context.sessionState) {
             case SessionState.ClueResponse:
@@ -30,7 +31,7 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
             case SessionState.WagerResponse:
                 {
                     const wager = player.responses[PlayerResponseType.Wager];
-                    setResponse(wager ? wager + "" : "");
+                    setResponse(wager ? `${wager}` : "");
                 }
                 break;
         }
@@ -78,8 +79,8 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
         socket.emit(PlayerSocket.SubmitResponse);
     };
 
-    const wager = parseInt(response);
-    const isWagerInvalid = isWager && !isNaN(wager) && (wager < player.minWager || wager > player.maxWager);
+    const wager = parseInt(response, 10);
+    const isWagerInvalid = isWager && !Number.isNaN(wager) && (wager < player.minWager || wager > player.maxWager);
 
     const actualWager = Math.min(Math.max(wager, player.minWager), player.maxWager);
 
@@ -150,7 +151,7 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
                     {/* always takes up space, so that the button doesn't move while they're typing */}
                     {isWager && (
                         <Text role={"status"} marginTop={"0.5em"} minHeight={"1.5em"}>
-                            {!isNaN(wager) && (
+                            {!Number.isNaN(wager) && (
                                 <>
                                     Right: <b>{formatDollarValueString(player.score + actualWager)}</b>. Wrong:{" "}
                                     <b>{formatDollarValueString(player.score - actualWager)}</b>

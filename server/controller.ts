@@ -1,12 +1,12 @@
 import compression from "compression";
 import dotenv from "dotenv";
 import express from "express";
-import { createServer } from "http";
+import { createServer } from "node:http";
 import { CheatSocket, ClientSocket, HostSocket, isEnumValue, PlayerSocket, ReservedEvent, ServerSocket } from "jparty-shared";
-import { networkInterfaces } from "os";
-import path from "path";
+import { networkInterfaces } from "node:os";
+import path from "node:path";
 import { Server } from "socket.io";
-import { fileURLToPath } from "url";
+import { fileURLToPath } from "node:url";
 
 import { handleSubmitFeedback } from "./api-requests/feedback.js";
 import { streamVoiceAudio } from "./api-requests/tts.js";

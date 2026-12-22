@@ -12,7 +12,7 @@ import {
 } from "jparty-shared";
 
 import { enterRoom, getSocketGame, leaveRoom, runSafely } from "./client-connections.js";
-import { GameFlow } from "./game-flow.js";
+import type { GameFlow } from "./game-flow.js";
 import { getGame } from "./sessions.js";
 import type { GameSocket } from "./sockets.js";
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
@@ -197,6 +197,7 @@ const handlers: { [E in GameEvent]: (socket: GameSocket, game: GameFlow, ...args
 };
 
 // these arguments could be anything (literally), so it's up to each handler to check its own
+// biome-ignore lint/suspicious/noExplicitAny: there's no way to check the type of a callback
 export default function handlePlayerEvent(socket: GameSocket, event: PlayerSocket, ...args: any[]) {
     runSafely(socket, () => {
         // this could occur before this player has joined a session
@@ -210,6 +211,7 @@ export default function handlePlayerEvent(socket: GameSocket, event: PlayerSocke
             return undefined;
         }
 
+        // biome-ignore lint/suspicious/noExplicitAny: same as above
         const handler: (socket: GameSocket, game: GameFlow, ...args: any[]) => unknown = handlers[event];
         return handler(socket, game, ...args);
     });

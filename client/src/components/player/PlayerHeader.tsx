@@ -1,5 +1,5 @@
 import { Box, Flex, Text } from "@chakra-ui/react";
-import { Player } from "jparty-shared";
+import type { Player } from "jparty-shared";
 
 import Signature from "../common/Signature";
 import { formatDollarValueString, formatOrdinal, getPlace } from "../../misc/client-utils";

@@ -14,7 +14,7 @@
         "debug": "cross-env DEBUG_MODE=true tsx server/controller.ts",
         "prod": "tsx server/controller.ts",
         "test": "tsx --test tests/*.test.ts",
-        "lint": "biome check .",
+        "lint": "biome check --error-on-warnings .",
         "format": "biome format --write .",
         "update-trivia-db": "tsx server/api-requests/trivia-db-utils.ts"
     },

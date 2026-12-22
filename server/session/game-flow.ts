@@ -11,13 +11,15 @@ import {
     SessionTimeoutType,
     type SocketID,
     TriviaClueBonus,
-    VoiceLineType
+    VoiceLineType,
+    type TriviaCluePosition,
+    type TriviaGame
 } from "jparty-shared";
 
 import type { Audience } from "./audience.js";
 import { Broadcast } from "./broadcast.js";
 import { ClueFlow, type JudgeResponse } from "./clue-flow.js";
-import { Session } from "./session.js";
+import type { Session } from "./session.js";
 import { Stage } from "./stage.js";
 import { didClueSelectorClearCategory } from "./voice-lines.js";
 import { addNewLeaderboardPlayer, recordLeaderboardGameStats } from "../api-requests/leaderboard-db.js";
@@ -66,7 +68,7 @@ export class GameFlow {
             return false;
         }
 
-        let triviaGame;
+        let triviaGame: TriviaGame | undefined;
 
         try {
             triviaGame = await preparation.takeGame();
@@ -301,8 +303,9 @@ export class GameFlow {
         session.readCategoryNames();
         broadcast.state();
 
-        if (this.lastCluePosition) {
-            return this.playLastClue();
+        const lastCluePosition = this.lastCluePosition;
+        if (lastCluePosition) {
+            return this.playLastClue(lastCluePosition);
         }
 
         const numCategories = session.getCurrentRound()?.settings.numCategories || 0;
@@ -328,9 +331,10 @@ export class GameFlow {
 
         const isFinalRound = session.isFinalRound();
 
+        const lastCluePosition = this.lastCluePosition;
         // the final clue comes with an announcement of its own
-        if (isFinalRound && this.lastCluePosition) {
-            return this.playLastClue();
+        if (isFinalRound && lastCluePosition) {
+            return this.playLastClue(lastCluePosition);
         }
 
         await this.stage.announce(isFinalRound ? SessionAnnouncement.StartFinalRound : SessionAnnouncement.StartRound);
@@ -456,8 +460,9 @@ export class GameFlow {
     }
 
     private async moveOnToNextClue() {
-        if (this.lastCluePosition) {
-            await this.playLastClue();
+        const lastCluePosition = this.lastCluePosition;
+        if (lastCluePosition) {
+            await this.playLastClue(lastCluePosition);
         } else {
             this.promptClueSelection();
         }
@@ -470,9 +475,8 @@ export class GameFlow {
     }
 
     // save some time by selecting the last clue automatically, on behalf of the current clue selector
-    private async playLastClue() {
+    private async playLastClue({ categoryIndex, clueIndex }: TriviaCluePosition) {
         const { session } = this;
-        const { categoryIndex, clueIndex } = this.lastCluePosition!;
 
         // give the players some warning first. clue bonuses are always announced, so we don't have to worry about it in that case
         if (!session.getCurrentRound()?.categories[categoryIndex]?.clues[clueIndex]?.bonus) {

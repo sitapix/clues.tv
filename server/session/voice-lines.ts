@@ -45,7 +45,7 @@ import {
 } from "jparty-shared";
 
 import type { VoiceLineSubject } from "./host-reactions.js";
-import { Session } from "./session.js";
+import type { Session } from "./session.js";
 import { chooseFreshVoiceLine } from "../misc/fresh-voice-lines.js";
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 import { formatSpokenVoiceLine, getQuotedCategoryTexts, joinWithAnd } from "../misc/text-utils.js";
@@ -202,7 +202,7 @@ export function chooseVoiceLine(session: Session, type: VoiceLineType, subject?:
         case VoiceLineType.RevealClueDecision:
             {
                 const spotlightResponder = session.players[session.spotlightResponderID];
-                if (!spotlightResponder || !spotlightResponder.clueDecisionInfo) {
+                if (!spotlightResponder?.clueDecisionInfo) {
                     debugLog(LogCategory.Voice, "early out. session didn't have a valid spotlight responder", LogVerbosity.Verbose);
                     break;
                 }
@@ -328,7 +328,7 @@ export function chooseVoiceLine(session: Session, type: VoiceLineType, subject?:
 
     voiceLine = formatSpokenVoiceLine(voiceLine, type);
 
-    debugLog(LogCategory.Voice, `final spoken voice line: \"${voiceLine}\"`, LogVerbosity.Verbose);
+    debugLog(LogCategory.Voice, `final spoken voice line: "${voiceLine}"`, LogVerbosity.Verbose);
 
     return voiceLine;
 }

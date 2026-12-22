@@ -163,7 +163,7 @@ export default function HostMenu({ section, setSection }: HostMenuProps) {
                         </TabPanels>
                     </Tabs>
 
-                    <button id={"host-menu-close"} aria-label={"Close menu"} onClick={handleClose}>
+                    <button type={"button"} id={"host-menu-close"} aria-label={"Close menu"} onClick={handleClose}>
                         <GoX size={"1.6em"} />
                     </button>
                 </ModalContent>

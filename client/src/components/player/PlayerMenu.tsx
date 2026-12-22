@@ -19,10 +19,10 @@ export default function PlayerMenu() {
 
     const debugPlayerStateSelect = (
         <Select
-            value={context.sessionPlayers["socket1"]?.state}
+            value={context.sessionPlayers.socket1?.state}
             _hover={{ opacity: 1 }}
             onChange={e => {
-                const state = parseInt(e.target.value);
+                const state = parseInt(e.target.value, 10);
                 if (isEnumValue(PlayerState, state)) {
                     handleDebugCommand(DebugCommand.UpdatePlayerState, state);
                 }
@@ -59,11 +59,21 @@ export default function PlayerMenu() {
                     }
                 >
                     <TabPanels className={"player-sheet-body"}>
-                        {[<PlayerSettings />, <MenuPanel_Feedback />, <MenuPanel_Credits />].map((panel, index) => (
-                            <TabPanel key={index}>
-                                <FitScreen>{panel}</FitScreen>
-                            </TabPanel>
-                        ))}
+                        <TabPanel>
+                            <FitScreen>
+                                <PlayerSettings />
+                            </FitScreen>
+                        </TabPanel>
+                        <TabPanel>
+                            <FitScreen>
+                                <MenuPanel_Feedback />
+                            </FitScreen>
+                        </TabPanel>
+                        <TabPanel>
+                            <FitScreen>
+                                <MenuPanel_Credits />
+                            </FitScreen>
+                        </TabPanel>
 
                         {/* no player will ever see this one, so it's allowed to scroll */}
                         {context.debugMode && (

@@ -1,6 +1,6 @@
 import { Flex } from "@chakra-ui/react";
 import { PlayerSocket, SessionState, SessionTimeoutType, TriviaClueDecision } from "jparty-shared";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import PlayerClue from "./PlayerClue";
 import { formatPlayerName } from "../../misc/client-utils";
@@ -100,6 +100,8 @@ export default function PlayerBuzzer() {
             .emit(PlayerSocket.Buzz, reactionTimeMs, (timeoutError: Error | null, wasReceived: boolean) => handleResult(!timeoutError && wasReceived));
     };
 
+    const attemptKeyboardBuzz = useEffectEvent(attemptBuzz);
+
     useEffect(() => {
         // it's a race, so anyone playing on a computer shouldn't need to go looking for their mouse
         const handleKeyDown = (e: KeyboardEvent) => {
@@ -107,7 +109,7 @@ export default function PlayerBuzzer() {
 
             if (e.code === "Space" && !e.repeat && !isMenuOpen) {
                 e.preventDefault();
-                attemptBuzz();
+                attemptKeyboardBuzz();
             }
         };
 
@@ -168,6 +170,7 @@ export default function PlayerBuzzer() {
             <PlayerClue />
 
             <button
+                type={"button"}
                 className={`buzzer board-text ${armed ? "armed" : ""} ${buzzed && !locked ? "buzzed" : ""} ${failed && !locked ? "failed" : ""}`}
                 aria-disabled={!armed}
                 onPointerDown={attemptBuzz}

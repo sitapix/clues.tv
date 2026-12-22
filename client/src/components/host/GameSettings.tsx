@@ -184,7 +184,12 @@ export default function GameSettings({ onCloseHostMenu }: GameSettingsProps) {
 
                     <Flex className={"choices round-choices"}>
                         {gameSettings.roundSettings.map((_, roundIndex) => (
-                            <ChoiceButton key={roundIndex} isSelected={roundIndex === selectedRoundIndex} onClick={() => setSelectedRoundIndex(roundIndex)}>
+                            <ChoiceButton
+                                // biome-ignore lint/suspicious/noArrayIndexKey: a round is only known by its number
+                                key={roundIndex}
+                                isSelected={roundIndex === selectedRoundIndex}
+                                onClick={() => setSelectedRoundIndex(roundIndex)}
+                            >
                                 <span className={"visually-hidden"}>Round </span>
                                 {roundIndex + 1}
                             </ChoiceButton>

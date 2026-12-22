@@ -5,7 +5,7 @@
 
 /* only used for the name of the game. dollar values and category names have their own fonts (see below), and everything else is Merriweather */
 .logo-text {
-    font-family: "logo" !important;
+    font-family: "logo", sans-serif !important;
     letter-spacing: 0.05em;
     text-transform: uppercase;
 }

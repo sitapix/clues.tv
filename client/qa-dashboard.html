@@ -139,21 +139,21 @@
         <label>size <input id="player-scale" type="range" min="0.5" max="1" step="0.05"></label>
         <label>host font px (0 = auto) <input id="host-font-size" type="number" min="0" max="48"></label>
         <label>player font px <input id="player-font-size" type="number" min="8" max="48"></label>
-        <button id="add-player">+ player</button>
-        <button id="reset" class="secondary">reset all</button>
-        <button id="cheat-skip-categories" class="cheat" title="cheat: skip the rest of the category names and go straight to picking a clue">skip categories</button>
-        <button id="cheat-skip-end-round-1" class="cheat" title="cheat: complete every clue in round 1 except the first category">skip to end of round 1</button>
-        <button id="cheat-skip-round-2" class="cheat" title="cheat: skip the game to round 2">skip to round 2</button>
-        <button id="cheat-skip-end-round-2" class="cheat" title="cheat: complete every clue in round 2 except the first category">skip to end of round 2</button>
-        <button id="cheat-skip-round-3" class="cheat" title="cheat: skip the game to round 3">skip to round 3</button>
-        <button id="cheat-skip-timeout" class="cheat" title="cheat: skip the active timeout as though it expired naturally">skip timeout</button>
+        <button type="button" id="add-player">+ player</button>
+        <button type="button" id="reset" class="secondary">reset all</button>
+        <button type="button" id="cheat-skip-categories" class="cheat" title="cheat: skip the rest of the category names and go straight to picking a clue">skip categories</button>
+        <button type="button" id="cheat-skip-end-round-1" class="cheat" title="cheat: complete every clue in round 1 except the first category">skip to end of round 1</button>
+        <button type="button" id="cheat-skip-round-2" class="cheat" title="cheat: skip the game to round 2">skip to round 2</button>
+        <button type="button" id="cheat-skip-end-round-2" class="cheat" title="cheat: complete every clue in round 2 except the first category">skip to end of round 2</button>
+        <button type="button" id="cheat-skip-round-3" class="cheat" title="cheat: skip the game to round 3">skip to round 3</button>
+        <button type="button" id="cheat-skip-timeout" class="cheat" title="cheat: skip the active timeout as though it expired naturally">skip timeout</button>
     </div>
 
     <main>
         <div class="panel" id="host-panel">
             <div class="panel-bar"><span>host</span></div>
             <div class="frame-wrap" id="host-frame-wrap">
-                <iframe id="host-frame" allow="autoplay"></iframe>
+                <iframe id="host-frame" title="host" allow="autoplay"></iframe>
             </div>
         </div>
 
@@ -161,7 +161,7 @@
     </main>
 
 <script>
-(function () {
+(() => {
     const HOST_W = 1280, HOST_H = 720;
     const PLAYER_W = 375, PLAYER_H = 640;
     const LAG_INCREMENT_MS = 250;
@@ -221,7 +221,7 @@
             params.set("rejoin", "1");
         }
 
-        return "/?" + params.toString();
+        return `/?${params.toString()}`;
     }
 
     function addPlayer() {
@@ -230,8 +230,8 @@
         }
 
         playerSeq += 1;
-        const name = "player" + playerSeq;
-        const clientID = "qa-" + name + "-" + uid();
+        const name = `player${playerSeq}`;
+        const clientID = `qa-${name}-${uid()}`;
 
         const panel = document.createElement("div");
         panel.className = "panel";
@@ -299,7 +299,7 @@
 
         function updateLag(deltaMs) {
             lagMs = Math.max(0, lagMs + deltaMs);
-            label.textContent = lagMs ? (name + " (" + lagMs + "ms lag)") : name;
+            label.textContent = lagMs ? (`${name} (${lagMs}ms lag)`) : name;
             sendLag(frame, lagMs);
 
             // the label width may have changed, so recompute the panel footprint
@@ -356,9 +356,9 @@
 
         hostFrame.width = HOST_W;
         hostFrame.height = HOST_H;
-        hostFrame.style.transform = "scale(" + scale + ")";
-        hostFrameWrap.style.width = (HOST_W * scale) + "px";
-        hostFrameWrap.style.height = (HOST_H * scale) + "px";
+        hostFrame.style.transform = `scale(${scale})`;
+        hostFrameWrap.style.width = `${HOST_W * scale}px`;
+        hostFrameWrap.style.height = `${HOST_H * scale}px`;
     }
 
     function applyPlayerScale() {
@@ -366,11 +366,11 @@
 
         document.querySelectorAll("#players .panel").forEach((panel) => {
             const scaleBox = panel.querySelector(".panel-scale");
-            scaleBox.style.transform = "scale(" + scale + ")";
+            scaleBox.style.transform = `scale(${scale})`;
 
             // shrink the panel's footprint (its bordered window) to match the scaled content so panels pack tighter
-            panel.style.width = (scaleBox.offsetWidth * scale) + "px";
-            panel.style.height = (scaleBox.offsetHeight * scale) + "px";
+            panel.style.width = `${scaleBox.offsetWidth * scale}px`;
+            panel.style.height = `${scaleBox.offsetHeight * scale}px`;
         });
 
         localStorage.setItem("jparty-qa-player-scale", scaleInput.value);
@@ -393,7 +393,7 @@
     window.addEventListener("resize", applyHostScale);
 
     applyHostScale();
-    hostFrame.src = "/?qa=host&clientid=" + encodeURIComponent("qa-host-" + uid());
+    hostFrame.src = `/?qa=host&clientid=${encodeURIComponent(`qa-host-${uid()}`)}`;
 })();
 </script>
 </body>

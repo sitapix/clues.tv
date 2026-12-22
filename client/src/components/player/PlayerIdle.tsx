@@ -1,5 +1,5 @@
 import { Box, Button, Heading, Stack, Text } from "@chakra-ui/react";
-import { FinalRevealStage, Player, PlayerResponseType, PlayerSocket, PlayerState, SessionState, TriviaClueBonus, TriviaClueDecision } from "jparty-shared";
+import { FinalRevealStage, type Player, PlayerResponseType, PlayerSocket, PlayerState, SessionState, TriviaClueBonus, TriviaClueDecision } from "jparty-shared";
 import { useEffect, useState } from "react";
 import { isMobile } from "react-device-detect";
 
@@ -47,6 +47,7 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
         setIsEditingSignature(true);
     };
 
+    // biome-ignore lint/correctness/useExhaustiveDependencies: the state isn't used in here, but it's what we're waiting for
     useEffect(() => {
         // turn off the loading animation on state change in case the callback in emitStartGame doesn't work for some reason
         setIsLoading(false);

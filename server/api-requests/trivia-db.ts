@@ -1,6 +1,6 @@
 import dotenv from "dotenv";
 import { getEnumValues, getRandomChoice, type TriviaCategorySchema, TriviaClueDifficulty, type TriviaFinalClueSchema } from "jparty-shared";
-import { type Document, MongoClient, ObjectId } from "mongodb";
+import { type Document, MongoClient, type ObjectId } from "mongodb";
 
 import { getTestCategorySchema, getTestFinalClueSchema } from "./test-trivia-data";
 import { debugLog, formatDebugLog, LogCategory, LogVerbosity } from "../misc/log";
@@ -47,7 +47,7 @@ function getCandidateCategoryIDs(client: MongoClient, minYear: number, maxYear: 
     const categoryCollection = db.collection<TriviaCategorySchema>(CATEGORY_COLLECTION_NAME);
 
     // build a filter to remove the clues from each difficulty that fall outside of the year range
-    let clueYearFilter: Document = {};
+    const clueYearFilter: Document = {};
     for (const difficulty of getEnumValues(TriviaClueDifficulty)) {
         clueYearFilter[`clues.${difficulty}`] = {
             $filter: {
@@ -61,7 +61,7 @@ function getCandidateCategoryIDs(client: MongoClient, minYear: number, maxYear: 
     }
 
     // build a filter to find categories that have enough clues at each difficulty to meet the specifications
-    let minRequiredCluesMatch: Document = {};
+    const minRequiredCluesMatch: Document = {};
 
     for (const difficulty of getEnumValues(TriviaClueDifficulty)) {
         // i.e. a difficulty level is sure to have at least 3 clues in it if there's an element in its 2nd array position

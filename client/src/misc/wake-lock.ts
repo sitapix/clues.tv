@@ -27,7 +27,7 @@ export function useWakeLock(isEnabled: boolean) {
                 } else {
                     newWakeLock.release();
                 }
-            } catch (e) {
+            } catch {
                 // low power mode doesn't allow it. there's nothing that we can do about that
             }
         };

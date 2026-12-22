@@ -45,6 +45,7 @@ one dark surface, one accent color, and nothing that's only there for decoration
 .player-screen {
     position: relative;
     height: 100vh;
+    /* biome-ignore lint/suspicious/noDuplicateProperties: older phones don't know this one, so they use the one above */
     height: 100dvh;
     width: 100%;
     padding: calc(max(1em, env(safe-area-inset-top)) + 4em) 1em max(1em, env(safe-area-inset-bottom));

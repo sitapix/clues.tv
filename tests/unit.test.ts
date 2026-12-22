@@ -39,7 +39,7 @@ test("game settings from an untrusted client are validated", () => {
 
     for (const badValue of [NaN, undefined, "10", Infinity, 1.5]) {
         const settings = getSettings();
-        (settings as any).responseDurationSec = badValue;
+        Object.assign(settings, { responseDurationSec: badValue });
         assert.equal(settings.isInvalid(), true, `responseDurationSec: ${badValue}`);
     }
 
@@ -130,8 +130,8 @@ test("generated games are complete and don't repeat categories", async () => {
         assert.equal(clues.length, roundSettings.numCategories * roundSettings.numClues);
 
         for (const [bonus, count] of Object.entries(roundSettings.clueBonusCounts)) {
-            if (parseInt(bonus) !== TriviaClueBonus.None) {
-                assert.equal(clues.filter(clue => clue.bonus === parseInt(bonus)).length, count);
+            if (parseInt(bonus, 10) !== TriviaClueBonus.None) {
+                assert.equal(clues.filter(clue => clue.bonus === parseInt(bonus, 10)).length, count);
             }
         }
     });

@@ -1,5 +1,5 @@
 import { Box, Center, Flex, Text } from "@chakra-ui/react";
-import { PlayerState, SessionState, TriviaRound } from "jparty-shared";
+import { PlayerState, SessionState, type TriviaRound } from "jparty-shared";
 import { useState } from "react";
 
 import HostScoreStrip from "./HostScoreStrip";
@@ -83,7 +83,11 @@ export default function HostBoard({ triviaRound, fill }: HostBoardProps) {
                     const triviaCategory = triviaRound.categories[categoryIndex];
 
                     return (
-                        <Box key={`category-${categoryIndex}`} className={"board-column"}>
+                        <Box
+                            // biome-ignore lint/suspicious/noArrayIndexKey: a column is a place on the board, no matter what's in it
+                            key={`category-${categoryIndex}`}
+                            className={"board-column"}
+                        >
                             {[...Array(numPanels)].map((_, panelIndex) => {
                                 // the first panel is the top of this category's column, which displays the category name
                                 if (panelIndex === 0) {

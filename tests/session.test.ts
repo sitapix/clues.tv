@@ -99,7 +99,7 @@ describe("rulings", () => {
 
                 assert.ok(reverse(players, "ann"));
                 assert.equal(players.ann.score, reversedScore);
-                assert.equal(players.ann.earnedReversalScore, reversedScore > 0 ? reversedScore : 0);
+                assert.equal(players.ann.earnedReversalScore, Math.max(reversedScore, 0));
                 assert.equal(clue.correctClientIDs?.includes("client-ann"), decision === TriviaClueDecision.Incorrect);
 
                 assert.ok(!reverse(players, "ann"), "only once");

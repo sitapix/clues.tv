@@ -1,6 +1,6 @@
 import { getVoiceDurationMs, SessionAnnouncement, SessionState, SessionTimeoutType, TriviaClueBonus } from "jparty-shared";
 
-import { Session } from "./session.js";
+import type { Session } from "./session.js";
 
 // how long everything takes
 

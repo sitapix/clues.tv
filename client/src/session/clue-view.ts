@@ -1,4 +1,4 @@
-import { Player, PlayerState, SessionState, type SocketID, TriviaClueBonus, TriviaClueDecision, TriviaClueDecisionInfo } from "jparty-shared";
+import { type Player, PlayerState, SessionState, type SocketID, TriviaClueBonus, TriviaClueDecision, type TriviaClueDecisionInfo } from "jparty-shared";
 
 import type { SessionSnapshot } from "./session-snapshot";
 

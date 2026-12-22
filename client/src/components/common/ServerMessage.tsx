@@ -1,5 +1,5 @@
 import { Alert, AlertIcon, AlertDescription, CloseButton } from "@chakra-ui/react";
-import { ServerSocket, ServerSocketMessage } from "jparty-shared";
+import { ServerSocket, type ServerSocketMessage } from "jparty-shared";
 import { useEffect, useRef, useState } from "react";
 
 import { socket } from "../../misc/socket";
@@ -13,7 +13,17 @@ export default function ServerMessage() {
     const [serverMessage, setServerMessage] = useState<ServerSocketMessage | undefined>(reloadMessage);
     const hideServerMessageTimeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
+    const hideServerMessage = () => {
+        setServerMessage(undefined);
+    };
+
     useEffect(() => {
+        const handleServerMessage = (serverMessage: ServerSocketMessage) => {
+            setServerMessage(serverMessage);
+            clearTimeout(hideServerMessageTimeoutRef.current);
+            hideServerMessageTimeoutRef.current = setTimeout(() => setServerMessage(undefined), SERVER_MESSAGE_LIFETIME_MS);
+        };
+
         socket.on(ServerSocket.Message, handleServerMessage);
 
         if (reloadMessage) {
@@ -25,16 +35,6 @@ export default function ServerMessage() {
             socket.off(ServerSocket.Message, handleServerMessage);
         };
     }, []);
-
-    const handleServerMessage = (serverMessage: ServerSocketMessage) => {
-        setServerMessage(serverMessage);
-        clearTimeout(hideServerMessageTimeoutRef.current);
-        hideServerMessageTimeoutRef.current = setTimeout(hideServerMessage, SERVER_MESSAGE_LIFETIME_MS);
-    };
-
-    const hideServerMessage = () => {
-        setServerMessage(undefined);
-    };
 
     if (!serverMessage) {
         return null;
