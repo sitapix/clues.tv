@@ -496,6 +496,13 @@ function finishBuzzWindow(sessionName: string) {
     startTimeout(sessionName, SessionTimeoutType.ReadingClueDecision, () => finishRevealClueDecision(sessionName, showCorrectAnswer));
 }
 
+// lights up this player's name in the lobby
+function handlePracticeBuzz(socket: Socket, sessionName: string) {
+    if (getSession(sessionName)?.state === SessionState.Lobby) {
+        emitToHosts(sessionName, HostServerSocket.PracticeBuzz, socket.id);
+    }
+}
+
 function handleBuzz(socket: Socket, sessionName: string) {
     let session = getSession(sessionName);
     if (!session || !session.canBuzz(socket.id)) {
@@ -1065,6 +1072,7 @@ const handlers: Record<PlayerSocket, Function> = {
     [PlayerSocket.UpdateSignature]: handleUpdateSignature,
     [PlayerSocket.StartGame]: handleStartGame,
     [PlayerSocket.SelectClue]: handleSelectClue,
+    [PlayerSocket.PracticeBuzz]: handlePracticeBuzz,
     [PlayerSocket.Buzz]: handleBuzz,
     [PlayerSocket.UpdateResponse]: handleUpdateResponse,
     [PlayerSocket.SubmitResponse]: handleSubmitResponse,

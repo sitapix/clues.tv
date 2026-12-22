@@ -1,129 +1,131 @@
-import {
-  Button,
-  Modal,
-  ModalBody,
-  ModalCloseButton,
-  ModalContent,
-  ModalOverlay,
-  Tabs,
-  TabList,
-  TabPanels,
-  Tab,
-  TabPanel,
-  useDisclosure,
-} from "@chakra-ui/react";
+import { Box, Button, Flex, Heading, Modal, ModalContent, ModalOverlay, Tab, TabList, TabPanel, TabPanels, Tabs, Text } from "@chakra-ui/react";
 import { DEFAULT_VOICE_SPEED, HostServerSocket, SessionState, VoiceType } from "jparty-shared";
 import { useContext, useEffect, useState } from "react";
+import { GoGear, GoX } from "react-icons/go";
 
 import GameSettings from "./GameSettings";
+import HostDisplaySettings from "./HostDisplaySettings";
+import HostSoundSettings from "./HostSoundSettings";
 import { LayoutContext } from "../common/Layout";
 import MenuPanel_Credits from "../common/MenuPanel_Credits";
 import MenuPanel_Debug from "../common/MenuPanel_Debug";
 import MenuPanel_Feedback from "../common/MenuPanel_Feedback";
-import MenuPanel_Settings from "../common/MenuPanel_Settings";
-import { socket } from "../../misc/socket";
+import { emitLeaveSession } from "../../misc/leave-session";
 import { loadLocalVoice } from "../../misc/local-voice";
+import { socket } from "../../misc/socket";
 import { Layer } from "../../misc/ui-constants";
 
-export default function HostMenu() {
-  const context = useContext(LayoutContext);
-  const [voiceType, setVoiceType] = useState(VoiceType.ModernMasculine);
-  const [voiceSpeed, setVoiceSpeed] = useState(DEFAULT_VOICE_SPEED);
-  const [modernVoicesDisabled, setModernVoicesDisabled] = useState(true);
-  const { isOpen, onOpen, onClose } = useDisclosure();
+import "../../style/components/HostMenu.css";
 
-  useEffect(() => {
-    socket.on(HostServerSocket.UpdateVoiceType, handleUpdateVoiceType);
-    socket.on(HostServerSocket.UpdateVoiceSpeed, handleUpdateVoiceSpeed);
+// in the same order as they appear in the menu
+export enum HostMenuSection {
+    Sound,
+    Display,
+    CustomGame,
+    Feedback,
+    Credits,
+    Debug
+}
 
-    return () => {
-      socket.off(HostServerSocket.UpdateVoiceType, handleUpdateVoiceType);
-      socket.off(HostServerSocket.UpdateVoiceSpeed, handleUpdateVoiceSpeed);
-    };
-  }, []);
+interface HostMenuProps {
+    // the menu is closed when there isn't one
+    section: HostMenuSection | undefined;
+    setSection: (section: HostMenuSection | undefined) => void;
+}
 
-  const handleUpdateVoiceType = (
-    voiceType: VoiceType,
-    modernVoicesDisabled: boolean
-  ) => {
-    setVoiceType(voiceType);
+export default function HostMenu({ section, setSection }: HostMenuProps) {
+    const context = useContext(LayoutContext);
+    const [voiceType, setVoiceType] = useState(VoiceType.ModernMasculine);
+    const [voiceSpeed, setVoiceSpeed] = useState(DEFAULT_VOICE_SPEED);
+    const [modernVoicesDisabled, setModernVoicesDisabled] = useState(true);
+    const [isConfirmingLeave, setIsConfirmingLeave] = useState(false);
 
-    // download the local voice ahead of time so that it's ready for its first line
-    if (voiceType === VoiceType.LocalFeminine) {
-      loadLocalVoice().catch(console.error);
+    useEffect(() => {
+        socket.on(HostServerSocket.UpdateVoiceType, handleUpdateVoiceType);
+        socket.on(HostServerSocket.UpdateVoiceSpeed, setVoiceSpeed);
+
+        return () => {
+            socket.off(HostServerSocket.UpdateVoiceType, handleUpdateVoiceType);
+            socket.off(HostServerSocket.UpdateVoiceSpeed, setVoiceSpeed);
+        };
+    }, []);
+
+    const handleUpdateVoiceType = (voiceType: VoiceType, modernVoicesDisabled: boolean) => {
+        setVoiceType(voiceType);
+
+        // download the local voice ahead of time so that it's ready for its first line
+        if (voiceType === VoiceType.LocalFeminine) {
+            loadLocalVoice().catch(console.error);
+        }
+
+        setModernVoicesDisabled(modernVoicesDisabled);
     }
 
-    setModernVoicesDisabled(modernVoicesDisabled);
-  };
+    const handleClose = () => {
+        setSection(undefined);
+        setIsConfirmingLeave(false);
+    }
 
-  const handleUpdateVoiceSpeed = (voiceSpeed: number) => {
-    setVoiceSpeed(voiceSpeed);
-  };
+    const isLobby = context.sessionState === SessionState.Lobby;
 
-  const menuTabs = [
-    <Tab key={"settings-tab"}>Settings</Tab>,
-    <Tab key={"game-settings-tab"}>Custom game</Tab>,
-    <Tab key={"feedback-tab"}>Feedback</Tab>,
-    <Tab key={"credits-tab"}>Credits</Tab>,
-    context.debugMode && <Tab key={"debug-tab"}>Debug</Tab>,
-  ];
+    return (
+        <>
+            {/* the menu should always be within reach without getting in the way. the top of the screen belongs to the board while a game is in progress */}
+            <Button id={"host-menu-button"} className={isLobby ? "in-lobby" : ""} onClick={() => setSection(HostMenuSection.Sound)}
+                leftIcon={<GoGear size={"1.2em"} />} zIndex={context.debugMode ? Layer.Fixed : Layer.Middle}>
+                Menu
+            </Button>
 
-  const menuPanels = [
-    <MenuPanel_Settings
-      key={"settings-tab-panel"}
-      voiceType={voiceType}
-      voiceSpeed={voiceSpeed}
-      modernVoicesDisabled={modernVoicesDisabled}
-    />,
-    <TabPanel key={"game-settings-tab-panel"}>
-      <GameSettings onCloseHostMenu={onClose} />
-    </TabPanel>,
-    <MenuPanel_Feedback key={"feedback-tab-panel"} />,
-    <MenuPanel_Credits key={"credits-tab-panel"} />,
-    context.debugMode && <MenuPanel_Debug key={"debug-tab-panel"} />,
-  ];
+            <Modal motionPreset={"none"} isOpen={section !== undefined} onClose={handleClose} isCentered>
+                <ModalOverlay />
+                <ModalContent className={"host-panel host-menu"} aria-label={"Menu"}>
+                    <Tabs orientation={"vertical"} variant={"unstyled"} isLazy index={section ?? HostMenuSection.Sound} onChange={setSection}>
+                        <Flex id={"host-menu-sidebar"}>
+                            <Heading className={"title-text"} fontSize={"1.6em"}>Menu</Heading>
 
-  // menu button should be visible and accessible in any session state without obscuring the game
-  const fixedButtonOpacity =
-    context.sessionState === SessionState.Lobby ? 1 : 0.5;
-  const zIndex = context.debugMode ? Layer.Fixed : Layer.Middle;
+                            <TabList>
+                                <Tab>Sound</Tab>
+                                <Tab>Display</Tab>
+                                <Tab>Custom game</Tab>
+                                <Tab>Feedback</Tab>
+                                <Tab>Credits</Tab>
+                                {context.debugMode && <Tab>Debug</Tab>}
+                            </TabList>
 
-  return (
-    <>
-      <Button
-        onClick={onOpen}
-        _hover={{ opacity: 1 }}
-        zIndex={zIndex}
-        opacity={fixedButtonOpacity}
-        position={"fixed"}
-        // the top of the screen belongs to the board while a game is in progress
-        {...(context.sessionState === SessionState.Lobby
-          ? { top: "1em" }
-          : { bottom: "0.5em" })}
-        right={"1em"}
-      >
-        Menu
-      </Button>
+                            {/* as far away from everything else as possible */}
+                            {context.sessionName && (
+                                <Box id={"host-menu-leave"}>
+                                    {isConfirmingLeave ? (
+                                        <>
+                                            <Text marginBottom={"0.6em"}>{context.isSpectator ? "Stop watching?" : "End this game for everyone?"}</Text>
+                                            <Flex gap={"0.5em"}>
+                                                <Button onClick={() => setIsConfirmingLeave(false)} className={"secondary-button"} size={"sm"} flex={1}>Stay</Button>
+                                                <Button onClick={() => emitLeaveSession(false)} className={"danger-button"} size={"sm"} flex={1}>Leave</Button>
+                                            </Flex>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Text className={"muted-text"} marginBottom={"0.6em"}>Game <b>{context.sessionName.toUpperCase()}</b></Text>
+                                            <Button onClick={() => setIsConfirmingLeave(true)} className={"secondary-button"} size={"sm"} width={"100%"}>Leave game</Button>
+                                        </>
+                                    )}
+                                </Box>
+                            )}
+                        </Flex>
 
-      <Modal motionPreset={"none"} isOpen={isOpen} onClose={onClose}>
-        <ModalOverlay />
-        <ModalContent
-          height={"80vh"}
-          minWidth={"60vw"}
-          marginTop={"auto"}
-          marginBottom={"auto"}
-        >
-          <ModalCloseButton zIndex={Layer.Middle} />
-          <ModalBody overflow={"hidden"}>
-            <Tabs display={"flex"} flexDirection={"column"} height={"100%"}>
-              <TabList flexShrink={0} overflowX={"auto"} overflowY={"hidden"}>
-                {menuTabs}
-              </TabList>
-              <TabPanels overflowY={"auto"} minHeight={0} sx={{ scrollbarGutter: "stable" }}>{menuPanels}</TabPanels>
-            </Tabs>
-          </ModalBody>
-        </ModalContent>
-      </Modal>
-    </>
-  );
+                        <TabPanels>
+                            <TabPanel><HostSoundSettings voiceType={voiceType} voiceSpeed={voiceSpeed} modernVoicesDisabled={modernVoicesDisabled} /></TabPanel>
+                            <TabPanel><HostDisplaySettings /></TabPanel>
+                            <TabPanel><GameSettings onCloseHostMenu={handleClose} /></TabPanel>
+                            <TabPanel><Flex className={"setting-group"}><MenuPanel_Feedback /></Flex></TabPanel>
+                            <TabPanel><MenuPanel_Credits /></TabPanel>
+                            {context.debugMode && <TabPanel className={"debug-panel"}><Tabs><TabPanels><MenuPanel_Debug /></TabPanels></Tabs></TabPanel>}
+                        </TabPanels>
+                    </Tabs>
+
+                    <button id={"host-menu-close"} aria-label={"Close menu"} onClick={handleClose}><GoX size={"1.6em"} /></button>
+                </ModalContent>
+            </Modal>
+        </>
+    );
 }

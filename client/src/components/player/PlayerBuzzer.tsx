@@ -6,9 +6,12 @@ import { useContext, useEffect, useRef, useState } from "react";
 import PlayerClue, { useClueDecision } from "./PlayerClue";
 import { LayoutContext } from "../common/Layout";
 import { formatPlayerName } from "../../misc/client-utils";
+import { Hint, markLearned, useHint } from "../../misc/hints";
 import { estimateClientTimeMs, socket } from "../../misc/socket";
 
 import "../../style/components/PlayerBuzzer.css";
+
+const TOO_SOON_DURATION_MS = 800;
 
 let buzzerOpenClientTimeMs = 0;
 export let buzzerUnmountTimeMs = 0;
@@ -35,12 +38,25 @@ export default function PlayerBuzzer() {
 
     const [armed, setArmed] = useState(!locked && (Date.now() >= buzzerOpenClientTimeMs));
     const [buzzed, setBuzzed] = useState(false);
+    const [tooSoon, setTooSoon] = useState(false);
+    const showHint = useHint(Hint.Buzz);
 
     const lockedRef = useRef(locked);
     lockedRef.current = locked;
 
+    const isReadingClueRef = useRef(false);
+    isReadingClueRef.current = context.sessionState === SessionState.ReadingClue;
+    const tooSoonTimeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+
     const attemptBuzz = () => {
         if (lockedRef.current) {
+            // there's no penalty for this, but it shouldn't feel like the buzzer is broken
+            if (isReadingClueRef.current) {
+                setTooSoon(true);
+                clearTimeout(tooSoonTimeoutRef.current);
+                tooSoonTimeoutRef.current = setTimeout(() => setTooSoon(false), TOO_SOON_DURATION_MS);
+            }
+
             return;
         }
 
@@ -48,6 +64,7 @@ export default function PlayerBuzzer() {
             socket.emit(PlayerSocket.Buzz);
             didBuzzLast = true;
             setBuzzed(true);
+            markLearned(Hint.Buzz);
             navigator.vibrate?.(50);
         }
     }
@@ -67,6 +84,7 @@ export default function PlayerBuzzer() {
 
         return () => {
             window.removeEventListener("keydown", handleKeyDown);
+            clearTimeout(tooSoonTimeoutRef.current);
             buzzerUnmountTimeMs = Date.now();
         };
     }, []);
@@ -104,7 +122,7 @@ export default function PlayerBuzzer() {
         }
 
         if (context.sessionState === SessionState.ReadingClue) {
-            return "Wait for it...";
+            return tooSoon ? "Too soon!" : showHint ? "Buzz when this turns red" : "Wait for it...";
         }
 
         // these are only here for a moment, while the buzzer is on its way out

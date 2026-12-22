@@ -10,6 +10,8 @@ one dark surface, one accent color, and nothing that's only there for decoration
     --phone-correct: #6ee79a;
     --phone-incorrect: #ffa3a3;
     --phone-radius: 0.6em;
+    /* the host's panels are light, so this is where they get their color from */
+    --panel-accent: var(--phone-surface-bright);
 }
 
 :root[data-background-theme="red"] {

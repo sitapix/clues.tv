@@ -4,8 +4,8 @@ import { PlayerSocket } from "jparty-shared";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { isMobile } from "react-device-detect";
 
-import { emitLeaveSession } from "../common/MenuPanel_Settings";
 import { getClientID, joinSessionName } from "../../misc/client-utils";
+import { emitLeaveSession } from "../../misc/leave-session";
 import { isQAPlayer, qaPlayerName, qaSessionName } from "../../misc/qa-dashboard";
 import { socket } from "../../misc/socket";
 import { LocalStorageKey } from "../../misc/ui-constants";

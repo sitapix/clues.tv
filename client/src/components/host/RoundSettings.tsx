@@ -1,273 +1,59 @@
-import {
-  Box,
-  Button,
-  Divider,
-  FormControl,
-  FormErrorMessage,
-  FormHelperText,
-  FormLabel,
-  Heading,
-  NumberInput,
-  NumberInputField,
-  NumberInputStepper,
-  NumberIncrementStepper,
-  NumberDecrementStepper,
-  Select,
-  Stack,
-  Text,
-  useColorModeValue,
-} from "@chakra-ui/react";
-import {
-  getEnumKeys,
-  TriviaClueBonus,
-  TriviaGameSettings,
-  TriviaRoundSettings,
-  TriviaRoundType,
-} from "jparty-shared";
+import { Button, Select, Text } from "@chakra-ui/react";
+import { getEnumKeys, TriviaClueBonus, TriviaRoundSettings, TriviaRoundType } from "jparty-shared";
 
-import {
-  TRIVIA_CLUE_BONUS_DESCRIPTIONS,
-  TRIVIA_CLUE_BONUS_DISPLAY_NAMES,
-  TRIVIA_ROUND_TYPE_DESCRIPTIONS,
-  TRIVIA_ROUND_TYPE_DISPLAY_NAMES,
-} from "../../misc/ui-constants";
+import { SettingStepper } from "./HostControls";
+import { formatDollarValueString } from "../../misc/client-utils";
+import { TRIVIA_CLUE_BONUS_DESCRIPTIONS, TRIVIA_CLUE_BONUS_DISPLAY_NAMES, TRIVIA_ROUND_TYPE_DISPLAY_NAMES } from "../../misc/ui-constants";
+
+const CLUE_VALUE_BUTTON_STEP = 100;
+
+const ROUND_TYPES: TriviaRoundType[] = getEnumKeys(TriviaRoundType).map(key => parseInt(key));
+const CLUE_BONUSES: TriviaClueBonus[] = getEnumKeys(TriviaClueBonus).map(key => parseInt(key)).filter(clueBonus => clueBonus !== TriviaClueBonus.None);
 
 interface RoundSettingsProps {
-  gameSettings: TriviaGameSettings;
-  setGameSettings: Function;
-  roundIndex: number;
-  roundSettings: TriviaRoundSettings;
-  gameSummary: React.JSX.Element | undefined;
-  canUpdateSettings: Function;
-  deleteRound: Function;
+    roundSettings: TriviaRoundSettings;
+    isDisabled: boolean;
+    updateRoundSettings: (update: (roundSettings: TriviaRoundSettings) => void) => void;
+    deleteRound?: () => void;
 }
 
-export const numberInputForm = (
-  displayName: string,
-  description: string,
-  key: string,
-  value: number,
-  minValue: number,
-  maxValue: number,
-  isDisabled: Function,
-  isInvalid: Function,
-  onChange: Function
-) => {
-  return (
-    <FormControl isInvalid={isInvalid()} key={displayName}>
-      <FormLabel textAlign="center" me={0}>
-        {displayName}
-      </FormLabel>
-      <Stack direction="row" justify="center">
-        <NumberInput
-          isDisabled={isDisabled()}
-          value={value}
-          onChange={onChange(key)}
-          min={minValue}
-          max={maxValue}
-          size="md"
-          maxW="6em"
-        >
-          <NumberInputField />
-          <NumberInputStepper>
-            <NumberIncrementStepper />
-            <NumberDecrementStepper />
-          </NumberInputStepper>
-        </NumberInput>
-      </Stack>
-      <FormHelperText textAlign="center">{description}</FormHelperText>
-      <FormErrorMessage justifyContent="center">
-        Must be between {minValue} and {maxValue}
-      </FormErrorMessage>
-    </FormControl>
-  );
-};
+export default function RoundSettings({ roundSettings, isDisabled, updateRoundSettings, deleteRound }: RoundSettingsProps) {
+    const { numCategories, numClues, clueValueStep } = roundSettings;
+    const exampleValues = [1, 2, 3].slice(0, numClues).map(row => formatDollarValueString(row * clueValueStep)).join(", ");
 
-export default function RoundSettings({
-  gameSettings,
-  setGameSettings,
-  roundIndex,
-  roundSettings,
-  gameSummary,
-  canUpdateSettings,
-  deleteRound,
-}: RoundSettingsProps) {
-  const updateRoundSettings =
-    (key: string) => (param?: any) => (value: string) => {
-      if (!canUpdateSettings()) return;
+    return (
+        <>
+            {/* there's nothing to choose from until there's more than one */}
+            {(ROUND_TYPES.length > 1) && (
+                <Select aria-label={"Round type"} isDisabled={isDisabled} value={roundSettings.type} onChange={(e) => updateRoundSettings(settings => settings.type = parseInt(e.target.value))}>
+                    {ROUND_TYPES.map(roundType => <option key={roundType} value={roundType}>{TRIVIA_ROUND_TYPE_DISPLAY_NAMES[roundType]}</option>)}
+                </Select>
+            )}
 
-      const numValue = parseInt(value);
-      if (isNaN(numValue)) return;
+            <SettingStepper label={"Categories"} value={numCategories} isDisabled={isDisabled}
+                min={TriviaRoundSettings.MIN_NUM_CATEGORIES_PER_ROUND} max={TriviaRoundSettings.MAX_NUM_CATEGORIES_PER_ROUND}
+                onChange={value => updateRoundSettings(settings => settings.numCategories = value)} />
 
-      let newGameSettings = TriviaGameSettings.clone(gameSettings);
+            <SettingStepper label={"Clues per category"} value={numClues} isDisabled={isDisabled}
+                min={TriviaRoundSettings.MIN_NUM_CLUES_PER_CATEGORY} max={TriviaRoundSettings.MAX_NUM_CLUES_PER_CATEGORY}
+                onChange={value => updateRoundSettings(settings => settings.numClues = value)} />
 
-      // most round settings are just number values we can simply update with a key/value pair
-      // there are some exceptions where a round setting stores nested data and needs custom logic in order to be updated
-      switch (key) {
-        case "clueBonusCounts": {
-          const triviaClueBonus = parseInt(param) as TriviaClueBonus;
-          newGameSettings.roundSettings[roundIndex].clueBonusCounts[
-            triviaClueBonus
-          ] = numValue;
-          break;
-        }
-        default: {
-          let newRoundSettings = TriviaRoundSettings.clone(
-            newGameSettings.roundSettings[roundIndex]
-          );
-          (newRoundSettings as any)[key] = numValue;
-          newGameSettings.roundSettings[roundIndex] = newRoundSettings;
-        }
-      }
+            <SettingStepper label={"Clue values"} description={`${exampleValues}${(numClues > 3) ? "..." : ""}`} value={clueValueStep} isDisabled={isDisabled}
+                min={TriviaRoundSettings.MIN_CLUE_VALUE_STEP} max={TriviaRoundSettings.MAX_CLUE_VALUE_STEP} step={CLUE_VALUE_BUTTON_STEP}
+                onChange={value => updateRoundSettings(settings => settings.clueValueStep = value)} />
 
-      setGameSettings(newGameSettings);
-    };
+            {CLUE_BONUSES.map(clueBonus => (
+                <SettingStepper key={clueBonus} label={TRIVIA_CLUE_BONUS_DISPLAY_NAMES[clueBonus]} description={TRIVIA_CLUE_BONUS_DESCRIPTIONS[clueBonus]}
+                    value={roundSettings.clueBonusCounts[clueBonus] || 0} isDisabled={isDisabled}
+                    min={0} max={Math.max(roundSettings.getTotalNumClues() - roundSettings.getTotalNumCluesWithAnyBonus(clueBonus), 0)}
+                    onChange={value => updateRoundSettings(settings => settings.clueBonusCounts[clueBonus] = value)} />
+            ))}
 
-  const cardBg = useColorModeValue("white", "gray.900");
-  const sectionBg = useColorModeValue("gray.50", "whiteAlpha.100");
-  const borderColor = useColorModeValue("gray.200", "whiteAlpha.200");
+            {roundSettings.areClueBonusCountsInvalid() && (
+                <Text className={"error-text"} role={"alert"}>There are more bonuses than clues in this round</Text>
+            )}
 
-  const roundTypeForm = (
-    <FormControl>
-      <FormLabel textAlign="center" me={0}>
-        Round type
-      </FormLabel>
-      <Stack direction="row" justify="center">
-        <Select
-          isDisabled={!canUpdateSettings()}
-          value={roundSettings.type}
-          onChange={(e) => updateRoundSettings("type")()(e.target.value)}
-          size="lg"
-          maxW="12em"
-        >
-          {getEnumKeys(TriviaRoundType).map((_) => {
-            const triviaRoundType: TriviaRoundType = parseInt(_);
-            return (
-              <option key={triviaRoundType} value={triviaRoundType}>
-                {TRIVIA_ROUND_TYPE_DISPLAY_NAMES[triviaRoundType]}
-              </option>
-            );
-          })}
-        </Select>
-      </Stack>
-      <FormHelperText textAlign="center">
-        {TRIVIA_ROUND_TYPE_DESCRIPTIONS[roundSettings.type]}
-      </FormHelperText>
-    </FormControl>
-  );
-
-  const numberInputFormsRow = (
-    <Stack direction="row" justify="center" spacing={6}>
-      {numberInputForm(
-        "Number of categories",
-        "Per round",
-        "numCategories",
-        roundSettings.numCategories,
-        TriviaRoundSettings.MIN_NUM_CATEGORIES_PER_ROUND,
-        TriviaRoundSettings.MAX_NUM_CATEGORIES_PER_ROUND,
-        () => !canUpdateSettings(),
-        () => roundSettings.isNumCategoriesInvalid(),
-        () => updateRoundSettings("numCategories")()
-      )}
-      {numberInputForm(
-        "Number of clues",
-        "Per category",
-        "numClues",
-        roundSettings.numClues,
-        TriviaRoundSettings.MIN_NUM_CLUES_PER_CATEGORY,
-        TriviaRoundSettings.MAX_NUM_CLUES_PER_CATEGORY,
-        () => !canUpdateSettings(),
-        () => roundSettings.isNumCluesInvalid(),
-        () => updateRoundSettings("numClues")()
-      )}
-      {numberInputForm(
-        "Clue value step",
-        `$${roundSettings.clueValueStep}, $${
-          roundSettings.clueValueStep * 2
-        }, $${roundSettings.clueValueStep * 3}, ...`,
-        "clueValueStep",
-        roundSettings.clueValueStep,
-        TriviaRoundSettings.MIN_CLUE_VALUE_STEP,
-        TriviaRoundSettings.MAX_CLUE_VALUE_STEP,
-        () => !canUpdateSettings(),
-        () => roundSettings.isClueValueStepInvalid(),
-        () => updateRoundSettings("clueValueStep")()
-      )}
-    </Stack>
-  );
-
-  const clueBonusForms = (
-    <>
-      <Heading size="md" textAlign="center">
-        Clue bonuses
-      </Heading>
-      <Text fontSize="xs" textAlign="center">
-        Special effects that are triggered on clue selection.
-        <br />
-        Choose how many of each type you want to appear in this round
-      </Text>
-
-      <Stack spacing={4}>
-        {getEnumKeys(TriviaClueBonus).map((_) => {
-          const triviaClueBonus: TriviaClueBonus = parseInt(_);
-          if (triviaClueBonus === TriviaClueBonus.None) return;
-
-          return numberInputForm(
-            TRIVIA_CLUE_BONUS_DISPLAY_NAMES[triviaClueBonus],
-            TRIVIA_CLUE_BONUS_DESCRIPTIONS[triviaClueBonus],
-            "clueBonusCounts",
-            roundSettings.clueBonusCounts[triviaClueBonus] || 0,
-            0,
-            roundSettings.getTotalNumCluesWithoutBonus(triviaClueBonus),
-            () => !canUpdateSettings(),
-            () => roundSettings.areClueBonusCountsInvalid(),
-            () => updateRoundSettings("clueBonusCounts")(triviaClueBonus)
-          );
-        })}
-      </Stack>
-    </>
-  );
-
-  return (
-    <Box maxW="3xl" mx="auto">
-      <Box
-        bg={cardBg}
-        borderWidth="1px"
-        borderColor={borderColor}
-        borderRadius="2xl"
-        p={{ base: 4, md: 6 }}
-        boxShadow="md"
-      >
-        <Stack spacing={6}>
-          {canUpdateSettings() && (
-            <Button
-              onClick={() => deleteRound(roundIndex)}
-              isDisabled={!gameSettings.canDeleteRound()}
-              colorScheme="red"
-              size="sm"
-              alignSelf="center"
-            >
-              Delete round
-            </Button>
-          )}
-
-          <Box bg={sectionBg} p={4} borderRadius="xl">
-            {roundTypeForm}
-          </Box>
-
-          <Box bg={sectionBg} p={4} borderRadius="xl">
-            {numberInputFormsRow}
-          </Box>
-
-          <Box bg={sectionBg} p={4} borderRadius="xl">
-            {clueBonusForms}
-          </Box>
-
-          <Divider />
-
-          {gameSummary}
-        </Stack>
-      </Box>
-    </Box>
-  );
+            {!isDisabled && deleteRound && <Button onClick={deleteRound} className={"quiet-button"} size={"sm"} alignSelf={"flex-end"}>Remove this round</Button>}
+        </>
+    );
 }

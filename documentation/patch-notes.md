@@ -6,10 +6,12 @@
 ### Easier to pick up and play
 - The host lobby walks you through it: scan the code, see who's here, press start. Games can now be started from the host screen
 - The QR code works when the game is hosted on your own computer, instead of sending phones to "localhost"
+- Every phone has a practice buzzer in the lobby that lights up your name on the TV. Picking, buzzing and betting each come with a short hint, but only until you've done it once
 - Phones always say what's going on and whose turn it is. The host screen says who's picking the next clue
 - Scanning the QR code only asks for your name, and it's remembered for next time
 - Buzz with the space bar when playing on a computer. Quick wager buttons for min, half, and all in
 - Custom games are back in the host menu
+- New host menu: sound, display and custom game settings all fit on one screen, with sliders that show their values and a button to hear the host's voice
 - Everyone's score is shown when the game is over, not just the top three
 - Works with keyboards, screen readers, and reduced motion settings
 - Shows when you've lost your connection, instead of silently doing nothing

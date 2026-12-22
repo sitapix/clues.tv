@@ -8,7 +8,7 @@ import { CSSTransition, SwitchTransition } from "react-transition-group";
 import HostClue from "./HostClue";
 import HostGameOver from "./HostGameOver";
 import HostLobby from "./HostLobby";
-import HostMenu from "./HostMenu";
+import HostMenu, { HostMenuSection } from "./HostMenu";
 import HostRound from "./HostRound";
 import HostWager from "./HostWager";
 import Announcement from "./HostAnnouncement";
@@ -37,6 +37,7 @@ export default function HostLayout() {
     const sessionStateRef = useRef(null);
 
     const context = useContext(LayoutContext);
+    const [menuSection, setMenuSection] = useState<HostMenuSection | undefined>();
     const [isMuted, setIsMuted] = useState(isAudioMuted());
     const [allTimeLeaderboardPlayers, setAllTimeLeaderboardPlayers] = useState<LeaderboardPlayers | undefined>();
     const [monthlyLeaderboardPlayers, setMonthlyLeaderboardPlayers] = useState<LeaderboardPlayers | undefined>();
@@ -299,7 +300,8 @@ export default function HostLayout() {
                     weeklyLeaderboardStats={weeklyLeaderboardStats}
                     gameSettingsPreset={gameSettingsPreset} setGameSettingsPreset={setGameSettingsPreset}
                     minClueYear={minClueYear} setMinClueYear={setMinClueYear} maxClueYear={maxClueYear} setMaxClueYear={setMaxClueYear}
-                    gamePreviewCategoryNames={gamePreviewCategoryNames} setGamePreviewCategoryNames={setGamePreviewCategoryNames} />, HostComponentState.Lobby] :
+                    gamePreviewCategoryNames={gamePreviewCategoryNames} setGamePreviewCategoryNames={setGamePreviewCategoryNames}
+                    openCustomGameMenu={() => setMenuSection(HostMenuSection.CustomGame)} />, HostComponentState.Lobby] :
                 [<></>, HostComponentState.None];
         }
 
@@ -368,7 +370,7 @@ export default function HostLayout() {
 
             <Timer />
             <ServerMessageAlert />
-            <HostMenu />
+            <HostMenu section={menuSection} setSection={setMenuSection} />
 
             <Flex height={"100vh"} width={"100vw"} alignContent={"center"} justifyContent={"center"}>
                 <Center zIndex={Layer.Bottom}>
