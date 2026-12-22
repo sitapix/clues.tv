@@ -1,6 +1,6 @@
 
 import { Box, Heading, Stack, Text } from "@chakra-ui/react";
-import { getSortedSessionPlayerIDs, Player, PlayerResponseType, SessionState, TriviaClue, TriviaClueDecision } from "jparty-shared";
+import { FinalRevealStage, getSortedSessionPlayerIDs, Player, PlayerResponseType, SessionState, TriviaClue, TriviaClueBonus, TriviaClueDecision } from "jparty-shared";
 import { useContext, useRef } from "react";
 import { CSSTransition, SwitchTransition } from "react-transition-group";
 
@@ -99,7 +99,16 @@ export default function ResponderInfo({ triviaClue, responder, responseType, sho
         else if (responder) {
             let response = "";
 
-            if (responseType === PlayerResponseType.Wager) {
+            let details = "";
+
+            if (triviaClue.bonus === TriviaClueBonus.AllWager) {
+                const wager = responder.responses[PlayerResponseType.Wager];
+                const hasRevealedResponse = responder.finalRevealStage >= FinalRevealStage.Response;
+
+                response = hasRevealedResponse ? (responder.responses[PlayerResponseType.Clue] || "No answer") : `Bet ${formatDollarValueString(wager)}`;
+                details = showClueDecision ? `now has ${formatDollarValueString(responder.score)}` : `${formatDollarValueString(responder.score + wager)} if right`;
+            }
+            else if (responseType === PlayerResponseType.Wager) {
                 response = formatDollarValueString(responder.responses[responseType]);
             }
             else {
@@ -143,10 +152,10 @@ export default function ResponderInfo({ triviaClue, responder, responseType, sho
                             responder && (
                                 <Stack direction={"column"} paddingLeft={"0.5em"} marginLeft={"-0.5em"} paddingRight={"1em"} overflow={"hidden"}>
                                     <Box textAlign={"left"} fontSize={"1.2em"} lineHeight={"1.2"}>
-                                        <b>{responder.name.toUpperCase()}</b>
+                                        <b>{responder.name.toUpperCase()}</b>{details && <> · {details}</>}
                                     </Box>
 
-                                    <Box textAlign={"left"} fontSize={"2em"} whiteSpace={"nowrap"}>
+                                    <Box key={response} className={"responder-response"} textAlign={"left"} fontSize={"2em"} whiteSpace={"nowrap"}>
                                         <i>{response.toUpperCase()}</i>
                                     </Box>
                                 </Stack>

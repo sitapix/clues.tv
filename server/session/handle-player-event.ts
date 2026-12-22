@@ -1,6 +1,6 @@
 
 import {
-    AttemptReconnectResult, AudioType, HostServerSocket, PlayerResponseType, PlayerSocket, PlayerSocketCallback, ServerSocket, ServerSocketMessage,
+    AttemptReconnectResult, AudioType, FinalRevealStage, HostServerSocket, PlayerResponseType, PlayerSocket, PlayerSocketCallback, ServerSocket, ServerSocketMessage,
     SessionAnnouncement, SessionState, SessionTimeoutType, SocketID, TriviaClueBonus, TriviaClueDecision, VoiceLineType
 } from "jparty-shared";
 import { Socket } from "socket.io";
@@ -586,9 +586,7 @@ export function attemptFinishResponseWindow(sessionName: string) {
         return;
     }
 
-    const playingThinkingMusic = (session.state === SessionState.ClueResponse) && (session.getCurrentClue()?.bonus === TriviaClueBonus.AllWager);
-
-    if ((numSubmittedResponders >= numActiveResponders) && !playingThinkingMusic) {
+    if (numSubmittedResponders >= numActiveResponders) {
         runSafely(sessionName, () => finishResponseWindow(sessionName));
     }
 }
@@ -617,7 +615,17 @@ async function finishResponseWindow(sessionName: string) {
                 session.finishClueResponseWindow();
                 emitStateUpdate(sessionName);
 
-                // there's only one response window for an all play/wager, so we can safely announce the correct answer to begin with
+                if (isAllWagerClue) {
+                    session.sortRespondersForFinalReveal();
+
+                    // take a breath before the first one
+                    session.currentVoiceLineFinished = true;
+                    const decisions = session.requestFinalDecisions();
+                    startTimeout(sessionName, SessionTimeoutType.ReadingClueDecision, () => revealFinalWager(sessionName, decisions, 0));
+                    break;
+                }
+
+                // there's only one response window for an all play, so we can safely announce the correct answer to begin with
                 // before finding any of the decisions
                 if (session.getCurrentClue()?.isAllPlayClue()) {
                     // request every responder's decision at once, in parallel with the correct answer announcement
@@ -645,6 +653,123 @@ async function finishResponseWindow(sessionName: string) {
             }
             break;
     }
+}
+
+// the final clue goes one player at a time, just like on the show: their wager, then their response, and then the decision
+function revealFinalWager(sessionName: string, decisions: Promise<TriviaClueDecision>[], responderIndex: number) {
+    let session = getSession(sessionName);
+    if (!session) {
+        return;
+    }
+
+    if (responderIndex >= session.currentResponderIDs.length) {
+        finishFinalReveal(sessionName);
+        return;
+    }
+
+    const responderID = session.currentResponderIDs[responderIndex];
+    const responder = session.players[responderID];
+    if (!responder) {
+        revealFinalWager(sessionName, decisions, responderIndex + 1);
+        return;
+    }
+
+    session.state = SessionState.WaitingForClueDecision;
+    session.spotlightResponderID = responderID;
+    responder.finalRevealStage = FinalRevealStage.Wager;
+
+    playVoiceLine(sessionName, VoiceLineType.RevealFinalWager);
+
+    // it's only a name, so there's no need to wait for it. the response shows up in silence anyway
+    session.currentVoiceLineFinished = true;
+    emitStateUpdate(sessionName);
+
+    startTimeout(sessionName, SessionTimeoutType.ReadingClueDecision, () => revealFinalResponse(sessionName, decisions, responderIndex));
+}
+
+function revealFinalResponse(sessionName: string, decisions: Promise<TriviaClueDecision>[], responderIndex: number) {
+    let session = getSession(sessionName);
+    if (!session) {
+        return;
+    }
+
+    const responder = session.players[session.currentResponderIDs[responderIndex]];
+    if (responder) {
+        responder.finalRevealStage = FinalRevealStage.Response;
+    }
+
+    // everyone can read this one for themselves
+    session.currentVoiceLineFinished = true;
+    emitStateUpdate(sessionName);
+
+    startTimeout(sessionName, SessionTimeoutType.ReadingClueDecision, () => revealFinalDecision(sessionName, decisions, responderIndex));
+}
+
+async function revealFinalDecision(sessionName: string, decisions: Promise<TriviaClueDecision>[], responderIndex: number) {
+    let session = getSession(sessionName);
+    if (!session) {
+        return;
+    }
+
+    const decision = await session.getClueDecision(session.currentResponderIDs[responderIndex], 0, decisions[responderIndex]);
+
+    // the game may have moved on without us while we were waiting
+    if (!decision || (getSession(sessionName) !== session)) {
+        return;
+    }
+
+    const responder = session.players[session.currentResponderIDs[responderIndex]];
+    const decisionInfo = responder?.clueDecisionInfo;
+
+    if (!responder || !decisionInfo) {
+        revealFinalWager(sessionName, decisions, responderIndex + 1);
+        return;
+    }
+
+    const isCorrect = decisionInfo.decision === TriviaClueDecision.Correct;
+
+    sendTelemetryEvent(TelemetryEvent.ClueDecision, sessionName, {
+        player_name: responder.name,
+        player_answer: decisionInfo.response,
+        clue: decisionInfo.clue.question,
+        answer: decisionInfo.clue.answer,
+        clue_value: decisionInfo.clueValue * (isCorrect ? 1 : -1)
+    });
+
+    if (isCorrect) {
+        playAudio(sessionName, AudioType.CorrectDecision);
+    }
+
+    // everyone's response is locked in, so the correct answer goes up with the first decision and stays there
+    if (!session.displayingCorrectAnswer) {
+        session.displayingCorrectAnswer = true;
+        emitToHosts(sessionName, HostServerSocket.RevealClueDecision, true);
+    }
+
+    playVoiceLine(sessionName, VoiceLineType.RevealClueDecision);
+    startPositionChangeAnimation(sessionName);
+
+    startTimeout(sessionName, SessionTimeoutType.ReadingClueDecision, () => revealFinalWager(sessionName, decisions, responderIndex + 1));
+}
+
+function finishFinalReveal(sessionName: string) {
+    let session = getSession(sessionName);
+    if (!session) {
+        return;
+    }
+
+    if (session.displayingCorrectAnswer) {
+        finishRevealClueDecision(sessionName, true);
+        return;
+    }
+
+    // nobody could respond, so we have to say it ourselves
+    session.finishBuzzWindow();
+    emitStateUpdate(sessionName);
+    emitToHosts(sessionName, HostServerSocket.RevealClueDecision, true);
+    playVoiceLine(sessionName, VoiceLineType.ShowCorrectAnswer);
+
+    startTimeout(sessionName, SessionTimeoutType.ReadingClueDecision, () => finishRevealClueDecision(sessionName, true));
 }
 
 async function batchRevealClueDecision(sessionName: string, decisionsPromise: Promise<(TriviaClueDecision | undefined)[] | undefined>) {

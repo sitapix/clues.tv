@@ -49,6 +49,11 @@ export default function Layout() {
 
     const requestedHostSessionRef = useRef(false);
 
+    // the server always sends the spotlight, then the state, then the players. they're all part of the same update, but they arrive separately.
+    // hold on to them until the last one is here. otherwise, we'd show a combination that never really happened for a moment
+    const heldSpotlightResponderIDRef = useRef<SocketID | undefined>(undefined);
+    const heldSessionStateRef = useRef<SessionState | undefined>(undefined);
+
     // our socket event handlers are only created once, so refs are the only way for them to see the current value of anything
     const isPlayerRef = useRef(isPlayer);
     isPlayerRef.current = isPlayer;
@@ -65,12 +70,12 @@ export default function Layout() {
         socket.on(ServerSocket.UpdateSpectatorStatus, handleUpdateSpectatorStatus);
         socket.on(ServerSocket.CancelGame, handleCancelGame);
         socket.on(ServerSocket.UpdateSessionName, handleUpdateSessionName);
-        socket.on(ServerSocket.UpdateSessionState, handleUpdateSessionState);
+        socket.on(ServerSocket.UpdateSessionState, holdSessionState);
         socket.on(ServerSocket.UpdateSessionPlayers, handleUpdateSessionPlayers);
         socket.on(ServerSocket.UpdatePlayerSignatures, handleUpdatePlayerSignatures);
         socket.on(ServerSocket.UpdateTriviaRound, handleUpdateTriviaRound);
         socket.on(ServerSocket.SelectClue, handleSelectClue);
-        socket.on(ServerSocket.UpdateSpotlightResponderID, handleUpdateSpotlightResponderID);
+        socket.on(ServerSocket.UpdateSpotlightResponderID, holdSpotlightResponderID);
 
         addMockSocketEventHandler(ServerSocket.UpdateSessionName, handleUpdateSessionName);
         addMockSocketEventHandler(ServerSocket.UpdateSessionState, handleUpdateSessionState);
@@ -88,12 +93,12 @@ export default function Layout() {
             socket.off(ServerSocket.UpdateSpectatorStatus, handleUpdateSpectatorStatus);
             socket.off(ServerSocket.CancelGame, handleCancelGame);
             socket.off(ServerSocket.UpdateSessionName, handleUpdateSessionName);
-            socket.off(ServerSocket.UpdateSessionState, handleUpdateSessionState);
+            socket.off(ServerSocket.UpdateSessionState, holdSessionState);
             socket.off(ServerSocket.UpdateSessionPlayers, handleUpdateSessionPlayers);
             socket.off(ServerSocket.UpdatePlayerSignatures, handleUpdatePlayerSignatures);
             socket.off(ServerSocket.UpdateTriviaRound, handleUpdateTriviaRound);
             socket.off(ServerSocket.SelectClue, handleSelectClue);
-            socket.off(ServerSocket.UpdateSpotlightResponderID, handleUpdateSpotlightResponderID);
+            socket.off(ServerSocket.UpdateSpotlightResponderID, holdSpotlightResponderID);
 
             removeMockSocketEventHandler(ServerSocket.UpdateSessionName, handleUpdateSessionName);
             removeMockSocketEventHandler(ServerSocket.UpdateSessionState, handleUpdateSessionState);
@@ -181,7 +186,25 @@ export default function Layout() {
         setSessionState(sessionState);
     }
 
+    const holdSessionState = (sessionState: SessionState) => {
+        heldSessionStateRef.current = sessionState;
+    }
+
+    const holdSpotlightResponderID = (responderID: SocketID) => {
+        heldSpotlightResponderIDRef.current = responderID;
+    }
+
     const handleUpdateSessionPlayers = (sessionPlayers: SessionPlayers) => {
+        if (heldSpotlightResponderIDRef.current !== undefined) {
+            setSpotlightResponderID(heldSpotlightResponderIDRef.current);
+            heldSpotlightResponderIDRef.current = undefined;
+        }
+
+        if (heldSessionStateRef.current !== undefined) {
+            setSessionState(heldSessionStateRef.current);
+            heldSessionStateRef.current = undefined;
+        }
+
         if (socket.id && sessionPlayers[socket.id]) {
             setIsPlayer(true);
         }

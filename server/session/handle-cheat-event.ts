@@ -145,6 +145,18 @@ function handleSkipToEndOfRound(socket: Socket, sessionName: string, targetRound
     emitStateUpdate(sessionName);
 }
 
+// skip to the part where someone gets to pick a clue
+function handleSkipCategoryNames(socket: Socket, sessionName: string) {
+    let session = getSession(sessionName);
+    if (!session || (session.state !== SessionState.ReadingCategoryNames) || !session.timeoutInfo[SessionTimeoutType.ReadingCategoryName]) {
+        return;
+    }
+
+    // pretend that we're already on the last one
+    session.readingCategoryIndex = session.getCurrentRound()!.settings.numCategories - 1;
+    restartTimeout(sessionName, SessionTimeoutType.ReadingCategoryName, 0);
+}
+
 function handleSkipTimeout(socket: Socket, sessionName: string) {
     let session = getSession(sessionName);
     if (!session) {
@@ -168,6 +180,7 @@ const handlers: Record<CheatSocket, Function> = {
     [CheatSocket.SkipToRound2]: (socket: Socket, sessionName: string) => handleSkipToRound(socket, sessionName, 1),
     [CheatSocket.SkipToEndOfRound2]: (socket: Socket, sessionName: string) => handleSkipToEndOfRound(socket, sessionName, 1),
     [CheatSocket.SkipToRound3]: (socket: Socket, sessionName: string) => handleSkipToRound(socket, sessionName, 2),
+    [CheatSocket.SkipCategoryNames]: (socket: Socket, sessionName: string) => handleSkipCategoryNames(socket, sessionName),
     [CheatSocket.SkipTimeout]: (socket: Socket, sessionName: string) => handleSkipTimeout(socket, sessionName)
 }
 

@@ -184,6 +184,82 @@ test("clients only find out what they're allowed to know", async () => {
     assert.equal(players[0].round!.categories[categoryIndex].clues[clueIndex].answer, "");
 });
 
+test("the category names can be skipped while testing", async () => {
+    const { host, players } = await createGame("alice");
+    await until(() => players[0].me?.state === PlayerState.PromptStartGame, "alice can start the game");
+    assert.equal(await players[0].socket.emitWithAck(PlayerSocket.StartGame), true);
+    await until(() => host.sessionState === SessionState.ReadingCategoryNames, "the category names are being read");
+
+    host.socket.emit(CheatSocket.SkipCategoryNames);
+    await until(() => players[0].me?.state === PlayerState.PromptClueSelection, "alice can select a clue", 1500);
+});
+
+test("the final clue is revealed one player at a time, from the lowest score up", async () => {
+    const { host, players: [ann, bob, cat] } = await createGame("ann", "bob", "cat");
+    const players = [ann, bob, cat];
+    await startGame(host, players);
+
+    [3, 1, 2].forEach((amount, index) => {
+        for (let i = 0; i < amount; i++) {
+            players[index].socket.emit(CheatSocket.AddMoney);
+        }
+    });
+
+    const respond = async (state: PlayerState, responses: string[]) => {
+        await skipUntil(host, () => players.every(player => player.me.state === state), PlayerState[state]);
+        await until(() => players.every(player => Date.now() > player.windowOpenTimeMs + 20), "window is open");
+        players.forEach((player, index) => {
+            player.socket.emit(PlayerSocket.UpdateResponse, responses[index]);
+            player.socket.emit(PlayerSocket.SubmitResponse);
+        });
+    };
+
+    ann.socket.emit(CheatSocket.SkipToRound3);
+    await respond(PlayerState.PromptWager, ["300", "50", "200"]);
+
+    // bob is wrong, cat is right, and ann is wrong. nobody should be able to see a response before its turn
+    const steps: string[] = [];
+    let leaks = 0;
+    let spotlightID = "";
+    let numRevealedDecisions = 0;
+    let answerShownAfterFirstDecision = false;
+    let numDecisionsWithAnswer = 0;
+    host.socket.on(HostServerSocket.RevealClueDecision, (showCorrectAnswer: boolean) => numDecisionsWithAnswer += showCorrectAnswer ? 1 : 0);
+    cat.socket.on(ServerSocket.UpdateSpotlightResponderID, (id: string) => spotlightID = id);
+    cat.socket.on(ServerSocket.UpdateSessionPlayers, (sessionPlayers: SessionPlayers) => {
+        const annSeenByCat = sessionPlayers[ann.socket.id!];
+        if ((cat.sessionState < SessionState.GameOver) && (spotlightID !== ann.socket.id) && (annSeenByCat.responses[0] || annSeenByCat.responses[1] || annSeenByCat.clueDecisionInfo)) {
+            leaks++;
+        }
+
+        const responder = sessionPlayers[spotlightID];
+        if (responder && (cat.sessionState >= SessionState.WaitingForClueDecision) && (cat.sessionState <= SessionState.ReadingClueDecision)) {
+            const step = [responder.name, responder.responses[1], responder.responses[0], responder.score].join(" ");
+            if (steps.at(-1) !== step) {
+                steps.push(step);
+
+                if ((cat.sessionState === SessionState.ReadingClueDecision) && (++numRevealedDecisions === 1)) {
+                    // bob was wrong, but the correct answer shows up anyway
+                    setTimeout(() => answerShownAfterFirstDecision = numDecisionsWithAnswer === 1, 10);
+                }
+            }
+        }
+    });
+
+    await respond(PlayerState.PromptClueResponse, ["incorrect", "incorrect", "correct"]);
+    await until(() => host.sessionState === SessionState.WaitingForClueDecision, "nobody waits for the timer once everyone has answered", 1000);
+    await skipUntil(host, () => host.sessionState === SessionState.GameOver, "game over");
+
+    assert.equal(leaks, 0);
+    assert.ok(answerShownAfterFirstDecision);
+    assert.deepEqual(steps, [
+        // cat already knows their own answer
+        "bob 50  100", "bob 50 incorrect 100", "bob 50 incorrect 50",
+        "cat 200 correct 200", "cat 200 correct 400",
+        "ann 300  300", "ann 300 incorrect 300", "ann 300 incorrect 0"
+    ]);
+});
+
 test("signatures can be edited and erased by whoever drew them", async () => {
     const { players: [alice, bob] } = await createGame("alice", "bob");
 

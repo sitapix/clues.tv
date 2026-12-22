@@ -19,7 +19,7 @@ export default function PlayerClueSelection() {
 
     return (
         <Box>
-            <Heading size={"lg"} className={"title-text"}>Your pick!</Heading>
+            <Heading fontSize={"1.6em"} className={"title-text"}>Your pick!</Heading>
 
             {context.triviaRound?.categories.map((triviaCategory: TriviaCategory, categoryIndex: number) => !triviaCategory.completed && (
                 <Box key={categoryIndex} className={"clue-selection-category"} role={"group"} aria-label={triviaCategory.name}>
@@ -36,7 +36,7 @@ export default function PlayerClueSelection() {
                 </Box>
             ))}
 
-            <PlayerDecisions />
+            <PlayerDecisions collapsed />
         </Box>
     );
 }

@@ -60,6 +60,13 @@ export enum PlayerResponseType {
     Wager
 }
 
+// how much of a player's final response everyone else has seen so far. their decision comes after all of this
+export enum FinalRevealStage {
+    Hidden,
+    Wager,
+    Response
+}
+
 export interface PlayerResponses {
     [PlayerResponseType.Clue]: string,
     [PlayerResponseType.Wager]: number
@@ -81,6 +88,7 @@ export class Player {
     responses: PlayerResponses;
     submitted: boolean;
     decided: boolean;
+    finalRevealStage: FinalRevealStage;
     clueDecisionInfo: TriviaClueDecisionInfo | undefined;
     queuedForDeletion: boolean;
     claimedLeaderboardSpot: ClaimedLeaderboardSpot | undefined;
@@ -134,6 +142,7 @@ export class Player {
             [PlayerResponseType.Wager]: 0
         }
 
+        this.finalRevealStage = FinalRevealStage.Hidden;
         this.resetSubmission();
     }
 

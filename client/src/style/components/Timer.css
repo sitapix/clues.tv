@@ -22,6 +22,10 @@
     text-shadow: none;
 }
 
+#mobile-timer-wrapper * {
+    text-shadow: none;
+}
+
 #timer {
     display: flex;
     justify-content: center;

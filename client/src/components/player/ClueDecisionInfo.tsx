@@ -1,8 +1,9 @@
 
-import { Box, Button, Stack, Text } from "@chakra-ui/react";
-import { MAX_EARNED_REVERSAL_SCORE_FOR_LEADERBOARD, PlayerSocket, SocketID, TriviaClueBonus, TriviaClueDecision } from "jparty-shared";
+import { Box, Button, Flex, Stack, Text } from "@chakra-ui/react";
+import { MAX_EARNED_REVERSAL_SCORE_FOR_LEADERBOARD, PlayerSocket, SessionState, SocketID, TriviaClueBonus, TriviaClueDecision } from "jparty-shared";
 import { useContext, useState } from "react";
 
+import { MAX_COMPACT_SCOREBOARD_PLAYERS } from "./PlayerScoreboard";
 import { LayoutContext } from "../common/Layout";
 import { formatDollarValueString, formatPlayerName } from "../../misc/client-utils";
 import { socket } from "../../misc/socket";
@@ -31,10 +32,8 @@ export default function ClueDecisionInfo({ playerID }: ClueDecisionInfoProps) {
         return null;
     }
 
-    // ruling info
-    const rulingString = info.isReversal ? "Reversed to" : "Ruled";
-    const decisionModifier = (info.decision === TriviaClueDecision.Incorrect) ? -1 : 1;
-    const clueValueString = (info.decision !== TriviaClueDecision.NeedsMoreDetail) && ` for ${formatDollarValueString(info.clueValue * decisionModifier)}`;
+    const isCorrect = info.decision === TriviaClueDecision.Correct;
+    const name = formatPlayerName(player.name);
 
     // voting info
     const numCurrentVoters = info.reversalVoterIDs.filter(voterID => context.sessionPlayers[voterID]?.connected).length;
@@ -65,28 +64,40 @@ export default function ClueDecisionInfo({ playerID }: ClueDecisionInfoProps) {
     }
 
     return (
-        <Box key={player.clientID} className={"clue-decision"}>
-            <Text overflowWrap={"anywhere"}>
-                <b>{formatPlayerName(player.name)}</b> said {info.response ? <>"<i>{info.response}</i>"</> : "nothing"}. {rulingString} <b>{info.decision}</b>{clueValueString}
-            </Text>
+        <Box className={"clue-decision"}>
+            <Flex alignItems={"center"} gap={"0.75em"}>
+                <Box flex={1} minWidth={0} textAlign={"left"} lineHeight={1.3}>
+                    <Text fontWeight={"bold"}>{name}</Text>
+                    <Text className={"muted-text"} fontSize={"0.9em"} overflowWrap={"anywhere"}>
+                        {info.response ? <>"{info.response}"</> : "No answer"}{info.isReversal && " (reversed)"}
+                    </Text>
+                </Box>
 
-            {canVoteToReverseDecision && !isConfirmingVote &&
-                <Button onClick={handleVoteClick} variant={"link"} className={"link-button"}>Wrong call? Vote to reverse it</Button>}
+                {/* the scoreboard is already showing this while everyone's looking at the decision */}
+                {((context.sessionState !== SessionState.ReadingClueDecision) || (Object.keys(context.sessionPlayers).length > MAX_COMPACT_SCOREBOARD_PLAYERS)) && <Text className={`score-text score-change ${isCorrect ? "correct" : "incorrect"}`} fontSize={"1.1em"} whiteSpace={"nowrap"}>
+                    {isCorrect ? "+" : ""}{formatDollarValueString(isCorrect ? info.clueValue : -info.clueValue)}
+                </Text>}
+
+                {canVoteToReverseDecision && !isConfirmingVote &&
+                    <Button onClick={handleVoteClick} className={"secondary-button"} flexShrink={0} height={"2.75em"} fontSize={"0.9em"}
+                        aria-label={`Wrong call? Vote to reverse the ruling for ${name}`}>Reverse</Button>}
+
+                {hasVotedToReverseDecision && !info.isReversal &&
+                    <Text className={"muted-text"} fontSize={"0.9em"} whiteSpace={"nowrap"} role={"status"}>{numCurrentVoters} of {numRequiredVoters} votes</Text>}
+            </Flex>
 
             {canVoteToReverseDecision && isConfirmingVote && (
-                <>
+                <Box marginTop={"0.5em"}>
                     <Text fontSize={"0.9em"}>
-                        Are you sure? {formatPlayerName(player.name)} has earned {formatDollarValueString(player.earnedReversalScore)} from decision reversals.
+                        Are you sure? {name} has earned {formatDollarValueString(player.earnedReversalScore)} from decision reversals.
                         They will be disqualified from the leaderboard if this decision is reversed
                     </Text>
                     <Stack direction={"row"} justifyContent={"center"}>
-                        <Button onClick={emitVoteToReverseDecision} margin={"0.5em"} className={"primary-button"}>Yes, vote to reverse</Button>
+                        <Button onClick={emitVoteToReverseDecision} margin={"0.5em"} className={"primary-button"}>Yes, reverse it</Button>
                         <Button onClick={() => setIsConfirmingVote(false)} className={"secondary-button"} margin={"0.5em"}>Cancel</Button>
                     </Stack>
-                </>
+                </Box>
             )}
-
-            {hasVotedToReverseDecision && !info.isReversal && <Text>{numCurrentVoters} of {numRequiredVoters} votes needed to reverse</Text>}
         </Box>
     )
 }

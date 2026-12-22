@@ -1,5 +1,5 @@
-import { Box, Flex, Heading, Stack, Text } from "@chakra-ui/react";
-import { getSortedSessionPlayerIDs, SessionState, SocketID, TriviaClueDecision } from "jparty-shared";
+import { Box, Flex, Heading, SimpleGrid, Text } from "@chakra-ui/react";
+import { getSortedSessionPlayerIDs, SessionState, SocketID, TriviaClueBonus, TriviaClueDecision } from "jparty-shared";
 import { useContext } from "react";
 import { PiCrownSimpleFill } from "react-icons/pi";
 
@@ -12,6 +12,10 @@ import "../../style/components/PlayerScoreboard.css";
 
 const ROW_HEIGHT_EM = 2.75;
 const ROW_GAP_EM = 0.25;
+const MAX_SINGLE_COLUMN_LOBBY_PLAYERS = 4;
+
+// the scoreboard for a game with any more players than this only fits when there's nothing else to look at
+export const MAX_COMPACT_SCOREBOARD_PLAYERS = 5;
 
 export default function PlayerScoreboard() {
     const context = useContext(LayoutContext);
@@ -25,7 +29,8 @@ export default function PlayerScoreboard() {
         <>
             <Heading as={"h2"} className={"section-label"}>{isLobby ? "Players" : "Scoreboard"}</Heading>
 
-            <Stack direction={"column"} gap={`${ROW_GAP_EM}em`} marginTop={"0.5em"}>
+            {/* there are no scores in the lobby, so there's room for two names next to each other */}
+            <SimpleGrid columns={(isLobby && (numPlayers > MAX_SINGLE_COLUMN_LOBBY_PLAYERS)) ? 2 : 1} gap={`${ROW_GAP_EM}em`} marginTop={"0.5em"}>
                 {sortedSessionPlayerIDs.map((playerID: SocketID, index: number) => {
                     const player = context.sessionPlayers[playerID];
                     const place = getPlace(player.score, scores);
@@ -36,7 +41,9 @@ export default function PlayerScoreboard() {
 
                     // show where the money came from while everyone's looking at the decision
                     const info = player.clueDecisionInfo;
-                    const showChange = (context.sessionState === SessionState.ReadingClueDecision) && !!info && (info.decision !== TriviaClueDecision.NeedsMoreDetail);
+                    const showChange = (context.sessionState === SessionState.ReadingClueDecision) && !!info && (info.decision !== TriviaClueDecision.NeedsMoreDetail) &&
+                        // the final decisions are revealed one at a time
+                        ((info.clue.bonus !== TriviaClueBonus.AllWager) || (playerID === context.spotlightResponderID));
                     const isCorrect = info?.decision === TriviaClueDecision.Correct;
 
                     return (
@@ -66,7 +73,7 @@ export default function PlayerScoreboard() {
                         </Flex>
                     );
                 })}
-            </Stack>
+            </SimpleGrid>
         </>
     );
 }

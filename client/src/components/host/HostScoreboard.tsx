@@ -1,85 +1,75 @@
+import { Box, Flex, Text } from "@chakra-ui/react";
+import { getSortedSessionPlayerIDs, LeaderboardType, Player, SessionPlayers } from "jparty-shared";
 
-import { Box, SimpleGrid, Stack, Text } from "@chakra-ui/react";
-import { getSortedSessionPlayerIDs, LeaderboardType, SessionState, SocketID } from "jparty-shared";
-import { useContext, useRef } from "react";
-import { PiCrownSimpleFill } from "react-icons/pi";
-
-import { LayoutContext } from "../common/Layout";
 import Signature from "../common/Signature";
-import { formatDollarValueString, formatPlayerName, getScoreFontSize } from "../../misc/client-utils";
+import { formatDollarValueString, formatOrdinal, formatPlayerName, getPlace, getScoreFontSize } from "../../misc/client-utils";
+
+import "../../style/components/HostScoreboard.css";
 
 const LEADERBOARD_SPOT_LABELS: Record<LeaderboardType, string> = {
-    [LeaderboardType.AllTime]: "on the all time leaderboard",
-    [LeaderboardType.Monthly]: "on the monthly leaderboard",
-    [LeaderboardType.Weekly]: "on the weekly leaderboard"
+    [LeaderboardType.AllTime]: "all time",
+    [LeaderboardType.Monthly]: "this month",
+    [LeaderboardType.Weekly]: "this week"
 };
 
 const NUM_PODIUM_PLAYERS = 3;
 
-export default function HostScoreboard() {
-    const context = useContext(LayoutContext);
+interface PodiumProps {
+    player: Player,
+    place: number,
+    // the winner shows up last
+    index: number
+}
 
-    const frozenSessionPlayersRef = useRef(context.sessionPlayers);
-    if (context.sessionState === SessionState.GameOver) {
-        frozenSessionPlayersRef.current = context.sessionPlayers;
+// the screens on the front of a contestant's podium: their score, and their name the way that they wrote it
+function Podium({ player, place, index }: PodiumProps) {
+    return (
+        <Box className={`podium ${(place === 1) ? "winner" : ""}`} style={{ animationDelay: `${(NUM_PODIUM_PLAYERS - 1 - index) * 0.25}s` }}>
+            <Box className={"podium-front"}>
+                <Flex className={`podium-screen podium-score score-text ${(player.score < 0) ? "negative" : ""}`}>
+                    <span style={{ fontSize: getScoreFontSize(player.score, 1) }}>{formatDollarValueString(player.score)}</span>
+                </Flex>
+                <Box className={"podium-screen podium-signature"}>
+                    <Signature player={player} />
+                </Box>
+            </Box>
+
+            <Text className={"podium-name"}>{formatOrdinal(place)} · {formatPlayerName(player.name)}</Text>
+            {player.claimedLeaderboardSpot && (
+                <Text className={"podium-leaderboard-spot"}>#{player.claimedLeaderboardSpot.spot} {LEADERBOARD_SPOT_LABELS[player.claimedLeaderboardSpot.type]}</Text>
+            )}
+        </Box>
+    );
+}
+
+export default function HostScoreboard({ sessionPlayers }: { sessionPlayers: SessionPlayers }) {
+    const players = getSortedSessionPlayerIDs(sessionPlayers).map(playerID => sessionPlayers[playerID]);
+    const scores = players.map(player => player.score);
+
+    const podiums = players.slice(0, NUM_PODIUM_PLAYERS).map((player, index) =>
+        <Podium key={player.clientID} player={player} place={getPlace(player.score, scores)} index={index} />);
+
+    // the winner stands in the middle
+    if (podiums.length === NUM_PODIUM_PLAYERS) {
+        podiums.unshift(...podiums.splice(1, 1));
     }
 
-    const sessionPlayers = frozenSessionPlayersRef.current;
-
-    const sortedPlayerIDs = getSortedSessionPlayerIDs(sessionPlayers);
-    const remainingPlayerIDs = sortedPlayerIDs.slice(NUM_PODIUM_PLAYERS);
+    const remainingPlayers = players.slice(NUM_PODIUM_PLAYERS);
 
     return (
-        <Stack direction={"column"} gap={"1em"} width={"fit-content"} marginLeft={"auto"} marginRight={"auto"}>
-            {sortedPlayerIDs.slice(0, NUM_PODIUM_PLAYERS).map((playerID: SocketID, index: number) => {
-                const player = sessionPlayers[playerID];
-                const isEvenPlayerIndex = index % 2 == 0;
-
-                return (
-                    <Stack key={player.clientID} className={`scoreboard-player-box ${isEvenPlayerIndex ? "even" : "odd"}`} direction={"row"}>
-                        {/* signature */}
-                        <Box className={"child-box"} marginRight={"0.5em"} height={"7em"} width={"10.5em"} flexShrink={0} display={"flex"} justifyContent={"center"} alignItems={"center"}>
-                            <Signature player={player} />
-                        </Box>
-
-                        {/* name and score */}
-                        <Box className={"child-box"} minWidth={"15vw"} height={"7em"} paddingLeft={"0.5em"} flexGrow={1}>
-                            <Stack direction={"column"} paddingRight={"1em"} overflow={"hidden"}>
-                                <Box textAlign={"left"} whiteSpace={"nowrap"}>
-                                    <Stack direction={"row"} gap={"0.2em"} fontSize={"1.5em"}>
-                                        <Box position={"relative"} top={"0.35em"}>
-                                            {(index === 0 && player.score > 0) && <PiCrownSimpleFill style={{ display: "block" }} />}
-                                        </Box>
-                                        <b>{formatPlayerName(player.name)}</b>
-                                        {player.claimedLeaderboardSpot && (
-                                            <Text fontSize={"0.8em"} alignSelf={"center"}>
-                                                <i>(#{player.claimedLeaderboardSpot.spot} {LEADERBOARD_SPOT_LABELS[player.claimedLeaderboardSpot.type]})</i>
-                                            </Text>
-                                        )}
-                                    </Stack>
-                                </Box>
-
-                                <Box textAlign={"left"} whiteSpace={"nowrap"}>
-                                    <Text fontSize={getScoreFontSize(player.score, 4)} position={"relative"} bottom={"0.3em"}>
-                                        <i>{formatDollarValueString(player.score)}</i>
-                                    </Text>
-                                </Box>
-                            </Stack>
-                        </Box>
-                    </Stack>
-                );
-            })}
+        <>
+            <Flex id={"podiums"}>{podiums}</Flex>
 
             {/* everyone gets to see how they did, even if they didn't make the podium */}
-            {(remainingPlayerIDs.length > 0) && (
-                <SimpleGrid columns={2} spacingX={"2em"} textAlign={"left"}>
-                    {remainingPlayerIDs.map((playerID: SocketID, index: number) => (
-                        <Text key={sessionPlayers[playerID].clientID}>
-                            {NUM_PODIUM_PLAYERS + index + 1}. <b>{formatPlayerName(sessionPlayers[playerID].name)}</b> <i>{formatDollarValueString(sessionPlayers[playerID].score)}</i>
+            {(remainingPlayers.length > 0) && (
+                <Flex id={"remaining-players"}>
+                    {remainingPlayers.map(player => (
+                        <Text key={player.clientID}>
+                            {formatOrdinal(getPlace(player.score, scores))} · <b>{formatPlayerName(player.name)}</b> <span className={"score-text"}>{formatDollarValueString(player.score)}</span>
                         </Text>
                     ))}
-                </SimpleGrid>
+                </Flex>
             )}
-        </Stack>
+        </>
     );
 }

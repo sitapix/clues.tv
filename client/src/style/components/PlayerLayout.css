@@ -1,6 +1,7 @@
 /* the TV gets to look like the show. a phone is something you glance at, so it's as plain as possible:
 one dark surface, one accent color, and nothing that's only there for decoration */
 :root {
+    --phone-sheet: #07074a;
     /* this goes on top of whichever background theme the player chose */
     --phone-tint: rgba(0, 0, 30, 0.62);
     --phone-surface: #14147a;
@@ -12,18 +13,21 @@ one dark surface, one accent color, and nothing that's only there for decoration
 }
 
 :root[data-background-theme="red"] {
+    --phone-sheet: #3a0a12;
     --phone-surface: #6b1220;
     --phone-surface-bright: #96202f;
     --phone-muted: #f0cdd0;
 }
 
 :root[data-background-theme="green"] {
+    --phone-sheet: #0c2a18;
     --phone-surface: #17492a;
     --phone-surface-bright: #23703f;
     --phone-muted: #c8e6cf;
 }
 
 :root[data-background-theme="kaleidoscope"] {
+    --phone-sheet: #1a1a2b;
     --phone-surface: #29293f;
     --phone-surface-bright: #46466b;
     --phone-muted: #e2e2ee;
@@ -41,7 +45,8 @@ one dark surface, one accent color, and nothing that's only there for decoration
     height: 100vh;
     height: 100dvh;
     width: 100%;
-    padding: 5.5em 1em 2em;
+    padding: calc(max(1em, env(safe-area-inset-top)) + 4em) 1em max(1em, env(safe-area-inset-bottom));
+    overscroll-behavior: none;
     justify-content: center;
     align-items: flex-start;
     overflow: hidden auto;
@@ -81,7 +86,55 @@ one dark surface, one accent color, and nothing that's only there for decoration
     overflow: hidden;
 }
 
-/* buttons */
+/* see FitScreen */
+.fit-screen {
+    height: 100%;
+    width: 100%;
+    max-width: 26em;
+}
+
+.fit-screen-content {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+}
+
+.player-component {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+}
+
+/* the keyboard is open */
+@media (max-height: 450px) {
+    .response-hint,
+    #player-score-strip {
+        display: none !important;
+    }
+}
+
+/* buttons. these are normally sized in rems, which would stop them from shrinking along with everything else */
+.player-screen .chakra-button {
+    height: 2.75em;
+    min-width: 2.75em;
+    font-size: 1em;
+}
+
+.player-screen .chakra-button.primary-button {
+    height: 2.8em;
+    font-size: 1.1em;
+}
+
+.player-screen .chakra-button.link-button {
+    height: auto;
+}
+
+.player-screen button.danger-button {
+    background-color: #b91c1c;
+    color: white;
+    border-radius: var(--phone-radius);
+}
+
 .player-screen button.primary-button {
     background-color: var(--jeopardy-yellow);
     color: #07074f;
@@ -127,6 +180,9 @@ one dark surface, one accent color, and nothing that's only there for decoration
     background-color: var(--phone-surface);
     border: 2px solid transparent;
     border-radius: var(--phone-radius);
+    height: 2.4em;
+    /* iphones zoom in on anything smaller than 16px */
+    font-size: max(16px, 1.25em);
     text-align: center;
 }
 
@@ -146,10 +202,11 @@ one dark surface, one accent color, and nothing that's only there for decoration
     box-shadow: none;
 }
 
-/* faded gold looks like mud */
+/* faded gold looks like mud, and anything filled in looks like another text box */
 .player-screen button.primary-button:disabled,
 .player-screen button.primary-button:disabled:hover {
-    background-color: var(--phone-surface);
+    background-color: transparent;
+    box-shadow: inset 0 0 0 2px var(--phone-surface);
     color: var(--phone-muted);
     opacity: 1;
 }
@@ -162,9 +219,6 @@ one dark surface, one accent color, and nothing that's only there for decoration
     right: 0;
     padding: max(1em, env(safe-area-inset-top)) 1em 0.5em max(1em, env(safe-area-inset-left));
     align-items: center;
-    /* a long scoreboard scrolls underneath */
-    -webkit-backdrop-filter: blur(16px);
-    backdrop-filter: blur(16px);
     gap: 0.75em;
     color: white;
     z-index: 9;
@@ -177,8 +231,6 @@ one dark surface, one accent color, and nothing that's only there for decoration
 
 .player-clue {
     padding: 0.9em 1em 1em;
-    max-height: 32dvh;
-    overflow: auto;
     background-color: var(--jeopardy-blue);
     border-radius: var(--phone-radius);
 }
@@ -199,6 +251,7 @@ one dark surface, one accent color, and nothing that's only there for decoration
 /* verdicts should be readable at a glance */
 .player-status {
     padding: 0.5em 0;
+    text-wrap: balance;
     animation: status-pop 0.2s ease-out both;
 }
 
@@ -229,8 +282,11 @@ one dark surface, one accent color, and nothing that's only there for decoration
 }
 
 .clue-decision {
-    padding: 0.75em 0.5em 0;
-    line-height: 1.4;
+    padding: 0.5em 0;
+}
+
+.clue-decision + .clue-decision {
+    border-top: 1px solid var(--phone-surface);
 }
 
 #player-score-strip {
@@ -253,4 +309,131 @@ one dark surface, one accent color, and nothing that's only there for decoration
 .score-chip.you,
 .score-chip.you .score-text {
     color: var(--jeopardy-yellow);
+}
+
+/* full screen menus */
+.player-sheet.player-screen {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+    min-height: 0;
+    margin: 0;
+    padding: max(0.75em, env(safe-area-inset-top)) 1em max(1em, env(safe-area-inset-bottom));
+    overflow: hidden;
+    background-color: var(--phone-sheet);
+    border-radius: 0;
+    color: white;
+    text-align: center;
+}
+
+.player-sheet-header {
+    flex-shrink: 0;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5em;
+    width: 100%;
+    max-width: 26em;
+    margin-bottom: 1.25em;
+}
+
+.player-sheet .close-button {
+    flex-shrink: 0;
+    font-size: 1.1em;
+}
+
+.player-sheet-body {
+    display: flex;
+    flex: 1;
+    justify-content: center;
+    min-height: 0;
+    width: 100%;
+}
+
+.player-sheet-body > .chakra-tabs__tab-panel:not([hidden]) {
+    display: flex;
+    justify-content: center;
+    height: 100%;
+    width: 100%;
+    padding: 0;
+}
+
+.player-sheet-body > .debug-panel {
+    overflow: auto;
+    background-color: white;
+    color: black;
+}
+
+.player-sheet-tabs {
+    gap: 0.25em;
+}
+
+.player-sheet-tabs button {
+    padding: 0.7em 0.4em;
+    color: var(--phone-muted);
+    /* always leaves enough room for the close button */
+    font-size: min(1em, 3.7vw);
+    border-bottom: 3px solid transparent;
+}
+
+.player-sheet-tabs button[aria-selected="true"] {
+    color: white;
+    font-weight: bold;
+    border-color: var(--jeopardy-yellow);
+}
+
+.setting-row {
+    justify-content: space-between;
+}
+
+.setting-name {
+    font-weight: bold;
+    text-align: left;
+}
+
+.setting-checkbox {
+    align-self: flex-start;
+    min-height: 2.75em;
+    margin-top: 0.75em;
+}
+
+.theme-swatch {
+    flex: 1;
+    font-size: 0.9em;
+}
+
+.theme-swatch-color {
+    display: block;
+    height: 3.5em;
+    margin-bottom: 0.4em;
+    border: 2px solid var(--phone-surface-bright);
+    border-radius: var(--phone-radius);
+}
+
+.theme-swatch[aria-pressed="true"] {
+    font-weight: bold;
+}
+
+.theme-swatch[aria-pressed="true"] .theme-swatch-color {
+    border: 3px solid var(--jeopardy-yellow);
+}
+
+.player-sheet textarea {
+    background-color: var(--phone-surface);
+    border: 2px solid transparent;
+    border-radius: var(--phone-radius);
+    font-size: max(16px, 1em);
+}
+
+.player-sheet textarea:focus-visible {
+    border-color: var(--jeopardy-yellow);
+    box-shadow: none;
+}
+
+.credit {
+    padding: 0.45em 0;
+}
+
+.credit + .credit {
+    border-top: 1px solid var(--phone-surface);
 }

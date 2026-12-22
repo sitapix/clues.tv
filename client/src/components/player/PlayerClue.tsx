@@ -1,5 +1,5 @@
 import { Box, Text } from "@chakra-ui/react";
-import { SessionState, TriviaClueBonus } from "jparty-shared";
+import { SessionState, SocketID, TriviaClueBonus } from "jparty-shared";
 import { useContext } from "react";
 
 import { LayoutContext } from "../common/Layout";
@@ -10,6 +10,15 @@ export function useCurrentClue() {
 
     const triviaCategory = context.triviaRound?.categories[context.categoryIndex];
     return { triviaCategory, triviaClue: triviaCategory?.clues[context.clueIndex] };
+}
+
+// how this player's response to the current clue was ruled, if they've had a turn
+export function useClueDecision(playerID: SocketID | undefined) {
+    const context = useContext(LayoutContext);
+    const { triviaClue } = useCurrentClue();
+
+    const info = playerID ? context.sessionPlayers[playerID]?.clueDecisionInfo : undefined;
+    return (info && triviaClue && (info.clue.id === triviaClue.id)) ? info : undefined;
 }
 
 // the same clue that's on the big screen, so that nobody has to look back and forth

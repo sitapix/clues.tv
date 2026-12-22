@@ -2,18 +2,22 @@
 .buzzer-screen {
     flex-direction: column;
     justify-content: space-between;
-    min-height: calc(100dvh - 12em);
+    flex: 1;
 }
 
 /* the size doesn't depend on the font size, so that the buzzer doesn't move when it's armed */
 .buzzer {
-    --buzzer-size: min(18rem, 80vw, 42dvh);
+    --buzzer-size: calc(min(18rem, 80vw, 42dvh) * var(--fit, 1));
     height: var(--buzzer-size);
     width: var(--buzzer-size);
     margin: 1rem auto;
     border-radius: 50%;
     background-color: var(--phone-surface);
-    color: var(--phone-muted);
+    color: white;
+    font-size: 1.35em;
+    line-height: 1.25;
+    padding: 0 1em;
+    overflow-wrap: anywhere;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
     transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
@@ -25,6 +29,8 @@
     color: white;
     cursor: pointer;
     font-size: 2.75em;
+    padding: 0;
+    white-space: nowrap;
 }
 
 .buzzer.armed:active,

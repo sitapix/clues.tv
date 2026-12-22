@@ -1,31 +1,30 @@
 import {
   Button,
-  Modal,
-  ModalBody,
-  ModalCloseButton,
-  ModalContent,
-  ModalOverlay,
   Select,
   Tabs,
   TabList,
+  TabPanel,
   TabPanels,
   Tab,
   useDisclosure,
 } from "@chakra-ui/react";
 import { getEnumKeys, PlayerState } from "jparty-shared";
-import { useContext } from "react";
+import { useContext, useState } from "react";
 
+import PlayerCredits from "./PlayerCredits";
+import PlayerFeedback from "./PlayerFeedback";
+import PlayerSettings from "./PlayerSettings";
+import PlayerSheet from "./PlayerSheet";
+import FitScreen from "../common/FitScreen";
 import { LayoutContext } from "../common/Layout";
-import MenuPanel_Credits from "../common/MenuPanel_Credits";
 import MenuPanel_Debug from "../common/MenuPanel_Debug";
-import MenuPanel_Feedback from "../common/MenuPanel_Feedback";
-import MenuPanel_Settings from "../common/MenuPanel_Settings";
 import { DebugCommand, handleDebugCommand } from "../../misc/debug-command";
 import { Layer } from "../../misc/ui-constants";
 
 export default function PlayerMenu() {
   const context = useContext(LayoutContext);
   const { isOpen, onOpen, onClose } = useDisclosure();
+  const [tabIndex, setTabIndex] = useState(0);
 
   const debugPlayerStateSelect = (
     <Select
@@ -49,25 +48,6 @@ export default function PlayerMenu() {
     </Select>
   );
 
-  const menuTabs = [
-    <Tab key={"settings-tab"}>Settings</Tab>,
-    <Tab key={"feedback-tab"}>Feedback</Tab>,
-    <Tab key={"credits-tab"}>Credits</Tab>,
-    context.debugMode && <Tab key={"debug-tab"}>Debug</Tab>,
-  ];
-
-  const menuPanels = [
-    <MenuPanel_Settings key={"settings-panel"} />,
-    <MenuPanel_Feedback key={"feedback-panel"} />,
-    <MenuPanel_Credits key={"credits-panel"} />,
-    context.debugMode && (
-      <MenuPanel_Debug
-        key={"debug-panel"}
-        customDebugElement={debugPlayerStateSelect}
-      />
-    ),
-  ];
-
   const zIndex = context.debugMode ? Layer.Fixed : Layer.Middle;
 
   return (
@@ -80,30 +60,44 @@ export default function PlayerMenu() {
         Menu
       </Button>
 
-      <Modal motionPreset={"none"} isOpen={isOpen} onClose={onClose}>
-        <ModalOverlay />
-        <ModalContent
-          overflowY={"scroll"}
-          height={"85dvh"}
-          width={"92vw"}
-          marginTop={"auto"}
-          marginBottom={"auto"}
+      <Tabs index={tabIndex} onChange={setTabIndex} variant={"unstyled"} isLazy>
+        <PlayerSheet
+          label={"Menu"}
+          isOpen={isOpen}
+          onClose={onClose}
+          header={
+            <TabList className={"player-sheet-tabs"}>
+              <Tab>Settings</Tab>
+              <Tab>Feedback</Tab>
+              <Tab>Credits</Tab>
+              {context.debugMode && <Tab>Debug</Tab>}
+            </TabList>
+          }
         >
-          <ModalCloseButton zIndex={Layer.Bottom} />
-          <ModalBody>
-            <Tabs>
-              <TabList
-                overflowX={"scroll"}
-                overflowY={"hidden"}
-                marginRight={"1em"}
-              >
-                {menuTabs}
-              </TabList>
-              <TabPanels>{menuPanels}</TabPanels>
-            </Tabs>
-          </ModalBody>
-        </ModalContent>
-      </Modal>
+          <TabPanels className={"player-sheet-body"}>
+            {[<PlayerSettings />, <PlayerFeedback />, <PlayerCredits />].map(
+              (panel, index) => (
+                <TabPanel key={index}>
+                  <FitScreen>{panel}</FitScreen>
+                </TabPanel>
+              )
+            )}
+
+            {/* no player will ever see this one, so it's allowed to scroll */}
+            {context.debugMode && (
+              <TabPanel className={"debug-panel"}>
+                <Tabs>
+                  <TabPanels>
+                    <MenuPanel_Debug
+                      customDebugElement={debugPlayerStateSelect}
+                    />
+                  </TabPanels>
+                </Tabs>
+              </TabPanel>
+            )}
+          </TabPanels>
+        </PlayerSheet>
+      </Tabs>
     </>
   );
 }

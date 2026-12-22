@@ -66,9 +66,8 @@
 #game-settings-preset-box,
 #leaderboard-box,
 #joined-players-box,
-#game-over-box,
 #responder-info-box,
-.scoreboard-player-box,
+.podium,
 .timer-wrapper {
     will-change: transform;
 }

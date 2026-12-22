@@ -74,7 +74,8 @@ export default function HostLayout() {
         socket.on(HostServerSocket.UpdateGamePreview, handleUpdateGamePreview);
         socket.on(ServerSocket.StartTimeout, handleStartTimeout);
         socket.on(ServerSocket.StopTimeout, handleStopTimeout);
-        socket.on(ServerSocket.UpdateSessionState, handleUpdateSessionState);
+        // the state doesn't actually change until the players arrive, see Layout
+        socket.on(ServerSocket.UpdateSessionPlayers, handleUpdateSessionState);
 
         addMockSocketEventHandler(HostServerSocket.UpdateLeaderboardPlayers, handleUpdateLeaderboardPlayers);
         addMockSocketEventHandler(HostServerSocket.UpdateLeaderboardStats, handleUpdateLeaderboardStats);
@@ -104,7 +105,7 @@ export default function HostLayout() {
             socket.off(HostServerSocket.UpdateGamePreview, handleUpdateGamePreview);
             socket.off(ServerSocket.StartTimeout, handleStartTimeout);
             socket.off(ServerSocket.StopTimeout, handleStopTimeout);
-            socket.off(ServerSocket.UpdateSessionState, handleUpdateSessionState);
+            socket.off(ServerSocket.UpdateSessionPlayers, handleUpdateSessionState);
 
             removeMockSocketEventHandler(HostServerSocket.UpdateLeaderboardPlayers, handleUpdateLeaderboardPlayers);
             removeMockSocketEventHandler(HostServerSocket.UpdateLeaderboardStats, handleUpdateLeaderboardStats);
