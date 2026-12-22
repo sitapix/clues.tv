@@ -157,6 +157,14 @@ export class Host {
 }
 
 export type SocketID = string;
+
+// signatures are by far the heaviest part of a player, and they almost never change. so they're sent seperately from the rest of the player's state
+export interface PlayerSignature {
+    imageBase64: string;
+    canvasPath?: any[]; // only sent to the player who drew it
+}
+
+export type PlayerSignatures = Record<SocketID, PlayerSignature>;
 export type SessionHosts = Record<SocketID, Host>;
 export type SessionPlayers = Record<SocketID, Player>;
 

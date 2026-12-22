@@ -4,6 +4,7 @@ import dotenv from "dotenv";
 import express from "express";
 import { createServer } from "http";
 import { CheatSocket, ClientSocket, ClientSocketCallback, Feedback, HostSocket, PlayerSocket, ReservedEvent, ServerSocket } from "jparty-shared";
+import { networkInterfaces } from "os";
 import path from "path";
 import { Server, Socket } from "socket.io";
 import { fileURLToPath } from "url";
@@ -15,9 +16,8 @@ import handleCheatEvent from "./session/handle-cheat-event.js";
 import handleHostEvent from "./session/handle-host-event.js";
 import handlePlayerEvent from "./session/handle-player-event.js";
 import { handleAttemptReconnect, handleDisconnect, sessions } from "./session/session-utils.js";
-//import { resetLeaderboard } from "./api-requests/leaderboard-db.js";
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
 const app = express();
 const server = createServer(app);
@@ -29,15 +29,23 @@ const port = process.env.PORT || 3000;
 app.use(compression());
 
 // serve react files from the client build folder
-let dirname = path.dirname(fileURLToPath(import.meta.url));
-app.use(express.static(path.join(dirname, "../../client/build")));
+const clientDirname = path.join(path.dirname(fileURLToPath(import.meta.url)), "../client");
+app.use(express.static(path.join(clientDirname, "build")));
 
 // serve the QA dashboard
 if (process.env.DEBUG_MODE) {
-    app.get("/qa", (_req, res) => res.sendFile(path.join(dirname, "../../client/qa-dashboard.html")));
+    app.get("/qa", (_req, res) => res.sendFile(path.join(clientDirname, "qa-dashboard.html")));
 }
 
 app.get("/api/voice", streamVoiceAudio);
+
+// a phone can't open "localhost". if that's how the host opened this page: tell them which address will work for everyone else on their wifi
+app.get("/api/lan-address", (req, res) => {
+    const isLocalRequest = !req.headers["x-forwarded-for"] && ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress || "");
+    const lanAddress = Object.values(networkInterfaces()).flat().find(info => info && (info.family === "IPv4") && !info.internal)?.address;
+
+    res.json({ address: isLocalRequest ? lanAddress : undefined });
+});
 
 io.on(ReservedEvent.Connection, (socket: Socket) => {
     if (process.env.DEBUG_MODE) {
@@ -54,9 +62,9 @@ io.on(ReservedEvent.Connection, (socket: Socket) => {
         handleAttemptReconnect(socket, sessionName, clientID, callback);
     });
 
-    socket.on(ClientSocket.SubmitFeedback, (feedback: Feedback) => {
+    socket.on(ClientSocket.SubmitFeedback, (feedback: Feedback, callback: ClientSocketCallback[ClientSocket.SubmitFeedback]) => {
         try {
-            handleSubmitFeedback(socket, feedback);
+            handleSubmitFeedback(socket, feedback, (typeof callback === "function") ? callback : () => { });
         }
         catch (e) {
             console.error(e);
@@ -99,10 +107,17 @@ io.on(ReservedEvent.Connection, (socket: Socket) => {
 
 server.listen(port, () => debugLog(LogCategory.Server, `server is running at port: ${port}`, LogVerbosity.Normal));
 
-["SIGINT", "SIGTERM", "SIGQUIT", "uncaughtException"].forEach(signal => process.on(signal, (error) => {
-    if (error) {
-        console.error(error);
+// how long to wait for connected clients to hear that we're shutting down
+const SHUTDOWN_DELAY_MS = 500;
+
+let isShuttingDown = false;
+
+function shutdown(exitCode: number) {
+    if (isShuttingDown) {
+        return;
     }
+
+    isShuttingDown = true;
 
     debugLog(LogCategory.Server, `server is shutting down`, LogVerbosity.Normal);
 
@@ -123,8 +138,17 @@ server.listen(port, () => debugLog(LogCategory.Server, `server is running at por
         }
     }
 
-    // finally, cancel any games in progress so all current players are notified
+    // finally, cancel any games in progress so all current players are notified. exiting immediately would cut this message off before it's sent
     io.emit(ServerSocket.CancelGame, true);
-    
-    process.exit();
-}));
+    setTimeout(() => process.exit(exitCode), SHUTDOWN_DELAY_MS);
+}
+
+for (const signal of ["SIGINT", "SIGTERM", "SIGQUIT"]) {
+    process.on(signal, () => shutdown(0));
+}
+
+// a non-zero exit code lets our host know that this wasn't on purpose
+process.on("uncaughtException", (error) => {
+    console.error(error);
+    shutdown(1);
+});

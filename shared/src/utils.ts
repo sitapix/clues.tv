@@ -37,20 +37,23 @@ export function getWeightedRandomNum(distribution: Object) {
 }
 
 export function getWeightedRandomKey(distribution: Object) {
-    const totalWeight = Object.values(distribution).reduce((a: any, b: any) => a + b, 0);
+    // ignore entries that can't be picked, so rounding error can never land us on one of them
+    const entries = Object.entries(distribution).filter(([_, weight]) => weight > 0);
+    if (!entries.length) {
+        throw new Error("getWeightedRandomKey: no valid output");
+    }
 
-    let sum = 0;
-    const r = Math.random();
+    let remaining = Math.random() * entries.reduce((total, [_, weight]) => total + weight, 0);
 
-    for (const [key, weight] of Object.entries(distribution)) {
-        sum += (weight / totalWeight);
+    for (const [key, weight] of entries) {
+        remaining -= weight;
 
-        if (r <= sum) {
+        if (remaining < 0) {
             return key;
         }
     }
 
-    throw new Error("getWeightedRandomKey: no valid output");
+    return entries[entries.length - 1][0];
 }
 
 export function getEnumKeys(e: Object) {

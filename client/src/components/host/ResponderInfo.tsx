@@ -5,6 +5,7 @@ import { useContext, useRef } from "react";
 import { CSSTransition, SwitchTransition } from "react-transition-group";
 
 import { LayoutContext } from "../common/Layout";
+import Signature from "../common/Signature";
 import { formatDollarValueString } from "../../misc/client-utils";
 
 import "../../style/components/ResponderInfo.css";
@@ -49,7 +50,15 @@ export default function ResponderInfo({ triviaClue, responder, responseType, sho
     let responderInfoState: any = "none";
     let responderInfoBox = <></>;
 
-    if (showResponderInfo) {
+    if (context.sessionState === SessionState.ClueTossup) {
+        responderInfoState = "buzz-prompt";
+        responderInfoBox = (
+            <Box className={"box submitted-responders-box"}>
+                <Heading size={"lg"} fontFamily={"clue"}>know it? buzz in!</Heading>
+            </Box>
+        );
+    }
+    else if (showResponderInfo) {
         if (showSubmittedResponders) {
             responderInfoState = isWagerResponse ? "submitted-wager-responses" : "submitted-clue-responses";
             responderInfoBox = (
@@ -122,7 +131,7 @@ export default function ResponderInfo({ triviaClue, responder, responseType, sho
                                             </Heading>}
                                         </> :
                                         <>
-                                            <img src={responder.signatureImageBase64} />
+                                            <Signature player={responder} />
                                         </>}
                                 </Box>
                             </Box>
@@ -149,7 +158,14 @@ export default function ResponderInfo({ triviaClue, responder, responseType, sho
         }
     }
 
-    const timeout = responderInfoState === "none" ? 0 : 1000;
+    let timeout: number | { enter: number, exit: number } = 1000;
+    if (responderInfoState === "none") {
+        timeout = 0;
+    }
+    else if (responderInfoState === "buzz-prompt") {
+        // get out of the way immediately, because everyone's waiting to see who buzzed in
+        timeout = { enter: 1000, exit: 0 };
+    }
 
     return (
         <SwitchTransition>

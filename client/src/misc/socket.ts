@@ -2,11 +2,10 @@
 import { ClientSocket, ReservedEvent } from "jparty-shared";
 import { io } from "socket.io-client";
 
-const url = (process.env.NODE_ENV === "production") ? "" : `http://localhost:${process.env.SERVER_PORT}`;
+import { isOffline } from "./env";
 
-const options = { transports: ["websocket", "polling"] };
-
-export const socket = process.env.REACT_APP_OFFLINE ? io(options) : io(url, options);
+// while developing, vite forwards everything meant for the server (see vite.config.ts). so it's always at the same address as this page
+export const socket = io({ transports: ["websocket", "polling"], autoConnect: !isOffline });
 
 // estimate the offset between the server's clock and this client's clock
 const CLOCK_SYNC_SAMPLES = 3;

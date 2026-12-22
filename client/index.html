@@ -3,12 +3,11 @@
 
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
 
     <title>jparty! - a free couch co-op Jeopardy! game</title>
     <meta name="description"
         content="play trivia solo or with friends. host a game on your computer, then join from any device. 100% free to play, no sign ups or downloads" />
-    <link rel="canonical" href="https://jparty.io/" />
 
     <meta name="application-name" content="jparty!" />
     <script type="application/ld+json">
@@ -16,7 +15,6 @@
         "@context": "https://schema.org",
         "@type": "WebApplication",
         "name": "jparty!",
-        "url": "https://jparty.io/",
         "description": "play trivia solo or with friends. host a game on your computer, then join from any device. 100% free to play, no sign ups or downloads",
         "applicationCategory": "GameApplication",
         "operatingSystem": "Any",
@@ -35,8 +33,6 @@
     <meta property="og:title" content="jparty! - a free couch co-op Jeopardy! game" />
     <meta property="og:description"
         content="play trivia solo or with friends. host a game on your computer, then join from any device. 100% free to play, no sign ups or downloads" />
-    <meta property="og:url" content="https://jparty.io/" />
-    <meta property="og:image" content="https://jparty.io/android-chrome-192x192.png" />
 
     <!-- favicon -->
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
@@ -45,13 +41,14 @@
     <link rel="manifest" href="/site.webmanifest">
     <link rel="mask-icon" href="/safari-pinned-tab.svg" color="#5bbad5">
     <meta name="msapplication-TileColor" content="#da532c">
-    <meta name="theme-color" content="#ffffff">
+    <meta name="theme-color" content="#0d47a1">
 </head>
 
 <body>
     <noscript>You need to enable JavaScript to play.</noscript>
     <div id="mock-socket"></div>
     <div id="root"></div>
+    <script type="module" src="/src/index.tsx"></script>
 </body>
 
 </html>

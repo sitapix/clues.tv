@@ -3,13 +3,20 @@
         "target": "es2022",
         "module": "es2022",
         "moduleResolution": "bundler",
-        "sourceMap": true,
-        "outDir": "build",
         "esModuleInterop": true,
         "forceConsistentCasingInFileNames": true,
         "strict": true,
         "strictPropertyInitialization": false,
         "skipLibCheck": true,
-        "jsx": "react-jsx"
-    }
+        "noEmit": true,
+        "noFallthroughCasesInSwitch": true,
+        "types": [
+            "node"
+        ]
+    },
+    "include": [
+        "server",
+        "shared",
+        "tests"
+    ]
 }

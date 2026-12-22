@@ -1,9 +1,9 @@
 
-import { Box, Button, Heading, Stack } from "@chakra-ui/react";
+import { Box, Button, Heading, IconButton, Stack } from "@chakra-ui/react";
 import { Player, PlayerSocket } from "jparty-shared";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { HexColorPicker } from "react-colorful";
-import { FaBomb, FaRedo, FaUndo } from "react-icons/fa";
+import { FaRedo, FaTrash, FaUndo } from "react-icons/fa";
 import { CanvasPath, ReactSketchCanvas, ReactSketchCanvasRef } from "react-sketch-canvas";
 
 import { socket } from "../../misc/socket";
@@ -78,9 +78,9 @@ export default function PlayerSignature({ player, setIsEditingSignature }: Playe
 
     return (
         <Box className={"mobile-box"} padding={"1em"}>
-            <Heading className={"logo-text"} fontSize={"3em"}>jparty!</Heading>
+            <Heading className={"logo-text"} fontSize={"2em"}>draw your signature</Heading>
             <Button onClick={() => setIsEditingSignature(false)} size={"sm"} margin={"0.5em"}>
-                back to scoreboard
+                cancel
             </Button>
 
             <Box className={"child-box"} height={"15em"} width={"15em"} marginLeft={"auto"} marginRight={"auto"} marginTop={"1em"}>
@@ -96,9 +96,12 @@ export default function PlayerSignature({ player, setIsEditingSignature }: Playe
             <Stack direction={"row"} justifyContent={"center"} marginTop={"1em"} paddingLeft={"1em"} paddingRight={"1em"}>
                 <Box position={"relative"}>
                     <Box
+                        as={"button"}
+                        aria-label={"pick a color"}
                         outline={"black solid 2px"}
-                        height={"1.25em"}
-                        width={"1.25em"}
+                        display={"block"}
+                        height={"2.5em"}
+                        width={"2.5em"}
                         backgroundColor={color}
                         cursor={"pointer"}
                         onClick={() => setIsColorPickerOpen(!isColorPickerOpen)}
@@ -111,15 +114,12 @@ export default function PlayerSignature({ player, setIsEditingSignature }: Playe
                     )}
                 </Box>
 
-                <Stack direction={"row"} marginLeft={"1em"} marginRight={"1em"}>
-                    <FaUndo size={"1.25em"} cursor={"pointer"} onClick={undo} />
-                    <FaRedo size={"1.25em"} cursor={"pointer"} onClick={redo} />
-                </Stack>
-
-                <FaBomb size={"1.25em"} cursor={"pointer"} onClick={clearCanvas} />
+                <IconButton aria-label={"undo"} icon={<FaUndo />} onClick={undo} />
+                <IconButton aria-label={"redo"} icon={<FaRedo />} onClick={redo} />
+                <IconButton aria-label={"start over"} icon={<FaTrash />} onClick={clearCanvas} />
             </Stack>
 
-            <Button isDisabled={!canUpdate} onClick={saveSignature} colorScheme={"blue"} marginTop={"2em"}>save changes</Button>
+            <Button isDisabled={!canUpdate} onClick={saveSignature} colorScheme={"blue"} size={"lg"} width={"100%"} marginTop={"1em"}>save</Button>
         </Box>
     );
 }

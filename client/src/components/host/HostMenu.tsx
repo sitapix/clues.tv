@@ -55,7 +55,7 @@ export default function HostMenu() {
 
   const menuTabs = [
     <Tab key={"settings-tab"}>Settings</Tab>,
-    // <Tab key={"game-settings-tab"}>Custom Game</Tab>,
+    <Tab key={"game-settings-tab"}>Custom Game</Tab>,
     <Tab key={"feedback-tab"}>Feedback</Tab>,
     <Tab key={"credits-tab"}>Credits</Tab>,
     context.debugMode && <Tab key={"debug-tab"}>Debug</Tab>,
@@ -68,9 +68,9 @@ export default function HostMenu() {
       voiceSpeed={voiceSpeed}
       modernVoicesDisabled={modernVoicesDisabled}
     />,
-    // <TabPanel key={"game-settings-tab-panel"}>
-    //   <GameSettings onCloseHostMenu={onClose} />
-    // </TabPanel>,
+    <TabPanel key={"game-settings-tab-panel"}>
+      <GameSettings onCloseHostMenu={onClose} />
+    </TabPanel>,
     <MenuPanel_Feedback key={"feedback-tab-panel"} />,
     <MenuPanel_Credits key={"credits-tab-panel"} />,
     context.debugMode && <MenuPanel_Debug key={"debug-tab-panel"} />,
@@ -89,10 +89,13 @@ export default function HostMenu() {
         zIndex={zIndex}
         opacity={fixedButtonOpacity}
         position={"fixed"}
-        top={"1em"}
+        // the top of the screen belongs to the board while a game is in progress
+        {...(context.sessionState === SessionState.Lobby
+          ? { top: "1em" }
+          : { bottom: "0.5em" })}
         right={"1em"}
       >
-        Menu
+        menu
       </Button>
 
       <Modal motionPreset={"none"} isOpen={isOpen} onClose={onClose}>

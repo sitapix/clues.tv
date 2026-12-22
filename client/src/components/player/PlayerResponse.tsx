@@ -1,7 +1,7 @@
 
-import { Box, Button, Heading, Input, Text } from "@chakra-ui/react";
+import { Box, Button, Heading, Input, Stack, Text } from "@chakra-ui/react";
 import { Player, PlayerResponseType, PlayerSocket, ServerSocket, SessionState, SessionTimeoutType } from "jparty-shared";
-import { useContext, useEffect, useRef, useState } from "react";
+import { FormEvent, useContext, useEffect, useRef, useState } from "react";
 
 import { LayoutContext } from "../common/Layout";
 import { formatDollarValueString } from "../../misc/client-utils";
@@ -61,69 +61,74 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
         return () => clearInterval(interval);
     }, [windowOpen]);
 
+    const isWager = responseType === PlayerResponseType.Wager;
+
     const emitUpdateResponse = (response: string) => {
         if (Date.now() < responseWindowOpenClientTimeMs) {
             return;
+        }
+
+        // wagers are whole numbers. there's no reason to let someone type anything else
+        if (isWager) {
+            response = response.replace(/\D/g, "");
         }
 
         setResponse(response);
         socket.emit(PlayerSocket.UpdateResponse, response);
     }
 
-    const emitSubmitResponse = () => {
-        if (Date.now() < responseWindowOpenClientTimeMs) {
+    const emitSubmitResponse = (e: FormEvent) => {
+        e.preventDefault();
+
+        if (!response.trim() || (Date.now() < responseWindowOpenClientTimeMs)) {
             return;
         }
 
         socket.emit(PlayerSocket.SubmitResponse);
     }
 
-    switch (responseType) {
-        case PlayerResponseType.Wager:
-            {
-                const isWagerInvalid = () => {
-                    if (!response) {
-                        return false;
-                    }
+    const wager = parseInt(response);
+    const isWagerInvalid = isWager && !isNaN(wager) && ((wager < player.minWager) || (wager > player.maxWager));
 
-                    const wager = parseInt(response);
-                    return isNaN(wager) || wager < player.minWager || wager > player.maxWager;
-                }
+    const wagerOptions = [
+        { label: "min", value: player.minWager },
+        { label: "half", value: Math.max(Math.round(player.maxWager / 2), player.minWager) },
+        { label: "all in!", value: player.maxWager }
+    ];
 
-                const getClampedWager = () => {
-                    const wager = parseInt(response);
+    return (
+        <Box className={"mobile-box"} padding={"1.5em"}>
+            <Heading size={"lg"} className={"logo-text"}>{isWager ? "make your wager" : "enter your response"}</Heading>
+            <Text>
+                {isWager ?
+                    `anything from ${formatDollarValueString(player.minWager)} to ${formatDollarValueString(player.maxWager)}` :
+                    "no need to say \"what is\". spelling doesn't have to be perfect"}
+            </Text>
 
-                    if (isNaN(wager)) {
-                        return 0;
-                    }
+            <form onSubmit={emitSubmitResponse}>
+                <Input ref={inputRef} aria-label={isWager ? "your wager" : "your response"} size={"lg"} marginTop={"1em"}
+                    value={response} onChange={(e) => emitUpdateResponse(e.target.value)} isInvalid={isWagerInvalid} isDisabled={!windowOpen}
+                    inputMode={isWager ? "numeric" : "text"} maxLength={isWager ? 9 : 200} enterKeyHint={"send"}
+                    autoCapitalize={"none"} autoComplete={"off"} autoCorrect={"off"} spellCheck={false} />
 
-                    return Math.min(Math.max(wager, player.minWager), player.maxWager);
-                }
+                {isWager && (
+                    <Stack direction={"row"} justifyContent={"center"} marginTop={"0.75em"}>
+                        {wagerOptions.map(option => (
+                            <Button key={option.label} onClick={() => emitUpdateResponse(`${option.value}`)} isDisabled={!windowOpen} variant={"outline"} flexGrow={1}>
+                                {option.label}
+                            </Button>
+                        ))}
+                    </Stack>
+                )}
 
-                return (
-                    <Box className={"mobile-box"} padding={"2em"}>
-                        <Heading size={"lg"} className={"logo-text"}>you may wager up to {formatDollarValueString(player.maxWager)}</Heading>
-                        <Input
-                            ref={inputRef}
-                            onChange={(e) => emitUpdateResponse(e.target.value)}
-                            value={response} min={player.minWager} max={player.maxWager}
-                            isInvalid={isWagerInvalid()} isDisabled={!windowOpen}
-                            marginTop={"0.5em"} marginBottom={"1em"} type={"tel"} />
+                {isWagerInvalid && (
+                    <Text role={"alert"} marginTop={"0.5em"} color={"red.600"}>
+                        this will count as {formatDollarValueString(Math.min(Math.max(wager, player.minWager), player.maxWager))}
+                    </Text>
+                )}
 
-                        <Button onClick={emitSubmitResponse} isDisabled={!windowOpen || !response} colorScheme={"blue"}>submit</Button>
-                        {isWagerInvalid() && <Text marginTop={"0.5em"}>Wager will be clamped to {formatDollarValueString(getClampedWager())}</Text>}
-                    </Box>
-                );
-            }
-        default:
-            {
-                return (
-                    <Box className={"mobile-box"} padding={"2em"}>
-                        <Heading size={"lg"} className={"logo-text"}>enter your response</Heading>
-                        <Input ref={inputRef} marginTop={"0.5em"} value={response} onChange={(e) => emitUpdateResponse(e.target.value)} isDisabled={!windowOpen} />
-                        <Button onClick={emitSubmitResponse} isDisabled={!windowOpen || !response} colorScheme={"blue"} marginTop={"1em"}>submit</Button>
-                    </Box>
-                );
-            }
-    }
+                <Button type={"submit"} isDisabled={!windowOpen || !response.trim()} colorScheme={"blue"} size={"lg"} width={"100%"} marginTop={"1em"}>submit</Button>
+            </form>
+        </Box>
+    );
 }

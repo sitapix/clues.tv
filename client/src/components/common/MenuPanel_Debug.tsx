@@ -53,7 +53,7 @@ export function DebugSessionStateSelect(sessionState: SessionState) {
 }
 
 interface MenuPanel_DebugProps {
-  customDebugElement?: JSX.Element;
+  customDebugElement?: React.JSX.Element;
 }
 
 export default function MenuPanel_Debug({
@@ -61,14 +61,14 @@ export default function MenuPanel_Debug({
 }: MenuPanel_DebugProps) {
   const context = useContext(LayoutContext);
 
-  if (!context.debugMode) {
-    return null;
-  }
-
   const cardBg = useColorModeValue("white", "gray.900");
   const headerBg = useColorModeValue("gray.50", "whiteAlpha.50");
   const borderColor = useColorModeValue("gray.200", "whiteAlpha.200");
   const muted = useColorModeValue("gray.600", "gray.300");
+
+  if (!context.debugMode) {
+    return null;
+  }
 
   return (
     <TabPanel px={{ base: 4, md: 6 }} py={{ base: 4, md: 5 }}>

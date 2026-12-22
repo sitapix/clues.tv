@@ -6,7 +6,6 @@ import {
   Heading,
   HStack,
   Link,
-  Select,
   Stack,
   TabPanel,
   Text,
@@ -17,38 +16,38 @@ import {
   ClientSocket,
   Feedback,
   FeedbackType,
-  getEnumKeys,
-  TriviaCategory,
 } from "jparty-shared";
-import { useContext, useState } from "react";
+import { useState } from "react";
 
-import { LayoutContext } from "./Layout";
 import { socket } from "../../misc/socket";
-import {
-  FEEDBACK_TYPE_DISPLAY_NAMES,
-  KNOWN_ISSUES_LINK,
-} from "../../misc/ui-constants";
+import { KNOWN_ISSUES_LINK } from "../../misc/ui-constants";
 
 export default function MenuPanel_Feedback() {
-  const context = useContext(LayoutContext);
-  const [feedbackType, setFeedbackType] = useState(FeedbackType.Bug);
   const [feedbackMessage, setFeedbackMessage] = useState("");
-  const [feedbackCategoryIndex, setFeedbackCategoryIndex] = useState(-1);
+  const [isLoading, setIsLoading] = useState(false);
 
   const emitSubmitFeedback = () => {
-    const category = context.triviaRound?.categories[feedbackCategoryIndex];
-
     const feedback: Feedback = {
-      type: feedbackType,
+      type: FeedbackType.Suggestion,
       message: feedbackMessage,
-      category: category,
     };
 
-    socket.emit(ClientSocket.SubmitFeedback, feedback);
+    setIsLoading(true);
 
-    setFeedbackType(FeedbackType.Bug);
-    setFeedbackMessage("");
-    setFeedbackCategoryIndex(-1);
+    socket
+      .timeout(15000)
+      .emit(
+        ClientSocket.SubmitFeedback,
+        feedback,
+        (error: Error | null, success: boolean) => {
+          setIsLoading(false);
+
+          // if it didn't work, let them try again without having to retype it
+          if (!error && success) {
+            setFeedbackMessage("");
+          }
+        }
+      );
   };
 
   const panelBg = useColorModeValue("gray.50", "whiteAlpha.50");
@@ -104,50 +103,10 @@ export default function MenuPanel_Feedback() {
 
             <Box px={{ base: 4, md: 5 }} py={{ base: 4, md: 5 }}>
               <Stack spacing={4}>
-                {/* <Select
-                  id={"feedback-type"}
-                  value={feedbackType}
-                  onChange={(e) => setFeedbackType(parseInt(e.target.value))}
-                  bg={inputBg}
-                  borderColor={borderColor}
-                  borderRadius="lg"
-                  focusBorderColor="blue.400"
-                >
-                  {getEnumKeys(FeedbackType).map((_) => {
-                    const type: FeedbackType = parseInt(_);
-                    return (
-                      <option key={type} value={type}>
-                        {FEEDBACK_TYPE_DISPLAY_NAMES[type]}
-                      </option>
-                    );
-                  })}
-                </Select>
-
-                <Select
-                  id={"feedback-category-index"}
-                  value={feedbackCategoryIndex}
-                  onChange={(e) =>
-                    setFeedbackCategoryIndex(parseInt(e.target.value))
-                  }
-                  placeholder={"(optional) specify a category"}
-                  bg={inputBg}
-                  borderColor={borderColor}
-                  borderRadius="lg"
-                  focusBorderColor="blue.400"
-                >
-                  {context.triviaRound?.categories.map(
-                    (category: TriviaCategory, index: number) => {
-                      return (
-                        <option key={index} value={index}>
-                          {category.name}
-                        </option>
-                      );
-                    }
-                  )}
-                </Select> */}
-
                 <Textarea
                   id={"feedback-text"}
+                  aria-label="Your feedback"
+                  maxLength={2000}
                   placeholder={"Report a bug, share your opinion, etc."}
                   value={feedbackMessage}
                   onChange={(e) => setFeedbackMessage(e.target.value)}
@@ -170,7 +129,8 @@ export default function MenuPanel_Feedback() {
             >
               <Button
                 onClick={emitSubmitFeedback}
-                isDisabled={!feedbackMessage}
+                isDisabled={!feedbackMessage.trim()}
+                isLoading={isLoading}
                 colorScheme={"blue"}
                 w="full"
                 borderRadius="lg"

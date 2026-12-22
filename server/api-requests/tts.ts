@@ -7,7 +7,7 @@ import { pipeline, Readable } from "stream";
 import { debugLog, formatDebugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 import { getSession } from "../session/session-utils.js";
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
 if (process.env.USE_OPENAI_TTS && !process.env.OPENAI_SECRET_KEY) {
     throw new Error(formatDebugLog("USE_OPENAI_TTS is enabled without an OPENAI_SECRET_KEY"));

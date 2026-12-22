@@ -60,7 +60,7 @@ export function formatSpokenVoiceLine(text: string, type: VoiceLineType) {
     text = text.replace(/_+/g, "blank");
 
     // "...." shouldn't be spoken but rather, create a pause in speech
-    text = text.replace(/\.+/g, ";");
+    text = text.replace(/\.{2,}/g, ";");
 
     if (type === VoiceLineType.Announcement) {
         // prefer to say "... for one hundred" instead of "... for one hundred dollars", for example

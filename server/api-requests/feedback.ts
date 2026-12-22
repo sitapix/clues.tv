@@ -6,27 +6,39 @@ import { Socket } from "socket.io";
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log";
 import { getSession } from "../session/session-utils";
 
-let mailConfig = {
+const feedbackEmail = process.env.FEEDBACK_EMAIL;
+const feedbackEmailPassword = process.env.FEEDBACK_EMAIL_PASSWORD;
+
+const transporter = (feedbackEmail && feedbackEmailPassword) ? nodemailer.createTransport({
     service: "gmail",
     auth: {
-        user: process.env.FEEDBACK_EMAIL,
-        pass: process.env.FEEDBACK_EMAIL_PASSWORD
+        user: feedbackEmail,
+        pass: feedbackEmailPassword
     }
-};
-
-const transporter = nodemailer.createTransport(mailConfig);
+}) : undefined;
 
 const MAX_FEEDBACK_MESSAGE_LENGTH = 2000;
 const FEEDBACK_COOLDOWN_MS = 30 * 1000;
 
-export function handleSubmitFeedback(socket: Socket, feedback: Feedback) {
+// timeouts can't be serialized, signatures are huge, and client IDs are private
+const SESSION_DUMP_IGNORED_KEYS = ["timeoutInfo", "signatureImageBase64", "signatureCanvasPath", "clientID", "correctClientIDs", "reversalVoterIDs"];
+
+export function handleSubmitFeedback(socket: Socket, feedback: Feedback, callback: (success: boolean) => any) {
     if (!feedback || (typeof feedback.message !== "string") || !feedback.message.trim()) {
+        callback(false);
+        return;
+    }
+
+    if (!transporter) {
+        socket.emit(ServerSocket.Message, new ServerSocketMessage("Feedback isn't set up on this server", true));
+        callback(false);
         return;
     }
 
     const lastFeedbackTimeMs = (socket as any).lastFeedbackTimeMs || 0;
     if ((Date.now() - lastFeedbackTimeMs) < FEEDBACK_COOLDOWN_MS) {
         socket.emit(ServerSocket.Message, new ServerSocketMessage("Please wait a moment before submitting more feedback.", true));
+        callback(false);
         return;
     }
 
@@ -43,13 +55,13 @@ export function handleSubmitFeedback(socket: Socket, feedback: Feedback) {
 
     const session = getSession((socket as any).sessionName);
     if (session) {
-        const sessionDump = JSON.stringify(session, (key, value) => (key === "timeoutInfo") ? undefined : value);
+        const sessionDump = JSON.stringify(session, (key, value) => SESSION_DUMP_IGNORED_KEYS.includes(key) ? undefined : value);
         message += `<br><br><b>SESSION DUMP</b><br><br>${escapeHtml(sessionDump)}`;
     }
 
     const mailOptions = {
-        from: process.env.FEEDBACK_EMAIL,
-        to: "isaacredlon@gmail.com",
+        from: feedbackEmail,
+        to: process.env.FEEDBACK_RECIPIENT || feedbackEmail,
         subject: `Feedback (${getDateStamp()})`,
         html: message
     };
@@ -57,9 +69,16 @@ export function handleSubmitFeedback(socket: Socket, feedback: Feedback) {
     transporter.sendMail(mailOptions, (error) => {
         if (error) {
             console.error(error);
-        } else {
-            socket.emit(ServerSocket.Message, new ServerSocketMessage(`Your feedback was submitted successfully. Thank you!`));
-            debugLog(LogCategory.Email, `feedback was submitted successfully`, LogVerbosity.Normal);
+
+            // don't make them wait to try again, it wasn't their fault
+            (socket as any).lastFeedbackTimeMs = 0;
+            socket.emit(ServerSocket.Message, new ServerSocketMessage("Your feedback couldn't be sent. Please try again later", true));
+            callback(false);
+            return;
         }
+
+        socket.emit(ServerSocket.Message, new ServerSocketMessage(`Your feedback was submitted successfully. Thank you!`));
+        debugLog(LogCategory.Email, `feedback was submitted successfully`, LogVerbosity.Normal);
+        callback(true);
     });
 }

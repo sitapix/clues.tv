@@ -1,12 +1,9 @@
 
-import { Box, Text } from "@chakra-ui/react";
 import { PlayerSocket, ServerSocket, SessionTimeoutType } from "jparty-shared";
 import { useEffect, useState } from "react";
-import { AwesomeButton } from "react-awesome-button";
 
 import { estimateClientTimeMs, socket } from "../../misc/socket";
 
-import "react-awesome-button/dist/styles.css";
 import "../../style/components/PlayerBuzzer.css";
 
 let buzzerOpenClientTimeMs = 0;
@@ -21,17 +18,33 @@ socket.on(ServerSocket.StartTimeout, (timeoutType: SessionTimeoutType, openTimeM
     }
 });
 
-function attemptBuzz() {
-    if (Date.now() >= buzzerOpenClientTimeMs) {
-        socket.emit(PlayerSocket.Buzz);
-    }
-}
-
 export default function PlayerBuzzer() {
     const [armed, setArmed] = useState(Date.now() >= buzzerOpenClientTimeMs);
+    const [buzzed, setBuzzed] = useState(false);
+
+    const attemptBuzz = () => {
+        if (Date.now() >= buzzerOpenClientTimeMs) {
+            socket.emit(PlayerSocket.Buzz);
+            setBuzzed(true);
+            navigator.vibrate?.(50);
+        }
+    }
 
     useEffect(() => {
+        // it's a race, so anyone playing on a computer shouldn't need to go looking for their mouse
+        const handleKeyDown = (e: KeyboardEvent) => {
+            const isMenuOpen = !!document.querySelector("[role=dialog]");
+
+            if ((e.code === "Space") && !e.repeat && !isMenuOpen) {
+                e.preventDefault();
+                attemptBuzz();
+            }
+        }
+
+        window.addEventListener("keydown", handleKeyDown);
+
         return () => {
+            window.removeEventListener("keydown", handleKeyDown);
             buzzerUnmountTimeMs = Date.now();
         };
     }, []);
@@ -50,11 +63,10 @@ export default function PlayerBuzzer() {
         return () => clearInterval(interval);
     }, [armed]);
 
+    // buzz as soon as the button is touched, rather than waiting for the finger to be lifted
     return (
-        <Box onClick={attemptBuzz}>
-            <AwesomeButton className={"buzzer"} type={"danger"} disabled={!armed}>
-                <Text className={"buzzer-text"} fontSize={armed ? "3em" : "2em"}>{armed ? "BUZZ" : "GET READY..."}</Text>
-            </AwesomeButton>
-        </Box>
+        <button className={`buzzer board-text ${armed ? "armed" : ""} ${buzzed ? "buzzed" : ""}`} aria-disabled={!armed} onPointerDown={attemptBuzz}>
+            {buzzed ? "BUZZED!" : armed ? "BUZZ" : "GET READY..."}
+        </button>
     );
 }

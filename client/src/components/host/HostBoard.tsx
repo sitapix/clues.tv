@@ -1,6 +1,6 @@
 
-import { Box, Flex, Heading } from "@chakra-ui/react";
-import { HostServerSocket, SessionState, TriviaRound } from "jparty-shared";
+import { Box, Center, Flex, Heading, Text } from "@chakra-ui/react";
+import { HostServerSocket, PlayerState, SessionState, TriviaRound } from "jparty-shared";
 import { useContext, useEffect, useState } from "react";
 
 import FormattedDollarValue from "../common/FormattedDollarValue";
@@ -39,6 +39,9 @@ function getBoardPanelFontSize(isDollarValue: boolean, content: string) {
     return "2.5em";
 }
 
+// leaves enough room below the board to say whose turn it is
+const BOARD_FOOTER_HEIGHT = "3.5em";
+
 interface HostBoardProps {
     triviaRound: TriviaRound
 }
@@ -63,21 +66,15 @@ export default function HostBoard({ triviaRound }: HostBoardProps) {
         setReadingCategoryIndex(readingCategoryIndex);
     }
 
-    // const onImFeelingLucky = () => {
-    //     if (!context.debugMode) {
-    //         return;
-    //     }
-
-    //     handleDebugCommand(DebugCommand.UpdateReadingCategoryIndex, readingCategoryIndex + 1);
-    // }
-
     const readingCategoryNames = context.sessionState === SessionState.ReadingCategoryNames;
+    const clueSelector = Object.values(context.sessionPlayers).find(player => player.state === PlayerState.PromptClueSelection);
+
     const numCategories = triviaRound.settings.numCategories;
     const numClues = triviaRound.settings.numClues;
 
     // adjust for the additional panel at the top of each column that displays the category name
     const numPanels = numClues + 1;
-    const boardPanelHeight = `${100 / numPanels}vh`;
+    const boardPanelHeight = `calc((100vh - ${BOARD_FOOTER_HEIGHT}) / ${numPanels})`;
     const boardPanelWidth = `${100 / numCategories}vw`;
 
     const BoardPanel = (content: any, categoryIndex: number, panelIndex: number) => {
@@ -97,16 +94,6 @@ export default function HostBoard({ triviaRound }: HostBoardProps) {
 
     return (
         <>
-            {/* {
-                context.debugMode && (
-                    <Button onClick={onImFeelingLucky} _hover={{ opacity: 1 }} colorScheme={"green"}
-                        position={"fixed"} top={"4em"} right={"1em"}>
-
-                        I'm Feeling Lucky
-                    </Button>
-                )
-            } */}
-
             <Flex>
                 {[...Array(numCategories)].map((_, categoryIndex) => {
                     const triviaCategory = triviaRound.categories[categoryIndex];
@@ -133,6 +120,12 @@ export default function HostBoard({ triviaRound }: HostBoardProps) {
                     );
                 })}
             </Flex>
+
+            <Center height={BOARD_FOOTER_HEIGHT} color={"white"} fontSize={"1em"} role={"status"}>
+                {!readingCategoryNames && clueSelector && (
+                    <Text className={"logo-text"} fontSize={"1.75em"} textShadow={"2px 2px black"}>{clueSelector.name}, pick a clue on your phone!</Text>
+                )}
+            </Center>
         </>
     );
 }

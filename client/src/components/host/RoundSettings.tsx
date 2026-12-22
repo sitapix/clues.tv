@@ -37,7 +37,7 @@ interface RoundSettingsProps {
   setGameSettings: Function;
   roundIndex: number;
   roundSettings: TriviaRoundSettings;
-  gameSummary: JSX.Element | undefined;
+  gameSummary: React.JSX.Element | undefined;
   canUpdateSettings: Function;
   deleteRound: Function;
 }

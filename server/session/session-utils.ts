@@ -1,13 +1,15 @@
 
 import {
     AttemptReconnectResult, ClientSocket, ClientSocketCallback, getEnumSize, getSortedSessionPlayerIDs, HostServerSocket, LeaderboardType,
-    ServerSocket, ServerSocketMessage, SessionAnnouncement, SessionState, SessionTimeoutType, TriviaGameSettingsPreset, VoiceLineType,
-    VoiceType
+    PlayerSignatures, ServerSocket, ServerSocketMessage, SessionAnnouncement, SessionState, SessionTimeoutType, SocketID,
+    TriviaGameSettingsPreset, VoiceLineType, VoiceType
 } from "jparty-shared";
 
 import { Socket } from "socket.io";
 
 import { playVoiceLine } from "./audio.js";
+import { attemptFinishResponseWindow, finishRound } from "./handle-player-event.js";
+import { getPublicPlayers, getPublicRound, shouldHideResponses } from "./public-state.js";
 import { Session } from "./session.js";
 import { addNewLeaderboardPlayer, getLeaderboardPlayers, getLeaderboardStats, recordLeaderboardGameStats } from "../api-requests/leaderboard-db.js";
 import { io } from "../controller.js";
@@ -17,10 +19,13 @@ import { debugLog, formatDebugLog, LogCategory, LogVerbosity } from "../misc/log
 const SESSION_EXPIRATION_PERIOD_MS = 10 * 60 * 1000;
 const SESSION_EXPIRATION_CHECK_INTERVAL_MS = 1 * 60 * 1000;
 
-type Sessions = { [name: string]: Session }
+const MAX_VOICE_DURATION_MS = 60 * 1000;
+
+type Sessions = Record<string, Session>;
 
 // the sessions object stores every active session on this server
-export let sessions: Sessions = {};
+// (it has no prototype because session names come from user input, and nobody should be able to join a session named "constructor")
+export const sessions: Sessions = Object.create(null);
 
 // every once in a while, check our sessions and delete any stale ones
 setInterval(() => {
@@ -40,7 +45,7 @@ setInterval(() => {
         io.in(sessionName).emit(ServerSocket.CancelGame);
         deleteSession(sessionName);
     }
-}, SESSION_EXPIRATION_CHECK_INTERVAL_MS);
+}, SESSION_EXPIRATION_CHECK_INTERVAL_MS).unref();
 
 export function createSession(sessionName: string, hostID: string, clientID: string) {
     sessions[sessionName] = new Session(sessionName, hostID, clientID);
@@ -75,7 +80,7 @@ export function deleteSession(sessionName: string) {
 // whether connecting for the first time or re-connecting, update this client with all the game state it needs
 // if this is a re-connect, the goal is to put the client directly back into the flow of the game, as if they never left
 // this function is shared by both host and players. we also have seperate join handlers for host and player to do updates specifically for one or the other
-export function joinSession(socket: Socket, sessionName: string) {
+export function joinSession(socket: Socket, sessionName: string, isHost: boolean) {
     let session = getSession(sessionName);
     if (!session) {
         return;
@@ -88,18 +93,12 @@ export function joinSession(socket: Socket, sessionName: string) {
     socket.emit(ServerSocket.UpdateSessionName, session.name);
 
     if (session.getCurrentRound() && (session.state !== SessionState.Lobby)) {
-        socket.emit(ServerSocket.UpdateTriviaRound, session.getCurrentRound());
+        socket.emit(ServerSocket.UpdateTriviaRound, getPublicRound(session, isHost));
         socket.emit(ServerSocket.SelectClue, session.categoryIndex, session.clueIndex);
     }
 
     for (let timeoutType = 0; timeoutType < getEnumSize(SessionTimeoutType); timeoutType++) {
-        let sessionTimeout = session.timeoutInfo[timeoutType];
-        if (!sessionTimeout) {
-            continue;
-        }
-
-        emitTimeoutUpdate(sessionName, timeoutType);
-        break;
+        emitTimeoutUpdate(sessionName, timeoutType, socket);
     }
 
     if (session.currentAnnouncement !== undefined) {
@@ -109,23 +108,31 @@ export function joinSession(socket: Socket, sessionName: string) {
         socket.emit(HostServerSocket.HideAnnouncement, true);
     }
 
-    emitStateUpdate(session.name);
+    emitPlayerSignatures(sessionName, Object.keys(session.players), socket);
+
+    // include this player's own response, so they can pick up where they left off
+    socket.emit(ServerSocket.UpdateSpotlightResponderID, session.spotlightResponderID);
+    socket.emit(ServerSocket.UpdateSessionState, session.state);
+    socket.emit(ServerSocket.UpdateSessionPlayers, getPublicPlayers(session, socket.id));
 }
 
-export function joinSessionAsHost(socket: Socket, sessionName: string) {
+export function joinSessionAsHost(socket: Socket, sessionName: string, isResync: boolean = false) {
     let session = getSession(sessionName);
     if (!session) {
         return;
     }
 
-    joinSession(socket, sessionName);
+    joinSession(socket, sessionName, true);
 
     socket.emit(HostServerSocket.UpdateVoiceType, session.voiceType, !process.env.USE_OPENAI_TTS /* modernVoicesDisabled */);
     socket.emit(HostServerSocket.UpdateVoiceSpeed, session.voiceSpeed);
 
     socket.emit(ServerSocket.UpdateSpectatorStatus, socket.id !== session.creatorSocketID);
 
-    emitLeaderboardUpdate(socket);
+    if (!isResync) {
+        emitLeaderboardUpdate(socket);
+    }
+
     socket.emit(HostServerSocket.UpdateGameSettingsPreset, session.triviaGameSettingsPreset, true /* fromServer */);
     emitClueYearRangeUpdate(sessionName, socket);
     socket.emit(HostServerSocket.UpdateReadingCategoryIndex, session.readingCategoryIndex);
@@ -134,14 +141,10 @@ export function joinSessionAsHost(socket: Socket, sessionName: string) {
         emitGamePreviewUpdate(sessionName, socket);
     }
 
-    if (session.spotlightResponderID) {
-        socket.emit(HostServerSocket.RevealClueDecision, session.displayingCorrectAnswer);
-    }
-    else {
-        const numSubmittedResponders = session.getNumSubmittedResponders();
-        const numResponders = session.currentResponderIDs.length;
-        socket.emit(HostServerSocket.UpdateNumSubmittedResponders, numSubmittedResponders, numResponders);
-    }
+    // the correct answer to an all play clue goes up before the decisions do
+    const isWaitingForAllPlayDecisions = (session.state === SessionState.WaitingForClueDecision) && !!session.getCurrentClue()?.isAllPlayClue();
+    socket.emit(HostServerSocket.RevealClueDecision, session.displayingCorrectAnswer || isWaitingForAllPlayDecisions);
+    socket.emit(HostServerSocket.UpdateNumSubmittedResponders, session.getNumSubmittedResponders(), session.getNumActiveResponders());
 
     debugLog(LogCategory.ClientConnection, `host socket ID (${socket.id}) joined session: ${session.name}`, LogVerbosity.VeryVerbose);
 }
@@ -152,17 +155,21 @@ export function joinSessionAsPlayer(socket: Socket, sessionName: string) {
         return;
     }
 
-    joinSession(socket, session.name);
+    // check if this player needs to become the game starter
+    session.promptGameStarter();
+
+    joinSession(socket, session.name, false);
+
+    // everyone else needs to hear about this player, whether they're new or they reconnected with a different socket ID
+    emitPlayerSignatures(session.name, [socket.id]);
+    emitStateUpdate(session.name);
 
     // if the session is waiting for a clue selection, and this newly joined player is the only one here... they need to select a clue
-    if (!session.currentAnnouncement && (session.state === SessionState.PromptClueSelection) && (session.getConnectedPlayerIDs().length === 1)) {
+    if ((session.currentAnnouncement === undefined) && (session.state === SessionState.PromptClueSelection) && (session.getConnectedPlayerIDs().length === 1)) {
         session.resetClueSelection();
         session.promptClueSelection();
         emitStateUpdate(session.name);
     }
-
-    // check if this player needs to become the game starter
-    session.promptGameStarter();
 
     debugLog(LogCategory.ClientConnection, `player socket ID (${socket.id}) joined session: ${session.name}`, LogVerbosity.VeryVerbose);
 }
@@ -185,6 +192,9 @@ export function handleDisconnect(socket: Socket) {
             attemptAccelerateWindowOpen(session.name);
 
             emitStateUpdate(session.name);
+
+            // similarly, everyone else shouldn't have to wait on a response that isn't coming
+            attemptFinishResponseWindow(session.name);
         }
         else {
             session.disconnectHost(socket.id);
@@ -203,7 +213,10 @@ export function handleAttemptReconnect(socket: Socket, sessionName: string, clie
     try {
         const result = attemptReconnectInternal(socket, sessionName, clientID);
         debugLog(LogCategory.ClientConnection, `finished reconnection attempt with result: ${AttemptReconnectResult[result]}`, LogVerbosity.VeryVerbose);
-        callback(result);
+
+        if (typeof callback === "function") {
+            callback(result);
+        }
     }
     catch (e) {
         emitServerError(e, socket, sessionName);
@@ -214,6 +227,21 @@ function attemptReconnectInternal(socket: Socket, sessionName: string, clientID:
     let session = getSession(sessionName);
     if (!session) {
         return AttemptReconnectResult.StaleSession;
+    }
+
+    if ((typeof clientID !== "string") || !clientID) {
+        return AttemptReconnectResult.InvalidClientID;
+    }
+
+    // clients ask for a refresh anytime they suspect they might have missed something. if they're still connected: only they need to hear about it
+    if (session.hosts[socket.id]?.connected && ((socket as any).sessionName === sessionName)) {
+        joinSessionAsHost(socket, sessionName, true);
+        return AttemptReconnectResult.AlreadyConnected;
+    }
+
+    if (session.players[socket.id]?.connected && ((socket as any).sessionName === sessionName)) {
+        joinSession(socket, sessionName, false);
+        return AttemptReconnectResult.AlreadyConnected;
     }
 
     // we don't know whether this client was a host or player, so try both starting with host
@@ -285,9 +313,11 @@ export async function updateLeaderboard(sessionName: string) {
 
 export function updateVoiceDuration(sessionName: string, voiceLine: string, durationMs: number) {
     let session = getSession(sessionName);
-    if (!session || voiceLine !== session.currentVoiceLine) {
+    if (!session || (voiceLine !== session.currentVoiceLine) || !Number.isFinite(durationMs)) {
         return;
     }
+
+    durationMs = Math.min(Math.max(durationMs, 0), MAX_VOICE_DURATION_MS);
 
     if (!durationMs) {
         session.currentVoiceLineFinished = true;
@@ -319,20 +349,30 @@ export function updateVoiceDuration(sessionName: string, voiceLine: string, dura
     }
 }
 
+// anything that runs outside of a socket event handler (or outlives one) needs to go through here. an error that nobody catches
+// takes down the whole server, along with every other game that's being played on it
+export function runSafely(sessionName: string, callback: Function, socket?: Socket) {
+    const handleError = (e: unknown) => emitServerError(e, socket, sessionName);
+
+    try {
+        const result = callback();
+
+        if (result instanceof Promise) {
+            result.catch(handleError);
+        }
+    }
+    catch (e) {
+        handleError(e);
+    }
+}
+
 export function startTimeout(sessionName: string, timeoutType: SessionTimeoutType, callback: Function) {
     let session = getSession(sessionName);
     if (!session) {
         return;
     }
 
-    session.startTimeout(timeoutType, () => {
-        try {
-            callback();
-        }
-        catch (e) {
-            emitServerError(e, undefined, sessionName);
-        }
-    });
+    session.startTimeout(timeoutType, () => runSafely(sessionName, callback));
 
     emitTimeoutUpdate(sessionName, timeoutType);
 }
@@ -357,7 +397,7 @@ export function restartTimeout(sessionName: string, timeoutType: SessionTimeoutT
     emitTimeoutUpdate(sessionName, timeoutType);
 }
 
-function emitTimeoutUpdate(sessionName: string, timeoutType: SessionTimeoutType) {
+function emitTimeoutUpdate(sessionName: string, timeoutType: SessionTimeoutType, socket?: Socket) {
     let session = getSession(sessionName);
     if (!session) {
         return;
@@ -373,7 +413,7 @@ function emitTimeoutUpdate(sessionName: string, timeoutType: SessionTimeoutType)
     if (displayTimeout) {
         const displayWindow = session.getTimeoutDisplayWindowMs(timeoutType);
         if (displayWindow) {
-            io.in(session.name).emit(ServerSocket.StartTimeout, timeoutType, displayWindow.openTimeMs, displayWindow.closeTimeMs, session.windowID);
+            (socket || io.in(session.name)).emit(ServerSocket.StartTimeout, timeoutType, displayWindow.openTimeMs, displayWindow.closeTimeMs, session.windowID);
         }
     }
 }
@@ -454,7 +494,56 @@ export function emitStateUpdate(sessionName: string) {
 
     io.in(sessionName).emit(ServerSocket.UpdateSpotlightResponderID, session.spotlightResponderID);
     io.in(sessionName).emit(ServerSocket.UpdateSessionState, session.state);
-    io.in(sessionName).emit(ServerSocket.UpdateSessionPlayers, session.players);
+
+    if (!shouldHideResponses(session)) {
+        io.in(sessionName).emit(ServerSocket.UpdateSessionPlayers, getPublicPlayers(session));
+        return;
+    }
+
+    // responses are a secret right now, but each player still needs to see their own
+    emitToHosts(sessionName, ServerSocket.UpdateSessionPlayers, getPublicPlayers(session));
+
+    for (const playerID of session.getConnectedPlayerIDs()) {
+        io.to(playerID).emit(ServerSocket.UpdateSessionPlayers, getPublicPlayers(session, playerID));
+    }
+}
+
+// send these players' signatures to one client, or to the entire session if a client isn't specified
+export function emitPlayerSignatures(sessionName: string, playerIDs: SocketID[], socket?: Socket) {
+    let session = getSession(sessionName);
+    if (!session) {
+        return;
+    }
+
+    let signatures: PlayerSignatures = {};
+
+    for (const playerID of playerIDs) {
+        const player = session.players[playerID];
+        if (!player) {
+            continue;
+        }
+
+        signatures[playerID] = { imageBase64: player.signatureImageBase64 };
+
+        if (playerID === socket?.id) {
+            signatures[playerID].canvasPath = player.signatureCanvasPath;
+        }
+    }
+
+    (socket || io.in(sessionName)).emit(ServerSocket.UpdatePlayerSignatures, signatures);
+}
+
+// careful: socket.io treats an empty list of recipients as "everyone on the entire server"
+export function emitToHosts(sessionName: string, event: HostServerSocket | ServerSocket, ...args: any[]) {
+    let session = getSession(sessionName);
+    if (!session) {
+        return;
+    }
+
+    const hostIDs = Object.keys(session.hosts);
+    if (hostIDs.length) {
+        io.to(hostIDs).emit(event, ...args);
+    }
 }
 
 export function emitTriviaRoundUpdate(sessionName: string) {
@@ -463,7 +552,8 @@ export function emitTriviaRoundUpdate(sessionName: string) {
         return;
     }
 
-    io.in(sessionName).emit(ServerSocket.UpdateTriviaRound, session.getCurrentRound());
+    emitToHosts(sessionName, ServerSocket.UpdateTriviaRound, getPublicRound(session, true));
+    io.in(sessionName).except(Object.keys(session.hosts)).emit(ServerSocket.UpdateTriviaRound, getPublicRound(session, false));
 }
 
 export function emitClueYearRangeUpdate(sessionName: string, socket?: Socket) {
@@ -478,7 +568,7 @@ export function emitClueYearRangeUpdate(sessionName: string, socket?: Socket) {
         socket.emit(HostServerSocket.UpdateClueYearRange, minClueYear, maxClueYear);
     }
     else {
-        io.to(Object.keys(session.hosts)).emit(HostServerSocket.UpdateClueYearRange, minClueYear, maxClueYear);
+        emitToHosts(sessionName, HostServerSocket.UpdateClueYearRange, minClueYear, maxClueYear);
     }
 }
 
@@ -501,44 +591,75 @@ export function emitGamePreviewUpdate(sessionName: string, socket?: Socket) {
         socket.emit(HostServerSocket.UpdateGamePreview, categoryNames);
     }
     else {
-        io.to(Object.keys(session.hosts)).emit(HostServerSocket.UpdateGamePreview, categoryNames);
+        emitToHosts(sessionName, HostServerSocket.UpdateGamePreview, categoryNames);
     }
 }
 
 export async function emitLeaderboardUpdate(socket: Socket) {
-    socket.emit(HostServerSocket.UpdateLeaderboardPlayers, LeaderboardType.AllTime, await getLeaderboardPlayers(LeaderboardType.AllTime));
-    socket.emit(HostServerSocket.UpdateLeaderboardPlayers, LeaderboardType.Monthly, await getLeaderboardPlayers(LeaderboardType.Monthly));
-    socket.emit(HostServerSocket.UpdateLeaderboardPlayers, LeaderboardType.Weekly, await getLeaderboardPlayers(LeaderboardType.Weekly));
+    await Promise.all(Object.values(LeaderboardType).map(async (type) => {
+        const [players, stats] = await Promise.all([getLeaderboardPlayers(type), getLeaderboardStats(type)]);
 
-    socket.emit(HostServerSocket.UpdateLeaderboardStats, LeaderboardType.AllTime, await getLeaderboardStats(LeaderboardType.AllTime));
-    socket.emit(HostServerSocket.UpdateLeaderboardStats, LeaderboardType.Monthly, await getLeaderboardStats(LeaderboardType.Monthly));
-    socket.emit(HostServerSocket.UpdateLeaderboardStats, LeaderboardType.Weekly, await getLeaderboardStats(LeaderboardType.Weekly));
+        socket.emit(HostServerSocket.UpdateLeaderboardPlayers, type, players);
+        socket.emit(HostServerSocket.UpdateLeaderboardStats, type, stats);
+    }));
 }
 
-export function emitServerError(error: any, socket?: Socket, sessionName?: string) {
+const DEFAULT_ERROR_MESSAGE = "Something went wrong. Please try again";
+const GAME_IN_PROGRESS_ERROR_MESSAGE = "Something went wrong with that clue. Let's move on";
+
+export function emitServerError(error: unknown, socket?: Socket, sessionName?: string, userMessage?: string) {
     console.error(error);
 
-    if (socket) {
-        socket.emit(ServerSocket.Message, new ServerSocketMessage((error as Error).message, true));
+    sessionName = sessionName || (socket as any)?.sessionName as string;
+    let session = getSession(sessionName);
+
+    const isGameInProgress = !!session && (session.state !== SessionState.Lobby) && (session.state !== SessionState.GameOver);
+
+    // internal errors don't mean anything to players, so only show them while debugging
+    let message = userMessage || (isGameInProgress ? GAME_IN_PROGRESS_ERROR_MESSAGE : DEFAULT_ERROR_MESSAGE);
+    if (process.env.DEBUG_MODE && (error instanceof Error)) {
+        message = error.message;
     }
 
-    sessionName = sessionName || (socket as any).sessionName as string;
+    if (socket && !session?.hosts[socket.id]) {
+        socket.emit(ServerSocket.Message, new ServerSocketMessage(message, true));
+    }
 
-    let session = getSession(sessionName);
     if (!session) {
         return;
     }
 
     if (process.env.NODE_ENV === "production") {
-        console.log(formatDebugLog(`error was caught in session: ${sessionName}`));
-        console.log(session);
+        console.log(formatDebugLog(`error was caught in session: ${sessionName} (state: ${SessionState[session.state]})`));
     }
 
-    io.to(Object.keys(session.hosts)).emit(ServerSocket.Message, new ServerSocketMessage((error as Error).message, true));
+    emitToHosts(sessionName, ServerSocket.Message, new ServerSocketMessage(message, true));
 
-    // if an uncaught exception occured during a game in progress, try to put this session back into a stable state and hope for the best
-    if (session.state > SessionState.Lobby) {
-        session.forcePromptClueSelection();
-        emitStateUpdate(sessionName);
+    if (isGameInProgress) {
+        recoverSession(sessionName);
     }
+}
+
+// an unexpected error occured during a game in progress. put this session back into a stable state and hope for the best
+function recoverSession(sessionName: string) {
+    let session = getSession(sessionName);
+    if (!session) {
+        return;
+    }
+
+    session.stopAllTimeouts();
+    session.setCurrentAnnouncement(undefined);
+
+    io.in(sessionName).emit(ServerSocket.StopTimeout);
+    io.in(sessionName).emit(HostServerSocket.HideAnnouncement, true);
+
+    // prompting a clue selection on an empty board would leave the game stuck forever
+    if (session.getCurrentRound()?.completed) {
+        session.resetClueSelection();
+        finishRound(sessionName).catch(e => console.error(e));
+        return;
+    }
+
+    session.forcePromptClueSelection();
+    emitStateUpdate(sessionName);
 }

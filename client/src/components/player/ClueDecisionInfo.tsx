@@ -7,9 +7,9 @@ import { LayoutContext } from "../common/Layout";
 import { formatDollarValueString } from "../../misc/client-utils";
 import { socket } from "../../misc/socket";
 
+// reversing a decision takes a majority of the players who are here right now
 function getNumRequiredVoters(numPlayers: number) {
-    const halfNumPlayers = numPlayers / 2;
-    return Math.max(Math.floor(halfNumPlayers), Math.floor(halfNumPlayers + 1));
+    return Math.floor(numPlayers / 2) + 1;
 }
 
 interface ClueDecisionInfoProps {
@@ -37,8 +37,8 @@ export default function ClueDecisionInfo({ playerID }: ClueDecisionInfoProps) {
     const clueValueString = (info.decision !== TriviaClueDecision.NeedsMoreDetail) && ` for ${formatDollarValueString(info.clueValue * decisionModifier)}`;
 
     // voting info
-    const numCurrentVoters = Object.keys(info.reversalVoterIDs).length;
-    const numRequiredVoters = getNumRequiredVoters(Object.keys(context.sessionPlayers).length);
+    const numCurrentVoters = info.reversalVoterIDs.filter(voterID => context.sessionPlayers[voterID]?.connected).length;
+    const numRequiredVoters = getNumRequiredVoters(Object.values(context.sessionPlayers).filter(player => player.connected).length);
 
     const hasVotedToReverseDecision = info.reversalVoterIDs.includes(socket.id || "");
     const canVoteToReverseDecision = !hasVotedToReverseDecision && (info.decision !== TriviaClueDecision.NeedsMoreDetail) && !info.isReversal && (info.clue.bonus !== TriviaClueBonus.AllWager);
@@ -66,10 +66,12 @@ export default function ClueDecisionInfo({ playerID }: ClueDecisionInfoProps) {
 
     return (
         <Box key={player.clientID} className={"child-box"} padding={"0.5em"} margin={"0.5em"}>
-            <Text wordBreak={"keep-all"}> "<i>{info.response}</i>" was {rulingString} {info.decision} {clueValueString}</Text>
+            <Text overflowWrap={"anywhere"}>
+                <b>{player.name}</b> said {info.response ? <>"<i>{info.response}</i>"</> : "nothing"}. {rulingString} <b>{info.decision}</b>{clueValueString}
+            </Text>
 
             {canVoteToReverseDecision && !isConfirmingVote &&
-                <Button onClick={handleVoteClick} size={"sm"} margin={"0.5em"}>vote to reverse</Button>}
+                <Button onClick={handleVoteClick} size={"sm"} margin={"0.5em"}>wrong call? vote to reverse it</Button>}
 
             {canVoteToReverseDecision && isConfirmingVote && (
                 <>
@@ -84,7 +86,7 @@ export default function ClueDecisionInfo({ playerID }: ClueDecisionInfoProps) {
                 </>
             )}
 
-            {hasVotedToReverseDecision && <Text>{numCurrentVoters}/{numRequiredVoters} required votes to reverse</Text>}
+            {hasVotedToReverseDecision && !info.isReversal && <Text>{numCurrentVoters} of {numRequiredVoters} votes needed to reverse</Text>}
         </Box>
     )
 }

@@ -1,120 +1,136 @@
-.side-box {
-    min-height: 10em;
-    max-height: 40em;
-    width: 20em;
-    padding: 2em;
-    margin-top: auto;
-    margin-bottom: auto;
+#host-lobby {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.25em;
+    height: 100vh;
+    width: 100vw;
+    padding: 1em 2em;
     overflow: auto;
 }
 
-#lobby-center-column {
-    max-height: 100vh;
-    overflow-y: auto;
-    padding-right: 7px;
-    padding-bottom: 7px;
-    scrollbar-width: none;
-    -ms-overflow-style: none;
+#lobby-header {
+    color: white;
+    text-shadow: 3px 3px black;
 }
 
-#lobby-center-column::-webkit-scrollbar {
-    display: none;
+#lobby-header p {
+    text-shadow: 1px 1px black;
 }
 
-#joined-players-box {
-    margin-right: 2em;
+#lobby-columns {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: stretch;
+    gap: 1.75em;
+}
+
+.lobby-box {
+    display: flex;
+    flex-direction: column;
+    width: 23em;
+    height: 34em;
+    padding: 1.5em;
+}
+
+#join-box {
+    align-items: center;
+}
+
+#qr-code-box {
+    width: 16em;
+    margin: 1em 0;
+    padding: 0.5em;
+}
+
+#qr-code-box svg {
+    width: 100%;
+    height: auto;
 }
 
 #joined-players-list-box {
-    max-height: 30em;
+    flex-grow: 1;
+    min-height: 0;
     overflow-y: auto;
+    margin-bottom: 1em;
     padding-bottom: 6px;
 }
 
-#leaderboard-box {
-    margin-left: 2em;
+#game-preview-box {
+    height: 9.25em;
 }
 
-/* should be tall enough to show the top 5 leaderboard spots */
 #leaderboard-players-box {
-    height: 26em;
+    flex-grow: 1;
+    min-height: 0;
     overflow-y: auto;
-    scrollbar-gutter: stable;
     padding-bottom: 6px;
 }
 
-/* logo box anims */
-
-.session-state-appear #logo-box,
-.session-state-enter #logo-box {
-    animation-name: slide-from-top;
-    animation-duration: 1s;
-    animation-delay: 50ms;
-    animation-timing-function: ease-in-out;
-    animation-fill-mode: both;
+#lobby-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 0.5em 2.5em;
+    min-height: 2em;
+    color: white;
 }
 
-.session-state-exit #logo-box {
-    animation-name: slide-from-top;
-    animation-duration: 1s;
-    animation-timing-function: ease-in-out;
-    animation-direction: reverse;
-    animation-fill-mode: both;
+/* a short window has to fit the same things in less space */
+@media (max-height: 820px) {
+    #host-lobby {
+        font-size: 0.85em;
+        gap: 0.75em;
+        justify-content: flex-start;
+    }
 }
 
-/* game settings preset box anims */
+/* anims */
 
-.session-state-appear #game-settings-preset-box,
-.session-state-enter #game-settings-preset-box {
-    animation-name: slide-from-bottom;
-    animation-duration: 1s;
-    animation-delay: 50ms;
-    animation-timing-function: ease-in-out;
-    animation-fill-mode: both;
+.session-state-appear #lobby-header,
+.session-state-enter #lobby-header {
+    animation: slide-from-top 1s ease-in-out 50ms both;
 }
 
-.session-state-exit #game-settings-preset-box {
-    animation-name: slide-from-bottom;
-    animation-duration: 1s;
-    animation-timing-function: ease-in-out;
-    animation-direction: reverse;
-    animation-fill-mode: both;
+.session-state-exit #lobby-header {
+    animation: slide-from-top 1s ease-in-out reverse both;
 }
 
-/* leaderboard box anims */
-
-.session-state-appear #leaderboard-box,
-.session-state-enter #leaderboard-box {
-    animation-name: slide-from-right;
-    animation-duration: 1s;
-    animation-delay: 50ms;
-    animation-timing-function: ease-in-out;
-    animation-fill-mode: both;
+.session-state-appear #join-box,
+.session-state-enter #join-box {
+    animation: slide-from-left 1s ease-in-out 50ms both;
 }
 
-.session-state-exit #leaderboard-box {
-    animation-name: slide-from-right;
-    animation-duration: 1s;
-    animation-timing-function: ease-in-out;
-    animation-direction: reverse;
-    animation-fill-mode: both;
+.session-state-exit #join-box {
+    animation: slide-from-left 1s ease-in-out reverse both;
 }
-
-/* joined players box anims */
 
 .session-state-appear #joined-players-box,
 .session-state-enter #joined-players-box {
-    animation-name: slide-from-left;
-    animation-duration: 1s;
-    animation-delay: 50ms;
-    animation-timing-function: ease-in-out;
-    animation-fill-mode: both;
+    animation: slide-from-bottom 1s ease-in-out 50ms both;
 }
 
 .session-state-exit #joined-players-box {
-    animation-name: slide-from-left;
-    animation-duration: 1s;
-    animation-timing-function: ease-in-out;
-    animation-direction: reverse;
-    animation-fill-mode: both;
+    animation: slide-from-bottom 1s ease-in-out reverse both;
+}
+
+.session-state-appear #game-box,
+.session-state-enter #game-box {
+    animation: slide-from-right 1s ease-in-out 50ms both;
+}
+
+.session-state-exit #game-box {
+    animation: slide-from-right 1s ease-in-out reverse both;
+}
+
+.session-state-appear #lobby-footer,
+.session-state-enter #lobby-footer {
+    animation: fade-in 1s ease-in-out 50ms both;
+}
+
+.session-state-exit #lobby-footer {
+    animation: fade-in 1s ease-in-out reverse both;
 }

@@ -19,7 +19,11 @@
         "strictPropertyInitialization": false,
         "isolatedModules": true,
         "noEmit": true,
-        "jsx": "react-jsx"
+        "jsx": "react-jsx",
+        "types": [
+            "vite/client",
+            "node"
+        ]
     },
     "include": [
         "src"

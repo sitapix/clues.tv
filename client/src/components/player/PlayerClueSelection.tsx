@@ -1,5 +1,5 @@
 
-import { Box, Heading, Stack } from "@chakra-ui/react";
+import { Box, Heading, IconButton, Stack, Text } from "@chakra-ui/react";
 import { PlayerSocket, TriviaClue } from "jparty-shared";
 import { useContext, useEffect, useState } from "react";
 import { FaArrowLeft, FaArrowRight } from "react-icons/fa";
@@ -94,37 +94,43 @@ export default function PlayerClueSelection() {
 
     const nextLeftCategoryIndex = getNextLeftCategoryIndex();
     const nextRightCategoryIndex = getNextRightCategoryIndex();
-    const canGoLeft = nextLeftCategoryIndex !== undefined;
-    const canGoRight = nextRightCategoryIndex !== undefined;
+
+    const ArrowButton = (label: string, icon: React.ReactElement, nextCategoryIndex: number | undefined) => (
+        <IconButton aria-label={label} icon={icon} variant={"ghost"} size={"lg"} isDisabled={nextCategoryIndex === undefined}
+            onClick={() => (nextCategoryIndex !== undefined) && updateCategoryIndex(nextCategoryIndex)} />
+    );
+
+    const triviaCategory = context.triviaRound?.categories[categoryIndex];
+    const numCategories = context.triviaRound?.settings.numCategories || 0;
 
     return (
         <Box className={"mobile-box"} padding={"1em"}>
-            <Heading size={"lg"} className={"logo-text"}>tap to select a clue</Heading>
+            <Heading size={"lg"} className={"logo-text"}>your pick!</Heading>
+            <Text>choose a category, then tap a clue</Text>
 
             <Stack direction={"column"} marginTop={"1em"} gap={"1em"} className={"board-text"}>
                 <Stack direction={"row"} justifyContent={"center"} alignItems={"center"}>
-                    <Box className={"arrow-box"} onClick={() => canGoLeft && updateCategoryIndex(nextLeftCategoryIndex)} pointerEvents={canGoLeft ? "auto" : "none"}>
-                        {canGoLeft && <FaArrowLeft />}
+                    {ArrowButton("previous category", <FaArrowLeft />, nextLeftCategoryIndex)}
+
+                    <Box id={"selected-category-box"} className={"child-box"} aria-live={"polite"}>
+                        {triviaCategory?.name.toUpperCase()}
                     </Box>
 
-                    <Box id={"selected-category-box"} className={"child-box"}>
-                        {context.triviaRound?.categories[categoryIndex]?.name.toUpperCase()}
-                    </Box>
-
-                    <Box className={"arrow-box"} onClick={() => canGoRight && updateCategoryIndex(nextRightCategoryIndex)} pointerEvents={canGoRight ? "auto" : "none"}>
-                        {canGoRight && <FaArrowRight />}
-                    </Box>
+                    {ArrowButton("next category", <FaArrowRight />, nextRightCategoryIndex)}
                 </Stack>
 
-                {context.triviaRound?.categories[categoryIndex]?.clues.map((clue: TriviaClue, index: number) => {
-                    if (!clue.completed) {
-                        return (
-                            <Box key={index} className={"child-box"} fontSize={"2em"} display={"flex"} justifyContent={"center"} alignItems={"center"} onClick={() => emitSelectClue(index)}>
-                                <FormattedDollarValue value={clue.value} signOffsetY={"-3%"} />
-                            </Box>
-                        );
-                    }
-                })}
+                <Stack direction={"row"} justifyContent={"center"} gap={"0.4em"} aria-hidden={true}>
+                    {[...Array(numCategories)].map((_, index) => (
+                        <Box key={index} className={"category-dot"} opacity={context.triviaRound?.categories[index].completed ? 0.2 : 1}
+                            backgroundColor={(index === categoryIndex) ? "black" : "transparent"} />
+                    ))}
+                </Stack>
+
+                {triviaCategory?.clues.map((clue: TriviaClue, index: number) => !clue.completed && (
+                    <button key={index} className={"child-box clue-value-button"} onClick={() => emitSelectClue(index)}>
+                        <FormattedDollarValue value={clue.value} signOffsetY={"-3%"} />
+                    </button>
+                ))}
             </Stack>
         </Box>
     );

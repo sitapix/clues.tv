@@ -1,0 +1,17 @@
+
+#player-top-bar {
+    position: fixed;
+    top: max(1em, env(safe-area-inset-top));
+    right: max(1em, env(safe-area-inset-right));
+    gap: 0.5em;
+}
+
+.player-screen {
+    height: 100vh;
+    height: 100dvh;
+    width: 100%;
+    padding: 5em 1em 2em;
+    justify-content: center;
+    align-items: flex-start;
+    overflow: auto;
+}

@@ -23,7 +23,10 @@ export function getScoreFontSize(score: number, baseFontSizeEm: number) {
 
 export function getClientID() {
     if (!localStorage[LocalStorageKey.ClientID]) {
-        localStorage.setItem(LocalStorageKey.ClientID, Math.random().toString());
+        // this is what proves who we are when we reconnect, so it should be impossible to guess
+        // (crypto.randomUUID is only available over https, and plenty of games are hosted on a local network)
+        const randomBytes = crypto.getRandomValues(new Uint8Array(16));
+        localStorage.setItem(LocalStorageKey.ClientID, Array.from(randomBytes, byte => byte.toString(16).padStart(2, "0")).join(""));
     }
 
     return localStorage[LocalStorageKey.ClientID];

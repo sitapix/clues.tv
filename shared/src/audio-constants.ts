@@ -168,7 +168,9 @@ export const SESSION_ANNOUNCEMENT_VOICE_LINES: Record<SessionAnnouncement, strin
         `Well played everyone. We're headed to double j-party! There's plenty of money on the board to take the lead from ${VoiceLineVariable.LeaderName}.`
     ],
     [SessionAnnouncement.StartFinalRound]: [
-        // SessionAnnouncement.ClueBonusAllWager is responsible for this
+        // normally SessionAnnouncement.ClueBonusAllWager is responsible for this. this is for final rounds that have an entire board to play
+        `This is the last round! ${VoiceLineVariable.LeaderName} has the lead with ${VoiceLineVariable.LeaderScore}.`,
+        `Here comes the final round! ${VoiceLineVariable.LeaderName} is the one to catch.`
     ],
     [SessionAnnouncement.GameOver]: [
         `Congratulations ${VoiceLineVariable.LeaderName}! You're a j-party champion. Thanks for playing!`,

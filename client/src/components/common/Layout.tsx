@@ -1,16 +1,19 @@
 
 import {
-    AttemptReconnectResult, ClientSocket, cloneSessionPlayers, HostSocket,
+    AttemptReconnectResult, ClientSocket, cloneSessionPlayers, HostSocket, PlayerSignatures,
     ReservedEvent, ServerSocket, SessionPlayers, SessionState, SocketID, TriviaRound
 } from "jparty-shared";
-import { createContext, useEffect, useRef, useState } from "react";
+import { createContext, useEffect, useMemo, useRef, useState } from "react";
 import { isMobile } from "react-device-detect";
 
+import ConnectionStatus from "./ConnectionStatus";
 import HostLayout from "../host/HostLayout";
 import PlayerLayout from "../player/PlayerLayout";
 import { getClientID, joinSessionName } from "../../misc/client-utils";
 import { addMockSocketEventHandler, removeMockSocketEventHandler } from "../../misc/mock-socket";
 import { isQAPlayer, updateQASessionName } from "../../misc/qa-dashboard";
+import { isOffline } from "../../misc/env";
+import { reloadWithMessage } from "../../misc/reload-message";
 import { socket } from "../../misc/socket";
 import { LocalStorageKey } from "../../misc/ui-constants";
 
@@ -32,12 +35,13 @@ interface LayoutContextData {
 export const LayoutContext = createContext<LayoutContextData>({} as any);
 
 export default function Layout() {
-    const [debugMode, setDebugMode] = useState(process.env.NODE_ENV === "development");
+    const [debugMode, setDebugMode] = useState(import.meta.env.DEV);
     const [isSpectator, setIsSpectator] = useState(false);
-    const [isPlayer, setIsPlayer] = useState(isQAPlayer || isMobile || !!joinSessionName || localStorage[LocalStorageKey.IsPlayer]);
+    const [isPlayer, setIsPlayer] = useState<boolean>(isQAPlayer || isMobile || !!joinSessionName || !!localStorage[LocalStorageKey.IsPlayer]);
     const [sessionName, setSessionName] = useState("");
     const [sessionState, setSessionState] = useState(SessionState.Lobby);
     const [sessionPlayers, setSessionPlayers] = useState<SessionPlayers>({});
+    const [playerSignatures, setPlayerSignatures] = useState<PlayerSignatures>({});
     const [triviaRound, setTriviaRound] = useState<TriviaRound>();
     const [categoryIndex, setCategoryIndex] = useState(-1);
     const [clueIndex, setClueIndex] = useState(-1);
@@ -45,8 +49,15 @@ export default function Layout() {
 
     const requestedHostSessionRef = useRef(false);
 
+    // our socket event handlers are only created once, so refs are the only way for them to see the current value of anything
+    const isPlayerRef = useRef(isPlayer);
+    isPlayerRef.current = isPlayer;
+
+    const sessionStateRef = useRef(sessionState);
+    sessionStateRef.current = sessionState;
+
     useEffect(() => {
-        window.addEventListener(ReservedEvent.VisibilityChange, handleVisibilityChange);
+        document.addEventListener(ReservedEvent.VisibilityChange, handleVisibilityChange);
 
         socket.on(ReservedEvent.Connect, handleConnect);
         socket.on(ReservedEvent.Disconnect, handleDisconnect);
@@ -56,6 +67,7 @@ export default function Layout() {
         socket.on(ServerSocket.UpdateSessionName, handleUpdateSessionName);
         socket.on(ServerSocket.UpdateSessionState, handleUpdateSessionState);
         socket.on(ServerSocket.UpdateSessionPlayers, handleUpdateSessionPlayers);
+        socket.on(ServerSocket.UpdatePlayerSignatures, handleUpdatePlayerSignatures);
         socket.on(ServerSocket.UpdateTriviaRound, handleUpdateTriviaRound);
         socket.on(ServerSocket.SelectClue, handleSelectClue);
         socket.on(ServerSocket.UpdateSpotlightResponderID, handleUpdateSpotlightResponderID);
@@ -68,7 +80,7 @@ export default function Layout() {
         addMockSocketEventHandler(ServerSocket.UpdateSpotlightResponderID, handleUpdateSpotlightResponderID);
 
         return () => {
-            window.removeEventListener(ReservedEvent.VisibilityChange, handleVisibilityChange);
+            document.removeEventListener(ReservedEvent.VisibilityChange, handleVisibilityChange);
 
             socket.off(ReservedEvent.Connect, handleConnect);
             socket.off(ReservedEvent.Disconnect, handleDisconnect);
@@ -78,6 +90,7 @@ export default function Layout() {
             socket.off(ServerSocket.UpdateSessionName, handleUpdateSessionName);
             socket.off(ServerSocket.UpdateSessionState, handleUpdateSessionState);
             socket.off(ServerSocket.UpdateSessionPlayers, handleUpdateSessionPlayers);
+            socket.off(ServerSocket.UpdatePlayerSignatures, handleUpdatePlayerSignatures);
             socket.off(ServerSocket.UpdateTriviaRound, handleUpdateTriviaRound);
             socket.off(ServerSocket.SelectClue, handleSelectClue);
             socket.off(ServerSocket.UpdateSpotlightResponderID, handleUpdateSpotlightResponderID);
@@ -93,20 +106,23 @@ export default function Layout() {
 
     // clients disconnect all the time. it happens *UNRELIABLY* when changing tabs, apps, turning your phone on and off, etc.
     // our approach to client reconnection is simply this: it doesn't hurt to get updated state from the server, so request such updates often; just in case we need them
-    // "often" meaning: anytime we hear a state update from the server, or anytime the user's tab visibility has changed for any reason
+    // "often" meaning: anytime we connect to the server, or anytime the user returns to this tab
 
     useEffect(() => {
-        handleConnect();
-    }, [sessionState]);
+        // if we aren't connected yet, this will happen as soon as we are
+        if (socket.connected) {
+            handleConnect();
+        }
+    }, []);
 
     const handleVisibilityChange = () => {
-        if (document.visibilityState === "visible") {
+        if ((document.visibilityState === "visible") && socket.connected) {
             handleConnect();
         }
     }
 
     const handleConnect = () => {
-        if (isPlayer) {
+        if (isPlayerRef.current) {
             localStorage.setItem(LocalStorageKey.IsPlayer, "true");
         }
 
@@ -117,12 +133,12 @@ export default function Layout() {
                     case AttemptReconnectResult.InvalidClientID:
                         {
                             localStorage.removeItem(LocalStorageKey.SessionName);
-                            location.reload();
+                            reloadWithMessage("Your last game has ended");
                         }
                 }
             });
         }
-        else if (!isPlayer && !requestedHostSessionRef.current) {
+        else if (!isPlayerRef.current && !requestedHostSessionRef.current) {
             requestedHostSessionRef.current = true;
             socket.emit(HostSocket.Connect, getClientID());
         }
@@ -143,11 +159,16 @@ export default function Layout() {
     }
 
     const handleCancelGame = (serverCrashed?: boolean) => {
-        if (serverCrashed && (sessionState > SessionState.Lobby)) {
-            alert("The jparty! server just crashed. Your game progress is lost. We apologize!");
-        }
+        localStorage.removeItem(LocalStorageKey.SessionName);
 
-        location.reload();
+        const lostProgress = sessionStateRef.current > SessionState.Lobby;
+
+        if (serverCrashed && lostProgress) {
+            reloadWithMessage("The server restarted and your game was lost. Sorry about that!", true);
+        }
+        else {
+            reloadWithMessage("That game has ended");
+        }
     }
 
     const handleUpdateSessionName = (sessionName: string) => {
@@ -165,7 +186,19 @@ export default function Layout() {
             setIsPlayer(true);
         }
 
-        setSessionPlayers(cloneSessionPlayers(sessionPlayers));
+        setSessionPlayers(sessionPlayers);
+    }
+
+    const handleUpdatePlayerSignatures = (playerSignatures: PlayerSignatures) => {
+        setPlayerSignatures(prevPlayerSignatures => {
+            const newPlayerSignatures = { ...prevPlayerSignatures };
+
+            for (const playerID in playerSignatures) {
+                newPlayerSignatures[playerID] = { ...prevPlayerSignatures[playerID], ...playerSignatures[playerID] };
+            }
+
+            return newPlayerSignatures;
+        });
     }
 
     const handleUpdateTriviaRound = (triviaRound: TriviaRound) => {
@@ -186,6 +219,21 @@ export default function Layout() {
         setSpotlightResponderID(responderID);
     }
 
+    // signatures are sent seperately from everything else, but there's no reason for our components to worry about that
+    const sessionPlayersWithSignatures = useMemo(() => {
+        const newSessionPlayers = cloneSessionPlayers(sessionPlayers);
+
+        for (const playerID in newSessionPlayers) {
+            const signature = playerSignatures[playerID];
+            if (signature) {
+                newSessionPlayers[playerID].signatureImageBase64 = signature.imageBase64;
+                newSessionPlayers[playerID].signatureCanvasPath = signature.canvasPath || [];
+            }
+        }
+
+        return newSessionPlayers;
+    }, [sessionPlayers, playerSignatures]);
+
     let context: LayoutContextData = {
         debugMode: debugMode,
         isSpectator: isSpectator,
@@ -193,7 +241,7 @@ export default function Layout() {
         setIsPlayer: setIsPlayer,
         sessionName: sessionName,
         sessionState: sessionState,
-        sessionPlayers: sessionPlayers,
+        sessionPlayers: sessionPlayersWithSignatures,
         triviaRound: triviaRound,
         categoryIndex: categoryIndex,
         clueIndex: clueIndex,
@@ -202,6 +250,7 @@ export default function Layout() {
 
     return (
         <LayoutContext.Provider value={context}>
+            {!isOffline && <ConnectionStatus />}
             {isPlayer ? <PlayerLayout /> : <HostLayout />}
         </LayoutContext.Provider>
     );

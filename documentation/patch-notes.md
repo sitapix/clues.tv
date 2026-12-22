@@ -1,6 +1,32 @@
 
 # Patch Notes
 
+## _Unreleased_
+
+### Easier to pick up and play
+- The host lobby walks you through it: scan the code, see who's here, press start. Games can now be started from the host screen
+- The QR code works when the game is hosted on your own computer, instead of sending phones to "localhost"
+- Phones always say what's going on and whose turn it is. The host screen says who's picking the next clue
+- Scanning the QR code only asks for your name, and it's remembered for next time
+- Buzz with the space bar when playing on a computer. Quick wager buttons for min, half, and all in
+- Custom games are back in the host menu
+- Everyone's score is shown when the game is over, not just the top three
+- Works with keyboards, screen readers, and reduced motion settings
+- Shows when you've lost your connection, instead of silently doing nothing
+
+---
+
+### Fixes
+- Clues, answers, and other players' wagers and responses are only sent to a device once it's allowed to show them
+- The final clue and its answer no longer flash on screen before the final round is announced
+- Only the host can change settings, and only the right player can pick a clue, buzz or respond
+- Games no longer get stuck when the player whose turn it is disconnects
+- The host voice no longer repeats an old line after being interrupted
+- "Play again" can't start a new game by itself
+- Weekly and monthly leaderboards reset without deleting any scores
+
+---
+
 ## _Version 1.1, with contributions from @snzow and @TheodoreRed_
 
 ### Improved game timing

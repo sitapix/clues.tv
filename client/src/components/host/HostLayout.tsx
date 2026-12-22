@@ -1,5 +1,5 @@
 
-import { Box, Center, Flex } from "@chakra-ui/react";
+import { Box, Center, Flex, Spinner, Text } from "@chakra-ui/react";
 import { AudioType, HostServerSocket, LeaderboardPlayers, LeaderboardStatsSchema, LeaderboardType, NORMAL_GAME_SETTINGS, ServerSocket, SessionAnnouncement, SessionState, SessionTimeoutType, TriviaClueBonus, TriviaGameSettingsPreset, VoiceType } from "jparty-shared";
 import { useContext, useEffect, useRef, useState } from "react";
 import { GoMute } from "react-icons/go";
@@ -178,17 +178,17 @@ export default function HostLayout() {
         switch (leaderboardType) {
             case LeaderboardType.AllTime:
                 {
-                    setAllTimeLeaderboardPlayers(JSON.parse(JSON.stringify(leaderboardPlayers)));
+                    setAllTimeLeaderboardPlayers(leaderboardPlayers);
                 }
                 break;
             case LeaderboardType.Monthly:
                 {
-                    setMonthlyLeaderboardPlayers(JSON.parse(JSON.stringify(leaderboardPlayers)));
+                    setMonthlyLeaderboardPlayers(leaderboardPlayers);
                 }
                 break;
             case LeaderboardType.Weekly:
                 {
-                    setWeeklyLeaderboardPlayers(JSON.parse(JSON.stringify(leaderboardPlayers)));
+                    setWeeklyLeaderboardPlayers(leaderboardPlayers);
                 }
                 break;
         }
@@ -293,7 +293,8 @@ export default function HostLayout() {
         }
 
         if (!context.triviaRound) {
-            throw new Error(`HostLayout: missing trivia round`);
+            // it's on its way
+            return [<Spinner size={"xl"} color={"white"} />, HostComponentState.None];
         }
 
         if ((context.sessionState === SessionState.ReadingCategoryNames) || (context.sessionState === SessionState.PromptClueSelection)) {
@@ -334,9 +335,12 @@ export default function HostLayout() {
 
     return (
         <Box onClick={handleUserInteraction} overflow={"hidden"}>
-            <Box id={"mute-icon-box"}>
-                {isMuted && (<GoMute size={"4em"} color={"white"} />)}
-            </Box>
+            {isMuted && (
+                <button id={"mute-icon-box"}>
+                    <GoMute size={"3em"} />
+                    <Text className={"logo-text"} fontSize={"1.25em"}>click anywhere to turn on sound</Text>
+                </button>
+            )}
 
             <Timer />
             <ServerMessageAlert />

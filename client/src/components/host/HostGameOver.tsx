@@ -1,13 +1,12 @@
 
 import { Box, Button, Heading, Stack } from "@chakra-ui/react";
-import { AudioType, HostSocket, ServerSocket, SessionState } from "jparty-shared";
+import { AudioType, HostSocket } from "jparty-shared";
 import { useContext } from "react";
 
 import HostScoreboard from "./HostScoreboard";
 import { LayoutContext } from "../common/Layout";
 import { emitLeaveSession } from "../common/MenuPanel_Settings";
 import { stopAudio } from "../../misc/audio";
-import { emitMockSocketEvent } from "../../misc/mock-socket";
 import { socket } from "../../misc/socket";
 
 import "../../style/components/HostGameOver.css";
@@ -18,9 +17,6 @@ export default function HostGameOver() {
     const emitPlayAgain = () => {
         socket.emit(HostSocket.PlayAgain);
         stopAudio(AudioType.LongApplause);
-
-        // force this client back to the lobby (using the mock socket for this purpose is a little scuffed I admit)
-        emitMockSocketEvent(ServerSocket.UpdateSessionState, SessionState.Lobby);
     }
 
     return (
@@ -31,8 +27,8 @@ export default function HostGameOver() {
             <HostScoreboard />
 
             <Stack direction={"row"} marginTop={"1em"} justifyContent={"center"}>
-                <Button isDisabled={context.isSpectator} onClick={emitPlayAgain} colorScheme={"blue"} margin={"0.1em"}>play again</Button>
-                <Button onClick={() => emitLeaveSession(false)} colorScheme={"blue"} margin={"0.1em"}>leave session</Button>
+                {!context.isSpectator && <Button onClick={emitPlayAgain} colorScheme={"blue"} size={"lg"} margin={"0.1em"}>play again</Button>}
+                <Button onClick={() => emitLeaveSession(false)} variant={"outline"} colorScheme={"blue"} size={"lg"} margin={"0.1em"}>leave</Button>
             </Stack>
         </Box>
     );

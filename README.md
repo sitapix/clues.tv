@@ -10,39 +10,42 @@ Read the [overview](documentation/overview.md) for a high level description of t
 node packages: "client", "server", and "shared"
 
 ### _Setup_
+You'll need [Node.js](https://nodejs.org) 22 or newer
 ```
--- install node modules in server and client
+# install node modules in server, client and shared
 npm install
 ```
 
-### _Build_
+### _Play_
 ```
--- build server
-npm run build
-
--- build client
-cd client; npm run build
-
--- build server and client
+# build everything, then run the game in production mode
 npm run build-all
+npm run prod
 ```
+Open http://localhost:3000 on your computer or TV, then scan the QR code with any phone that's on the same wifi. The game works without
+any extra setup, but it'll use placeholder trivia clues until you connect a trivia database (see [.env.example](.env.example))
+
+### _Develop_
+```
+# run the server in debug mode (enables client debug tools and additional logging), and restart it whenever its code changes
+npm run dev
+
+# in a second terminal: run the client with hot reloading, connected to that server. open http://localhost:5000
+cd client; npm run dev
+
+# or, run a client that isn't connected to anything (i.e. for iterating UI design)
+cd client; npm run debug
+```
+The QA dashboard at http://localhost:3000/qa runs a host and any number of players in a single tab. It needs a server in debug mode and a
+client that's been built
 
 ### _Test_
 ```
--- run the game in debug mode (enables client debug tools and additional logging)
-npm run debug
+# type check the server and shared packages
+npm run typecheck
 
--- run the game in production mode
-npm run prod
-
--- open the client
-start-process "https://localhost:3000"
-
--- open the QA dashboard
-start-process "https://localhost:3000/qa"
-
--- test a disconnected client with hot reloading (i.e. for iterating UI design)
-cd client; npm run debug
+# run the unit tests, and play through real games against a real server
+npm test
 ```
 
 # License and Disclaimer

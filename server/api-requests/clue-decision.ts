@@ -18,7 +18,7 @@ const CLUE_DECISION_INSTRUCTIONS =
 
 Judge as harshly as a TV game show host would; the goal is to identify if the player genuinely knew the correct answer.`;
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
 const openai = process.env.OPENAI_SECRET_KEY ? new OpenAI({ apiKey: process.env.OPENAI_SECRET_KEY }) : undefined;
 
