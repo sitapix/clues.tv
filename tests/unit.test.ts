@@ -6,6 +6,7 @@ import {
     TriviaGameSettings, TriviaGameSettingsPreset, VoiceLineType
 } from "jparty-shared";
 
+import { formatLocalVoiceText } from "../client/src/misc/local-voice-text";
 import { generateTriviaGame, getNormalizedAnswer } from "../server/api-requests/generate-trivia-game";
 import { getLeaderboardPeriodStartMs } from "../server/api-requests/leaderboard-db";
 import { formatSpokenVoiceLine, validatePlayerName } from "../server/misc/text-utils";
@@ -62,6 +63,34 @@ test("every announcement has something to say", () => {
 test("spoken lines keep single periods", () => {
     assert.equal(formatSpokenVoiceLine("The U.S. spent $3.5 million", VoiceLineType.ReadClue), "The U.S. spent $3.5 million");
     assert.equal(formatSpokenVoiceLine("wait.... what", VoiceLineType.ReadClue), "wait; what");
+});
+
+test("local voice text is spelled out", () => {
+    const spokenTexts: Record<string, string> = {
+        "Henry VIII & Louis XIV": "Henry the eighth & Louis the fourteenth",
+        "Elizabeth II's coronation": "Elizabeth the second's coronation",
+        "Rocky IV and World War II": "Rocky 4 and World War 2",
+        "Super Bowl XLIX": "Super Bowl 49",
+        "Act V": "Act 5",
+        "WWI & WWII": "World War 1 & World War 2",
+        "Malcolm X, Vitamin C and an IV": "Malcolm X, Vitamin C and an IV",
+        "Then I left": "Then I left",
+        "THE CIVIL WAR MIX": "THE CIVIL WAR MIX",
+        "LeBron James & Leonardo DiCaprio": "Lebron James & Leonardo Dicaprio",
+        "From 1914-1918": "From 1914 to 1918",
+        "call 555-867-5309": "call 555-867-5309",
+        "7:30, 7:05 and 7:00": "7 30, 7 oh 5 and 7",
+        "5 1/2 cups, 3/4 full": "5 and one half cups, three quarters full",
+        "on 1/2/1999": "on 1/2/1999",
+        "St. Louis' #1 song, No. 5": "Saint Louis' number 1 song, number 5",
+        "AT&T": "A.T. and T",
+        "a 100 km race": "a 100 kilometers race",
+        "The U.S. spent $3.5 million": "The U.S. spent $3.5 million"
+    };
+
+    for (const [text, spokenText] of Object.entries(spokenTexts)) {
+        assert.equal(formatLocalVoiceText(text), spokenText);
+    }
 });
 
 test("player names", () => {

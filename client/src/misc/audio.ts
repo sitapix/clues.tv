@@ -3,6 +3,7 @@ import { AudioType, DEFAULT_VOICE_SPEED, HostSocket, VoiceType, VolumeType } fro
 
 import { isMobile } from "react-device-detect";
 
+import { synthesizeLocalVoice } from "./local-voice";
 import { socket } from "./socket";
 import { LocalStorageKey } from "./ui-constants";
 
@@ -538,6 +539,46 @@ export function unlockVoiceAudio() {
 export function playOpenAIVoice(voiceType: VoiceType, voiceLine: string, voiceSpeed: number = DEFAULT_VOICE_SPEED) {
     stopVoiceInProgress();
 
+    // stream the audio straight from the server so playback can begin before the whole file is ready
+    const sessionName = localStorage[LocalStorageKey.SessionName] || "";
+    const src = `/api/voice?sessionName=${encodeURIComponent(sessionName)}&voiceType=${voiceType}&voiceLine=${encodeURIComponent(voiceLine)}`;
+
+    // if the API stream fails for some reason: fall back to the browser's built-in voice
+    playVoiceAudio(src, voiceLine, voiceSpeed, () => playSpeechSynthesisVoice(voiceType, voiceLine, voiceSpeed));
+}
+
+let localVoiceObjectURL: string | undefined;
+
+export async function playLocalVoice(voiceLine: string, voiceSpeed: number = DEFAULT_VOICE_SPEED) {
+    stopVoiceInProgress();
+
+    const voiceToken = currentVoiceToken;
+    const playFallbackVoice = () => playSpeechSynthesisVoice(VoiceType.ClassicFeminine, voiceLine, voiceSpeed);
+
+    try {
+        const audioBlob = await synthesizeLocalVoice(voiceLine);
+
+        // another voice line started while this one was being generated
+        if (voiceToken !== currentVoiceToken) {
+            return;
+        }
+
+        if (localVoiceObjectURL) {
+            URL.revokeObjectURL(localVoiceObjectURL);
+        }
+
+        localVoiceObjectURL = URL.createObjectURL(audioBlob);
+        playVoiceAudio(localVoiceObjectURL, voiceLine, voiceSpeed, playFallbackVoice);
+    }
+    catch (e) {
+        if (voiceToken === currentVoiceToken) {
+            console.error(e);
+            playFallbackVoice();
+        }
+    }
+}
+
+function playVoiceAudio(src: string, voiceLine: string, voiceSpeed: number, playFallbackVoice: () => void) {
     const voiceToken = currentVoiceToken;
     const audio = modernVoiceAudio;
 
@@ -545,14 +586,9 @@ export function playOpenAIVoice(voiceType: VoiceType, voiceLine: string, voiceSp
         socket.emit(HostSocket.UpdateVoiceDuration, voiceLine, 0);
     }
 
-    audio.onerror = () => {
-        // the API stream failed for some reason... fall back to the browser's built-in voice
-        playSpeechSynthesisVoice(voiceType, voiceLine, voiceSpeed);
-    }
+    audio.onerror = playFallbackVoice;
 
-    // stream the audio straight from the server so playback can begin before the whole file is ready
-    const sessionName = localStorage[LocalStorageKey.SessionName] || "";
-    audio.src = `/api/voice?sessionName=${encodeURIComponent(sessionName)}&voiceType=${voiceType}&voiceLine=${encodeURIComponent(voiceLine)}`;
+    audio.src = src;
     audio.defaultPlaybackRate = voiceSpeed;
     audio.playbackRate = voiceSpeed;
 
@@ -564,7 +600,7 @@ export function playOpenAIVoice(voiceType: VoiceType, voiceLine: string, voiceSp
     // (being interrupted by the next voice line counts as a failure too, and we definitely don't want to talk over that)
     audio.play().catch(() => {
         if (voiceToken === currentVoiceToken) {
-            playSpeechSynthesisVoice(voiceType, voiceLine, voiceSpeed);
+            playFallbackVoice();
         }
     });
 }

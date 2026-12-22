@@ -116,6 +116,7 @@ export default function MenuPanel_Credits() {
 
               <CreditRow label="Host Voices">
                 <Text>OpenAI tts-1</Text>
+                <Text>mesm-tts Heart v3 (mesmer.tools)</Text>
               </CreditRow>
 
               <CreditRow label="Music">

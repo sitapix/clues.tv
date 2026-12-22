@@ -222,6 +222,10 @@ export default function MenuPanel_Settings({
       );
     }
 
+    if (!masculine) {
+      options.push({ value: VoiceType.LocalFeminine, label: "Heart (runs on this device)" });
+    }
+
     const classicVoiceType = masculine
       ? VoiceType.ClassicMasculine
       : VoiceType.ClassicFeminine;
@@ -242,6 +246,10 @@ export default function MenuPanel_Settings({
   const feminineVoiceOptions = getHostVoiceOptions(false);
 
   const getHostVoiceValueFromSession = () => {
+    if (voiceType === VoiceType.LocalFeminine) {
+      return voiceType;
+    }
+
     if (
       !modernVoicesDisabled &&
       (voiceType === VoiceType.ModernMasculine ||
@@ -297,7 +305,8 @@ export default function MenuPanel_Settings({
 
     if (
       value === VoiceType.ModernMasculine ||
-      value === VoiceType.ModernFeminine
+      value === VoiceType.ModernFeminine ||
+      value === VoiceType.LocalFeminine
     ) {
       emitUpdateVoiceType(value as VoiceType);
       return;
@@ -531,7 +540,7 @@ export default function MenuPanel_Settings({
                         </optgroup>
                       </Select>
 
-                      {modernVoicesDisabled && (
+                      {modernVoicesDisabled && voiceType !== VoiceType.LocalFeminine && (
                         <Text mt={2} fontSize="sm" color={muted}>
                           <i>
                             Using your browser&apos;s built-in voices. Google

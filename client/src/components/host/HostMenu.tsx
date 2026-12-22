@@ -22,6 +22,7 @@ import MenuPanel_Debug from "../common/MenuPanel_Debug";
 import MenuPanel_Feedback from "../common/MenuPanel_Feedback";
 import MenuPanel_Settings from "../common/MenuPanel_Settings";
 import { socket } from "../../misc/socket";
+import { loadLocalVoice } from "../../misc/local-voice";
 import { Layer } from "../../misc/ui-constants";
 
 export default function HostMenu() {
@@ -46,6 +47,12 @@ export default function HostMenu() {
     modernVoicesDisabled: boolean
   ) => {
     setVoiceType(voiceType);
+
+    // download the local voice ahead of time so that it's ready for its first line
+    if (voiceType === VoiceType.LocalFeminine) {
+      loadLocalVoice().catch(console.error);
+    }
+
     setModernVoicesDisabled(modernVoicesDisabled);
   };
 

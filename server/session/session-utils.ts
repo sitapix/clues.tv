@@ -50,9 +50,9 @@ setInterval(() => {
 export function createSession(sessionName: string, hostID: string, clientID: string) {
     sessions[sessionName] = new Session(sessionName, hostID, clientID);
 
-    // modern masculine is normally the default, but we can't use it if open AI TTS is disabled
+    // modern masculine is normally the default, but we can't use it if open AI TTS is disabled. the local voice is the next best thing
     if (!process.env.USE_OPENAI_TTS) {
-        sessions[sessionName].voiceType = VoiceType.ClassicMasculine;
+        sessions[sessionName].voiceType = VoiceType.LocalFeminine;
     }
 
     return sessions[sessionName];
