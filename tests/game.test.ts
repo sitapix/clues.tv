@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 
 import {
-    AttemptReconnectResult, CheatSocket, ClientSocket, HostServerSocket, HostSocket, Player, PlayerSocket, PlayerState, ServerSocket, SessionPlayers,
+    AttemptReconnectResult, CheatSocket, ClientSocket, HostServerSocket, HostSocket, Player, PlayerSignature, PlayerSignatures, PlayerSocket, PlayerState, ServerSocket, SessionPlayers,
     SessionState, SessionTimeoutType, TriviaRound
 } from "jparty-shared";
 import { io as connect, Socket } from "socket.io-client";
@@ -182,6 +182,33 @@ test("clients only find out what they're allowed to know", async () => {
     assert.ok(host.round!.categories[categoryIndex].clues[clueIndex].answer);
     assert.ok(players[0].round!.categories[categoryIndex].clues[clueIndex].question);
     assert.equal(players[0].round!.categories[categoryIndex].clues[clueIndex].answer, "");
+});
+
+test("signatures can be edited and erased by whoever drew them", async () => {
+    const { players: [alice, bob] } = await createGame("alice", "bob");
+
+    const received: Record<string, PlayerSignature> = {};
+    for (const [name, client] of Object.entries({ alice, bob })) {
+        client.socket.on(ServerSocket.UpdatePlayerSignatures, (signatures: PlayerSignatures) => {
+            received[name] = { ...received[name], ...signatures[alice.socket.id!] };
+        });
+    }
+
+    const image = "data:image/png;base64,AAAA";
+    const strokes = [{ drawMode: true, strokeColor: "white", strokeWidth: 6, paths: [{ x: 1, y: 2 }] }];
+
+    alice.socket.emit(PlayerSocket.UpdateSignature, image, strokes);
+    await until(() => received.alice?.canvasPath && received.bob, "both players receive the signature");
+
+    assert.deepEqual(received.alice, { imageBase64: image, canvasPath: strokes });
+    assert.deepEqual(received.bob, { imageBase64: image }, "nobody else needs the strokes");
+
+    alice.socket.emit(PlayerSocket.UpdateSignature, "", []);
+    await until(() => !received.bob.imageBase64 && !received.alice.canvasPath?.length, "the signature is erased");
+    assert.deepEqual(alice.messages, []);
+
+    alice.socket.emit(PlayerSocket.UpdateSignature, "https://example.com/image.png", strokes);
+    await until(() => alice.messages.length, "anything other than an image is rejected");
 });
 
 test("only the right player can act, and players can't control the host", async () => {

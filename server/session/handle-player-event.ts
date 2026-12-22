@@ -123,7 +123,8 @@ function handleUpdateSignature(socket: Socket, sessionName: string, imageBase64:
         return;
     }
 
-    if ((typeof imageBase64 !== "string") || !imageBase64.startsWith("data:image/") || (imageBase64.length > MAX_SIGNATURE_IMAGE_LENGTH) ||
+    // an empty image means that this player erased their signature
+    if ((typeof imageBase64 !== "string") || (imageBase64 && !imageBase64.startsWith("data:image/")) || (imageBase64.length > MAX_SIGNATURE_IMAGE_LENGTH) ||
         !Array.isArray(canvasPath) || (canvasPath.length > MAX_SIGNATURE_PATHS)) {
         socket.emit(ServerSocket.Message, new ServerSocketMessage("That drawing is too detailed to save. Try something simpler", true));
         return;
@@ -131,6 +132,9 @@ function handleUpdateSignature(socket: Socket, sessionName: string, imageBase64:
 
     session.updatePlayerSignature(socket.id, imageBase64, canvasPath);
     emitPlayerSignatures(sessionName, [socket.id]);
+
+    // only the player who drew this gets the strokes it's made of, so that they can edit it later
+    emitPlayerSignatures(sessionName, [socket.id], socket);
 }
 
 async function handleStartGame(socket: Socket, sessionName: string, callback: PlayerSocketCallback[PlayerSocket.StartGame]) {

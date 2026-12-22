@@ -3,7 +3,7 @@ import { Box, Button, Heading, IconButton, Stack } from "@chakra-ui/react";
 import { Player, PlayerSocket } from "jparty-shared";
 import { useEffect, useRef, useState } from "react";
 import { FaRedo, FaTrash, FaUndo } from "react-icons/fa";
-import { CanvasPath, ReactSketchCanvas, ReactSketchCanvasRef } from "react-sketch-canvas";
+import { ReactSketchCanvas, ReactSketchCanvasRef } from "react-sketch-canvas";
 
 import { socket } from "../../misc/socket";
 
@@ -18,7 +18,12 @@ export default function PlayerSignature({ player, setIsEditingSignature }: Playe
     const canvasRef = useRef<ReactSketchCanvasRef>(null);
     const didLoadSignatureRef = useRef(false);
 
-    const [canUpdate, setCanUpdate] = useState(false);
+    const [hasChanges, setHasChanges] = useState(false);
+
+    // the canvas has its own history, but it doesn't tell us where we are in it.
+    // it also breaks if we redo when there's nothing to redo, so these have to match it exactly
+    const [numUndos, setNumUndos] = useState(0);
+    const [numRedos, setNumRedos] = useState(0);
 
     useEffect(() => {
         if (didLoadSignatureRef.current) {
@@ -26,53 +31,66 @@ export default function PlayerSignature({ player, setIsEditingSignature }: Playe
         }
 
         didLoadSignatureRef.current = true;
-        canvasRef.current?.loadPaths(player.signatureCanvasPath);
+
+        // load one stroke at a time, so that each of them can be undone separately
+        for (const path of player.signatureCanvasPath) {
+            canvasRef.current?.loadPaths([path]);
+        }
+
+        setNumUndos(player.signatureCanvasPath.length);
     }, []);
 
-    const emitUpdateSignature = (imageBase64: string, canvasPath: CanvasPath[]) => {
-        socket.emit(PlayerSocket.UpdateSignature, imageBase64, canvasPath);
-        setIsEditingSignature(false);
-    }
-
     const onStroke = () => {
-        if (!canUpdate) {
-            setCanUpdate(true);
-        }
+        setNumUndos(numUndos => numUndos + 1);
+        setHasChanges(true);
     }
 
     const undo = () => {
         canvasRef.current?.undo();
-        onStroke();
+        setNumUndos(numUndos - 1);
+        setNumRedos(numRedos + 1);
+        setHasChanges(true);
     }
 
     const redo = () => {
         canvasRef.current?.redo();
-        onStroke();
+        setNumUndos(numUndos + 1);
+        setNumRedos(numRedos - 1);
+        setHasChanges(true);
     }
 
+    // this is just another step in the history, in case it was an accident
     const clearCanvas = () => {
-        canvasRef.current?.resetCanvas();
-        onStroke();
+        canvasRef.current?.clearCanvas();
+        setNumUndos(numUndos + 1);
+        setNumRedos(0);
+        setHasChanges(true);
     }
 
-    const saveSignature = () => {
-        canvasRef.current?.exportImage("png")
-            .then(imageBase64 => {
-                canvasRef.current?.exportPaths()
-                    .then(canvasPath => {
-                        emitUpdateSignature(imageBase64, canvasPath);
-                    });
-            });
+    const saveSignature = async () => {
+        const canvas = canvasRef.current;
+        if (!canvas) {
+            return;
+        }
+
+        const canvasPath = await canvas.exportPaths();
+
+        // a blank image would look like a mistake. without one, we'll go back to showing the first letter of their name
+        const imageBase64 = canvasPath.length ? await canvas.exportImage("png") : "";
+
+        socket.emit(PlayerSocket.UpdateSignature, imageBase64, canvasPath);
+        setIsEditingSignature(false);
     }
 
     return (
         <Box>
-            <Heading className={"title-text"} fontSize={"2em"}>Draw your signature</Heading>
+            <Heading className={"title-text"} fontSize={"2em"}>{player.signatureImageBase64 ? "Edit" : "Draw"} your signature</Heading>
             <Button onClick={() => setIsEditingSignature(false)} className={"secondary-button"} margin={"0.5em"}>
                 Cancel
             </Button>
 
-            <Box className={"signature-tile signature-screen"} height={"12em"} width={"18em"} maxWidth={"100%"} marginLeft={"auto"} marginRight={"auto"} marginTop={"1em"}>
+            {/* there's nothing to redo as soon as a new stroke begins */}
+            <Box onPointerDownCapture={() => setNumRedos(0)} className={"signature-tile signature-screen"} height={"12em"} width={"18em"} maxWidth={"100%"} marginLeft={"auto"} marginRight={"auto"} marginTop={"1em"}>
                 <ReactSketchCanvas
                     ref={canvasRef}
                     style={{}}
@@ -84,12 +102,12 @@ export default function PlayerSignature({ player, setIsEditingSignature }: Playe
             </Box>
 
             <Stack direction={"row"} justifyContent={"center"} marginTop={"1em"} paddingLeft={"1em"} paddingRight={"1em"}>
-                <IconButton className={"secondary-button"} aria-label={"Undo"} icon={<FaUndo />} onClick={undo} />
-                <IconButton className={"secondary-button"} aria-label={"Redo"} icon={<FaRedo />} onClick={redo} />
+                <IconButton className={"secondary-button"} aria-label={"Undo"} icon={<FaUndo />} isDisabled={!numUndos} onClick={undo} />
+                <IconButton className={"secondary-button"} aria-label={"Redo"} icon={<FaRedo />} isDisabled={!numRedos} onClick={redo} />
                 <IconButton className={"secondary-button"} aria-label={"Start over"} icon={<FaTrash />} onClick={clearCanvas} />
             </Stack>
 
-            <Button isDisabled={!canUpdate} onClick={saveSignature} className={"primary-button"} size={"lg"} width={"100%"} marginTop={"1em"}>Save</Button>
+            <Button isDisabled={!hasChanges} onClick={saveSignature} className={"primary-button"} size={"lg"} width={"100%"} marginTop={"1em"}>Save</Button>
         </Box>
     );
 }
