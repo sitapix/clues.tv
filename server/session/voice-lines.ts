@@ -1,5 +1,6 @@
 import {
     ALL_PLAY_REVEAL_CLUE_DECISION_VOICE_LINES,
+    ANOTHER_WAGER_BONUS_VOICE_LINES,
     CHECKING_RESPONSE_VOICE_LINES,
     CLEARED_CATEGORY_PROMPT_CLUE_SELECTION_VOICE_LINES,
     CLOSE_FINAL_VOICE_LINES,
@@ -9,13 +10,10 @@ import {
     FIRST_PROMPT_CLUE_SELECTION_VOICE_LINES,
     FIRST_WAGER_BONUS_VOICE_LINES,
     getEnumName,
-    getOrdinalString,
     getRandomChoiceNoRepeat,
     HOST_REACTION_VOICE_LINES,
     INTRODUCE_ALL_WAGER_CLUE_VOICE_LINES,
     LAST_WAGER_BONUS_VOICE_LINES,
-    LEADERBOARD_GAME_OVER_VOICE_LINES,
-    LEADERBOARD_TYPE_DISPLAY_NAMES,
     NOBODY_BUZZED_VOICE_LINES,
     PLAYED_ALONG_CORRECTLY_VOICE_LINES,
     PROMPT_CLUE_SELECTION_VOICE_LINES,
@@ -32,10 +30,16 @@ import {
     REVEAL_FIRST_FINAL_WAGER_VOICE_LINES,
     RULING_REVERSED_VOICE_LINES,
     RUNAWAY_FINAL_VOICE_LINES,
+    SECOND_TO_LAST_WAGER_BONUS_VOICE_LINES,
     SECOND_WAGER_BONUS_VOICE_LINES,
     SESSION_ANNOUNCEMENT_VOICE_LINES,
     SessionAnnouncement,
+    START_DOUBLE_ROUND_LEADER_VOICE_LINES,
+    START_DOUBLE_ROUND_VOICE_LINES,
+    START_FINAL_ROUND_LEADER_VOICE_LINES,
+    START_ROUND_LEADER_VOICE_LINES,
     TIED_FINAL_VOICE_LINES,
+    TIED_GAME_OVER_VOICE_LINES,
     TOSSUP_REVEAL_CLUE_DECISION_VOICE_LINES,
     TriviaClueBonus,
     TriviaClueDecision,
@@ -77,6 +81,57 @@ function describeFinalStandings(session: Session) {
 export function didClueSelectorClearCategory(session: Session) {
     const clueSelector = session.players[session.clueSelectorID];
     return !!clueSelector && !!session.getCurrentCategory()?.didPlayerClear(clueSelector.clientID);
+}
+
+// custom games can have any number of these, so count what's really left
+function getWagerBonusVoiceLines({ triviaGame, roundIndex, wagerBonusCount }: Session) {
+    const [numLeftInRound = 0, ...numLeftInOtherRounds] = (triviaGame?.rounds ?? [])
+        .slice(roundIndex)
+        .map(round => round.categories.flatMap(category => category.clues).filter(clue => clue.bonus === TriviaClueBonus.Wager && !clue.completed).length);
+    const isAnyLeftLater = numLeftInOtherRounds.some(numLeft => numLeft > 0);
+
+    if (!numLeftInRound && !isAnyLeftLater) {
+        return LAST_WAGER_BONUS_VOICE_LINES;
+    }
+
+    if (wagerBonusCount <= 1) {
+        return FIRST_WAGER_BONUS_VOICE_LINES;
+    }
+
+    if (numLeftInRound === 1) {
+        return SECOND_TO_LAST_WAGER_BONUS_VOICE_LINES;
+    }
+
+    return wagerBonusCount === 2 ? SECOND_WAGER_BONUS_VOICE_LINES : ANOTHER_WAGER_BONUS_VOICE_LINES;
+}
+
+// the whole room can see the scoreboard, so the host only gets to say what's true
+function getAnnouncementVoiceLines(session: Session, announcement: SessionAnnouncement) {
+    // someone who's broke isn't much of a leader, but they can still win
+    const leader = session.getCurrentLeader();
+    const hasLeader = !!leader && leader.score > 0;
+
+    switch (announcement) {
+        case SessionAnnouncement.ClueBonusWager:
+            return getWagerBonusVoiceLines(session);
+        case SessionAnnouncement.StartRound: {
+            const { triviaGame, roundIndex } = session;
+            const clueValueStep = triviaGame?.rounds[roundIndex]?.settings.clueValueStep;
+            const prevClueValueStep = triviaGame?.rounds[roundIndex - 1]?.settings.clueValueStep;
+
+            if (roundIndex === 1 && clueValueStep && prevClueValueStep && clueValueStep === prevClueValueStep * 2) {
+                return hasLeader ? START_DOUBLE_ROUND_LEADER_VOICE_LINES : START_DOUBLE_ROUND_VOICE_LINES;
+            }
+
+            return hasLeader ? START_ROUND_LEADER_VOICE_LINES : SESSION_ANNOUNCEMENT_VOICE_LINES[announcement];
+        }
+        case SessionAnnouncement.StartFinalRound:
+            return hasLeader ? START_FINAL_ROUND_LEADER_VOICE_LINES : SESSION_ANNOUNCEMENT_VOICE_LINES[announcement];
+        case SessionAnnouncement.GameOver:
+            return leader ? SESSION_ANNOUNCEMENT_VOICE_LINES[announcement] : TIED_GAME_OVER_VOICE_LINES;
+        default:
+            return SESSION_ANNOUNCEMENT_VOICE_LINES[announcement];
+    }
 }
 
 // decide what the host should say. returns undefined if there's nothing worth saying
@@ -127,19 +182,7 @@ export function chooseVoiceLine(session: Session, type: VoiceLineType, subject?:
                     break;
                 }
 
-                if (session.currentAnnouncement === SessionAnnouncement.ClueBonusWager) {
-                    if (session.wagerBonusCount <= 1) {
-                        voiceLine = getRandomChoiceNoRepeat(FIRST_WAGER_BONUS_VOICE_LINES);
-                    } else if (session.wagerBonusCount === 2) {
-                        voiceLine = getRandomChoiceNoRepeat(SECOND_WAGER_BONUS_VOICE_LINES);
-                    } else {
-                        voiceLine = getRandomChoiceNoRepeat(LAST_WAGER_BONUS_VOICE_LINES);
-                    }
-                } else if (session.currentAnnouncement === SessionAnnouncement.GameOver && session.getCurrentLeader()?.claimedLeaderboardSpot) {
-                    voiceLine = getRandomChoiceNoRepeat(LEADERBOARD_GAME_OVER_VOICE_LINES);
-                } else {
-                    voiceLine = getRandomChoiceNoRepeat(SESSION_ANNOUNCEMENT_VOICE_LINES[session.currentAnnouncement]);
-                }
+                voiceLine = getRandomChoiceNoRepeat(getAnnouncementVoiceLines(session, session.currentAnnouncement));
 
                 const standings = session.currentAnnouncement === SessionAnnouncement.ClueBonusAllWager ? describeFinalStandings(session) : undefined;
                 if (standings) {
@@ -316,14 +359,6 @@ export function chooseVoiceLine(session: Session, type: VoiceLineType, subject?:
     if (leader) {
         voiceLine = voiceLine.replaceAll(VoiceLineVariable.LeaderName, () => leader.name);
         voiceLine = voiceLine.replaceAll(VoiceLineVariable.LeaderScore, () => `${leader.score} dollars`);
-
-        const claimedSpot = leader.claimedLeaderboardSpot;
-        if (claimedSpot) {
-            voiceLine = voiceLine.replaceAll(
-                VoiceLineVariable.ClaimedLeaderboardSpot,
-                () => `the ${getOrdinalString(claimedSpot.spot)} spot on the ${LEADERBOARD_TYPE_DISPLAY_NAMES[claimedSpot.type]} leaderboard`
-            );
-        }
     }
 
     voiceLine = formatSpokenVoiceLine(voiceLine, type);

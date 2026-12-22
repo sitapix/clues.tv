@@ -1,16 +1,10 @@
 import { Box, Flex, Text } from "@chakra-ui/react";
-import { getSortedSessionPlayers, LeaderboardType, type Player, type SessionPlayers } from "jparty-shared";
+import { getSortedSessionPlayers, type Player, type SessionPlayers } from "jparty-shared";
 
 import Signature from "../common/Signature";
 import { formatDollarValueString, formatOrdinal, formatPlayerName, getPlace, getScoreFontSize } from "../../misc/client-utils";
 
 import "../../style/components/HostScoreboard.css";
-
-const LEADERBOARD_SPOT_LABELS: Record<LeaderboardType, string> = {
-    [LeaderboardType.AllTime]: "all time",
-    [LeaderboardType.Monthly]: "this month",
-    [LeaderboardType.Weekly]: "this week"
-};
 
 const NUM_PODIUM_PLAYERS = 3;
 
@@ -37,11 +31,6 @@ function Podium({ player, place, index }: PodiumProps) {
             <Text className={"podium-name"}>
                 {formatOrdinal(place)} · {formatPlayerName(player.name)}
             </Text>
-            {player.claimedLeaderboardSpot && (
-                <Text className={"podium-leaderboard-spot"}>
-                    #{player.claimedLeaderboardSpot.spot} {LEADERBOARD_SPOT_LABELS[player.claimedLeaderboardSpot.type]}
-                </Text>
-            )}
         </Box>
     );
 }

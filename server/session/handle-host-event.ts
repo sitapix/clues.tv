@@ -4,11 +4,13 @@ import {
     HostSocket,
     isClueYearRangeValid,
     isEnumValue,
+    MAX_SCORE_ADJUSTMENT,
     PauseReason,
     ServerSocket,
     ServerSocketMessage,
     type Serialized,
     SessionState,
+    type SocketID,
     TriviaGameSettings,
     TriviaGameSettingsPreset,
     type UntrustedEventArgs,
@@ -17,10 +19,11 @@ import {
 import { generate as generateRandomWord } from "random-words";
 
 import { SocketAudience } from "./audience.js";
-import { emitLeaderboardUpdate, getSocketGame, joinAsHost, leaveRoom, runSafely } from "./client-connections.js";
+import { getSocketGame, joinAsHost, leaveRoom, runSafely } from "./client-connections.js";
 import type { GameFlow } from "./game-flow.js";
 import { createSession, deleteSession, getGame } from "./sessions.js";
 import type { GameSocket } from "./sockets.js";
+import { getGameGenerationErrorMessage } from "../api-requests/trivia-db.js";
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 import { formatText } from "../misc/text-utils.js";
 
@@ -110,7 +113,7 @@ async function rollGame(socket: GameSocket, game: GameFlow) {
             return;
         }
     } catch (e) {
-        game.handleError(e, socket.id, "Couldn't find enough clues for a game with those settings. Try a wider range of years");
+        game.handleError(e, socket.id, getGameGenerationErrorMessage(e));
     }
 
     if (session.state === SessionState.Lobby) {
@@ -206,7 +209,7 @@ async function handleGenerateCustomGame(
             return;
         }
     } catch (e) {
-        game.handleError(e, socket.id, "Couldn't find enough clues for a game with those settings");
+        game.handleError(e, socket.id, getGameGenerationErrorMessage(e));
         callback(false);
         return;
     }
@@ -232,11 +235,15 @@ function handlePlayAgain(socket: GameSocket, game: GameFlow) {
 
     game.playAgain();
 
-    return Promise.all([emitLeaderboardUpdate(socket), rollGame(socket, game)]);
+    return rollGame(socket, game);
+}
+
+function isPlayerID({ session }: GameFlow, playerID: unknown): playerID is SocketID {
+    return typeof playerID === "string" && Object.hasOwn(session.players, playerID);
 }
 
 function handleRemovePlayer(socket: GameSocket, game: GameFlow, ...[playerID]: UntrustedEventArgs<typeof HostSocket.RemovePlayer>) {
-    if (typeof playerID !== "string" || !Object.hasOwn(game.session.players, playerID)) {
+    if (!isPlayerID(game, playerID)) {
         return;
     }
 
@@ -248,6 +255,26 @@ function handleRemovePlayer(socket: GameSocket, game: GameFlow, ...[playerID]: U
     }
 
     game.removePlayer(playerID);
+}
+
+// ==================
+// fixing mistakes
+// ==================
+function handleOverturnRuling(_: GameSocket, game: GameFlow, ...[playerID, clueID]: UntrustedEventArgs<typeof HostSocket.OverturnRuling>) {
+    if (isPlayerID(game, playerID) && typeof clueID === "number") {
+        game.overturnRuling(playerID, clueID);
+    }
+}
+
+function handleAdjustScore(_: GameSocket, game: GameFlow, ...[playerID, amount]: UntrustedEventArgs<typeof HostSocket.AdjustScore>) {
+    // there's no score to fix until the game starts
+    if (!isPlayerID(game, playerID) || game.session.state === SessionState.Lobby) {
+        return;
+    }
+
+    if (typeof amount === "number" && Number.isInteger(amount) && Math.abs(amount) <= MAX_SCORE_ADJUSTMENT) {
+        game.adjustScore(playerID, amount);
+    }
 }
 
 // ==================
@@ -296,6 +323,8 @@ const creatorHandlers: { [E in CreatorEvent]: (socket: GameSocket, game: GameFlo
     [HostSocket.PlayAgain]: handlePlayAgain,
     [HostSocket.UpdatePaused]: (_, game, isPaused) => game.setPaused(PauseReason.Manual, !!isPaused),
     [HostSocket.RemovePlayer]: handleRemovePlayer,
+    [HostSocket.OverturnRuling]: handleOverturnRuling,
+    [HostSocket.AdjustScore]: handleAdjustScore,
     [HostSocket.UpdateVoiceType]: handleUpdateVoiceType,
     [HostSocket.UpdateVoiceSpeed]: handleUpdateVoiceSpeed,
     [HostSocket.UpdateVoiceDuration]: handleUpdateVoiceDuration

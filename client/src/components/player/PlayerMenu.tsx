@@ -7,7 +7,6 @@ import PlayerSheet from "./PlayerSheet";
 import FitScreen from "../common/FitScreen";
 import MenuPanel_Credits from "../common/MenuPanel_Credits";
 import MenuPanel_Debug from "../common/MenuPanel_Debug";
-import MenuPanel_Feedback from "../common/MenuPanel_Feedback";
 import { DebugCommand, handleDebugCommand } from "../../misc/debug-command";
 import { Layer } from "../../misc/ui-constants";
 import { useSession } from "../../session/session-context";
@@ -52,7 +51,6 @@ export default function PlayerMenu() {
                     header={
                         <TabList className={"player-sheet-tabs"}>
                             <Tab>Settings</Tab>
-                            <Tab>Feedback</Tab>
                             <Tab>Credits</Tab>
                             {context.debugMode && <Tab>Debug</Tab>}
                         </TabList>
@@ -62,11 +60,6 @@ export default function PlayerMenu() {
                         <TabPanel>
                             <FitScreen>
                                 <PlayerSettings />
-                            </FitScreen>
-                        </TabPanel>
-                        <TabPanel>
-                            <FitScreen>
-                                <MenuPanel_Feedback />
                             </FitScreen>
                         </TabPanel>
                         <TabPanel>

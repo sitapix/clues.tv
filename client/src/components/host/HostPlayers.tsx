@@ -1,5 +1,14 @@
-import { Box, Button, Flex, Text } from "@chakra-ui/react";
-import { getSortedSessionPlayers, HostSocket, SessionState, type SocketID } from "jparty-shared";
+import { Box, Button, Flex, Input, Text } from "@chakra-ui/react";
+import {
+    canHostOverturnDecision,
+    HostSocket,
+    MAX_SCORE_ADJUSTMENT,
+    type Player,
+    SessionState,
+    type SocketID,
+    TriviaClueBonus,
+    TriviaClueDecision
+} from "jparty-shared";
 import { useState } from "react";
 
 import Signature from "../common/Signature";
@@ -7,12 +16,87 @@ import { formatDollarValueString, formatPlayerName } from "../../misc/client-uti
 import { socket } from "../../misc/socket";
 import { useSession } from "../../session/session-context";
 
+const DEFAULT_SCORE_ADJUSTMENT = "200";
+
+// the host has the last word on every score, no matter what the judge or the players think
+function ScoreFixer({ playerID, player }: { playerID: SocketID; player: Player }) {
+    const context = useSession();
+    const [amountText, setAmountText] = useState(DEFAULT_SCORE_ADJUSTMENT);
+
+    const amount = parseInt(amountText, 10);
+    const isAmountInvalid = !(amount > 0 && amount <= MAX_SCORE_ADJUSTMENT);
+
+    const name = formatPlayerName(player.name);
+    const info = player.clueDecisionInfo;
+
+    // don't spoil a decision that the big screen hasn't revealed yet
+    const isRevealed = context.sessionState !== SessionState.WaitingForClueDecision || info?.clue.bonus === TriviaClueBonus.AllWager;
+    const canOverturn = !!info && isRevealed && canHostOverturnDecision(info);
+
+    return (
+        <Box className={"score-fixer"}>
+            {canOverturn && (
+                <Flex className={"score-fixer-row"}>
+                    <Text flex={1} minWidth={0} overflowWrap={"anywhere"}>
+                        {info.response ? `Said "${info.response}"` : "Didn't answer"}, ruled <b>{info.decision}</b>
+                    </Text>
+                    <Button
+                        onClick={() => socket.emit(HostSocket.OverturnRuling, playerID, info.clue.id)}
+                        className={"primary-button"}
+                        size={"sm"}
+                        flexShrink={0}
+                        aria-label={`Rule ${name}'s last answer ${info.decision === TriviaClueDecision.Correct ? "incorrect" : "correct"}`}
+                    >
+                        {info.decision === TriviaClueDecision.Correct ? "Make it incorrect" : "Make it correct"}
+                    </Button>
+                </Flex>
+            )}
+
+            <Flex className={"score-fixer-row"}>
+                <Text flex={1}>Change their score by</Text>
+                <Button
+                    onClick={() => socket.emit(HostSocket.AdjustScore, playerID, -amount)}
+                    isDisabled={isAmountInvalid}
+                    className={"secondary-button"}
+                    size={"sm"}
+                    aria-label={`Take $${amountText} away from ${name}`}
+                >
+                    Take away
+                </Button>
+                <Input
+                    value={amountText}
+                    onChange={e => setAmountText(e.target.value.replace(/\D/g, ""))}
+                    aria-label={"Dollars"}
+                    inputMode={"numeric"}
+                    maxLength={7}
+                    size={"sm"}
+                    width={"6em"}
+                    textAlign={"center"}
+                />
+                <Button
+                    onClick={() => socket.emit(HostSocket.AdjustScore, playerID, amount)}
+                    isDisabled={isAmountInvalid}
+                    className={"secondary-button"}
+                    size={"sm"}
+                    aria-label={`Give $${amountText} to ${name}`}
+                >
+                    Give
+                </Button>
+            </Flex>
+        </Box>
+    );
+}
+
 export default function HostPlayers() {
     const context = useSession();
     const [removingPlayerID, setRemovingPlayerID] = useState<SocketID | undefined>();
+    // a player's socket ID changes when they reconnect, but this doesn't
+    const [fixingClientID, setFixingClientID] = useState<string | undefined>();
 
-    const isInGame = context.sessionState !== SessionState.Lobby && context.sessionState !== SessionState.GameOver;
-    const players = getSortedSessionPlayers(context.sessionPlayers);
+    const isLobby = context.sessionState === SessionState.Lobby;
+    const isInGame = !isLobby && context.sessionState !== SessionState.GameOver;
+    // sorted by name instead of score. otherwise, fixing a score could move someone else under the cursor
+    const players = Object.entries(context.sessionPlayers).sort(([_a, a], [_b, b]) => a.name.localeCompare(b.name));
 
     const emitRemovePlayer = (playerID: SocketID) => {
         socket.emit(HostSocket.RemovePlayer, playerID);
@@ -27,46 +111,64 @@ export default function HostPlayers() {
         <Box id={"host-players"}>
             {players.map(([playerID, player]) => {
                 const isRemoving = playerID === removingPlayerID;
+                const isFixing = !isLobby && !context.isSpectator && !player.removed && !isRemoving && player.clientID === fixingClientID;
 
                 return (
-                    <Flex key={player.clientID} className={"host-player"}>
-                        <Box className={"signature-tile"}>
-                            <Signature player={player} />
-                        </Box>
+                    <Box key={player.clientID} className={"host-player"}>
+                        <Flex alignItems={"center"} gap={"0.75em"}>
+                            <Box className={"signature-tile"}>
+                                <Signature player={player} />
+                            </Box>
 
-                        <Box flex={1} minWidth={0} textAlign={"left"}>
-                            <Text className={"setting-name"} noOfLines={1}>
-                                {formatPlayerName(player.name)}
-                            </Text>
-                            <Text className={"setting-description"}>
-                                {isRemoving
-                                    ? `They can't rejoin this game${isInGame ? ". Their score stays up" : ""}`
-                                    : `${player.removed ? "Removed" : player.connected ? "Here" : "Away"}${isInGame ? `, ${formatDollarValueString(player.score)}` : ""}`}
-                            </Text>
-                        </Box>
+                            <Box flex={1} minWidth={0} textAlign={"left"}>
+                                <Text className={"setting-name"} noOfLines={1}>
+                                    {formatPlayerName(player.name)}
+                                </Text>
+                                <Text className={"setting-description"}>
+                                    {isRemoving
+                                        ? `They can't rejoin this game${isInGame ? ". Their score stays up" : ""}`
+                                        : `${player.removed ? "Removed" : player.connected ? "Here" : "Away"}${isLobby ? "" : `, ${formatDollarValueString(player.score)}`}`}
+                                </Text>
+                            </Box>
 
-                        {!context.isSpectator &&
-                            !player.removed &&
-                            (isRemoving ? (
-                                <Flex gap={"0.5em"}>
-                                    <Button onClick={() => setRemovingPlayerID(undefined)} className={"secondary-button"} size={"sm"}>
-                                        Keep
-                                    </Button>
-                                    <Button onClick={() => emitRemovePlayer(playerID)} className={"danger-button"} size={"sm"}>
-                                        Remove
-                                    </Button>
-                                </Flex>
-                            ) : (
-                                <Button
-                                    onClick={() => setRemovingPlayerID(playerID)}
-                                    className={"secondary-button"}
-                                    size={"sm"}
-                                    aria-label={`Remove ${formatPlayerName(player.name)}`}
-                                >
-                                    Remove
-                                </Button>
-                            ))}
-                    </Flex>
+                            {!context.isSpectator &&
+                                !player.removed &&
+                                (isRemoving ? (
+                                    <Flex gap={"0.5em"}>
+                                        <Button onClick={() => setRemovingPlayerID(undefined)} className={"secondary-button"} size={"sm"}>
+                                            Keep
+                                        </Button>
+                                        <Button onClick={() => emitRemovePlayer(playerID)} className={"danger-button"} size={"sm"}>
+                                            Remove
+                                        </Button>
+                                    </Flex>
+                                ) : (
+                                    <Flex gap={"0.5em"}>
+                                        {!isLobby && (
+                                            <Button
+                                                onClick={() => setFixingClientID(isFixing ? undefined : player.clientID)}
+                                                className={"secondary-button"}
+                                                size={"sm"}
+                                                aria-expanded={isFixing}
+                                                aria-label={`Fix ${formatPlayerName(player.name)}'s score`}
+                                            >
+                                                {isFixing ? "Done" : "Fix score"}
+                                            </Button>
+                                        )}
+                                        <Button
+                                            onClick={() => setRemovingPlayerID(playerID)}
+                                            className={"secondary-button"}
+                                            size={"sm"}
+                                            aria-label={`Remove ${formatPlayerName(player.name)}`}
+                                        >
+                                            Remove
+                                        </Button>
+                                    </Flex>
+                                ))}
+                        </Flex>
+
+                        {isFixing && <ScoreFixer playerID={playerID} player={player} />}
+                    </Box>
                 );
             })}
         </Box>

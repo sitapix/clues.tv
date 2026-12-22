@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
+import type { NetworkInterfaceInfo } from "node:os";
 import { test } from "node:test";
 
 import {
     getEnumName,
     getPresetGameSettings,
     getWeightedRandomKey,
-    LeaderboardType,
     SESSION_ANNOUNCEMENT_VOICE_LINES,
     SessionAnnouncement,
     TriviaClueBonus,
@@ -18,10 +18,10 @@ import {
 import "./no-services";
 import { formatLocalVoiceText } from "../client/src/misc/local-voice-text";
 import { generateTriviaGame, getNormalizedAnswer } from "../server/api-requests/generate-trivia-game";
-import { getLeaderboardPeriodStartMs } from "../server/api-requests/leaderboard-db";
-import { checkAnswer, isObviouslyCorrect } from "../server/misc/answer-checker";
+import { checkAnswer, getKnownAnswerKeys, isObviouslyCorrect } from "../server/misc/answer-checker";
 import { chooseFreshVoiceLine } from "../server/misc/fresh-voice-lines";
-import { formatSpokenVoiceLine, validatePlayerName } from "../server/misc/text-utils";
+import { getLANAddress } from "../server/misc/lan-address";
+import { formatClueResponse, formatSpokenVoiceLine, isMediaClue, validatePlayerName } from "../server/misc/text-utils";
 
 test("weighted random never picks something with no weight", () => {
     for (let i = 0; i < 5000; i++) {
@@ -50,17 +50,6 @@ test("game settings from an untrusted client are validated", () => {
     const noRounds = getSettings();
     noRounds.roundSettings = [];
     assert.equal(noRounds.isInvalid(), true);
-});
-
-test("weekly and monthly leaderboards start over", () => {
-    // tuesday
-    const nowMs = Date.UTC(2026, 11, 22, 15, 30);
-    assert.equal(getLeaderboardPeriodStartMs(LeaderboardType.AllTime, nowMs), 0);
-    assert.equal(getLeaderboardPeriodStartMs(LeaderboardType.Weekly, nowMs), Date.UTC(2026, 11, 21));
-    assert.equal(getLeaderboardPeriodStartMs(LeaderboardType.Monthly, nowMs), Date.UTC(2026, 11, 1));
-
-    // a sunday belongs to the week before it, even if that week started last month
-    assert.equal(getLeaderboardPeriodStartMs(LeaderboardType.Weekly, Date.UTC(2026, 10, 1)), Date.UTC(2026, 9, 26));
 });
 
 test("every announcement has something to say", () => {
@@ -109,6 +98,34 @@ test("player names", () => {
     assert.equal(validatePlayerName("steven").isValid, true);
     assert.equal(validatePlayerName("").isValid, false);
     assert.equal(validatePlayerName("a".repeat(21)).isValid, false);
+
+    for (const name of ["wang", "phuc", "harshit", "nishit patel", "annalise", "analisa", "dick", "van dyke", "fanny", "willy", "cox", "ho"]) {
+        assert.equal(validatePlayerName(name).isValid, true, name);
+    }
+
+    for (const name of ["fuck", "sh1t", "big dick", "cunt", "phuc shit"]) {
+        assert.equal(validatePlayerName(name).isValid, false, name);
+    }
+});
+
+test("clues that need a picture or a sound are left out", () => {
+    for (const question of ["The bird seen here is one", "The song Heard Here was a hit", "(Audio clue) Name it", "It's the flag on the monitor"]) {
+        assert.ok(isMediaClue(question), question);
+    }
+
+    for (const question of ["He was last seen in 1937", '"I was here" was heard often', "This band's first video was for this song"]) {
+        assert.ok(!isMediaClue(question), question);
+    }
+});
+
+test("phones are sent to an address they can reach", () => {
+    const info = (address: string, internal = false) => [{ address, internal, family: "IPv4" } as NetworkInterfaceInfo];
+
+    assert.equal(getLANAddress({ lo0: info("127.0.0.1", true), utun4: info("10.8.0.2"), en0: info("192.168.1.20") }), "192.168.1.20");
+    assert.equal(getLANAddress({ "vEthernet (WSL)": info("172.20.0.1"), "Wi-Fi": info("10.0.0.5") }), "10.0.0.5");
+    assert.equal(getLANAddress({ bridge100: info("192.168.64.1"), en0: info("10.0.0.5") }), "10.0.0.5");
+    assert.equal(getLANAddress({ en5: info("169.254.3.4"), en0: info("172.16.0.9") }), "172.16.0.9");
+    assert.equal(getLANAddress({ lo0: info("127.0.0.1", true) }), undefined);
 });
 
 test("equivalent answers are treated as duplicates", () => {
@@ -178,6 +195,161 @@ test("answers are judged fairly without any help from the AI", () => {
     assert.ok(isObviouslyCorrect("The Beatles", "who are the beatles"));
     assert.ok(!isObviouslyCorrect("Claude Monet", "claude manet"));
     assert.ok(!isObviouslyCorrect("Helsinki", "helsinky"));
+});
+
+// every group of responses should get the same decision, no matter what the clue says
+function assertDecisions(decision: TriviaClueDecision, cases: Record<string, string[]>, options?: Parameters<typeof checkAnswer>[3]) {
+    for (const [answer, responses] of Object.entries(cases)) {
+        for (const response of responses) {
+            const actualDecision = checkAnswer("This is the one we're looking for", answer, formatClueResponse(response), options);
+            assert.equal(actualDecision, decision, `"${response}" for "${answer}"`);
+        }
+    }
+}
+
+test("formatting never matters", () => {
+    assertDecisions(TriviaClueDecision.Correct, {
+        "Crème brûlée": ["creme brulee", "crème brûlée"],
+        Strauß: ["strauss"],
+        Łódź: ["lodz", "łódź"],
+        Æsop: ["aesop"],
+        "Søren Kierkegaard": ["soren kierkegaard"],
+        "Spider-Man": ["spiderman", "spider man", "spider-man"],
+        "O'Hare": ["ohare", "o hare", "o’hare"],
+        "J.R.R. Tolkien": ["jrr tolkien", "j r r tolkien"],
+        "AC/DC": ["acdc", "ac dc"],
+        "rock & roll": ["rock n roll", "rock and roll"],
+        "Mount Everest": ["mt everest", "mt. everest"],
+        "St. Louis": ["saint louis", "st louis"],
+        "Wall Street": ["wall st"],
+        cats: ["cat"],
+        wolves: ["wolf"],
+        tomato: ["tomatoes"]
+    });
+});
+
+test("there's more than one way to say it", () => {
+    assertDecisions(TriviaClueDecision.Correct, {
+        "the Eiffel Tower": ["what's the eiffel tower", "it's the eiffel tower", "i think its the eiffel tower"],
+        "It's a Wonderful Life": ["its a wonderful life", "a wonderful life"],
+        "Who's Afraid of Virginia Woolf?": ["what is whos afraid of virginia woolf", "whos afraid of virginia wolf"],
+        "the United States": ["usa", "us", "america", "united states of america"],
+        "the United Kingdom": ["uk"],
+        "World War II": ["ww2", "wwii", "world war 2", "world war two"],
+        "World War I": ["ww1", "world war 1"],
+        "Henry V": ["henry the fifth"],
+        "1984": ["nineteen eighty four"],
+        "25": ["twenty five", "twenty-five"],
+        "100": ["one hundred"],
+        "salt and pepper": ["pepper and salt"]
+    });
+});
+
+test("typos and phonetic spellings are forgiven", () => {
+    assertDecisions(TriviaClueDecision.Correct, {
+        Mississippi: ["missisipi"],
+        Philippines: ["phillipines"],
+        Rhythm: ["rithm", "rythm"],
+        quiche: ["keesh"],
+        knight: ["night"],
+        guillotine: ["gilotine"],
+        bureaucracy: ["burocracy"],
+        fettuccine: ["fetuchini"],
+        "Friedrich Nietzsche": ["neitzche", "nietzche"],
+        "Pyotr Tchaikovsky": ["chaikovsky"],
+        "Arnold Schwarzenegger": ["shwartzenegger"],
+        "Michael Jordan": ["micheal jorden"]
+    });
+
+    // short words are easy to mix up, so ask them again. unless they'd never get the chance
+    const shortTypos = { Peru: ["preu"], horse: ["house"], copper: ["cooper"] };
+    assertDecisions(TriviaClueDecision.NeedsMoreDetail, shortTypos);
+    assertDecisions(TriviaClueDecision.Correct, shortTypos, { canAskAgain: false });
+});
+
+test("a last name is enough, but a first name isn't", () => {
+    assertDecisions(TriviaClueDecision.Correct, {
+        "Albert Einstein": ["einstein"],
+        "Edgar Allan Poe": ["poe"],
+        "Vincent van Gogh": ["van gogh"],
+        "Leonardo da Vinci": ["da vinci"],
+        "Martin Luther King Jr.": ["martin luther king"],
+        "Franklin D. Roosevelt": ["franklin roosevelt"],
+        "John F. Kennedy": ["jfk", "kennedy"],
+        "John Quincy Adams": ["john q adams"],
+        "Abraham Lincoln": ["abe lincoln"],
+        "Oprah Winfrey": ["oprah"]
+    });
+
+    const sharedNames = { "Theodore Roosevelt": ["roosevelt"], "George W. Bush": ["bush", "george bush"], "John Quincy Adams": ["john adams"] };
+    assertDecisions(TriviaClueDecision.NeedsMoreDetail, sharedNames);
+    assertDecisions(TriviaClueDecision.Correct, sharedNames, { canAskAgain: false });
+
+    assertDecisions(TriviaClueDecision.NeedsMoreDetail, {
+        "Albert Einstein": ["albert"],
+        "Leonardo da Vinci": ["leonardo"],
+        "Virginia Woolf": ["virginia"],
+        "Rhode Island": ["island", "rhode"],
+        "North Korea": ["korea"]
+    });
+
+    assert.equal(checkAnswer("He has one named after him", "the Hoover Dam", "dam"), TriviaClueDecision.NeedsMoreDetail);
+});
+
+test("a different answer isn't a typo", () => {
+    const answers = {
+        Iran: ["iraq"],
+        Austria: ["australia"],
+        Slovakia: ["slovenia"],
+        Niger: ["nigeria"],
+        "North Dakota": ["south dakota"],
+        "1865": ["1866"],
+        "World War I": ["world war 2"],
+        "Louis XIV": ["louis xvi"],
+        "George W. Bush": ["george h w bush"],
+        "Theodore Roosevelt": ["franklin roosevelt"],
+        "Abraham Lincoln": ["thomas lincoln"],
+        "This Is Us": ["america"],
+        chip: ["ship"],
+        lion: ["line"]
+    };
+
+    assertDecisions(TriviaClueDecision.Incorrect, answers);
+    assertDecisions(TriviaClueDecision.Incorrect, answers, { canAskAgain: false });
+
+    const knownAnswers = new Set(["Edouard Manet", "a house", "hungry", "night", "hop"].flatMap(getKnownAnswerKeys));
+    const knownOptions = { isKnownAnswer: (key: string) => knownAnswers.has(key) };
+    // when we know that it isn't something else, we can be more forgiving
+    assertDecisions(TriviaClueDecision.Correct, { Denver: ["dnver", "denvwr"], "New Zealand": ["nwe zealand"] }, knownOptions);
+    assertDecisions(
+        TriviaClueDecision.Incorrect,
+        { "Claude Monet": ["manet", "claude manet"], horse: ["house"], Hungary: ["hungry"], hope: ["hop"] },
+        knownOptions
+    );
+    assertDecisions(TriviaClueDecision.Correct, { knight: ["night"] }, knownOptions);
+});
+
+// all of these are written the same way as the clues in our database
+test("notes for the host aren't held against the players", () => {
+    assertDecisions(TriviaClueDecision.Correct, {
+        "(1 of) Gerald Ford or Calvin Coolidge": ["gerald ford", "coolidge", "ford and coolidge"],
+        "(1 of 3) Bombay, Calcutta or Madras": ["madras", "bombay, calcutta or madras"],
+        "(2 of) the epee, sabre & foil": ["foil and epee", "sabre foil", "epee, sabre and foil"],
+        "DNA (deoxyribonucleic acid)": ["dna", "deoxyribonucleic acid"],
+        "FDR (Franklin Delano Roosevelt)": ["fdr", "franklin roosevelt", "franklin delano roosevelt"],
+        NATO: ["north atlantic treaty organization"],
+        "the American bison (a buffalo)": ["buffalo", "american bison"],
+        "Soviet Union/Russia": ["russia", "soviet union"],
+        "your esophagus": ["esophagus", "the esophagus", "my esophagus"],
+        "to sterilize": ["sterilize"],
+        "its tail": ["tail"],
+        "M-E-R-I-N-G-U-E": ["meringue", "m-e-r-i-n-g-u-e"],
+        house: ["houses"],
+        bikini: ["bikinis"]
+    });
+
+    assertDecisions(TriviaClueDecision.NeedsMoreDetail, { "(2 of) the epee, sabre & foil": ["foil"], "the American bison (a buffalo)": ["bison"] });
+    assertDecisions(TriviaClueDecision.Incorrect, { "(1 of) Gerald Ford or Calvin Coolidge": ["nixon"], "AC/DC": ["ac"] });
 });
 
 test("a host hears every line before any of them repeat", () => {

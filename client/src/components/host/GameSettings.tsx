@@ -214,7 +214,6 @@ export default function GameSettings({ onCloseHostMenu }: GameSettingsProps) {
                     <Text>
                         <b>{gameSettings.getTotalNumClues()} clues</b>, about {gameSettings.getEstimatedGameDuration()} minutes
                     </Text>
-                    <Text className={"setting-description"}>Custom games don't count for the leaderboard</Text>
                 </Box>
 
                 {!isDisabled && (

@@ -1,21 +1,12 @@
 import { ExternalLinkIcon, RepeatIcon } from "@chakra-ui/icons";
-import { Box, Button, Center, Flex, Heading, Input, Link, Stack, Tab, TabList, TabPanel, TabPanels, Tabs, Text } from "@chakra-ui/react";
-import {
-    getSortedSessionPlayers,
-    HostServerSocket,
-    HostSocket,
-    type LeaderboardPlayerSchema,
-    LeaderboardType,
-    type Player,
-    type SocketID,
-    TriviaGameSettingsPreset
-} from "jparty-shared";
+import { Box, Button, Center, Flex, Heading, Input, Link, Stack, Text } from "@chakra-ui/react";
+import { getSortedSessionPlayers, HostServerSocket, HostSocket, type Player, type SocketID, TriviaGameSettingsPreset } from "jparty-shared";
 import { QRCodeSVG } from "qrcode.react";
 import { type FormEvent, useEffect, useState } from "react";
 
 import { ChoiceButton, ClueYearSlider } from "./HostControls";
 import Signature from "../common/Signature";
-import { formatDollarValueString, formatPlayerName, getClientID } from "../../misc/client-utils";
+import { formatPlayerName, getClientID } from "../../misc/client-utils";
 import { emitLeaveSession } from "../../misc/leave-session";
 import { socket } from "../../misc/socket";
 import { LocalStorageKey, PATCH_NOTES_LINK } from "../../misc/ui-constants";
@@ -45,22 +36,6 @@ function JoinedPlayerBox(player: Player, numPracticeBuzzes = 0) {
     );
 }
 
-function LeaderboardPlayerBox(leaderboardType: LeaderboardType, leaderboardPlayer: LeaderboardPlayerSchema, index: number) {
-    return (
-        <Flex key={`${leaderboardType}-${leaderboardPlayer.name}-${leaderboardPlayer.timestampMs}`} className={"leaderboard-player"}>
-            <Text className={"muted-text"} width={"1.5em"} flexShrink={0}>
-                {index + 1}
-            </Text>
-            <Text flex={1} textAlign={"left"} fontWeight={"bold"} noOfLines={1}>
-                {formatPlayerName(leaderboardPlayer.name)}
-            </Text>
-            <Text className={"score-text"} fontSize={"1.25em"}>
-                {formatDollarValueString(leaderboardPlayer.score)}
-            </Text>
-        </Flex>
-    );
-}
-
 interface HostLobbyProps {
     openCustomGameMenu: () => void;
 }
@@ -71,6 +46,7 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
     const [isSpectateOpen, setIsSpectateOpen] = useState(false);
     const [spectateSessionName, setSpectateSessionName] = useState("");
     const [isStarting, setIsStarting] = useState(false);
+    const [isConfirmingSwitch, setIsConfirmingSwitch] = useState(false);
     const [numPracticeBuzzes, setNumPracticeBuzzes] = useState<Record<SocketID, number>>({});
 
     useEffect(() => {
@@ -94,7 +70,6 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
             .then(({ address }) => address && setJoinOrigin(`${window.location.protocol}//${address}:${window.location.port}`))
             .catch(() => {});
     }, []);
-    const [currentLeaderboardType, setCurrentLeaderboardType] = useState<LeaderboardType>(LeaderboardType.AllTime);
 
     const emitAttemptSpectate = (e: FormEvent) => {
         e.preventDefault();
@@ -116,10 +91,10 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
 
     const sortedSessionPlayers = getSortedSessionPlayers(context.sessionPlayers);
 
-    const leaderboardPlayers = context.leaderboardPlayers[currentLeaderboardType];
-    const currentLeaderboardStats = context.leaderboardStats[currentLeaderboardType];
-
     const numPlayers = Object.values(context.sessionPlayers).filter(player => player.connected).length;
+
+    // leaving takes this game along with it, and everyone who already joined
+    const endsGameForOthers = numPlayers > 0 && !context.isSpectator;
     const isCustomGame = gameSettingsPreset === TriviaGameSettingsPreset.Custom;
 
     const ModeButton = (name: string, description: string, isSelected: boolean, onClick: () => void) => (
@@ -131,12 +106,6 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
 
     const PresetButton = (preset: TriviaGameSettingsPreset, name: string, description: string) =>
         ModeButton(name, description, gameSettingsPreset === preset, () => selectGameSettingsPreset(preset));
-
-    const LeaderboardButton = (leaderboardType: LeaderboardType, name: string) => (
-        <ChoiceButton isSelected={currentLeaderboardType === leaderboardType} onClick={() => setCurrentLeaderboardType(leaderboardType)}>
-            {name}
-        </ChoiceButton>
-    );
 
     return (
         <Box id={"host-lobby"} className={"host-panel"}>
@@ -211,110 +180,80 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
 
                 {/* what we're playing */}
                 <Box id={"game-box"} className={"lobby-box"}>
-                    <Tabs isFitted variant={"unstyled"} display={"flex"} flexDirection={"column"} height={"100%"}>
-                        <TabList>
-                            <Tab>Game</Tab>
-                            <Tab>Leaderboard</Tab>
-                        </TabList>
+                    <Heading className={"title-text"} fontSize={"1.75em"} marginBottom={"0.75em"}>
+                        Game
+                    </Heading>
 
-                        <TabPanels flexGrow={1} minHeight={0}>
-                            <TabPanel>
-                                <Flex className={"choices"}>
-                                    {PresetButton(TriviaGameSettingsPreset.Normal, "Normal", "Standard rules")}
-                                    {PresetButton(TriviaGameSettingsPreset.Party, "Party", "Short and easy")}
-                                    {ModeButton("Custom", "Your own rules", isCustomGame, openCustomGameMenu)}
-                                </Flex>
+                    {context.isUsingTestClues && (
+                        <Text id={"test-clues-notice"} role={"status"}>
+                            <b>These aren't real clues.</b> This server isn't connected to a clue database, so it's only good for testing
+                        </Text>
+                    )}
 
-                                {isCustomGame ? (
-                                    <Center flex={1} flexDirection={"column"} gap={"0.75em"}>
-                                        <Text className={"muted-text"}>Your custom game is ready to go</Text>
-                                        {!context.isSpectator && (
-                                            <Button onClick={openCustomGameMenu} className={"secondary-button"}>
-                                                Change settings
-                                            </Button>
-                                        )}
+                    <Flex className={"choices"}>
+                        {PresetButton(TriviaGameSettingsPreset.Normal, "Normal", "Standard rules")}
+                        {PresetButton(TriviaGameSettingsPreset.Party, "Party", "Short and easy")}
+                        {ModeButton("Custom", "Your own rules", isCustomGame, openCustomGameMenu)}
+                    </Flex>
+
+                    {isCustomGame ? (
+                        <Center flex={1} flexDirection={"column"} gap={"0.75em"}>
+                            <Text className={"muted-text"}>Your custom game is ready to go</Text>
+                            {!context.isSpectator && (
+                                <Button onClick={openCustomGameMenu} className={"secondary-button"}>
+                                    Change settings
+                                </Button>
+                            )}
+                        </Center>
+                    ) : (
+                        <>
+                            <ClueYearSlider
+                                minClueYear={minClueYear}
+                                maxClueYear={maxClueYear}
+                                isDisabled={context.isSpectator}
+                                onChangeEnd={selectClueYearRange}
+                            />
+
+                            <Flex className={"setting-row"} alignItems={"center"} marginBottom={"0.5em"}>
+                                <Text className={"setting-name"}>First categories</Text>
+                                {!context.isSpectator && (
+                                    <Button
+                                        isDisabled={!gamePreviewCategoryNames}
+                                        onClick={shuffleGamePreview}
+                                        leftIcon={<RepeatIcon />}
+                                        className={"quiet-button"}
+                                        size={"sm"}
+                                    >
+                                        Shuffle
+                                    </Button>
+                                )}
+                            </Flex>
+
+                            <Box id={"game-preview-box"} aria-live={"polite"}>
+                                {!gamePreviewCategoryNames ? (
+                                    <Center height={"100%"}>
+                                        <Text className={"muted-text"}>Picking categories...</Text>
+                                    </Center>
+                                ) : !gamePreviewCategoryNames.length ? (
+                                    <Center height={"100%"}>
+                                        <Text className={"muted-text"}>Couldn't find any categories. Shuffle to try again, or use a wider range of years</Text>
                                     </Center>
                                 ) : (
-                                    <>
-                                        <ClueYearSlider
-                                            minClueYear={minClueYear}
-                                            maxClueYear={maxClueYear}
-                                            isDisabled={context.isSpectator}
-                                            onChangeEnd={selectClueYearRange}
-                                        />
-
-                                        <Flex className={"setting-row"} alignItems={"center"} marginBottom={"0.5em"}>
-                                            <Text className={"setting-name"}>First categories</Text>
-                                            {!context.isSpectator && (
-                                                <Button
-                                                    isDisabled={!gamePreviewCategoryNames}
-                                                    onClick={shuffleGamePreview}
-                                                    leftIcon={<RepeatIcon />}
-                                                    className={"quiet-button"}
-                                                    size={"sm"}
-                                                >
-                                                    Shuffle
-                                                </Button>
-                                            )}
-                                        </Flex>
-
-                                        <Box id={"game-preview-box"} aria-live={"polite"}>
-                                            {!gamePreviewCategoryNames ? (
-                                                <Center height={"100%"}>
-                                                    <Text className={"muted-text"}>Picking categories...</Text>
-                                                </Center>
-                                            ) : !gamePreviewCategoryNames.length ? (
-                                                <Center height={"100%"}>
-                                                    <Text className={"muted-text"}>
-                                                        Not enough clues from {minClueYear} to {maxClueYear}. Try a wider range
-                                                    </Text>
-                                                </Center>
-                                            ) : (
-                                                <Box id={"game-preview-categories"}>
-                                                    {gamePreviewCategoryNames.map((categoryName, index) => (
-                                                        <Center
-                                                            // biome-ignore lint/suspicious/noArrayIndexKey: two categories could have the same name, and they never change order
-                                                            key={`game-preview-category-${index}`}
-                                                            className={"screen category-text"}
-                                                        >
-                                                            <Text noOfLines={3}>{categoryName}</Text>
-                                                        </Center>
-                                                    ))}
-                                                </Box>
-                                            )}
-                                        </Box>
-                                    </>
+                                    <Box id={"game-preview-categories"}>
+                                        {gamePreviewCategoryNames.map((categoryName, index) => (
+                                            <Center
+                                                // biome-ignore lint/suspicious/noArrayIndexKey: two categories could have the same name, and they never change order
+                                                key={`game-preview-category-${index}`}
+                                                className={"screen category-text"}
+                                            >
+                                                <Text noOfLines={3}>{categoryName}</Text>
+                                            </Center>
+                                        ))}
+                                    </Box>
                                 )}
-                            </TabPanel>
-
-                            <TabPanel>
-                                <Flex className={"choices"}>
-                                    {LeaderboardButton(LeaderboardType.AllTime, "All time")}
-                                    {LeaderboardButton(LeaderboardType.Monthly, "Month")}
-                                    {LeaderboardButton(LeaderboardType.Weekly, "Week")}
-                                </Flex>
-
-                                {currentLeaderboardStats && (
-                                    <Text className={"muted-text"} marginTop={"0.75em"} fontSize={"0.9em"}>
-                                        {currentLeaderboardStats.gamesPlayed} games played, {formatDollarValueString(currentLeaderboardStats.moneyEarned)}{" "}
-                                        earned
-                                    </Text>
-                                )}
-
-                                <Box id={"leaderboard-players-box"}>
-                                    {leaderboardPlayers?.length ? (
-                                        leaderboardPlayers.map((leaderboardPlayer, index) =>
-                                            LeaderboardPlayerBox(currentLeaderboardType, leaderboardPlayer, index)
-                                        )
-                                    ) : (
-                                        <Center height={"100%"}>
-                                            <Text className={"muted-text"}>No scores yet. Yours could be the first!</Text>
-                                        </Center>
-                                    )}
-                                </Box>
-                            </TabPanel>
-                        </TabPanels>
-                    </Tabs>
+                            </Box>
+                        </>
+                    )}
                 </Box>
             </Box>
 
@@ -340,6 +279,7 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
                             <Button onClick={() => setIsSpectateOpen(false)} size={"sm"} variant={"link"} color={"white"}>
                                 Cancel
                             </Button>
+                            {endsGameForOthers && <Text>This closes your own game for everyone who joined</Text>}
                         </Stack>
                     </form>
                 ) : (
@@ -348,9 +288,21 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
                     </Button>
                 )}
 
-                <Button onClick={switchToPlayer} variant={"link"} color={"white"}>
-                    Use this computer as a player
-                </Button>
+                {isConfirmingSwitch && endsGameForOthers ? (
+                    <Stack direction={"row"} alignItems={"center"}>
+                        <Text>This closes the game for everyone who joined</Text>
+                        <Button onClick={switchToPlayer} className={"danger-button"} size={"sm"}>
+                            Close it
+                        </Button>
+                        <Button onClick={() => setIsConfirmingSwitch(false)} size={"sm"} variant={"link"} color={"white"}>
+                            Cancel
+                        </Button>
+                    </Stack>
+                ) : (
+                    <Button onClick={() => (endsGameForOthers ? setIsConfirmingSwitch(true) : switchToPlayer())} variant={"link"} color={"white"}>
+                        Use this computer as a player
+                    </Button>
+                )}
                 <Link href={PATCH_NOTES_LINK} isExternal fontWeight={"semibold"}>
                     Patch notes <ExternalLinkIcon marginX={"2px"} />
                 </Link>

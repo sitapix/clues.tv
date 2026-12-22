@@ -1,4 +1,5 @@
 import {
+    canHostOverturnDecision,
     canReverseDecision,
     type ClueAppeal,
     getNumRequiredReversalVotes,
@@ -82,11 +83,16 @@ function reverseRuling(player: Player, info: TriviaClueDecisionInfo) {
     const decision = info.decision === TriviaClueDecision.Correct ? TriviaClueDecision.Incorrect : TriviaClueDecision.Correct;
     const value = getValue(clue, stake, decision);
 
-    applyRuling(player, new TriviaClueDecisionInfo(info.categoryID, info.categoryName, clue, info.response, decision, value, true), clue, stake, scoreChange);
+    // reversing it again puts it back to how it was
+    const isReversal = !info.isReversal;
 
-    if (decision === TriviaClueDecision.Correct) {
-        player.earnedReversalScore += value;
-    }
+    applyRuling(
+        player,
+        new TriviaClueDecisionInfo(info.categoryID, info.categoryName, clue, info.response, decision, value, isReversal),
+        clue,
+        stake,
+        scoreChange
+    );
 
     return true;
 }
@@ -120,6 +126,12 @@ export function voteToReverseRuling(players: SessionPlayers, voterID: SocketID, 
 
     const { numVotes, numVotesNeeded } = countReversalVotes(players, info);
     return numVotes >= numVotesNeeded && reverseRuling(responder, info);
+}
+
+// the host doesn't need anyone's vote. returns true if this player's ruling was overturned (or put back)
+export function overturnRuling(player: Player, clueID: number) {
+    const info = player.clueDecisionInfo;
+    return !!info && info.clue.id === clueID && canHostOverturnDecision(info) && reverseRuling(player, info);
 }
 
 // what the big screen should say about a ruling that players are voting on

@@ -21,7 +21,6 @@ import type { Session } from "./session.js";
 import type { Stage } from "./stage.js";
 import { getClueDecision } from "../api-requests/clue-decision.js";
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
-import { sendTelemetryEvent, TelemetryEvent } from "../misc/telemetry.js";
 import { joinWithAnd } from "../misc/text-utils.js";
 
 // used any time we want to make sure a voice line waits for the end of a sound effect before starting
@@ -357,7 +356,6 @@ export class ClueFlow {
         const isIncorrect = decision === TriviaClueDecision.Incorrect;
 
         session.state = SessionState.ReadingClueDecision;
-        this.reportDecision(responder);
 
         // show the correct answer once nobody else can respond. a responder who needs to be more specific is about to get another chance
         session.displayingCorrectAnswer = isCorrect || (isIncorrect && !session.getNumEligibleResponders());
@@ -403,8 +401,6 @@ export class ClueFlow {
         stage.playVoiceLine(VoiceLineType.ShowCorrectAnswer, VOICE_DELAY_MS);
 
         await Promise.all([...rulings, stage.wait(SessionTimeoutType.ReadingClueDecision)]);
-
-        responders.forEach(responder => this.reportDecision(responder));
 
         // no spotlight responder on an all play clue. we just show a list of all the correct responder names
         session.spotlightResponderID = "";
@@ -478,7 +474,6 @@ export class ClueFlow {
         const decision = this.ruleOnResponse(responder, await requestedDecision);
 
         session.state = SessionState.ReadingClueDecision;
-        this.reportDecision(responder);
 
         this.playDecisionSound(decision);
 
@@ -520,23 +515,6 @@ export class ClueFlow {
     private async waitInSilence() {
         this.session.currentVoiceLineFinished = true;
         await this.stage.wait(SessionTimeoutType.ReadingClueDecision);
-    }
-
-    private reportDecision(responder: Player) {
-        const info = responder.clueDecisionInfo;
-
-        // "needs more detail" isn't a final decision. this responder is about to respond again and will get a real decision then
-        if (!info || info.decision === TriviaClueDecision.NeedsMoreDetail) {
-            return;
-        }
-
-        sendTelemetryEvent(TelemetryEvent.ClueDecision, this.session.name, {
-            player_name: responder.name,
-            player_answer: info.response,
-            clue: info.clue.question,
-            answer: info.clue.answer,
-            clue_value: info.clueValue * (info.decision === TriviaClueDecision.Correct ? 1 : -1)
-        });
     }
 
     // ==================

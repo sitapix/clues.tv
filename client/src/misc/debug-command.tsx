@@ -2,8 +2,6 @@ import {
     AudioType,
     getRandomNum,
     HostServerSocket,
-    LeaderboardType,
-    PLACEHOLDER_LEADERBOARD_PLAYERS,
     PLACEHOLDER_TRIVIA_ROUND,
     Player,
     PlayerResponseType,
@@ -107,9 +105,6 @@ export function handleDebugCommand(...call: DebugCommandCall) {
                 emitMockSocketEvent(ServerSocket.SelectClue, 0, 0);
                 emitMockSocketEvent(ServerSocket.UpdateSpotlightResponderID, "socket1");
 
-                emitMockSocketEvent(HostServerSocket.UpdateLeaderboardPlayers, LeaderboardType.AllTime, PLACEHOLDER_LEADERBOARD_PLAYERS);
-                emitMockSocketEvent(HostServerSocket.UpdateLeaderboardPlayers, LeaderboardType.Monthly, PLACEHOLDER_LEADERBOARD_PLAYERS);
-                emitMockSocketEvent(HostServerSocket.UpdateLeaderboardPlayers, LeaderboardType.Weekly, PLACEHOLDER_LEADERBOARD_PLAYERS);
                 emitMockSocketEvent(HostServerSocket.UpdateGamePreview, [
                     "category one",
                     "category two",

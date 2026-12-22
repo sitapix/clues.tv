@@ -97,7 +97,6 @@ export const VoiceLineVariable = {
     SpotlightResponderName: "{spotlightResponderName}",
     LeaderName: "{leaderName}",
     LeaderScore: "{leaderScore}",
-    ClaimedLeaderboardSpot: "{claimedLeaderboardSpot}",
     ReactionName: "{reactionName}",
     ReactionAmount: "{reactionAmount}"
 } as const;
@@ -191,16 +190,15 @@ export const SESSION_ANNOUNCEMENT_VOICE_LINES: Record<SessionAnnouncement, strin
         "Here comes the final clue in the round.",
         "One clue to go."
     ],
+    // these don't make any claims about who's winning or what the clues are worth. see the more specific lines below
     [SessionAnnouncement.StartRound]: [
-        `${VoiceLineVariable.LeaderName} is in the lead with ${VoiceLineVariable.LeaderScore}. Clue values will be doubled in the next round.`,
-        `${VoiceLineVariable.LeaderName} has the lead as we head to double j-party. All clue values are doubled in this round.`,
-        `It's time for double j-party! All the clues are worth twice as much here. ${VoiceLineVariable.LeaderName} has the lead with ${VoiceLineVariable.LeaderScore}.`,
-        `Well played everyone. We're headed to double j-party! There's plenty of money on the board to take the lead from ${VoiceLineVariable.LeaderName}.`
+        `On to round ${VoiceLineVariable.RoundNumber}! There's still plenty of money on the board.`,
+        `Well played everyone. Here comes round ${VoiceLineVariable.RoundNumber}!`
     ],
     [SessionAnnouncement.StartFinalRound]: [
         // normally SessionAnnouncement.ClueBonusAllWager is responsible for this. this is for final rounds that have an entire board to play
-        `This is the last round! ${VoiceLineVariable.LeaderName} has the lead with ${VoiceLineVariable.LeaderScore}.`,
-        `Here comes the final round! ${VoiceLineVariable.LeaderName} is the one to catch.`
+        "This is the last round, and it's still anybody's game!",
+        "Here comes the final round! Make it count."
     ],
     [SessionAnnouncement.GameOver]: [
         `Congratulations ${VoiceLineVariable.LeaderName}! You're a j-party champion. Thanks for playing!`,
@@ -209,6 +207,34 @@ export const SESSION_ANNOUNCEMENT_VOICE_LINES: Record<SessionAnnouncement, strin
         `Your j-party champion is ${VoiceLineVariable.LeaderName}. You rock! Thanks for playing!`
     ]
 };
+
+// the second round, as long as its clues are really worth twice as much
+export const START_DOUBLE_ROUND_VOICE_LINES = [
+    "It's time for double j-party! All the clues are worth twice as much here.",
+    "We're headed to double j-party! Clue values are doubled, so there's plenty of money on the board."
+];
+
+export const START_DOUBLE_ROUND_LEADER_VOICE_LINES = [
+    `${VoiceLineVariable.LeaderName} is in the lead with ${VoiceLineVariable.LeaderScore}. Clue values will be doubled in the next round.`,
+    `${VoiceLineVariable.LeaderName} has the lead as we head to double j-party. All clue values are doubled in this round.`,
+    `It's time for double j-party! All the clues are worth twice as much here. ${VoiceLineVariable.LeaderName} has the lead with ${VoiceLineVariable.LeaderScore}.`,
+    `Well played everyone. We're headed to double j-party! There's plenty of money on the board to take the lead from ${VoiceLineVariable.LeaderName}.`
+];
+
+export const START_ROUND_LEADER_VOICE_LINES = [
+    `On to round ${VoiceLineVariable.RoundNumber}! ${VoiceLineVariable.LeaderName} is in the lead with ${VoiceLineVariable.LeaderScore}.`,
+    `Here comes round ${VoiceLineVariable.RoundNumber}! ${VoiceLineVariable.LeaderName} is the one to catch.`
+];
+
+export const START_FINAL_ROUND_LEADER_VOICE_LINES = [
+    `This is the last round! ${VoiceLineVariable.LeaderName} has the lead with ${VoiceLineVariable.LeaderScore}.`,
+    `Here comes the final round! ${VoiceLineVariable.LeaderName} is the one to catch.`
+];
+
+export const TIED_GAME_OVER_VOICE_LINES = [
+    "It's a tie! Well played everyone. Thanks for playing!",
+    "We have a tie! Nobody gets to brag tonight. Thanks for playing!"
+];
 
 export const REVEAL_ALL_WAGER_CATEGORY_VOICE_LINE = `"${VoiceLineVariable.CategoryName}".`;
 
@@ -222,10 +248,19 @@ export const FIRST_WAGER_BONUS_VOICE_LINES = [
 ];
 
 export const SECOND_WAGER_BONUS_VOICE_LINES = [
-    `${VoiceLineVariable.ClueSelectorName} found our second daily double in "${VoiceLineVariable.CategoryName}"! Just one more left on the board. Best of luck.`,
     `And there's the second daily double of the game. ${VoiceLineVariable.ClueSelectorName} gets to wager on "${VoiceLineVariable.CategoryName}". Good luck.`,
-    `And that's our second daily double! There's only one more left on the board. Best of luck ${VoiceLineVariable.ClueSelectorName}.`,
     `${VoiceLineVariable.ClueSelectorName} found the second daily double of the game in "${VoiceLineVariable.CategoryName}"! Good luck.`
+];
+
+// for when there's exactly one more in this round
+export const SECOND_TO_LAST_WAGER_BONUS_VOICE_LINES = [
+    `${VoiceLineVariable.ClueSelectorName} found a daily double in "${VoiceLineVariable.CategoryName}"! Just one more left on the board. Best of luck.`,
+    `And that's another daily double! There's only one more left on the board. Best of luck ${VoiceLineVariable.ClueSelectorName}.`
+];
+
+export const ANOTHER_WAGER_BONUS_VOICE_LINES = [
+    `${VoiceLineVariable.ClueSelectorName} found another daily double in "${VoiceLineVariable.CategoryName}"! Best of luck.`,
+    `And there's another daily double. ${VoiceLineVariable.ClueSelectorName} gets to wager on "${VoiceLineVariable.CategoryName}". Good luck.`
 ];
 
 export const LAST_WAGER_BONUS_VOICE_LINES = [
@@ -233,13 +268,6 @@ export const LAST_WAGER_BONUS_VOICE_LINES = [
     `And there's our final daily double. ${VoiceLineVariable.ClueSelectorName} gets to wager on "${VoiceLineVariable.CategoryName}". Good luck.`,
     `And that's our last daily double. Best of luck ${VoiceLineVariable.ClueSelectorName}.`,
     `${VoiceLineVariable.ClueSelectorName} found the last daily double of the game in "${VoiceLineVariable.CategoryName}"! Good luck.`
-];
-
-export const LEADERBOARD_GAME_OVER_VOICE_LINES = [
-    `Congratulations ${VoiceLineVariable.LeaderName}! You're a j-party champion, and you claimed ${VoiceLineVariable.ClaimedLeaderboardSpot}. Thanks for playing!`,
-    `Well played ${VoiceLineVariable.LeaderName}! You won, and you claimed ${VoiceLineVariable.ClaimedLeaderboardSpot}! Thanks for playing!`,
-    `${VoiceLineVariable.LeaderName} won the game and claimed ${VoiceLineVariable.ClaimedLeaderboardSpot}! Great work! Thanks for playing!`,
-    `Your j-party champion is ${VoiceLineVariable.LeaderName}, and they claimed ${VoiceLineVariable.ClaimedLeaderboardSpot}. You rock! Thanks for playing!`
 ];
 
 const WHERE_TO_NEXT_VOICE_LINE = `Where to next ${VoiceLineVariable.ClueSelectorName}?`;

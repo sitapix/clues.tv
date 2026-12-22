@@ -57,11 +57,6 @@
     white-space: nowrap;
 }
 
-.podium-leaderboard-spot {
-    color: var(--jeopardy-yellow);
-    font-size: 0.8em;
-}
-
 #remaining-players {
     flex-wrap: wrap;
     justify-content: center;

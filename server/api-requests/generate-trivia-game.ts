@@ -20,7 +20,7 @@ import {
 
 import { getRandomCategorySchema, getRandomFinalClueSchema } from "./trivia-db.js";
 import { debugLog, formatDebugLog, LogCategory, LogVerbosity } from "../misc/log.js";
-import { formatText, getQuotedCategoryTexts } from "../misc/text-utils.js";
+import { formatText, getQuotedCategoryTexts, isMediaClue } from "../misc/text-utils.js";
 
 const GAME_GENERATION_TIMEOUT_DURATION_MS = 10000;
 const MAX_CATEGORY_REPEAT_ATTEMPTS = 50;
@@ -86,15 +86,8 @@ async function generateTriviaCategory(gameSettings: TriviaGameSettings, roundSet
 
     categorySchema.name = formatText(categorySchema.name);
 
-    const likelyToBeImageClue = (clue: string) => {
-        const imageClueKeywords = ["seen here", "pictured here", "featured here", "shown here"];
-        return imageClueKeywords.some(keyword => clue.toLowerCase().includes(keyword));
-    };
-
     for (const difficulty of getEnumValues(TriviaClueDifficulty)) {
-        categorySchema.clues[difficulty] = (categorySchema.clues[difficulty] || []).filter(
-            (clueSchema: TriviaClueSchema) => !likelyToBeImageClue(clueSchema.question)
-        );
+        categorySchema.clues[difficulty] = (categorySchema.clues[difficulty] || []).filter((clueSchema: TriviaClueSchema) => !isMediaClue(clueSchema.question));
     }
 
     const triviaCategory = new TriviaCategory(categorySchema.id, categorySchema.name);
@@ -285,7 +278,8 @@ function addClueBonuses(triviaGame: TriviaGame) {
     }
 }
 
-export async function generateTriviaGame(gameSettings: TriviaGameSettings) {
+// playedCategoryIDs has the categories that this group has already seen. they're avoided for as long as there's something else to play
+export async function generateTriviaGame(gameSettings: TriviaGameSettings, playedCategoryIDs: Iterable<number> = []) {
     debugLog(LogCategory.TriviaDatabase, `started generating trivia game`, LogVerbosity.Normal);
 
     const triviaGame = new TriviaGame(gameSettings, []);
@@ -293,7 +287,7 @@ export async function generateTriviaGame(gameSettings: TriviaGameSettings) {
     // terminate this game generation attempt if it takes too long
     const deadlineMs = Date.now() + GAME_GENERATION_TIMEOUT_DURATION_MS;
 
-    const usedCategoryIDs = new Set<number>();
+    const usedCategoryIDs = new Set(playedCategoryIDs);
 
     for (const roundSettings of gameSettings.roundSettings) {
         checkGameGenerationTimeout(deadlineMs);

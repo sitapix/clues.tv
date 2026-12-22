@@ -1,10 +1,9 @@
 import cleanTextUtils from "clean-text-utils";
-import { VoiceLineType } from "jparty-shared";
-import { containsProfanities, isProfane } from "no-profanity";
+import { MAX_CLUE_RESPONSE_LENGTH, VoiceLineType } from "jparty-shared";
+import { isProfane } from "no-profanity";
 import { englishDataset, englishRecommendedTransformers, RegExpMatcher } from "obscenity";
 
 const MAX_PLAYER_NAME_LENGTH = 20;
-const MAX_RESPONSE_LENGTH = 50;
 
 const profanityMatcher = new RegExpMatcher({
     ...englishDataset.build(),
@@ -28,7 +27,25 @@ function normalizeLeetspeak(text: string) {
     return text.toLowerCase().replace(/[@431!0$57+]/g, char => LEET_SUBSTITUTIONS[char] ?? char);
 }
 
+// real names that our filters would otherwise turn away. it's a lot worse to insult someone's name than it is to let a joke through,
+// and the host can always remove whoever's being a problem
+const REAL_NAMES =
+    /\b(an+alis[ea]|ashit|bich|cox|cumming|cummings|dickson|dikshit|fagan|fanny|gaylord|harshit|ho|nishit|phuc|rakshit|shital|shitanshu|slutsky|(van )?dyke|vandyke|wang|willy)\b/g;
+
+// these are only names when there's nothing else next to them
+const REAL_FULL_NAMES = ["dick"];
+
 export type ValidationResults = { isValid: true } | { isValid: false; invalidReason: string };
+
+// letters that aren't just another letter with an accent on it, so they'd be lost otherwise
+const FOLDED_LETTERS: Record<string, string> = { ß: "ss", æ: "ae", œ: "oe", ø: "o", ł: "l", đ: "d", ð: "d", þ: "th", ı: "i" };
+
+export function foldLetters(text: string) {
+    return text.replace(/[ßæœøłđðþı]/gi, letter => {
+        const folded = FOLDED_LETTERS[letter.toLowerCase()] ?? letter;
+        return letter === letter.toLowerCase() ? folded : folded.charAt(0).toUpperCase() + folded.slice(1);
+    });
+}
 
 export function formatText(text: string) {
     // strip HTML tags
@@ -39,6 +56,11 @@ export function formatText(text: string) {
 
     text = cleanTextUtils.strip.emoji(text);
 
+    // take accents off of their letters, so that we don't throw away the letters too
+    text = foldLetters(text)
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "");
+
     text = cleanTextUtils.replace.exoticChars(text);
     text = cleanTextUtils.strip.nonASCII(text);
     text = cleanTextUtils.strip.extraSpace(text);
@@ -47,7 +69,14 @@ export function formatText(text: string) {
 }
 
 export function formatClueResponse(response: string) {
-    return formatText(response).slice(0, MAX_RESPONSE_LENGTH);
+    return formatText(response).slice(0, MAX_CLUE_RESPONSE_LENGTH);
+}
+
+// clues that were written for a picture, a video or a sound can't be answered without it
+export function isMediaClue(question: string) {
+    return /\b(seen|pictured|featured|shown|heard|depicted|displayed|illustrated) here\b|\b(audio|video) (clue|daily double)\b|\bon (the|your) monitor\b/i.test(
+        question
+    );
 }
 
 // i.e. "ann, bob and cat"
@@ -81,26 +110,25 @@ export function formatSpokenVoiceLine(text: string, type: VoiceLineType) {
     return text;
 }
 
+function isRude(text: string) {
+    const normalizedText = normalizeLeetspeak(text);
+    return [text, normalizedText].some(text => profanityMatcher.hasMatch(text) || isProfane(text));
+}
+
 export function validatePlayerName(playerName: string): ValidationResults {
     if (!playerName) {
-        return { isValid: false, invalidReason: "invalid characters" };
+        return { isValid: false, invalidReason: "it needs at least one letter from A to Z, or a number" };
     }
 
     if (playerName.length > MAX_PLAYER_NAME_LENGTH) {
-        return { isValid: false, invalidReason: "too long" };
+        return { isValid: false, invalidReason: "it's too long" };
     }
 
-    const normalizedPlayerName = normalizeLeetspeak(playerName);
+    const name = playerName.toLowerCase();
 
-    if (profanityMatcher.hasMatch(playerName) || profanityMatcher.hasMatch(normalizedPlayerName)) {
-        return { isValid: false, invalidReason: "profanity" };
-    }
-
-    if (isProfane(playerName) || isProfane(normalizedPlayerName)) {
-        const profanityWords = containsProfanities(playerName);
-        const profanityWordsString = profanityWords.map(profanity => `"${profanity.word}"`).join(", ");
-
-        return { isValid: false, invalidReason: profanityWordsString ? `profanity: ${profanityWordsString}` : "profanity" };
+    if (!REAL_FULL_NAMES.includes(name) && isRude(name.replace(REAL_NAMES, "").trim())) {
+        // don't repeat it back to them. it might be a real name that we don't know about
+        return { isValid: false, invalidReason: "our filter didn't like it. Try a different spelling" };
     }
 
     return { isValid: true };

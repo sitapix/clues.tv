@@ -173,7 +173,7 @@ export class TriviaGameSettings {
     }
 }
 
-// "rated" means that this game will count for competitive player statistics (especially the public leaderboard)
+// "rated" means that this game follows the standard rules, which decides how its bonus clues get placed
 export type TriviaGameRating = { isRated: true } | { isRated: false; notRatedReason: string };
 
 // how many of each clue bonus will appear in a given round (if any)

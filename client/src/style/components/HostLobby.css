@@ -147,13 +147,6 @@
     font-size: 1.05em;
 }
 
-#game-box .chakra-tabs__tab-panel:not([hidden]) {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-    padding: 1.25em 0 0;
-}
-
 #game-box .setting {
     margin: 1.25em 0;
 }
@@ -182,23 +175,6 @@
     overflow: hidden;
 }
 
-#leaderboard-players-box {
-    flex-grow: 1;
-    min-height: 0;
-    margin-top: 0.75em;
-    overflow-y: auto;
-}
-
-.leaderboard-player {
-    align-items: center;
-    gap: 0.5em;
-    padding: 0.45em 0.75em;
-}
-
-.leaderboard-player + .leaderboard-player {
-    border-top: 1px solid var(--phone-surface);
-}
-
 #lobby-footer {
     display: flex;
     flex-wrap: wrap;
@@ -211,6 +187,15 @@
 
 #lobby-footer .chakra-button {
     font-size: 1em;
+}
+
+#test-clues-notice {
+    margin-bottom: 0.75em;
+    padding: 0.6em 0.8em;
+    background-color: #b91c1c;
+    border-radius: var(--phone-radius);
+    color: white;
+    text-align: left;
 }
 
 /* anims */

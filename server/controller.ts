@@ -8,14 +8,13 @@ import path from "node:path";
 import { Server } from "socket.io";
 import { fileURLToPath } from "node:url";
 
-import { handleSubmitFeedback } from "./api-requests/feedback.js";
 import { streamVoiceAudio } from "./api-requests/tts.js";
+import { getLANAddress } from "./misc/lan-address.js";
 import { debugLog, LogCategory, LogVerbosity } from "./misc/log.js";
 import { handleAttemptReconnect, handleDisconnect } from "./session/client-connections.js";
 import handleCheatEvent from "./session/handle-cheat-event.js";
 import handleHostEvent from "./session/handle-host-event.js";
 import handlePlayerEvent from "./session/handle-player-event.js";
-import { getAllSessions } from "./session/sessions.js";
 import type { GameServer } from "./session/sockets.js";
 
 dotenv.config({ quiet: true });
@@ -43,11 +42,8 @@ app.get("/api/voice", streamVoiceAudio);
 // a phone can't open "localhost". if that's how the host opened this page: tell them which address will work for everyone else on their wifi
 app.get("/api/lan-address", (req, res) => {
     const isLocalRequest = !req.headers["x-forwarded-for"] && ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress || "");
-    const lanAddress = Object.values(networkInterfaces())
-        .flat()
-        .find(info => info && info.family === "IPv4" && !info.internal)?.address;
 
-    res.json({ address: isLocalRequest ? lanAddress : undefined });
+    res.json({ address: isLocalRequest ? getLANAddress(networkInterfaces()) : undefined });
 });
 
 io.on(ReservedEvent.Connection, socket => {
@@ -63,14 +59,6 @@ io.on(ReservedEvent.Connection, socket => {
     // todo: if there ends up being a lot more of these they should be in their own "handle-client-events" file
     socket.on(ClientSocket.AttemptReconnect, (...args) => {
         handleAttemptReconnect(socket, ...args);
-    });
-
-    socket.on(ClientSocket.SubmitFeedback, (...args) => {
-        try {
-            handleSubmitFeedback(socket, ...args);
-        } catch (e) {
-            console.error(e);
-        }
     });
 
     socket.on(ClientSocket.SyncClock, callback => {
@@ -123,23 +111,7 @@ function shutdown(exitCode: number) {
 
     debugLog(LogCategory.Server, `server is shutting down`, LogVerbosity.Normal);
 
-    // if the server is shutting down for any reason, log all of the sessions in progress so we can assess the damage (if any)
-    if (process.env.NODE_ENV === "production") {
-        try {
-            const sessionSnapshots = getAllSessions().map(session => ({
-                name: session.name,
-                state: session.state,
-                gameCount: session.gameCount,
-                players: Object.values(session.players).map(player => ({ name: player.name, score: player.score }))
-            }));
-
-            console.log(JSON.stringify(sessionSnapshots));
-        } catch (e) {
-            console.error(e);
-        }
-    }
-
-    // finally, cancel any games in progress so all current players are notified. exiting immediately would cut this message off before it's sent
+    // cancel any games in progress so all current players are notified. exiting immediately would cut this message off before it's sent
     io.emit(ServerSocket.CancelGame, true);
     setTimeout(() => process.exit(exitCode), SHUTDOWN_DELAY_MS);
 }
