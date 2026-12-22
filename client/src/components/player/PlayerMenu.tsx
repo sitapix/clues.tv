@@ -75,6 +75,7 @@ export default function PlayerMenu() {
       <Button
         onClick={onOpen}
         zIndex={zIndex}
+        className={"menu-button"}
       >
         Menu
       </Button>

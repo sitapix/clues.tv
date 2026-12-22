@@ -1,3 +1,33 @@
+/* the TV gets to look like the show. a phone is something you glance at, so it's as plain as possible:
+one dark surface, one accent color, and nothing that's only there for decoration */
+:root {
+    /* this goes on top of whichever background theme the player chose */
+    --phone-tint: rgba(0, 0, 30, 0.62);
+    --phone-surface: #14147a;
+    --phone-surface-bright: #2020b0;
+    --phone-muted: #c3c5f0;
+    --phone-correct: #6ee79a;
+    --phone-incorrect: #ffa3a3;
+    --phone-radius: 0.6em;
+}
+
+:root[data-background-theme="red"] {
+    --phone-surface: #6b1220;
+    --phone-surface-bright: #96202f;
+    --phone-muted: #f0cdd0;
+}
+
+:root[data-background-theme="green"] {
+    --phone-surface: #17492a;
+    --phone-surface-bright: #23703f;
+    --phone-muted: #c8e6cf;
+}
+
+:root[data-background-theme="kaleidoscope"] {
+    --phone-surface: #29293f;
+    --phone-surface-bright: #46466b;
+    --phone-muted: #e2e2ee;
+}
 
 #player-top-bar {
     position: fixed;
@@ -7,11 +37,220 @@
 }
 
 .player-screen {
+    position: relative;
     height: 100vh;
     height: 100dvh;
     width: 100%;
-    padding: 5em 1em 2em;
+    padding: 5.5em 1em 2em;
     justify-content: center;
     align-items: flex-start;
+    overflow: hidden auto;
+    background-color: var(--phone-tint);
+    color: white;
+}
+
+/* scores look like the numbers on the board, without being as heavy */
+.score-text {
+    font-family: "Oswald", sans-serif;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+}
+
+.muted-text {
+    color: var(--phone-muted);
+}
+
+.player-screen .error-text {
+    color: var(--phone-incorrect);
+}
+
+.player-screen .logo-text {
+    color: var(--jeopardy-yellow);
+}
+
+.player-screen .section-label {
+    margin: 1.75em 0 0.6em;
+    color: var(--phone-muted);
+    font-size: 0.9em;
+    font-weight: 700;
+    text-align: left;
+}
+
+.signature-tile {
+    border-radius: var(--phone-radius);
+    overflow: hidden;
+}
+
+/* buttons */
+.player-screen button.primary-button {
+    background-color: var(--jeopardy-yellow);
+    color: #07074f;
+    border-radius: var(--phone-radius);
+}
+
+.player-screen button.secondary-button,
+#player-top-bar button.menu-button {
+    background-color: var(--phone-surface);
+    color: white;
+    border-radius: var(--phone-radius);
+}
+
+.player-screen button.link-button {
+    min-height: 2.75em;
+    color: var(--jeopardy-yellow);
+    white-space: normal;
+}
+
+.player-screen button.primary-button,
+.player-screen button.secondary-button,
+#player-top-bar button.menu-button,
+.clue-value-button {
+    touch-action: manipulation;
+    transition: transform 0.12s ease-out, opacity 0.12s ease-out, background-color 0.12s ease-out;
+}
+
+.player-screen button.primary-button:active:not(:disabled),
+.player-screen button.secondary-button:active:not(:disabled),
+#player-top-bar button.menu-button:active,
+.clue-value-button:active:not(:disabled) {
+    transform: scale(0.96);
+}
+
+.player-screen button:focus-visible,
+#player-top-bar button:focus-visible {
+    outline: 3px solid white;
+    outline-offset: 2px;
+    box-shadow: none;
+}
+
+.player-screen input {
+    background-color: var(--phone-surface);
+    border: 2px solid transparent;
+    border-radius: var(--phone-radius);
+    text-align: center;
+}
+
+.player-screen input::placeholder {
+    color: var(--phone-muted);
+    opacity: 1;
+}
+
+.player-screen input:focus,
+.player-screen input:focus-visible {
+    border-color: var(--jeopardy-yellow);
+    box-shadow: none;
+}
+
+.player-screen input[aria-invalid="true"] {
+    border-color: var(--phone-incorrect);
+    box-shadow: none;
+}
+
+/* faded gold looks like mud */
+.player-screen button.primary-button:disabled,
+.player-screen button.primary-button:disabled:hover {
+    background-color: var(--phone-surface);
+    color: var(--phone-muted);
+    opacity: 1;
+}
+
+/* what we know about ourselves is always in the top left */
+#player-header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: max(1em, env(safe-area-inset-top)) 1em 0.5em max(1em, env(safe-area-inset-left));
+    align-items: center;
+    /* a long scoreboard scrolls underneath */
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    gap: 0.75em;
+    color: white;
+    z-index: 9;
+}
+
+#player-header-signature {
+    height: 3em;
+    width: 4.5em;
+}
+
+.player-clue {
+    padding: 0.9em 1em 1em;
+    max-height: 32dvh;
     overflow: auto;
+    background-color: var(--jeopardy-blue);
+    border-radius: var(--phone-radius);
+}
+
+.player-clue .category-text {
+    -webkit-text-stroke: 0;
+    line-height: 1.2;
+}
+
+.player-clue-question {
+    margin-top: 0.4em;
+    font-weight: bold;
+    line-height: 1.35;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+}
+
+/* verdicts should be readable at a glance */
+.player-status {
+    padding: 0.5em 0;
+    animation: status-pop 0.2s ease-out both;
+}
+
+.player-status.correct,
+.player-status.incorrect {
+    padding: 0.9em 0.75em;
+    border-radius: var(--phone-radius);
+}
+
+.player-status.correct {
+    background-color: #1b7a2f;
+}
+
+.player-status.incorrect {
+    background-color: #b91c1c;
+}
+
+@keyframes status-pop {
+    from {
+        opacity: 0;
+        transform: scale(0.97);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+.clue-decision {
+    padding: 0.75em 0.5em 0;
+    line-height: 1.4;
+}
+
+#player-score-strip {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.4em 1.25em;
+    margin-top: 1.5em;
+}
+
+.score-chip {
+    color: var(--phone-muted);
+    font-size: 0.95em;
+    white-space: nowrap;
+}
+
+.score-chip .score-text {
+    color: white;
+}
+
+.score-chip.you,
+.score-chip.you .score-text {
+    color: var(--jeopardy-yellow);
 }

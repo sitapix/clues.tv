@@ -98,7 +98,18 @@ body {
     font-weight: 800;
     line-height: 1;
     text-transform: uppercase;
-    color: var(--jeopardy-blue);
+    color: #f2f6ff;
+}
+
+.signature-screen {
+    background: linear-gradient(#1b3fc4, #0c2388);
+    text-shadow: none;
+}
+
+.signature-screen img {
+    height: 100%;
+    width: 100%;
+    object-fit: contain;
 }
 
 img {

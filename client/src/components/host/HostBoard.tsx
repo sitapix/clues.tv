@@ -1,18 +1,18 @@
 
 import { Box, Center, Flex, Text } from "@chakra-ui/react";
-import { PlayerState, SessionState, TriviaRound } from "jparty-shared";
+import { getSortedSessionPlayerIDs, PlayerState, SessionState, TriviaRound } from "jparty-shared";
 import { useContext, useState } from "react";
 
 import FitText from "../common/FitText";
 import FormattedDollarValue from "../common/FormattedDollarValue";
 import { LayoutContext } from "../common/Layout";
-import { formatPlayerName } from "../../misc/client-utils";
+import { formatDollarValueString, formatPlayerName } from "../../misc/client-utils";
 import { DebugCommand, handleDebugCommand } from "../../misc/debug-command";
 
 import "../../style/components/HostBoard.css";
 
 // leaves enough room below the board to say whose turn it is
-const BOARD_FOOTER_HEIGHT = "3.5em";
+const BOARD_FOOTER_HEIGHT = "4.75em";
 
 const NUM_FILL_BURSTS = 7;
 const FILL_BURST_INTERVAL_MS = 220;
@@ -38,6 +38,8 @@ export default function HostBoard({ triviaRound, fill }: HostBoardProps) {
 
     const readingCategoryNames = context.sessionState === SessionState.ReadingCategoryNames;
     const clueSelector = Object.values(context.sessionPlayers).find(player => player.state === PlayerState.PromptClueSelection);
+
+    const sortedPlayerIDs = getSortedSessionPlayerIDs(context.sessionPlayers);
 
     const numCategories = triviaRound.settings.numCategories;
     const numClues = triviaRound.settings.numClues;
@@ -94,10 +96,22 @@ export default function HostBoard({ triviaRound, fill }: HostBoardProps) {
                 })}
             </Flex>
 
-            <Center height={BOARD_FOOTER_HEIGHT} color={"white"} fontSize={"1em"} role={"status"}>
-                {!readingCategoryNames && clueSelector && (
-                    <Text className={"title-text"} fontSize={"1.75em"} textShadow={"2px 2px black"}>{formatPlayerName(clueSelector.name)}, pick a clue on your phone!</Text>
-                )}
+            <Center id={"board-footer"} height={BOARD_FOOTER_HEIGHT}>
+                <Text role={"status"} className={"title-text"} fontSize={"1.4em"} lineHeight={1.2}>
+                    {!readingCategoryNames && clueSelector && <>{formatPlayerName(clueSelector.name)}, pick a clue on your phone!</>}
+                </Text>
+
+                {/* there's enough room for everyone, but only if a crowd gets smaller text */}
+                <Flex gap={"1.5em"} fontSize={`${Math.min(1.35, 9 / Math.max(sortedPlayerIDs.length, 1))}em`} aria-label={"Scoreboard"} role={"group"}>
+                    {sortedPlayerIDs.map(playerID => {
+                        const player = context.sessionPlayers[playerID];
+                        return (
+                            <Text key={player.clientID} whiteSpace={"nowrap"} opacity={player.connected ? 1 : 0.5}>
+                                {formatPlayerName(player.name)} <b className={"gold-text"}>{formatDollarValueString(player.score)}</b>
+                            </Text>
+                        );
+                    })}
+                </Flex>
             </Center>
         </>
     );

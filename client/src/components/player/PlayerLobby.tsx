@@ -78,7 +78,7 @@ export default function PlayerLobby() {
     }
 
     return (
-        <Box className={"mobile-box"} padding={"1.5em"}>
+        <Box>
             <Heading fontSize={"3em"} className={"logo-text"}>jparty!</Heading>
             <Text>{showSessionName ? "Enter the game code from the host's screen" : <>Joining game <b>{sessionName.toUpperCase()}</b></>}</Text>
 
@@ -89,7 +89,7 @@ export default function PlayerLobby() {
                             <FormLabel>Game code</FormLabel>
                             <Input value={sessionName} onChange={(e) => setSessionName(e.target.value)} size={"lg"} autoFocus={!sessionName}
                                 textTransform={"uppercase"} autoCapitalize={"characters"} autoComplete={"off"} autoCorrect={"off"} spellCheck={false} enterKeyHint={"next"} />
-                            <FormErrorMessage>No game has that code. Check the host's screen</FormErrorMessage>
+                            <FormErrorMessage className={"error-text"}>No game has that code. Check the host's screen</FormErrorMessage>
                         </FormControl>
                     )}
 
@@ -97,18 +97,18 @@ export default function PlayerLobby() {
                         <FormLabel>Your name</FormLabel>
                         <Input value={playerName} onChange={(e) => setPlayerName(e.target.value)} size={"lg"} maxLength={MAX_PLAYER_NAME_LENGTH}
                             autoFocus={!showSessionName && !playerName} autoCapitalize={"words"} autoComplete={"off"} autoCorrect={"off"} spellCheck={false} enterKeyHint={"go"} />
-                        <FormErrorMessage>That name can't be used here. Try another one</FormErrorMessage>
+                        <FormErrorMessage className={"error-text"}>That name can't be used here. Try another one</FormErrorMessage>
                     </FormControl>
 
-                    <Button type={"submit"} isDisabled={!canSubmit} isLoading={isLoading} loadingText={"Joining"} colorScheme={"blue"} size={"lg"}>Join game</Button>
-                    {(error === LobbyError.Timeout) && <Text role={"alert"} color={"red.600"}>Couldn't reach the server. Try again in a moment</Text>}
+                    <Button type={"submit"} isDisabled={!canSubmit} isLoading={isLoading} loadingText={"Joining"} className={"primary-button"} size={"lg"}>Join game</Button>
+                    {(error === LobbyError.Timeout) && <Text role={"alert"} className={"error-text"}>Couldn't reach the server. Try again in a moment</Text>}
                 </Stack>
             </form>
 
-            <Box marginTop={"1.5em"} fontSize={"0.9em"}>
+            <Box className={"muted-text"} marginTop={"1.5em"} fontSize={"0.9em"}>
                 {isMobile ?
                     <Text>No game yet? Open <b>{window.location.host}</b> on a computer or TV to host one</Text> :
-                    <Button onClick={switchToHost} variant={"link"} colorScheme={"blue"}>Host a game on this computer instead</Button>}
+                    <Button onClick={switchToHost} variant={"link"} className={"link-button"}>Host a game on this computer instead</Button>}
             </Box>
         </Box>
     );

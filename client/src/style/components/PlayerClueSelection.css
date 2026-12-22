@@ -1,29 +1,31 @@
-#selected-category-box {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-
-    font-size: 1.25em;
-    height: 3.5em;
-    width: 100%;
-    padding: 0.25em;
-    line-height: 1em;
+.clue-selection-category {
+    margin-top: 0.8em;
 }
 
-.category-dot {
-    height: 0.6em;
-    width: 0.6em;
-    border: 2px solid black;
-    border-radius: 50%;
+.clue-selection-category-name {
+    font-family: "Oswald", sans-serif;
+    font-weight: 500;
+    line-height: 1.2;
+    text-align: left;
+    text-transform: uppercase;
+    margin-bottom: 0.3em;
 }
 
 .clue-value-button {
-    font-size: 2em;
-    padding: 0.15em;
-    touch-action: manipulation;
+    flex: 1 1 0;
+    min-width: 0;
+    height: 2.75rem;
+    border-radius: 0.4rem;
+    background-color: var(--jeopardy-blue);
+    font-size: 1.1em;
 }
 
-.clue-value-button:active {
-    transform: translate(3px, 3px);
-    box-shadow: 1px 1px black;
+.clue-value-button:active:not(:disabled) {
+    background-color: var(--jeopardy-bright-blue);
+}
+
+/* already played */
+.clue-value-button:disabled {
+    background-color: var(--phone-surface);
+    opacity: 0.4;
 }

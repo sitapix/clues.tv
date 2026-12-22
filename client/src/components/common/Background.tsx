@@ -27,6 +27,9 @@ export default function Background() {
     useEffect(() => {
         const root = document.documentElement;
 
+        // the colors on a player's screen are different for each theme
+        root.dataset.backgroundTheme = theme;
+
         if (theme === BackgroundTheme.Kaleidoscope) {
             root.style.backgroundColor = "";
             root.classList.add("kaleidoscope-canvas");

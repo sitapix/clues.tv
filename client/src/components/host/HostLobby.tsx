@@ -34,7 +34,7 @@ function JoinedPlayerBox(player: Player) {
 
     return (
         <Stack key={player.clientID} direction={"row"} justifyContent={"center"} paddingTop={"1em"} gap={"1em"} opacity={player.connected ? 1 : 0.5}>
-            <Box className={"child-box"} height={"4em"} minHeight={"4em"} width={"4em"} minWidth={"4em"}>
+            <Box className={"child-box"} height={"4em"} minHeight={"4em"} width={"6em"} minWidth={"6em"}>
                 <Signature player={player} />
             </Box>
 
