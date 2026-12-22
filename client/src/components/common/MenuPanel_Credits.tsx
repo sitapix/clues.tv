@@ -13,6 +13,42 @@ import {
 
 import { JARCHIVE_LINK, SOURCE_CODE_LINK } from "../../misc/ui-constants";
 
+interface Credit {
+  label: string;
+  names: string[];
+  link?: string;
+}
+
+export const CREDITS: Credit[] = [
+  { label: "Programming and UI", names: ["Isaac Redlon"] },
+  { label: "Additional programming", names: ["Theodore Redlon"] },
+  { label: "Trivia clues", names: ["J! Archive"], link: JARCHIVE_LINK },
+  { label: "Clue decisions", names: ["OpenAI gpt-5.4-nano"] },
+  {
+    label: "Host voices",
+    names: ["OpenAI tts-1", "mesm-tts Heart v3 (mesmer.tools)"],
+  },
+  {
+    label: "Music",
+    names: [
+      "Jeopardy Theme Song Remix - Attic Stein",
+      "Music by Alex Morgan from Pixabay",
+    ],
+  },
+  {
+    label: "Fonts",
+    names: [
+      "Bringbold Nineties (Zarma Type)",
+      "Merriweather (Sorkin Type)",
+      "Anton (Vernon Adams)",
+      "Oswald (Vernon Adams)",
+    ],
+  },
+];
+
+export const DISCLAIMER =
+  "JPARTY! is fan-made. It is not affiliated with, endorsed by, or sponsored by Jeopardy Productions, Inc. or Sony Pictures Entertainment. Jeopardy! is a registered trademark of Jeopardy Productions, Inc.";
+
 type CreditRowProps = {
   label: string;
   children: React.ReactNode;
@@ -88,58 +124,32 @@ export default function MenuPanel_Credits() {
               px={4}
               py={3}
             >
-              <CreditRow label="Programming and UI">
-                <Text>Isaac Redlon</Text>
-              </CreditRow>
-
-              <CreditRow label="Additional programming">
-                <Text>Theodore Redlon</Text>
-              </CreditRow>
-
-              <CreditRow label="Trivia clues">
-                <Link
-                  href={JARCHIVE_LINK}
-                  isExternal
-                  color={muted}
-                  _hover={{ color: "inherit", textDecoration: "none" }}
+              {CREDITS.map(({ label, names, link }, index) => (
+                <CreditRow
+                  key={label}
+                  label={label}
+                  isLast={index === CREDITS.length - 1}
                 >
-                  <HStack justify="center">
-                    <Text as="u">J! Archive</Text>
-                    <ExternalLinkIcon />
-                  </HStack>
-                </Link>
-              </CreditRow>
-
-              <CreditRow label="Clue decisions">
-                <Text>OpenAI gpt-5.4-nano</Text>
-              </CreditRow>
-
-              <CreditRow label="Host voices">
-                <Text>OpenAI tts-1</Text>
-                <Text>mesm-tts Heart v3 (mesmer.tools)</Text>
-              </CreditRow>
-
-              <CreditRow label="Music">
-                <Text>
-                  Jeopardy Theme Song Remix - Attic Stein
-                </Text>
-
-                <Text>
-                  Music by Alex Morgan from Pixabay
-                </Text>
-              </CreditRow>
-
-              <CreditRow label="Fonts" isLast>
-                <Text>
-                  Bringbold Nineties (Zarma Type)
-                  <br />
-                  Merriweather (Sorkin Type)
-                  <br />
-                  Anton (Vernon Adams)
-                  <br />
-                  Oswald (Vernon Adams)
-                </Text>
-              </CreditRow>
+                  {names.map((name) =>
+                    link ? (
+                      <Link
+                        key={name}
+                        href={link}
+                        isExternal
+                        color={muted}
+                        _hover={{ color: "inherit", textDecoration: "none" }}
+                      >
+                        <HStack justify="center">
+                          <Text as="u">{name}</Text>
+                          <ExternalLinkIcon />
+                        </HStack>
+                      </Link>
+                    ) : (
+                      <Text key={name}>{name}</Text>
+                    )
+                  )}
+                </CreditRow>
+              ))}
             </Box>
 
             <Box
@@ -150,10 +160,7 @@ export default function MenuPanel_Credits() {
               borderColor={useColorModeValue("gray.200", "whiteAlpha.200")}
             >
               <Text fontSize="sm" color={muted}>
-                    <i>
-                      JPARTY! is fan-made. It is not affiliated with, endorsed by, or sponsored by Jeopardy Productions, Inc. or Sony
-                      Pictures Entertainment. <i>Jeopardy!</i> is a registered trademark of Jeopardy Productions, Inc.
-                    </i>
+                    <i>{DISCLAIMER}</i>
                   </Text>
             </Box>
           </Stack>

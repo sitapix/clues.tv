@@ -115,6 +115,7 @@ export enum CheatSocket {
     SkipToRound2 = "cheat_skip_to_round_2",
     SkipToEndOfRound2 = "cheat_skip_to_end_of_round_2",
     SkipToRound3 = "cheat_skip_to_round_3",
+    SkipCategoryNames = "cheat_skip_category_names",
     SkipTimeout = "cheat_skip_timeout"
 }
 

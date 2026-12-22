@@ -1,6 +1,6 @@
 
 import { createHash } from "crypto";
-import { PlayerResponseType, PlayerState, SessionPlayers, SessionState, SocketID, TriviaClueBonus, TriviaRound } from "jparty-shared";
+import { FinalRevealStage, Player, PlayerResponses, PlayerResponseType, PlayerState, SessionPlayers, SessionState, SocketID, TriviaClueBonus, TriviaRound } from "jparty-shared";
 
 import { Session } from "./session.js";
 
@@ -28,7 +28,19 @@ function getPublicClientID(clientID: string) {
 
 // when everyone is responding at once, their responses are a secret until the decisions are revealed
 export function shouldHideResponses(session: Session) {
+    // the final clue is revealed one player at a time
+    if (session.getCurrentClue()?.bonus === TriviaClueBonus.AllWager) {
+        return session.state <= SessionState.ReadingClueDecision;
+    }
+
     return !!session.getCurrentClue()?.isAllPlayClue() && (session.state < SessionState.ReadingClueDecision);
+}
+
+function getPublicResponses(player: Player): PlayerResponses {
+    return {
+        [PlayerResponseType.Clue]: (player.finalRevealStage >= FinalRevealStage.Response) ? player.responses[PlayerResponseType.Clue] : "",
+        [PlayerResponseType.Wager]: (player.finalRevealStage >= FinalRevealStage.Wager) ? player.responses[PlayerResponseType.Wager] : 0
+    };
 }
 
 // optionally specify a viewer, who's allowed to see their own response
@@ -46,7 +58,7 @@ export function getPublicPlayers(session: Session, viewerID?: SocketID) {
             clientID: getPublicClientID(player.clientID),
             signatureImageBase64: "",
             signatureCanvasPath: [],
-            responses: hideResponse ? { [PlayerResponseType.Clue]: "", [PlayerResponseType.Wager]: 0 } : player.responses,
+            responses: hideResponse ? getPublicResponses(player) : player.responses,
 
             // this player already responded, but there might be other players who haven't yet
             clueDecisionInfo: player.clueDecisionInfo && { ...player.clueDecisionInfo, clue: { ...player.clueDecisionInfo.clue, answer: "" } },

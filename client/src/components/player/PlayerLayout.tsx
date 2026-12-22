@@ -1,20 +1,21 @@
 
-import { Box, Center, Flex, Spinner } from "@chakra-ui/react";
-import { HostServerSocket, PlayerResponseType, PlayerState, SessionAnnouncement, SessionState, TriviaClueBonus } from "jparty-shared";
+import { Box, Flex, Spinner } from "@chakra-ui/react";
+import { HostServerSocket, PlayerResponseType, PlayerState, ServerSocket, SessionAnnouncement, SessionState, TriviaClueBonus, TriviaClueDecision } from "jparty-shared";
 import { useContext, useEffect, useRef, useState } from "react";
-import { isMobile } from "react-device-detect";
 import { CSSTransition, SwitchTransition } from "react-transition-group";
 
 import PlayerBuzzer from "./PlayerBuzzer";
-import { useCurrentClue } from "./PlayerClue";
+import { useClueDecision, useCurrentClue } from "./PlayerClue";
 import PlayerClueSelection from "./PlayerClueSelection";
 import PlayerHeader from "./PlayerHeader";
 import PlayerIdle from "./PlayerIdle";
 import PlayerLobby from "./PlayerLobby";
 import PlayerMenu from "./PlayerMenu";
 import PlayerResponse from "./PlayerResponse";
+import { MAX_COMPACT_SCOREBOARD_PLAYERS } from "./PlayerScoreboard";
 import PlayerScoreStrip from "./PlayerScoreStrip";
 import PlayerSignature from "./PlayerSignature";
+import FitScreen from "../common/FitScreen";
 import { LayoutContext } from "../common/Layout";
 import ServerMessageAlert from "../common/ServerMessage";
 import Timer from "../common/Timer";
@@ -44,15 +45,39 @@ export default function PlayerLayout() {
     const [announcement, setAnnouncement] = useState<SessionAnnouncement | undefined>();
 
     useEffect(() => {
-        const handleShowAnnouncement = (announcement: SessionAnnouncement) => setAnnouncement(announcement);
-        const handleHideAnnouncement = () => setAnnouncement(undefined);
+        // hold on to it until the next update from the server, otherwise we'd go back to whatever was here before the announcement for a moment
+        let queuedToHide = false;
+
+        const handleShowAnnouncement = (announcement: SessionAnnouncement) => {
+            queuedToHide = false;
+            setAnnouncement(announcement);
+        }
+
+        const handleHideAnnouncement = (forceHide: boolean) => {
+            if (forceHide) {
+                queuedToHide = false;
+                setAnnouncement(undefined);
+            }
+            else {
+                queuedToHide = true;
+            }
+        }
+
+        const handleUpdate = () => {
+            if (queuedToHide) {
+                queuedToHide = false;
+                setAnnouncement(undefined);
+            }
+        }
 
         socket.on(HostServerSocket.ShowAnnouncement, handleShowAnnouncement);
         socket.on(HostServerSocket.HideAnnouncement, handleHideAnnouncement);
+        socket.on(ServerSocket.UpdateSessionPlayers, handleUpdate);
 
         return () => {
             socket.off(HostServerSocket.ShowAnnouncement, handleShowAnnouncement);
             socket.off(HostServerSocket.HideAnnouncement, handleHideAnnouncement);
+            socket.off(ServerSocket.UpdateSessionPlayers, handleUpdate);
         }
     }, []);
 
@@ -86,9 +111,20 @@ export default function PlayerLayout() {
         }
     }, [hasActivePrompt]);
 
-    // the buzzer shows up while a clue is still being read, so that nobody has to scramble to find it
+    // the buzzer shows up while a clue is still being read, and stays until this player has had their turn or the clue is over
     const { triviaClue } = useCurrentClue();
-    const isBuzzerLocked = (context.sessionState === SessionState.ReadingClue) && (triviaClue?.bonus === TriviaClueBonus.None);
+    const ownDecision = useClueDecision(socket.id);
+    const spotlightDecision = useClueDecision(context.spotlightResponderID);
+
+    const isClueLive =
+        ((context.sessionState >= SessionState.ReadingClue) && (context.sessionState <= SessionState.WaitingForClueDecision)) ||
+
+        // if this player can still answer, the buzzers will open again after an incorrect response. there's no spotlight if time ran out instead
+        ((context.sessionState === SessionState.ReadingClueDecision) && !!context.spotlightResponderID && (spotlightDecision?.decision !== TriviaClueDecision.Correct));
+
+    const canStillBuzz = isClueLive && (triviaClue?.bonus === TriviaClueBonus.None) && !ownDecision &&
+        (context.spotlightResponderID !== socket.id) && (player?.state !== PlayerState.PromptClueResponse);
+
     const isInGame = (context.sessionState !== SessionState.Lobby) && (context.sessionState !== SessionState.GameOver);
 
     // returns both the JSX component and a state representing the specific component that was returned
@@ -105,8 +141,8 @@ export default function PlayerLayout() {
         if (isEditingSignature) {
             return [<PlayerSignature player={player} setIsEditingSignature={setIsEditingSignature} />, PlayerComponentState.Signature];
         }
-        else if (isBuzzerLocked) {
-            return [<PlayerBuzzer locked={true} />, PlayerComponentState.Buzzer];
+        else if (canStillBuzz) {
+            return [<PlayerBuzzer />, PlayerComponentState.Buzzer];
         }
         else if (isIdle) {
             return [<PlayerIdle player={player} announcement={announcement} setIsEditingSignature={setIsEditingSignature} promptStartGame={player.state === PlayerState.PromptStartGame} />, PlayerComponentState.Idle];
@@ -119,13 +155,6 @@ export default function PlayerLayout() {
                 {
                     if (player.state === PlayerState.PromptClueSelection) {
                         return [<PlayerClueSelection />, PlayerComponentState.ClueSelection];
-                    }
-                }
-                break;
-            case SessionState.ClueTossup:
-                {
-                    if (player.state === PlayerState.PromptBuzz) {
-                        return [<PlayerBuzzer locked={false} />, PlayerComponentState.Buzzer];
                     }
                 }
                 break;
@@ -151,7 +180,9 @@ export default function PlayerLayout() {
     const [PlayerComponent, componentState] = getPlayerComponent();
 
     // the idle screen already has a full scoreboard
-    const showScoreStrip = [PlayerComponentState.ClueSelection, PlayerComponentState.Buzzer, PlayerComponentState.Response].includes(componentState as PlayerComponentState);
+    const showScoreStrip = [PlayerComponentState.ClueSelection, PlayerComponentState.Buzzer, PlayerComponentState.Response].includes(componentState as PlayerComponentState) &&
+        // the board needs all the space it can get
+        !((componentState === PlayerComponentState.ClueSelection) && (Object.keys(context.sessionPlayers).length > MAX_COMPACT_SCOREBOARD_PLAYERS));
 
     return (
         <>
@@ -166,18 +197,18 @@ export default function PlayerLayout() {
             {isInGame && player && <PlayerHeader player={player} />}
 
             <Flex className={"player-screen"}>
-                <Center zIndex={Layer.Bottom} margin={"auto"} marginTop={0}>
+                <FitScreen>
                     <SwitchTransition>
                         <CSSTransition key={componentState as PlayerComponentState} nodeRef={sessionStateRef} timeout={0} classNames={"session-state"}
                             appear mountOnEnter unmountOnExit>
 
-                            <Box ref={sessionStateRef} width={isMobile ? "88vw" : "22em"} maxWidth={"26em"}>
+                            <Box ref={sessionStateRef} className={"player-component"}>
                                 {PlayerComponent}
                                 {showScoreStrip && <PlayerScoreStrip />}
                             </Box>
                         </CSSTransition>
                     </SwitchTransition>
-                </Center>
+                </FitScreen>
             </Flex>
         </>
     );

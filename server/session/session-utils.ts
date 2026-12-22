@@ -2,7 +2,7 @@
 import {
     AttemptReconnectResult, ClientSocket, ClientSocketCallback, getEnumSize, getSortedSessionPlayerIDs, HostServerSocket, LeaderboardType,
     PlayerSignatures, ServerSocket, ServerSocketMessage, SessionAnnouncement, SessionState, SessionTimeoutType, SocketID,
-    TriviaGameSettingsPreset, VoiceLineType, VoiceType
+    TriviaClueBonus, TriviaGameSettingsPreset, VoiceLineType, VoiceType
 } from "jparty-shared";
 
 import { Socket } from "socket.io";
@@ -142,7 +142,7 @@ export function joinSessionAsHost(socket: Socket, sessionName: string, isResync:
     }
 
     // the correct answer to an all play clue goes up before the decisions do
-    const isWaitingForAllPlayDecisions = (session.state === SessionState.WaitingForClueDecision) && !!session.getCurrentClue()?.isAllPlayClue();
+    const isWaitingForAllPlayDecisions = (session.state === SessionState.WaitingForClueDecision) && (session.getCurrentClue()?.bonus === TriviaClueBonus.AllPlay);
     socket.emit(HostServerSocket.RevealClueDecision, session.displayingCorrectAnswer || isWaitingForAllPlayDecisions);
     socket.emit(HostServerSocket.UpdateNumSubmittedResponders, session.getNumSubmittedResponders(), session.getNumActiveResponders());
 
@@ -329,7 +329,7 @@ export function updateVoiceDuration(sessionName: string, voiceLine: string, dura
     }
 
     if (session.timeoutInfo[SessionTimeoutType.ReadingClueDecision]) {
-        const revealedAllPlayDecisions = session.getCurrentClue()?.isAllPlayClue() && session.displayingCorrectAnswer;
+        const revealedAllPlayDecisions = session.getCurrentClue()?.isAllPlayClue() && session.displayingCorrectAnswer && !session.spotlightResponderID;
         const readingPadMs = revealedAllPlayDecisions ? Session.ALL_PLAY_DECISION_READING_PAD_MS : 0;
         const minRemainingMs = session.getRevealClueDecisionDurationMs() - session.getTimeoutElapsedMs(SessionTimeoutType.ReadingClueDecision);
 

@@ -517,6 +517,9 @@ export class Session {
     // an all play reveal puts everyone's decisions on screen at once. this warrants extra reading time
     static ALL_PLAY_DECISION_READING_PAD_MS = 2000;
 
+    static FINAL_REVEAL_STEP_DURATION_MS = 2000;
+    static FINAL_REVEAL_DECISION_DURATION_MS = 3000;
+
     static TOSSUP_WINDOW_DURATION_MS = 750;
 
     static MAX_WINDOW_OPEN_DURATION_MS = 5000;
@@ -621,6 +624,17 @@ export class Session {
     }
 
     getRevealClueDecisionDurationMs() {
+        // the final reveal has a few steps for every single player, so keep it moving
+        if (this.getCurrentClue()?.bonus === TriviaClueBonus.AllWager) {
+            if (this.state === SessionState.WaitingForClueDecision) {
+                return Session.FINAL_REVEAL_STEP_DURATION_MS;
+            }
+
+            if (this.spotlightResponderID) {
+                return Session.FINAL_REVEAL_DECISION_DURATION_MS;
+            }
+        }
+
         if (!this.triviaGame) {
             return Session.DEFAULT_TIMEOUT_DURATION_MS;
         }
@@ -1263,6 +1277,27 @@ export class Session {
     // clue decision logistics
     // ==========================
 
+    // the final clue is revealed from the lowest score to the highest. this has to be decided before any of the scores change
+    sortRespondersForFinalReveal() {
+        this.currentResponderIDs = getSortedSessionPlayerIDs(this.players).reverse().filter(playerID => this.currentResponderIDs.includes(playerID));
+    }
+
+    // request every decision at once, so that nobody has to wait for them later
+    requestFinalDecisions() {
+        const clue = this.getCurrentClue();
+
+        return this.currentResponderIDs.map(responderID => {
+            const response = this.players[responderID]?.responses[PlayerResponseType.Clue];
+            const decision = clue ? getClueDecision(clue, response) : Promise.resolve(TriviaClueDecision.Incorrect);
+
+            // one bad request shouldn't keep everyone from finding out who won
+            return decision.catch(e => {
+                console.error(e);
+                return TriviaClueDecision.Incorrect;
+            });
+        });
+    }
+
     // return the next player ID who responded to the current clue and still needs a decision for their response (if there are any such players left)
     findUndecidedResponderID() {
         for (const responderID of this.currentResponderIDs) {
@@ -1278,7 +1313,8 @@ export class Session {
     }
 
     // returns undefined if the game moved on from this clue while we were waiting for a decision
-    async getClueDecision(responderID: SocketID, minRevealTimeMs: number = 0): Promise<TriviaClueDecision | undefined> {
+    // optionally specify a decision that was already requested
+    async getClueDecision(responderID: SocketID, minRevealTimeMs: number = 0, requestedDecision?: Promise<TriviaClueDecision>): Promise<TriviaClueDecision | undefined> {
         const responderIndex = this.currentResponderIDs.indexOf(responderID);
 
         let responder = this.players[responderID];
@@ -1296,7 +1332,7 @@ export class Session {
 
         const clueResponse = responder.responses[PlayerResponseType.Clue];
 
-        decision = await getClueDecision(currentClue, clueResponse);
+        decision = await (requestedDecision ?? getClueDecision(currentClue, clueResponse));
 
         const decisionDelayMs = minRevealTimeMs - Date.now();
         if (decisionDelayMs > 0) {
@@ -1337,12 +1373,14 @@ export class Session {
             this.updatePlayerScore(responderID, clueDecisionInfo.clueValue, clueDecisionInfo.decision);
         }
 
-        if (!this.getCurrentClue()?.isAllPlayClue()) {
-            this.state = SessionState.ReadingClueDecision;
-        }
-
         // no spotlight responder on an all play clue. we just show a list of all the correct responder names
-        this.spotlightResponderID = this.getCurrentClue()?.isAllPlayClue() ? "" : responderID;
+        if (currentClue.bonus === TriviaClueBonus.AllPlay) {
+            this.spotlightResponderID = "";
+        }
+        else {
+            this.state = SessionState.ReadingClueDecision;
+            this.spotlightResponderID = responderID;
+        }
 
         return decision;
     }

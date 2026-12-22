@@ -103,11 +103,11 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
             <PlayerClue />
 
             <Box marginTop={"1.25em"}>
-                <Heading size={"md"} className={"title-text"}>{isWager ? "Make your wager" : "What's your answer?"}</Heading>
+                <Heading fontSize={"1.25em"} className={"title-text"}>{isWager ? "Make your wager" : "What's your answer?"}</Heading>
                 {isWager && <Text className={"muted-text"}>Anything from {formatDollarValueString(player.minWager)} to {formatDollarValueString(player.maxWager)}</Text>}
 
                 <form onSubmit={emitSubmitResponse}>
-                    <Input ref={inputRef} aria-label={isWager ? "Your wager" : "Your response"} size={"lg"} marginTop={"0.5em"} placeholder={isWager ? undefined : "No need for \"what is\""}
+                    <Input ref={inputRef} aria-label={isWager ? "Your wager" : "Your response"} size={"lg"} marginTop={"0.5em"}
                         value={response} onChange={(e) => emitUpdateResponse(e.target.value)} isInvalid={isWagerInvalid} isDisabled={!windowOpen}
                         inputMode={isWager ? "numeric" : "text"} maxLength={isWager ? 9 : 200} enterKeyHint={"send"}
                         autoCapitalize={"none"} autoComplete={"off"} autoCorrect={"off"} spellCheck={false} />
@@ -130,7 +130,7 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
 
                     <Button type={"submit"} isDisabled={!windowOpen || !response.trim()} className={"primary-button"} size={"lg"} width={"100%"} marginTop={"0.75em"}>Submit</Button>
 
-                    {!isWager && <Text className={"muted-text"} marginTop={"0.5em"} fontSize={"0.9em"}>Spelling doesn't have to be perfect</Text>}
+                    {!isWager && <Text className={"muted-text response-hint"} marginTop={"0.5em"} fontSize={"0.9em"}>No need for "what is" or perfect spelling</Text>}
                 </form>
             </Box>
         </Box>

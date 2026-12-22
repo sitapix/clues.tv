@@ -6,8 +6,8 @@ import {
     INTRODUCE_ALL_WAGER_CLUE_VOICE_LINES, LAST_WAGER_BONUS_VOICE_LINES, LEADERBOARD_GAME_OVER_VOICE_LINES, LEADERBOARD_TYPE_DISPLAY_NAMES,
     PROMPT_CLUE_SELECTION_VOICE_LINES, QUOTED_LETTER_CATEGORY_VOICE_LINES, QUOTED_MULTIPLE_CATEGORY_VOICE_LINES, QUOTED_OTHER_CATEGORY_VOICE_LINES,
     QUOTED_WORD_CATEGORY_VOICE_LINES, READ_CLUE_SELECTION_VOICE_LINE, READ_FIRST_CATEGORY_NAME_VOICE_LINES, READ_LAST_CATEGORY_NAME_VOICE_LINES,
-    READ_MIDDLE_CATEGORY_NAME_VOICE_LINES, REVEAL_ALL_WAGER_CATEGORY_VOICE_LINE, SECOND_WAGER_BONUS_VOICE_LINES, SESSION_ANNOUNCEMENT_VOICE_LINES,
-    SessionAnnouncement, TOSSUP_REVEAL_CLUE_DECISION_VOICE_LINES, TriviaClueBonus, VoiceLineType, VoiceLineVariable, WELCOME_VOICE_LINES,
+    READ_MIDDLE_CATEGORY_NAME_VOICE_LINES, REVEAL_ALL_WAGER_CATEGORY_VOICE_LINE, REVEAL_FINAL_WAGER_VOICE_LINES, REVEAL_FIRST_FINAL_WAGER_VOICE_LINES, SECOND_WAGER_BONUS_VOICE_LINES, SESSION_ANNOUNCEMENT_VOICE_LINES,
+    SessionAnnouncement, TriviaClueDecision, TOSSUP_REVEAL_CLUE_DECISION_VOICE_LINES, TriviaClueBonus, VoiceLineType, VoiceLineVariable, WELCOME_VOICE_LINES,
 } from "jparty-shared";
 
 import { emitToHosts, getSession } from "./session-utils.js";
@@ -163,6 +163,12 @@ export function playVoiceLine(sessionName: string, type: VoiceLineType, delayMs:
 
                 if (session.getCurrentClue()?.isAllPlayClue()) {
                     voiceLine = getRandomChoiceNoRepeat(ALL_PLAY_REVEAL_CLUE_DECISION_VOICE_LINES[spotlightResponder.clueDecisionInfo.decision]);
+
+                    // the correct answer shows up along with the first of the final decisions
+                    const isFirstResponder = session.currentResponderIDs[0] === session.spotlightResponderID;
+                    if (isFirstResponder && (spotlightResponder.clueDecisionInfo.decision === TriviaClueDecision.Incorrect)) {
+                        voiceLine += ` ${getRandomChoiceNoRepeat(DISPLAY_CORRECT_ANSWER_VOICE_LINES)}`;
+                    }
                 }
                 else {
                     voiceLine = getRandomChoiceNoRepeat(TOSSUP_REVEAL_CLUE_DECISION_VOICE_LINES[spotlightResponder.clueDecisionInfo.decision]);
@@ -182,6 +188,12 @@ export function playVoiceLine(sessionName: string, type: VoiceLineType, delayMs:
         case VoiceLineType.IntroduceAllWagerClue:
             {
                 voiceLine = getRandomChoiceNoRepeat(INTRODUCE_ALL_WAGER_CLUE_VOICE_LINES);
+            }
+            break;
+        case VoiceLineType.RevealFinalWager:
+            {
+                const isFirstResponder = session.currentResponderIDs[0] === session.spotlightResponderID;
+                voiceLine = getRandomChoiceNoRepeat(isFirstResponder ? REVEAL_FIRST_FINAL_WAGER_VOICE_LINES : REVEAL_FINAL_WAGER_VOICE_LINES);
             }
             break;
     }

@@ -48,6 +48,7 @@ let currentGameMusicAudioType = GAME_MUSIC_ROTATION[0];
 const MUSIC_FADE_IN_DURATION_MS = 800;
 const MUSIC_FADE_OUT_DURATION_MS = 800;
 const MUSIC_FADE_TICK_MS = 50;
+const THINKING_MUSIC_ENDING_SEC = 5;
 
 const musicFadeLevels: { [key in AudioType]?: number } = {
     [AudioType.LobbyMusic]: 0,
@@ -318,9 +319,10 @@ export function playAudio(audioType: AudioType) {
 
     const musicAudio = musicAudios[audioType];
     if (musicAudio) {
-        // don't interrupt thinking music
+        // let thinking music play its last few notes. if everyone finished early, it fades out like any other music
         const thinkingMusic = musicAudios[AudioType.ThinkingMusic];
-        if ((audioType !== AudioType.ThinkingMusic) && thinkingMusic && !thinkingMusic.paused) {
+        const isThinkingMusicEnding = !!thinkingMusic && !thinkingMusic.paused && ((thinkingMusic.duration - thinkingMusic.currentTime) <= THINKING_MUSIC_ENDING_SEC);
+        if ((audioType !== AudioType.ThinkingMusic) && isThinkingMusicEnding) {
             pendingMusicAudioType = audioType;
             return;
         }

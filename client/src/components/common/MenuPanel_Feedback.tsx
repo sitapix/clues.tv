@@ -22,7 +22,7 @@ import { useState } from "react";
 import { socket } from "../../misc/socket";
 import { KNOWN_ISSUES_LINK } from "../../misc/ui-constants";
 
-export default function MenuPanel_Feedback() {
+export function useFeedback() {
   const [feedbackMessage, setFeedbackMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
@@ -49,6 +49,13 @@ export default function MenuPanel_Feedback() {
         }
       );
   };
+
+  return { feedbackMessage, setFeedbackMessage, isLoading, emitSubmitFeedback };
+}
+
+export default function MenuPanel_Feedback() {
+  const { feedbackMessage, setFeedbackMessage, isLoading, emitSubmitFeedback } =
+    useFeedback();
 
   const panelBg = useColorModeValue("gray.50", "whiteAlpha.50");
   const cardBg = useColorModeValue("white", "gray.900");

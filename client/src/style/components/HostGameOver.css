@@ -1,57 +1,42 @@
-/* game over box anims */
-
-.session-state-appear #game-over-box,
-.session-state-enter #game-over-box {
-    animation-name: slide-from-top;
-    animation-duration: 1s;
-    animation-delay: 50ms;
-    animation-timing-function: ease-in-out;
-    animation-fill-mode: both;
+#game-over {
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 3.5vh;
+    height: 100vh;
+    width: 100vw;
+    padding: 2vh 2vw;
+    color: white;
 }
 
-.session-state-exit #game-over-box {
-    animation-name: slide-from-top;
-    animation-duration: 1s;
-    animation-timing-function: ease-in-out;
-    animation-direction: reverse;
-    animation-fill-mode: both;
+#game-over-title {
+    font-size: min(5vw, 9vh);
+    line-height: 1.1;
+    text-shadow: 0.02em 0.02em 0 black, 0.04em 0.04em 0 black, 0.06em 0.06em 0 black;
 }
 
-/* even scoreboard player box anims */
-
-.session-state-appear .scoreboard-player-box.even,
-.session-state-enter .scoreboard-player-box.even {
-    animation-name: slide-from-left;
-    animation-duration: 1s;
-    animation-delay: 50ms;
-    animation-timing-function: ease-in-out;
-    animation-fill-mode: both;
+#game-over-buttons {
+    gap: 0.75em;
 }
 
-.session-state-exit .scoreboard-player-box.even {
-    animation-name: slide-from-left;
-    animation-duration: 1s;
-    animation-timing-function: ease-in-out;
-    animation-direction: reverse;
-    animation-fill-mode: both;
+#game-over .play-again-button {
+    background-color: var(--jeopardy-yellow);
+    color: #07074f;
 }
 
-/* odd scoreboard player box anims */
-
-.session-state-appear .scoreboard-player-box.odd,
-.session-state-enter .scoreboard-player-box.odd {
-    animation-name: slide-from-right;
-    animation-duration: 1s;
-    animation-delay: 50ms;
-    animation-timing-function: ease-in-out;
-    animation-fill-mode: both;
+#game-over .leave-button {
+    background-color: rgba(0, 0, 0, 0.4);
+    color: white;
 }
 
-.session-state-exit 
-.scoreboard-player-box.odd {
-    animation-name: slide-from-right;
-    animation-duration: 1s;
-    animation-timing-function: ease-in-out;
-    animation-direction: reverse;
-    animation-fill-mode: both;
+/* anims */
+
+#game-over-title,
+#game-over-buttons,
+#remaining-players {
+    animation: fade-in 0.5s ease-out 1.3s both;
+}
+
+.session-state-exit #game-over {
+    animation: slide-from-bottom 1s ease-in-out reverse both;
 }

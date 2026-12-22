@@ -67,7 +67,8 @@ export enum VoiceLineType {
     RevealClueDecision,
     ShowCorrectAnswer,
     RevealAllWagerCategory,
-    IntroduceAllWagerClue
+    IntroduceAllWagerClue,
+    RevealFinalWager
 }
 
 // "voice line variables" are used to inject live game data into voice lines without needing to construct voice line strings during runtime
@@ -149,7 +150,7 @@ export const SESSION_ANNOUNCEMENT_VOICE_LINES: Record<SessionAnnouncement, strin
     [SessionAnnouncement.ClueBonusAllWager]: [
         "It's time for final j-party! Get ready to wager. The category will be...",
         "It's final j-party! Time to make a wager. The category is going to be...",
-        "It's time for final j-party! Everyone get ready to wager. You'll be dealing with..."
+        "It's time for final j-party! If you have any money, get ready to wager. You'll be dealing with..."
     ],
     [SessionAnnouncement.ClueBonusAllPlay]: [
         `All play! Everyone gets to respond in the category: "${VoiceLineVariable.CategoryName}"`,
@@ -281,6 +282,18 @@ export const ALL_PLAY_REVEAL_CLUE_DECISION_VOICE_LINES: Record<TriviaClueDecisio
     ],
     [TriviaClueDecision.NeedsMoreDetail]: [] // all play/wager clues decisions can never be "needs more detail"
 };
+
+// these get heard once per player in every single game, so they're short. the wager is on screen for everyone to read
+export const REVEAL_FIRST_FINAL_WAGER_VOICE_LINES = [
+    `Let's start with ${VoiceLineVariable.SpotlightResponderName}.`,
+    `${VoiceLineVariable.SpotlightResponderName}, you're up first.`
+];
+
+export const REVEAL_FINAL_WAGER_VOICE_LINES = [
+    `${VoiceLineVariable.SpotlightResponderName}.`,
+    `Next, ${VoiceLineVariable.SpotlightResponderName}.`,
+    `On to ${VoiceLineVariable.SpotlightResponderName}.`
+];
 
 export const DISPLAY_CORRECT_ANSWER_VOICE_LINES = [
     `The correct answer was ${VoiceLineVariable.ClueAnswer}.`,
