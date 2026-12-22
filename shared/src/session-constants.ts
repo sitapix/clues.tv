@@ -1,3 +1,4 @@
+import type { BotLevel } from "./bots";
 import { TriviaClueDecisionInfo } from "./trivia-game";
 import type { Serialized } from "./utils";
 
@@ -149,11 +150,13 @@ export class Player {
 
     constructor(
         public clientID: string,
-        public name: string
+        public name: string,
+        // only computer players have one of these
+        public botLevel?: BotLevel | undefined
     ) {}
 
     static clone(source: Serialized<Player>): Player {
-        return Object.assign(new Player(source.clientID, source.name), source, {
+        return Object.assign(new Player(source.clientID, source.name, source.botLevel), source, {
             signatureCanvasPath: structuredClone(source.signatureCanvasPath),
             clueDecisionInfo: source.clueDecisionInfo && TriviaClueDecisionInfo.clone(source.clueDecisionInfo)
         });

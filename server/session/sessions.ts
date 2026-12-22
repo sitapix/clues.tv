@@ -20,7 +20,7 @@ setInterval(() => {
         }
 
         const hasConnectedHost = Object.values(session.hosts).some(host => host.connected);
-        if (hasConnectedHost || session.getConnectedPlayerIDs().length) {
+        if (hasConnectedHost || session.getConnectedPeopleIDs().length) {
             session.lastUpdatedTimeMs = Date.now();
             continue;
         }

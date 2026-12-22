@@ -1,4 +1,5 @@
 export * from "./src/audio-constants";
+export * from "./src/bots";
 export * from "./src/placeholder-data";
 export * from "./src/ruling-rules";
 export * from "./src/session-constants";

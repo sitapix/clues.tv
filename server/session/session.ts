@@ -1,5 +1,6 @@
 import {
     AttemptReconnectResult,
+    type BotLevel,
     DEFAULT_VOICE_SPEED,
     getRandomChoice,
     getSortedSessionPlayerIDs,
@@ -212,9 +213,9 @@ export class Session {
             return;
         }
 
-        const connectedPlayerIDs = this.getConnectedPlayerIDs();
-        if (connectedPlayerIDs.length) {
-            this.gameStarterID = getRandomChoice(connectedPlayerIDs);
+        const connectedPeopleIDs = this.getConnectedPeopleIDs();
+        if (connectedPeopleIDs.length) {
+            this.gameStarterID = getRandomChoice(connectedPeopleIDs);
         }
 
         const gameStarter = this.players[this.gameStarterID];
@@ -225,8 +226,8 @@ export class Session {
         gameStarter.state = PlayerState.PromptStartGame;
     }
 
-    connectPlayer(playerID: SocketID, clientID: string, playerName: string) {
-        const player = new Player(clientID, playerName);
+    connectPlayer(playerID: SocketID, clientID: string, playerName: string, botLevel?: BotLevel) {
+        const player = new Player(clientID, playerName, botLevel);
         this.players[playerID] = player;
 
         // this player missed the start of the buzz window but should still be allowed to buzz in if they are eligible to do so
@@ -258,8 +259,9 @@ export class Session {
             }
         }
 
-        // the session is waiting for a clue selection from this player so we need to pass that responsibility off to another player
-        if (this.isWaitingForClueSelection && playerID === this.clueSelectorID) {
+        // the session is waiting for a clue selection from this player so we need to pass that responsibility off to another player.
+        // bots can wait. if there's nobody else here, this player gets to pick up where they left off
+        if (this.isWaitingForClueSelection && playerID === this.clueSelectorID && this.getConnectedPeopleIDs().length) {
             this.clueSelectorID = "";
             this.resetClueSelection();
             this.promptClueSelection();
@@ -380,6 +382,11 @@ export class Session {
 
     getConnectedPlayerIDs(): SocketID[] {
         return this.findPlayerIDs(player => player.connected);
+    }
+
+    // everyone who's here, except for the bots
+    getConnectedPeopleIDs(): SocketID[] {
+        return this.findPlayerIDs(player => player.connected && !player.botLevel);
     }
 
     getSolventPlayerIDs(): SocketID[] {

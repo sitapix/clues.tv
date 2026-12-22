@@ -1,5 +1,13 @@
 import { Box, Button, Flex, Text } from "@chakra-ui/react";
-import { canReverseDecision, getNumRequiredReversalVotes, PlayerSocket, SessionState, type SocketID, TriviaClueDecision } from "jparty-shared";
+import {
+    canReverseDecision,
+    getNumRequiredReversalVotes,
+    getNumReversalVoters,
+    PlayerSocket,
+    SessionState,
+    type SocketID,
+    TriviaClueDecision
+} from "jparty-shared";
 
 import { MAX_COMPACT_SCOREBOARD_PLAYERS } from "./PlayerScoreboard";
 import { formatDollarValueString, formatPlayerName } from "../../misc/client-utils";
@@ -28,7 +36,7 @@ export default function ClueDecisionInfo({ playerID }: ClueDecisionInfoProps) {
 
     // voting info
     const numCurrentVoters = info.reversalVoterIDs.filter(voterID => context.sessionPlayers[voterID]?.connected).length;
-    const numRequiredVoters = getNumRequiredReversalVotes(Object.values(context.sessionPlayers).filter(player => player.connected).length);
+    const numRequiredVoters = getNumRequiredReversalVotes(getNumReversalVoters(context.sessionPlayers));
 
     const hasVotedToReverseDecision = info.reversalVoterIDs.includes(context.ownPlayerID);
     const canVoteToReverseDecision = !hasVotedToReverseDecision && canReverseDecision(info);

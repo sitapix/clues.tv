@@ -78,6 +78,15 @@ Environment variables are set by a .env file at the roots of the server and clie
 - Buzzing too early locks a player out for a quarter of a second, which is another rule from the show
 - The server confirms every buzz. If a phone doesn't hear back, it tells its player to tap again
 
+## _[Bots](../server/session/bots.ts)_
+- Bots are players without a phone. They react to the same updates that clients get, and act by calling the same functions, so the game never treats them differently
+- A bot decides whether it knows a clue once, based on its level, its best and worst categories, the clue's row, and how hard that clue happens to be for everyone. All of these numbers live in [bot-brain](../server/session/bot-brain.ts)
+- Hard bots are tuned to match real contestants: across 9,336 games of the show, a player responded to 19 clues and got 86% of them right, and all three players got 50 right between them
+- A wrong answer comes from another clue that's asking for the same kind of thing, i.e. a different "river in Europe"
+- [Wagers](../server/session/bot-wagers.ts) use the same strategies as the show. Hard bots always think it through, medium bots do about half of the time, and easy bots go with their gut
+- They already know whether they're right, so their answers never go to OpenAI
+- They can't start a game or vote to reverse a ruling, and they won't pick a clue unless there's a person here to play it
+
 ## _[Clue Decisions](../server/api-requests/clue-decision.ts)_
 - It's ChatGPT. In other words, it's an OpenAI model whose job is to evaluate player clue responses
 - Its reply must be: "correct", "incorrect", or "needs more detail"

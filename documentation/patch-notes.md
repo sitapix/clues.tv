@@ -3,6 +3,11 @@
 
 ## _Unreleased_
 
+### Bots
+- Not enough people? Add up to five bots in the lobby and play by yourself, or fill up a small game
+- They come in easy, medium, and hard. A hard bot is about as good as a real contestant
+- Every bot has its own best and worst categories, buzzes in at its own speed, and knows how to wager
+
 ### The TV runs the show
 - Everyone's score stays on screen during clues. After each ruling, the money moves into the player's score, and then the order changes
 - "Buzz in!" shows up at the same moment that the buzzers open

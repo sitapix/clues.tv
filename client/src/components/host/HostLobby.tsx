@@ -1,6 +1,6 @@
-import { ExternalLinkIcon, RepeatIcon } from "@chakra-ui/icons";
-import { Box, Button, Center, Flex, Heading, Input, Link, Stack, Text } from "@chakra-ui/react";
-import { getSortedSessionPlayers, HostServerSocket, HostSocket, type Player, type SocketID, TriviaGameSettingsPreset } from "jparty-shared";
+import { CloseIcon, ExternalLinkIcon, RepeatIcon } from "@chakra-ui/icons";
+import { Box, Button, Center, Flex, Heading, IconButton, Input, Link, Stack, Text } from "@chakra-ui/react";
+import { BotLevel, getSortedSessionPlayers, HostServerSocket, HostSocket, MAX_BOTS, type Player, type SocketID, TriviaGameSettingsPreset } from "jparty-shared";
 import { QRCodeSVG } from "qrcode.react";
 import { type FormEvent, useEffect, useState } from "react";
 
@@ -16,12 +16,18 @@ import { selectClueYearRange, selectGameSettingsPreset, shuffleGamePreview } fro
 
 import "../../style/components/HostLobby.css";
 
+const BOT_LEVELS = [
+    { level: BotLevel.Easy, name: "Easy", description: "Knows a few" },
+    { level: BotLevel.Medium, name: "Medium", description: "Good at trivia" },
+    { level: BotLevel.Hard, name: "Hard", description: "TV contestant" }
+];
+
 const START_GAME_TIMEOUT_MS = 30000;
 
 // any more than this and they'll need to sit side by side
 const MAX_SINGLE_COLUMN_PLAYERS = 5;
 
-function JoinedPlayerBox(player: Player, numPracticeBuzzes = 0) {
+function JoinedPlayerBox(player: Player, numPracticeBuzzes = 0, onRemove?: () => void) {
     return (
         <Flex key={player.clientID} className={"lobby-player"} opacity={player.connected ? 1 : 0.5}>
             {/* a new key starts the animation over with every buzz */}
@@ -31,7 +37,19 @@ function JoinedPlayerBox(player: Player, numPracticeBuzzes = 0) {
             </Box>
             <Text className={"lobby-player-name"} noOfLines={2}>
                 {formatPlayerName(player.name)}
+                {player.botLevel && <span className={"lobby-bot-level"}>{BOT_LEVELS.find(({ level }) => level === player.botLevel)?.name} bot</span>}
             </Text>
+            {/* bots don't mind, so there's no need to ask twice */}
+            {player.botLevel && onRemove && (
+                <IconButton
+                    onClick={onRemove}
+                    icon={<CloseIcon />}
+                    className={"quiet-button"}
+                    size={"xs"}
+                    marginLeft={"auto"}
+                    aria-label={`Remove ${formatPlayerName(player.name)}`}
+                />
+            )}
         </Flex>
     );
 }
@@ -93,8 +111,11 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
 
     const numPlayers = Object.values(context.sessionPlayers).filter(player => player.connected).length;
 
+    const numBots = Object.values(context.sessionPlayers).filter(player => player.botLevel).length;
+    const numPeople = Object.values(context.sessionPlayers).filter(player => player.connected && !player.botLevel).length;
+
     // leaving takes this game along with it, and everyone who already joined
-    const endsGameForOthers = numPlayers > 0 && !context.isSpectator;
+    const endsGameForOthers = numPeople > 0 && !context.isSpectator;
     const isCustomGame = gameSettingsPreset === TriviaGameSettingsPreset.Custom;
 
     const ModeButton = (name: string, description: string, isSelected: boolean, onClick: () => void) => (
@@ -144,11 +165,17 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
                     <Heading className={"title-text"} fontSize={"1.75em"}>
                         {numPlayers ? `Players (${numPlayers})` : "Players"}
                     </Heading>
-                    {numPlayers > 0 && <Text className={"muted-text"}>Tap your buzzer to light up your name</Text>}
+                    {numPeople > 0 && <Text className={"muted-text"}>Tap your buzzer to light up your name</Text>}
 
                     <Box id={"joined-players-list-box"} className={sortedSessionPlayers.length > MAX_SINGLE_COLUMN_PLAYERS ? "crowded" : ""}>
                         {sortedSessionPlayers.length ? (
-                            sortedSessionPlayers.map(([playerID, player]) => JoinedPlayerBox(player, numPracticeBuzzes[playerID]))
+                            sortedSessionPlayers.map(([playerID, player]) =>
+                                JoinedPlayerBox(
+                                    player,
+                                    numPracticeBuzzes[playerID],
+                                    context.isSpectator ? undefined : () => socket.emit(HostSocket.RemovePlayer, playerID)
+                                )
+                            )
                         ) : (
                             <Center height={"100%"}>
                                 <Text className={"muted-text"} fontSize={"1.1em"}>
@@ -160,12 +187,31 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
                         )}
                     </Box>
 
+                    {!context.isSpectator && (
+                        <Box id={"add-bot-box"}>
+                            <Text className={"setting-name"}>{numBots < MAX_BOTS ? "Add a bot" : "That's as many bots as we have"}</Text>
+                            <Flex className={"choices"}>
+                                {BOT_LEVELS.map(({ level, name, description }) => (
+                                    <ChoiceButton
+                                        key={level}
+                                        isDisabled={numBots >= MAX_BOTS}
+                                        isSelected={false}
+                                        onClick={() => socket.emit(HostSocket.AddBot, level)}
+                                    >
+                                        <b>{name}</b>
+                                        <span className={"choice-description"}>{description}</span>
+                                    </ChoiceButton>
+                                ))}
+                            </Flex>
+                        </Box>
+                    )}
+
                     {context.isSpectator ? (
                         <Text>You're watching this game. It'll start when the host is ready</Text>
                     ) : (
                         <Button
                             onClick={emitStartGame}
-                            isDisabled={!numPlayers}
+                            isDisabled={!numPeople}
                             isLoading={isStarting}
                             loadingText={"Starting"}
                             className={"primary-button"}
@@ -173,7 +219,7 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
                             width={"100%"}
                             flexShrink={0}
                         >
-                            {numPlayers ? "Start game" : "Waiting for players"}
+                            {numPeople ? "Start game" : numBots ? "Join on your phone to play" : "Waiting for players"}
                         </Button>
                     )}
                 </Box>

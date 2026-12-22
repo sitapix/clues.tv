@@ -1,4 +1,5 @@
 import {
+    BotLevel,
     clampVoiceSpeed,
     HostServerSocket,
     HostSocket,
@@ -238,6 +239,12 @@ function handlePlayAgain(socket: GameSocket, game: GameFlow) {
     return rollGame(socket, game);
 }
 
+function handleAddBot(_: GameSocket, game: GameFlow, ...[level]: UntrustedEventArgs<typeof HostSocket.AddBot>) {
+    if (isEnumValue(BotLevel, level)) {
+        game.bots.add(level);
+    }
+}
+
 function isPlayerID({ session }: GameFlow, playerID: unknown): playerID is SocketID {
     return typeof playerID === "string" && Object.hasOwn(session.players, playerID);
 }
@@ -322,6 +329,7 @@ const creatorHandlers: { [E in CreatorEvent]: (socket: GameSocket, game: GameFlo
     [HostSocket.StartGame]: handleStartGame,
     [HostSocket.PlayAgain]: handlePlayAgain,
     [HostSocket.UpdatePaused]: (_, game, isPaused) => game.setPaused(PauseReason.Manual, !!isPaused),
+    [HostSocket.AddBot]: handleAddBot,
     [HostSocket.RemovePlayer]: handleRemovePlayer,
     [HostSocket.OverturnRuling]: handleOverturnRuling,
     [HostSocket.AdjustScore]: handleAdjustScore,

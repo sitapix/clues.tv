@@ -2,12 +2,15 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, mock, test } from "node:test";
 
 import {
+    BotLevel,
     canReverseDecision,
     getEnumName,
     getNumRequiredReversalVotes,
+    getNumReversalVoters,
     getPresetGameSettings,
     HostReaction,
     HostServerSocket,
+    MAX_BOTS,
     NORMAL_GAME_SETTINGS,
     PauseReason,
     Player,
@@ -35,6 +38,8 @@ import {
 import "./no-services";
 import { ActionWindow } from "../server/session/action-window";
 import type { Audience } from "../server/session/audience";
+import { BotBrain } from "../server/session/bot-brain";
+import { chooseStrategicBonusWager, chooseStrategicFinalWager } from "../server/session/bot-wagers";
 import { Broadcast } from "../server/session/broadcast";
 import { ClueFlow, type JudgeResponse } from "../server/session/clue-flow";
 import { GameFlow } from "../server/session/game-flow";
@@ -1015,5 +1020,240 @@ describe("time", () => {
             assert.equal(audience.events.length, numEvents);
             assert.equal(session.state, SessionState.GameOver);
         });
+
+        describe("bots", () => {
+            // the real thing, from the lobby to the end. the only person here never touches their phone unless they have to
+            async function playGame(...levels: BotLevel[]) {
+                const session = new Session("test", "host", "client-host");
+                const game = new GameFlow(session, new FakeAudience(), async () => TriviaClueDecision.Incorrect);
+                game.joinAsPlayer("ann", "client-ann", "ann");
+                levels.forEach(level => assert.ok(game.bots.add(level)));
+
+                await session.preparation.rollGame();
+                assert.ok(await game.start("ann"));
+
+                const seen = { buzzes: 0, selections: 0 };
+                const botIDs = Object.keys(session.players).filter(playerID => session.players[playerID].botLevel);
+
+                for (let i = 0; session.state !== SessionState.GameOver; i++) {
+                    assert.ok(i < 60000, `the game is stuck (state: ${getEnumName(SessionState, session.state)})`);
+                    mock.timers.tick(250);
+                    await settle();
+
+                    if (session.isWaitingForClueSelection && session.clueSelectorID === "ann") {
+                        const round = session.getCurrentRound()!;
+                        const categoryIndex = round.categories.findIndex(category => !category.completed);
+                        game.selectClue(
+                            "ann",
+                            categoryIndex,
+                            round.categories[categoryIndex].clues.findIndex(clue => !clue.completed)
+                        );
+                    }
+
+                    seen.buzzes += session.buzzPlayerIDs.some(playerID => botIDs.includes(playerID)) ? 1 : 0;
+                    seen.selections += botIDs.includes(session.clueSelectorID) ? 1 : 0;
+                }
+
+                return { session, seen, botIDs };
+            }
+
+            test("play a whole game without getting stuck", async () => {
+                const { session, seen, botIDs } = await playGame(BotLevel.Easy, BotLevel.Medium, BotLevel.Hard);
+
+                assert.ok(seen.buzzes > 0 && seen.selections > 0);
+                assert.ok(botIDs.some(botID => session.players[botID].score !== 0));
+                assert.equal(session.players.ann.score, 0);
+            });
+
+            // buzzes and answers need to come from this bot, and not just anyone
+            async function openTossupWithBot(plan: { isCorrect: boolean; willBuzz: boolean }) {
+                mock.method(BotBrain.prototype, "getPlan", () => plan);
+                const table = createGame(TriviaClueBonus.None, ["ann"]);
+                table.session.state = SessionState.Lobby;
+                assert.ok(table.game.bots.add(BotLevel.Hard));
+                const botID = Object.keys(table.session.players).find(playerID => table.session.players[playerID].botLevel)!;
+                table.session.promptClueSelection();
+                table.session.clueSelectorID = "ann";
+                table.session.setPlayersIdle();
+                table.session.players.ann.state = PlayerState.PromptClueSelection;
+                table.selectClue(0);
+                await table.skipUntil(() => table.session.state === SessionState.ClueTossup);
+                return { ...table, botID };
+            }
+
+            afterEach(() => mock.restoreAll());
+
+            test("say the right answer when they know it", async () => {
+                const { session, skipUntil, botID } = await openTossupWithBot({ isCorrect: true, willBuzz: true });
+                await skipUntil(() => !!session.players[botID].clueDecisionInfo);
+
+                const { clue, response, decision } = session.players[botID].clueDecisionInfo!;
+                assert.equal(response, session.getCurrentClue()!.answer);
+                assert.equal(clue.id, session.getCurrentClue()!.id);
+                assert.equal(decision, TriviaClueDecision.Correct);
+                assert.equal(session.players[botID].score, 200);
+            });
+
+            test("type their answer one letter at a time", async () => {
+                const { game, session, skipUntil, botID } = await openTossupWithBot({ isCorrect: true, willBuzz: true });
+                const { answer } = session.getCurrentClue()!;
+                const typed = new Set<string>();
+                const getTyped = () => session.players[botID].responses[PlayerResponseType.Clue];
+
+                await skipUntil(() => session.state === SessionState.ClueResponse);
+
+                const typeUntil = async (condition: () => boolean) => {
+                    for (let i = 0; !condition(); i++) {
+                        assert.ok(i < 1000, "they never finished typing");
+                        mock.timers.tick(10);
+                        await settle();
+                        typed.add(getTyped());
+                    }
+                };
+
+                await typeUntil(() => getTyped().length >= 3);
+
+                // nothing gets typed while the game is paused
+                game.setPaused(PauseReason.Manual, true);
+                const typedBeforePause = getTyped();
+                mock.timers.tick(60000);
+                assert.equal(getTyped(), typedBeforePause);
+                game.setPaused(PauseReason.Manual, false);
+
+                await typeUntil(() => session.state !== SessionState.ClueResponse);
+                assert.ok(typed.has(answer.slice(0, 3)));
+                assert.equal(getTyped(), answer);
+
+                await skipUntil(() => !!session.players[botID].clueDecisionInfo);
+                assert.equal(session.players[botID].clueDecisionInfo!.decision, TriviaClueDecision.Correct);
+            });
+
+            test("don't get credit for an answer they never finished", async () => {
+                const { game, session, skipUntil, botID } = await openTossupWithBot({ isCorrect: true, willBuzz: true });
+                await skipUntil(() => session.state === SessionState.ClueResponse && session.actionWindow.isOpen);
+                game.clue.updateResponse(botID, session.getCurrentClue()!.answer.slice(0, 3));
+                game.clue.submitResponse(botID);
+
+                await skipUntil(() => !!session.players[botID].clueDecisionInfo);
+                assert.equal(session.players[botID].clueDecisionInfo!.decision, TriviaClueDecision.Incorrect);
+            });
+
+            test("lose money when they guess wrong, and give everyone else a chance", async () => {
+                const { session, skipUntil, botID } = await openTossupWithBot({ isCorrect: false, willBuzz: true });
+                await skipUntil(() => session.players[botID].score === -200);
+                await skipUntil(() => session.state === SessionState.ClueTossup);
+
+                assert.equal(session.players.ann.state, PlayerState.PromptBuzz);
+                assert.equal(session.players[botID].state, PlayerState.Idle);
+            });
+
+            test("stay quiet when they don't know", async () => {
+                const { session, skipUntil } = await openTossupWithBot({ isCorrect: false, willBuzz: false });
+                await skipUntil(() => session.state === SessionState.ReadingClueDecision);
+                assert.deepEqual(session.previousResponderIDs, []);
+            });
+
+            test("never buzz in before the buzzers are open, or while the game is paused", async () => {
+                const { game, session, skipUntil, botID } = await openTossupWithBot({ isCorrect: true, willBuzz: true });
+                assert.equal(session.hasBuzzed(botID), false);
+
+                game.setPaused(PauseReason.Manual, true);
+                mock.timers.tick(60000);
+                await settle();
+                assert.equal(session.hasBuzzed(botID), false);
+
+                game.setPaused(PauseReason.Manual, false);
+                await skipUntil(() => session.previousResponderIDs.includes(botID));
+            });
+
+            test("wait for people to come back", async () => {
+                const { game, session, skipUntil, botID } = await openTossupWithBot({ isCorrect: true, willBuzz: true });
+                game.disconnectPlayer("ann");
+                await skipUntil(() => session.isWaitingForClueSelection);
+                assert.equal(session.clueSelectorID, botID);
+
+                mock.timers.tick(60000);
+                await settle();
+                assert.ok(session.isWaitingForClueSelection);
+
+                game.joinAsPlayer("ann-2", "client-ann", "ann");
+                await skipUntil(() => !session.isWaitingForClueSelection);
+            });
+
+            test("don't take a clue selection away from someone who only lost their connection", async () => {
+                const { game, session, skipUntil } = await openTossupWithBot({ isCorrect: false, willBuzz: false });
+                await skipUntil(() => session.isWaitingForClueSelection);
+                assert.equal(session.clueSelectorID, "ann");
+
+                game.disconnectPlayer("ann");
+                game.joinAsPlayer("ann-2", "client-ann", "ann");
+                assert.equal(session.clueSelectorID, "ann-2");
+                assert.equal(session.players["ann-2"].state, PlayerState.PromptClueSelection);
+            });
+
+            test("don't count as people", async () => {
+                const session = new Session("test", "host", "client-host");
+                const game = new GameFlow(session, new FakeAudience());
+
+                for (let i = 0; i < MAX_BOTS; i++) {
+                    assert.ok(game.bots.add(BotLevel.Easy));
+                }
+                assert.equal(game.bots.add(BotLevel.Easy), false);
+                assert.equal(new Set(Object.values(session.players).map(player => player.name)).size, MAX_BOTS);
+
+                await session.preparation.rollGame();
+                assert.equal(session.gameStarterID, "");
+                assert.equal(await game.start("host"), false);
+
+                game.joinAsPlayer("ann", "client-ann", "ann");
+                assert.equal(session.gameStarterID, "ann");
+
+                assert.equal(getNumReversalVoters(session.players), 1);
+            });
+        });
+    });
+});
+
+// ==================
+// bot wagers
+// ==================
+describe("bot wagers", () => {
+    const situation = { maxWager: 10000, confidence: 0.5, boldness: 0.5, isLateInGame: false };
+    const final = (score: number, ...opponentScores: number[]) => chooseStrategicFinalWager({ ...situation, score, maxWager: score, opponentScores });
+
+    test("the leader covers whoever's in second", () => {
+        assert.equal(final(10000, 8000, 3000), 6001);
+    });
+
+    test("a lead that nobody can catch stays that way", () => {
+        assert.ok(20000 - final(20000, 8000) > 16000);
+        assert.equal(final(16000, 8000), 0);
+        assert.ok(final(5000) < 5000);
+    });
+
+    test("second place wins if the leader misses, when they're close enough", () => {
+        const wager = final(9000, 10000);
+        const leaderScoreAfterMiss = 10000 - (18000 - 10000 + 1);
+        assert.ok(9000 - wager > leaderScoreAfterMiss);
+    });
+
+    test("anyone too far behind has to go for it", () => {
+        assert.ok(5000 + final(5000, 9000) > 9000);
+        assert.ok(final(2000, 10000) >= 1600);
+    });
+
+    test("everyone who's tied wagers everything", () => {
+        assert.equal(final(5000, 5000), 5000);
+    });
+
+    test("a wager bonus is worth more in a good category", () => {
+        const bonus = (confidence: number) => chooseStrategicBonusWager({ ...situation, score: 10000, opponentScores: [8000], confidence });
+        assert.ok(bonus(0.8) > bonus(0.5) && bonus(0.5) > bonus(0.2));
+    });
+
+    test("it's risky to be behind, and riskier to lose a sure thing", () => {
+        const late = { ...situation, isLateInGame: true, confidence: 0.3 };
+        assert.ok(4000 + chooseStrategicBonusWager({ ...late, score: 4000, maxWager: 4000, opponentScores: [7000] }) > 7000);
+        assert.ok(10000 - chooseStrategicBonusWager({ ...late, score: 10000, opponentScores: [4000] }) > 8000);
     });
 });

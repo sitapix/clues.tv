@@ -33,7 +33,7 @@ const db = openTriviaDatabaseForUpdate(TRIVIA_DB_PATH);
 const firstCounts = saveScrapedGames(db, games);
 const secondCounts = saveScrapedGames(db, games);
 
-const { getGameGenerationErrorMessage, getKnownAnswers, getRandomCategorySchema, getRandomFinalClueSchema, isUsingTestClues } = await import(
+const { getGameGenerationErrorMessage, getKnownAnswers, getRandomCategorySchema, getRandomFinalClueSchema, getSimilarAnswers, isUsingTestClues } = await import(
     "../server/api-requests/trivia-db"
 );
 
@@ -98,4 +98,13 @@ test("a database problem isn't mistaken for a lack of clues", () => {
 
     assert.match(getGameGenerationErrorMessage(error), /clue database/);
     assert.match(getGameGenerationErrorMessage(new Error("not enough")), /wider range of years/);
+});
+
+test("similar answers come from clues that mention the same thing", () => {
+    assert.deepEqual(getSimilarAnswers("Name this incomplete puzzle"), ["INCOMPLETE answer"]);
+    assert.deepEqual(
+        getSimilarAnswers("Name this incomplete puzzle", answer => answer !== "INCOMPLETE answer"),
+        []
+    );
+    assert.deepEqual(getSimilarAnswers("Zzzzz"), []);
 });
