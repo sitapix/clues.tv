@@ -1,0 +1,126 @@
+
+import { getVoiceDurationMs, SessionAnnouncement, SessionState, SessionTimeoutType, TriviaClueBonus } from "jparty-shared";
+
+import { Session } from "./session.js";
+
+// how long everything takes
+
+// we should never need to fall back on this but just in case...
+const DEFAULT_DURATION_MS = 3000;
+
+// announcements animate in and out of frame. never let one end before it's had real time on screen, even if its voice line finished quickly
+const MIN_ANNOUNCEMENT_DURATION_MS = 3000;
+
+const MIN_ANNOUNCEMENT_DURATION_MS_OVERRIDES: { [key in SessionAnnouncement]?: number } = {
+    [SessionAnnouncement.ClueBonusAllWager]: 6000
+};
+
+// an all play reveal puts everyone's decisions on screen at once. this warrants extra reading time
+const ALL_PLAY_DECISION_READING_PAD_MS = 2000;
+
+const FINAL_REVEAL_STEP_DURATION_MS = 2000;
+const FINAL_REVEAL_DECISION_DURATION_MS = 3000;
+
+// the first buzz doesn't always come from the fastest player, it might just be the fastest connection. so give everyone else's a moment to get here
+const TOSSUP_WINDOW_DURATION_MS = 300;
+
+const CLUE_SELECTION_NUDGE_DELAY_MS = 12000;
+
+function getVoiceLineDurationMs(session: Session) {
+    return getVoiceDurationMs(session.currentVoiceLine) / session.voiceSpeed;
+}
+
+function getMinAnnouncementDurationMs(session: Session) {
+    const { currentAnnouncement } = session;
+    const overrideDurationMs = (currentAnnouncement !== undefined) ? MIN_ANNOUNCEMENT_DURATION_MS_OVERRIDES[currentAnnouncement] : undefined;
+
+    return overrideDurationMs ?? MIN_ANNOUNCEMENT_DURATION_MS;
+}
+
+function getMinRevealDurationMs(session: Session) {
+    // the final reveal has a few steps for every single player, so keep it moving
+    if (session.getCurrentClue()?.bonus === TriviaClueBonus.AllWager) {
+        if (session.state === SessionState.WaitingForClueDecision) {
+            return FINAL_REVEAL_STEP_DURATION_MS;
+        }
+
+        if (session.spotlightResponderID) {
+            return FINAL_REVEAL_DECISION_DURATION_MS;
+        }
+    }
+
+    return session.triviaGame ? (session.triviaGame.settings.revealDecisionDurationSec * 1000) : DEFAULT_DURATION_MS;
+}
+
+// these wait for the host to finish talking
+export const VOICE_TIMER_TYPES = [
+    SessionTimeoutType.Announcement, SessionTimeoutType.ReadingCategoryName, SessionTimeoutType.ReadingClueSelection, SessionTimeoutType.ReadingClue,
+    SessionTimeoutType.ReadingClueDecision
+];
+
+// how long a timer should run, assuming that the host's voice takes about as long as we expect it to
+export function getTimerDurationMs(session: Session, type: SessionTimeoutType) {
+    let durationMs = 0;
+
+    switch (type) {
+        case SessionTimeoutType.ReadingCategoryName:
+        case SessionTimeoutType.ReadingClueSelection:
+        case SessionTimeoutType.ReadingClue:
+            {
+                durationMs = getVoiceLineDurationMs(session);
+            }
+            break;
+        case SessionTimeoutType.Announcement:
+            {
+                durationMs = Math.max(getVoiceLineDurationMs(session), getMinAnnouncementDurationMs(session));
+            }
+            break;
+        case SessionTimeoutType.BuzzWindow:
+        case SessionTimeoutType.ResponseWindow:
+            {
+                durationMs = session.actionWindow.remainingMs;
+            }
+            break;
+        case SessionTimeoutType.TossupWindow:
+            {
+                durationMs = TOSSUP_WINDOW_DURATION_MS;
+            }
+            break;
+        case SessionTimeoutType.ClueSelectionNudge:
+            {
+                durationMs = CLUE_SELECTION_NUDGE_DELAY_MS;
+            }
+            break;
+        case SessionTimeoutType.ReadingClueDecision:
+            {
+                durationMs = getMinRevealDurationMs(session);
+
+                if (!session.currentVoiceLineFinished) {
+                    durationMs = Math.max(durationMs, getVoiceLineDurationMs(session));
+                }
+            }
+            break;
+    }
+
+    return durationMs || DEFAULT_DURATION_MS;
+}
+
+// how much longer a timer should run, now that we know exactly how much longer the host's voice is going to take.
+// returns undefined if this timer doesn't depend on it
+export function getRemainingDurationMs(session: Session, type: SessionTimeoutType, elapsedMs: number, voiceDurationMs: number) {
+    switch (type) {
+        case SessionTimeoutType.ReadingCategoryName:
+        case SessionTimeoutType.ReadingClueSelection:
+        case SessionTimeoutType.ReadingClue:
+            return voiceDurationMs;
+        case SessionTimeoutType.Announcement:
+            return Math.max(voiceDurationMs, getMinAnnouncementDurationMs(session) - elapsedMs, 0);
+        case SessionTimeoutType.ReadingClueDecision:
+            {
+                const revealedAllPlayDecisions = session.getCurrentClue()?.isAllPlayClue() && session.displayingCorrectAnswer && !session.spotlightResponderID;
+                const readingPadMs = revealedAllPlayDecisions ? ALL_PLAY_DECISION_READING_PAD_MS : 0;
+
+                return Math.max(voiceDurationMs + readingPadMs, getMinRevealDurationMs(session) - elapsedMs, 0);
+            }
+    }
+}

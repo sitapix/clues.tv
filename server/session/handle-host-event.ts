@@ -1,18 +1,15 @@
 
 import {
-    clampVoiceSpeed, getPresetGameSettings, HostServerSocket, HostSocket, HostSocketCallback, isClueYearRangeValid, PauseReason, ServerSocket, ServerSocketMessage,
+    clampVoiceSpeed, HostServerSocket, HostSocket, HostSocketCallback, isClueYearRangeValid, PauseReason, ServerSocket, ServerSocketMessage,
     SessionState, SocketID, TriviaGameSettings, TriviaGameSettingsPreset, VoiceType
 } from "jparty-shared";
 import { generate as generateRandomWord } from "random-words";
 import { Socket } from "socket.io";
 
-import { attemptFinishResponseWindow, startGame } from "./handle-player-event.js";
-import {
-    attemptAccelerateWindowOpen, createSession, deleteSession, emitClueYearRangeUpdate, emitGamePreviewUpdate, emitLeaderboardUpdate, emitServerError, emitStateUpdate, emitToHosts,
-    emitTriviaRoundUpdate, getSession, joinSessionAsHost, runSafely, startClueSelectionNudge, updatePaused, updateVoiceDuration
-} from "./session-utils.js";
-import { generateTriviaGame } from "../api-requests/generate-trivia-game.js";
-import { io } from "../controller.js";
+import { SocketAudience } from "./audience.js";
+import { emitLeaderboardUpdate, getSocketGame, joinAsHost, leaveRoom, runSafely } from "./client-connections.js";
+import { GameFlow } from "./game-flow.js";
+import { createSession, deleteSession, getGame } from "./sessions.js";
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 import { formatText } from "../misc/text-utils.js";
 
@@ -23,11 +20,9 @@ function handleConnect(socket: Socket, clientID: string) {
 
     // a host that asks for a session twice on the same socket (i.e. a buffered emit that lands right before a second request)
     // should get the session it already has. otherwise we'd strand its first session and generate a second trivia game for no reason
-    const existingSessionName = (socket as any).sessionName;
-    const existingSession = existingSessionName && getSession(existingSessionName);
-
-    if (existingSession && (existingSession.creatorSocketID === socket.id)) {
-        joinSessionAsHost(socket, existingSessionName);
+    const existingGame = getSocketGame(socket);
+    if (existingGame?.session.creatorSocketID === socket.id) {
+        joinAsHost(socket, existingGame);
         return;
     }
 
@@ -35,146 +30,12 @@ function handleConnect(socket: Socket, clientID: string) {
 
     do {
         sessionName = generateRandomWord({ minLength: 3, maxLength: 5 }) as string;
-    } while (getSession(sessionName));
+    } while (getGame(sessionName));
 
-    createSession(sessionName, socket.id, clientID);
-    joinSessionAsHost(socket, sessionName);
+    const game = createSession(sessionName, socket.id, clientID, new SocketAudience(socket.nsp, sessionName));
 
-    generateGamePreview(socket, sessionName);
-}
-
-// pre-generate the entire trivia game while we're still in the lobby so the hosts can preview (and re-roll) the round 1 categories
-async function generateGamePreview(socket: Socket, sessionName: string) {
-    let session = getSession(sessionName);
-    if (!session || (session.state !== SessionState.Lobby)) {
-        return;
-    }
-
-    session.gamePreviewToken++;
-    const gamePreviewToken = session.gamePreviewToken;
-    session.gamePreviewFailed = false;
-
-    let triviaGame;
-
-    try {
-        triviaGame = await generateTriviaGame(TriviaGameSettings.clone(session.triviaGameSettings));
-    }
-    catch (e) {
-        emitServerError(e, socket, sessionName, "Couldn't find enough clues for a game with those settings. Try a wider range of years");
-
-        if (session.gamePreviewToken === gamePreviewToken) {
-            session.gamePreviewFailed = true;
-            emitGamePreviewUpdate(sessionName);
-        }
-
-        return;
-    }
-
-    if ((session.state !== SessionState.Lobby) || (session.gamePreviewToken !== gamePreviewToken)) {
-        return;
-    }
-
-    session.triviaGame = triviaGame;
-    emitGamePreviewUpdate(sessionName);
-}
-
-async function handleGenerateGamePreview(socket: Socket, sessionName: string) {
-    let session = getSession(sessionName);
-    if (!session || (session.state !== SessionState.Lobby)) {
-        return;
-    }
-
-    if (socket.id !== session.creatorSocketID) {
-        return;
-    }
-
-    await generateGamePreview(socket, sessionName);
-}
-
-function handleUpdateGameSettingsPreset(socket: Socket, sessionName: string, gameSettingsPreset: TriviaGameSettingsPreset) {
-    let session = getSession(sessionName);
-    if (!session || (session.state !== SessionState.Lobby)) {
-        return;
-    }
-
-    if (socket.id !== session.creatorSocketID) {
-        return;
-    }
-
-    if ((gameSettingsPreset !== TriviaGameSettingsPreset.Normal) && (gameSettingsPreset !== TriviaGameSettingsPreset.Party)) {
-        return;
-    }
-
-    session.triviaGameSettingsPreset = gameSettingsPreset;
-
-    session.setGameSettings(getPresetGameSettings(gameSettingsPreset));
-
-    io.to(Object.keys(session.hosts)).except(socket.id).emit(HostServerSocket.UpdateGameSettingsPreset, gameSettingsPreset, true /* fromServer */);
-    emitClueYearRangeUpdate(sessionName);
-
-    // if we have a trivia game already it must have been made with the old preset. discard it and roll a fresh preview
-    session.triviaGame = undefined;
-    generateGamePreview(socket, sessionName);
-}
-
-function handleUpdateClueYearRange(socket: Socket, sessionName: string, minClueYear: number, maxClueYear: number) {
-    let session = getSession(sessionName);
-    if (!session || (session.state !== SessionState.Lobby)) {
-        return;
-    }
-
-    if (socket.id !== session.creatorSocketID) {
-        return;
-    }
-
-    if (!isClueYearRangeValid(minClueYear, maxClueYear)) {
-        return;
-    }
-
-    session.setClueYearRange(minClueYear, maxClueYear);
-
-    emitClueYearRangeUpdate(sessionName);
-
-    // the categories we already have were pulled from the old year range. discard them and roll a fresh preview
-    session.triviaGame = undefined;
-    generateGamePreview(socket, sessionName);
-}
-
-function handleUpdateVoiceType(socket: Socket, sessionName: string, voiceType: VoiceType) {
-    let session = getSession(sessionName);
-    if (!session || (socket.id !== session.creatorSocketID) || !Object.values(VoiceType).includes(voiceType)) {
-        return;
-    }
-
-    debugLog(LogCategory.Voice, `updating session (${sessionName}) to use voice type: ${voiceType}`, LogVerbosity.Verbose);
-
-    session.voiceType = voiceType;
-    emitToHosts(sessionName, HostServerSocket.UpdateVoiceType, voiceType, !process.env.USE_OPENAI_TTS /* modernVoicesDisabled */);
-}
-
-function handleUpdateVoiceSpeed(socket: Socket, sessionName: string, voiceSpeed: number) {
-    let session = getSession(sessionName);
-    if (!session || (socket.id !== session.creatorSocketID)) {
-        return;
-    }
-
-    voiceSpeed = clampVoiceSpeed(voiceSpeed);
-
-    debugLog(LogCategory.Voice, `updating session (${sessionName}) to use voice speed: ${voiceSpeed}`, LogVerbosity.Verbose);
-
-    session.voiceSpeed = voiceSpeed;
-    emitToHosts(sessionName, HostServerSocket.UpdateVoiceSpeed, voiceSpeed);
-}
-
-function handleUpdateVoiceDuration(socket: Socket, sessionName: string, voiceLine: string, durationSec: number) {
-    let session = getSession(sessionName);
-    if (!session || socket.id !== session.creatorSocketID) {
-        return;
-    }
-
-    debugLog(LogCategory.Voice, `got a new duration of ${durationSec} seconds for current voice line: "${session.currentVoiceLine}"`, LogVerbosity.VeryVerbose);
-
-    updateVoiceDuration(sessionName, voiceLine, durationSec * 1000);
+    joinAsHost(socket, game);
+    return rollGame(socket, game);
 }
 
 function handleAttemptSpectate(socket: Socket, sessionName: string, clientID: string) {
@@ -184,59 +45,122 @@ function handleAttemptSpectate(socket: Socket, sessionName: string, clientID: st
 
     sessionName = formatText(`${sessionName}`.toLowerCase());
 
-    let session = getSession(sessionName);
-    if (!session) {
+    const game = getGame(sessionName);
+    if (!game) {
         socket.emit(ServerSocket.Message, new ServerSocketMessage(`Couldn't find a game with the code "${sessionName.toUpperCase()}"`, true));
         return;
     }
 
-    if (Object.keys(session.hosts).includes(socket.id)) {
+    if (game.session.hosts[socket.id]) {
         socket.emit(ServerSocket.Message, new ServerSocketMessage("You're already hosting that game", true));
         return;
     }
 
     // we're moving to a new session. make sure our current session knows we're leaving
-    const previousSessionName = (socket as any).sessionName;
-    if (previousSessionName && (previousSessionName !== sessionName)) {
-        handleLeaveSession(socket, previousSessionName);
+    const previousGame = getSocketGame(socket);
+    if (previousGame) {
+        handleLeaveSession(socket, previousGame);
     }
 
-    session.connectHost(socket.id, clientID);
-    joinSessionAsHost(socket, sessionName);
+    game.session.connectHost(socket.id, clientID);
+    joinAsHost(socket, game);
 
     socket.emit(ServerSocket.Message, new ServerSocketMessage(`You're now watching "${sessionName.toUpperCase()}"`));
 }
 
-function handleLeaveSession(socket: Socket, sessionName: string, callback?: HostSocketCallback[HostSocket.LeaveSession]) {
-    let session = getSession(sessionName);
-    if (!session) {
-        return;
-    }
+function handleLeaveSession(socket: Socket, game: GameFlow, callback?: HostSocketCallback[HostSocket.LeaveSession]) {
+    const { session } = game;
 
     debugLog(LogCategory.ClientConnection, `socket ID (${socket.id}) is leaving session: ${session.name}`, LogVerbosity.Verbose);
 
+    leaveRoom(socket, session.name);
     session.disconnectHost(socket.id);
 
     if (socket.id === session.creatorSocketID) {
-        deleteSession(sessionName);
-        socket.broadcast.to(sessionName).emit(ServerSocket.CancelGame);
+        deleteSession(session.name);
+        game.broadcast.toEveryone(ServerSocket.CancelGame);
     }
-
-    socket.leave(sessionName);
-    (socket as any).sessionName = undefined;
 
     if (typeof callback === "function") {
         callback();
     }
 }
 
-async function handleGenerateCustomGame(socket: Socket, sessionName: string, gameSettings: TriviaGameSettings, callback: HostSocketCallback[HostSocket.GenerateCustomGame]) {
-    let session = getSession(sessionName);
-    if (!session || (session.state !== SessionState.Lobby)) {
+// ==================
+// preparing the next game
+// ==================
+
+// roll an entire trivia game while we're still in the lobby, so the hosts can preview (and re-roll) the round 1 categories
+async function rollGame(socket: Socket, game: GameFlow) {
+    const { session, broadcast } = game;
+
+    try {
+        if (!await session.preparation.rollGame()) {
+            return;
+        }
+    }
+    catch (e) {
+        game.handleError(e, socket.id, "Couldn't find enough clues for a game with those settings. Try a wider range of years");
+    }
+
+    if (session.state === SessionState.Lobby) {
+        broadcast.gamePreview();
+    }
+}
+
+// the settings can't change anymore once the game is starting. the host's screen already changed, so set it straight
+function canChangeSettings(socket: Socket, game: GameFlow) {
+    if (game.session.state !== SessionState.Lobby) {
+        return false;
+    }
+
+    if (game.session.preparation.isLocked) {
+        game.broadcast.gameSettingsTo(socket.id);
+        return false;
+    }
+
+    return true;
+}
+
+function handleGenerateGamePreview(socket: Socket, game: GameFlow) {
+    if (canChangeSettings(socket, game)) {
+        return rollGame(socket, game);
+    }
+}
+
+function handleUpdateGameSettingsPreset(socket: Socket, game: GameFlow, preset: TriviaGameSettingsPreset) {
+    if ((preset !== TriviaGameSettingsPreset.Normal) && (preset !== TriviaGameSettingsPreset.Party)) {
         return;
     }
 
-    if (socket.id !== session.creatorSocketID) {
+    if (!canChangeSettings(socket, game)) {
+        return;
+    }
+
+    game.session.preparation.usePreset(preset);
+    game.broadcast.gameSettings(socket.id);
+
+    return rollGame(socket, game);
+}
+
+function handleUpdateClueYearRange(socket: Socket, game: GameFlow, minClueYear: number, maxClueYear: number) {
+    if (!isClueYearRangeValid(minClueYear, maxClueYear) || !canChangeSettings(socket, game)) {
+        return;
+    }
+
+    game.session.preparation.useClueYears(minClueYear, maxClueYear);
+    game.broadcast.gameSettings(socket.id);
+
+    return rollGame(socket, game);
+}
+
+async function handleGenerateCustomGame(socket: Socket, game: GameFlow, gameSettings: TriviaGameSettings, callback: HostSocketCallback[HostSocket.GenerateCustomGame]) {
+    if (typeof callback !== "function") {
+        callback = () => { };
+    }
+
+    if (!canChangeSettings(socket, game)) {
+        callback(false);
         return;
     }
 
@@ -257,131 +181,122 @@ async function handleGenerateCustomGame(socket: Socket, sessionName: string, gam
         return;
     }
 
-    // throw out any preview that's still being generated, otherwise it would overwrite this custom game
-    session.gamePreviewToken++;
-
     try {
-        await session.generateTriviaGame(cleanGameSettings);
+        if (!await game.session.preparation.useCustomSettings(cleanGameSettings)) {
+            callback(false);
+            return;
+        }
     }
     catch (e) {
-        emitServerError(e, socket, sessionName, "Couldn't find enough clues for a game with those settings");
+        game.handleError(e, socket.id, "Couldn't find enough clues for a game with those settings");
         callback(false);
         return;
     }
 
-    if (session.state !== SessionState.Lobby) {
-        callback(false);
-        return;
-    }
-
-    session.triviaGameSettingsPreset = TriviaGameSettingsPreset.Custom;
-    session.setGameSettings(cleanGameSettings);
-
-    emitToHosts(sessionName, HostServerSocket.UpdateGameSettingsPreset, TriviaGameSettingsPreset.Custom);
-    emitClueYearRangeUpdate(sessionName);
+    game.broadcast.gameSettings();
+    game.broadcast.gamePreview();
     socket.emit(ServerSocket.Message, new ServerSocketMessage("Custom settings were saved successfully"));
     callback(true);
 }
 
-function handlePlayAgain(socket: Socket, sessionName: string) {
-    let session = getSession(sessionName);
-    if (!session || (session.state !== SessionState.GameOver) || (socket.id !== session.creatorSocketID)) {
-        return;
-    }
-
-    session.resetGame();
-
-    emitToHosts(sessionName, HostServerSocket.UpdateAppeal, undefined);
-
-    // the "game over" announcement might still be up
-    io.in(sessionName).emit(HostServerSocket.HideAnnouncement, true);
-    io.in(sessionName).emit(ServerSocket.StopTimeout);
-
-    emitStateUpdate(sessionName);
-    emitTriviaRoundUpdate(sessionName);
-    emitLeaderboardUpdate(socket);
-
-    emitToHosts(sessionName, HostServerSocket.UpdateGameSettingsPreset, session.triviaGameSettingsPreset, true /* fromServer */);
-    emitClueYearRangeUpdate(sessionName);
-
-    generateGamePreview(socket, sessionName);
-}
-
-async function handleStartGame(socket: Socket, sessionName: string, callback: HostSocketCallback[HostSocket.StartGame]) {
-    const canStartGame = getSession(sessionName)?.creatorSocketID === socket.id;
-    const success = canStartGame && await startGame(socket, sessionName);
+async function handleStartGame(socket: Socket, game: GameFlow, callback: HostSocketCallback[HostSocket.StartGame]) {
+    const success = await game.start(socket.id);
 
     if (typeof callback === "function") {
         callback(success);
     }
 }
 
-function handleUpdatePaused(socket: Socket, sessionName: string, isPaused: boolean) {
-    let session = getSession(sessionName);
-    if (!session || (socket.id !== session.creatorSocketID) || !session.isGameInProgress()) {
+function handlePlayAgain(socket: Socket, game: GameFlow) {
+    if (game.session.state !== SessionState.GameOver) {
         return;
     }
 
-    updatePaused(sessionName, PauseReason.Manual, !!isPaused);
+    game.playAgain();
+
+    return Promise.all([emitLeaderboardUpdate(socket), rollGame(socket, game)]);
 }
 
-function handleRemovePlayer(socket: Socket, sessionName: string, playerID: SocketID) {
-    let session = getSession(sessionName);
-    if (!session || (socket.id !== session.creatorSocketID) || !Object.hasOwn(session.players, playerID)) {
+function handleRemovePlayer(socket: Socket, game: GameFlow, playerID: SocketID) {
+    if (!Object.hasOwn(game.session.players, playerID)) {
         return;
     }
 
-    const wasClueSelector = session.clueSelectorID === playerID;
-    session.removePlayer(playerID);
-
-    const playerSocket = io.sockets.sockets.get(playerID);
+    // they might not be here right now
+    const playerSocket = socket.nsp.sockets.get(playerID);
     if (playerSocket) {
         playerSocket.emit(ServerSocket.RemovedFromGame);
-        playerSocket.leave(sessionName);
-        (playerSocket as any).sessionName = undefined;
+        leaveRoom(playerSocket, game.session.name);
     }
 
-    if (wasClueSelector && (session.state === SessionState.PromptClueSelection)) {
-        startClueSelectionNudge(sessionName);
-    }
-
-    // everyone else might have been waiting on this player
-    attemptAccelerateWindowOpen(sessionName);
-    emitStateUpdate(sessionName);
-    attemptFinishResponseWindow(sessionName);
+    game.removePlayer(playerID);
 }
 
-const handlers: Record<HostSocket, Function> = {
-    [HostSocket.Connect]: handleConnect,
+// ==================
+// the host's voice
+// ==================
+function handleUpdateVoiceType(_: Socket, { session, broadcast }: GameFlow, voiceType: VoiceType) {
+    if (!Object.values(VoiceType).includes(voiceType)) {
+        return;
+    }
+
+    debugLog(LogCategory.Voice, `updating session (${session.name}) to use voice type: ${voiceType}`, LogVerbosity.Verbose);
+
+    session.voiceType = voiceType;
+    broadcast.toHosts(HostServerSocket.UpdateVoiceType, voiceType, !process.env.USE_OPENAI_TTS /* modernVoicesDisabled */);
+}
+
+function handleUpdateVoiceSpeed(_: Socket, { session, broadcast }: GameFlow, voiceSpeed: number) {
+    voiceSpeed = clampVoiceSpeed(voiceSpeed);
+
+    debugLog(LogCategory.Voice, `updating session (${session.name}) to use voice speed: ${voiceSpeed}`, LogVerbosity.Verbose);
+
+    session.voiceSpeed = voiceSpeed;
+    broadcast.toHosts(HostServerSocket.UpdateVoiceSpeed, voiceSpeed);
+}
+
+type HostHandler = (socket: Socket, game: GameFlow, ...args: any[]) => unknown;
+
+// anyone who's watching can do these
+const spectatorHandlers: { [key in HostSocket]?: HostHandler } = {
+    [HostSocket.LeaveSession]: handleLeaveSession
+}
+
+// these are only for whoever created the session
+const creatorHandlers: { [key in HostSocket]?: HostHandler } = {
     [HostSocket.UpdateGameSettingsPreset]: handleUpdateGameSettingsPreset,
     [HostSocket.UpdateClueYearRange]: handleUpdateClueYearRange,
-    [HostSocket.UpdateVoiceType]: handleUpdateVoiceType,
-    [HostSocket.UpdateVoiceSpeed]: handleUpdateVoiceSpeed,
-    [HostSocket.UpdateVoiceDuration]: handleUpdateVoiceDuration,
-    [HostSocket.AttemptSpectate]: handleAttemptSpectate,
-    [HostSocket.LeaveSession]: handleLeaveSession,
     [HostSocket.GenerateCustomGame]: handleGenerateCustomGame,
     [HostSocket.GenerateGamePreview]: handleGenerateGamePreview,
     [HostSocket.StartGame]: handleStartGame,
     [HostSocket.PlayAgain]: handlePlayAgain,
-    [HostSocket.UpdatePaused]: handleUpdatePaused,
-    [HostSocket.RemovePlayer]: handleRemovePlayer
+    [HostSocket.UpdatePaused]: (_, game, isPaused: unknown) => game.setPaused(PauseReason.Manual, !!isPaused),
+    [HostSocket.RemovePlayer]: handleRemovePlayer,
+    [HostSocket.UpdateVoiceType]: handleUpdateVoiceType,
+    [HostSocket.UpdateVoiceSpeed]: handleUpdateVoiceSpeed,
+    [HostSocket.UpdateVoiceDuration]: (_, game, voiceLine: string, durationSec: number) => game.updateVoiceDuration(voiceLine, durationSec * 1000)
 }
 
 export default function handleHostEvent(socket: Socket, event: HostSocket, ...args: any[]) {
-    // these could occur before this host has joined a session
-    // (their handlers won't take sessionName as their second param like all the other ones do)
-    if ((event === HostSocket.Connect) || (event === HostSocket.AttemptSpectate)) {
-        runSafely("", () => handlers[event](socket, ...args), socket);
-        return;
-    }
+    runSafely(socket, () => {
+        // these could occur before this host has joined a session
+        if (event === HostSocket.Connect) {
+            return handleConnect(socket, args[0]);
+        }
 
-    const sessionName = (socket as any).sessionName;
+        if (event === HostSocket.AttemptSpectate) {
+            return handleAttemptSpectate(socket, args[0], args[1]);
+        }
 
-    // players are connected to the same session, but that doesn't mean they get to control it
-    if (!getSession(sessionName)?.hosts[socket.id]) {
-        return;
-    }
+        // players are connected to the same session, but that doesn't mean they get to control it
+        const game = getSocketGame(socket);
+        if (!game?.session.hosts[socket.id]) {
+            return;
+        }
 
-    runSafely(sessionName, () => handlers[event](socket, sessionName, ...args), socket);
+        const isCreator = game.session.creatorSocketID === socket.id;
+        const handler = spectatorHandlers[event] || (isCreator ? creatorHandlers[event] : undefined);
+
+        return handler?.(socket, game, ...args);
+    });
 }

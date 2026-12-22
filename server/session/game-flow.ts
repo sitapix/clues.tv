@@ -1,0 +1,577 @@
+
+import {
+    AttemptReconnectResult, AudioType, countsForLeaderboard, getSortedSessionPlayerIDs, HostServerSocket, PauseReason, SessionAnnouncement,
+    SessionState, SessionTimeoutType, SocketID, TriviaClueBonus, VoiceLineType
+} from "jparty-shared";
+
+import { Audience } from "./audience.js";
+import { Broadcast } from "./broadcast.js";
+import { ClueFlow, JudgeResponse } from "./clue-flow.js";
+import { Session } from "./session.js";
+import { Stage } from "./stage.js";
+import { didClueSelectorClearCategory } from "./voice-lines.js";
+import { addNewLeaderboardPlayer, recordLeaderboardGameStats } from "../api-requests/leaderboard-db.js";
+import { formatDebugLog } from "../misc/log.js";
+import { sendTelemetryEvent, TelemetryEvent } from "../misc/telemetry.js";
+
+// gives the board time to fill up before the first category is read. the first round doesn't need this, because we welcome everyone to the game first
+const BOARD_FILL_VOICE_DELAY_MS = 1500;
+
+const MAX_CLUE_SELECTION_NUDGES = 2;
+
+const DEFAULT_ERROR_MESSAGE = "Something went wrong. Please try again";
+const GAME_IN_PROGRESS_ERROR_MESSAGE = "Something went wrong with that clue. Let's move on";
+
+// decides what happens next in a game: which round it is, whose turn it is to pick a clue, and when it's over. playing the clues themselves is
+// up to ClueFlow, and the state itself lives in Session
+export class GameFlow {
+    readonly broadcast: Broadcast;
+
+    // players act on the current clue directly
+    readonly clue: ClueFlow;
+
+    private stage: Stage;
+
+    constructor(readonly session: Session, audience: Audience, judgeResponse?: JudgeResponse) {
+        this.broadcast = new Broadcast(session, audience);
+        this.stage = new Stage(session, this.broadcast, (error, clientID) => this.handleError(error, clientID));
+        this.clue = new ClueFlow(session, this.broadcast, this.stage, judgeResponse);
+    }
+
+    // ==================
+    // starting and stopping
+    // ==================
+
+    // returns true if the game was successfully started
+    async start(clientID: SocketID) {
+        const { session } = this;
+        const { preparation } = session;
+
+        // getting a game ready takes a moment, so make sure an impatient second tap doesn't start another one
+        if ((session.state !== SessionState.Lobby) || preparation.isLocked || !session.getConnectedPlayerIDs().length) {
+            return false;
+        }
+
+        let triviaGame;
+
+        try {
+            triviaGame = await preparation.takeGame();
+        }
+        catch (e) {
+            this.handleError(e, clientID, "Couldn't find enough clues for a game with those settings. Try a wider range of years");
+            this.broadcast.gamePreview();
+            return false;
+        }
+
+        if (!triviaGame || this.stage.isClosed || (session.state !== SessionState.Lobby)) {
+            return false;
+        }
+
+        session.triviaGame = triviaGame;
+        session.gameStartTimeMs = Date.now();
+        session.gameCount++;
+
+        this.broadcast.round();
+
+        sendTelemetryEvent(TelemetryEvent.GameStarted, this.session.name, {
+            num_players: session.getConnectedPlayerIDs().length,
+            session_duration_sec: session.getSessionDurationSec(),
+            session_game_count: session.gameCount
+        });
+
+        this.run(() => this.readCategoryNames());
+
+        // the player who started this game might not have noticed that the host isn't here
+        this.updateHostDisconnectedPause();
+        return true;
+    }
+
+    // go back to the lobby with the same players, and the same settings
+    playAgain() {
+        this.stage.clear();
+        this.session.resetGame();
+
+        this.broadcast.appeal();
+        this.broadcast.state();
+        this.broadcast.round();
+        this.broadcast.gameSettings();
+    }
+
+    // nothing happens in this game after this
+    close() {
+        this.stage.close();
+        this.session.endGame();
+    }
+
+    // ==================
+    // errors
+    // ==================
+
+    run(callback: () => unknown, clientID?: SocketID) {
+        this.stage.run(callback, clientID);
+    }
+
+    handleError(error: unknown, clientID?: SocketID, userMessage?: string) {
+        const { session } = this;
+
+        console.error(error);
+
+        if (this.stage.isClosed) {
+            return;
+        }
+
+        const { isGameInProgress } = session;
+
+        // internal errors don't mean anything to players, so only show them while debugging
+        let message = userMessage || (isGameInProgress ? GAME_IN_PROGRESS_ERROR_MESSAGE : DEFAULT_ERROR_MESSAGE);
+        if (process.env.DEBUG_MODE && (error instanceof Error)) {
+            message = error.message;
+        }
+
+        if (process.env.NODE_ENV === "production") {
+            console.log(formatDebugLog(`error was caught in session: ${session.name} (state: ${SessionState[session.state]})`));
+        }
+
+        new Set([...Object.keys(session.hosts), ...(clientID ? [clientID] : [])]).forEach(id => this.broadcast.message(id, message, true));
+
+        if (isGameInProgress) {
+            this.recover();
+        }
+    }
+
+    // put this session back into a stable state and hope for the best
+    private recover() {
+        this.stage.clear();
+        this.session.resetClueSelection();
+
+        // prompting a clue selection on an empty board would leave the game stuck forever
+        if (this.session.getCurrentRound()?.completed) {
+            this.run(() => this.finishRound());
+            return;
+        }
+
+        this.session.promptClueSelection();
+        this.startClueSelectionNudges();
+        this.broadcast.state();
+    }
+
+    // ==================
+    // pausing
+    // ==================
+    setPaused(reason: PauseReason, shouldPause: boolean) {
+        shouldPause &&= this.session.isGameInProgress;
+
+        if (shouldPause === this.session.pauseReasons.has(reason)) {
+            return;
+        }
+
+        if (shouldPause) {
+            this.stage.pause(reason);
+        }
+        else {
+            this.stage.resume(reason);
+
+            // everyone may have confirmed the current window while we were paused
+            this.clue.attemptAccelerateWindow();
+        }
+    }
+
+    // nobody can play without the big screen, so everything waits until it's back
+    private updateHostDisconnectedPause() {
+        this.setPaused(PauseReason.HostDisconnected, !this.session.isCreatorConnected);
+    }
+
+    // ==================
+    // clients coming and going
+    // ==================
+
+    // whether connecting for the first time or re-connecting, update this client with all the game state it needs
+    // if this is a re-connect, the goal is to put the client directly back into the flow of the game, as if they never left
+    sync(clientID: SocketID) {
+        this.stage.sendWindowsTo(clientID);
+        this.broadcast.snapshotTo(clientID);
+    }
+
+    disconnectHost(hostID: SocketID) {
+        this.session.disconnectHost(hostID);
+        this.updateHostDisconnectedPause();
+    }
+
+    // whether this host is new, or they reconnected with a different socket ID
+    welcomeHost(hostID: SocketID) {
+        this.sync(hostID);
+        this.updateHostDisconnectedPause();
+    }
+
+    joinAsPlayer(playerID: SocketID, clientID: string, playerName: string) {
+        const { session } = this;
+
+        // if this player was already in this session (i.e. they left and came back) let them pick up where they left off instead of starting over
+        if (session.attemptReconnectPlayer(playerID, clientID) === AttemptReconnectResult.InvalidClientID) {
+            session.connectPlayer(playerID, clientID, playerName);
+        }
+        else {
+            session.players[playerID].name = playerName;
+        }
+
+        sendTelemetryEvent(TelemetryEvent.PlayerJoined, this.session.name, { player_name: playerName });
+        this.welcomePlayer(playerID);
+    }
+
+    // everyone else needs to hear about this player, whether they're new or they reconnected with a different socket ID
+    welcomePlayer(playerID: SocketID) {
+        const { session, broadcast } = this;
+
+        // check if this player needs to become the game starter
+        session.promptGameStarter();
+
+        // if the session is waiting for a clue selection, and this newly joined player is the only one here... they need to select a clue
+        if (session.isWaitingForClueSelection && (session.getConnectedPlayerIDs().length === 1)) {
+            session.resetClueSelection();
+            session.promptClueSelection();
+            this.startClueSelectionNudges();
+        }
+
+        this.sync(playerID);
+        broadcast.signatures([playerID]);
+        broadcast.state();
+    }
+
+    disconnectPlayer(playerID: SocketID) {
+        const wasClueSelector = playerID === this.session.clueSelectorID;
+        this.session.disconnectPlayer(playerID);
+        this.handlePlayerDisconnected(wasClueSelector);
+    }
+
+    // the host doesn't want this player here anymore
+    removePlayer(playerID: SocketID) {
+        const wasClueSelector = playerID === this.session.clueSelectorID;
+        this.session.removePlayer(playerID);
+        this.handlePlayerDisconnected(wasClueSelector);
+    }
+
+    private handlePlayerDisconnected(wasClueSelector: boolean) {
+        // someone else is picking now, so give them just as much time
+        if (wasClueSelector && this.session.isWaitingForClueSelection) {
+            this.startClueSelectionNudges();
+        }
+
+        this.clue.handlePlayerDisconnected();
+    }
+
+    // this player left on purpose. unlike one who disconnected, we don't expect them to come back
+    leave(playerID: SocketID) {
+        const player = this.session.players[playerID];
+        if (!player) {
+            return;
+        }
+
+        sendTelemetryEvent(TelemetryEvent.PlayerLeft, this.session.name, { player_name: player.name });
+
+        this.disconnectPlayer(playerID);
+        this.session.deletePlayer(playerID);
+        this.broadcast.state();
+    }
+
+    // the host's browser is the only one who knows how long a voice line really takes
+    updateVoiceDuration(voiceLine: string, durationMs: number) {
+        this.stage.updateVoiceDuration(voiceLine, durationMs);
+    }
+
+    // ==================
+    // rounds
+    // ==================
+    private async readCategoryNames() {
+        const { session, broadcast, stage } = this;
+
+        session.readCategoryNames();
+        broadcast.state();
+
+        if (this.lastCluePosition) {
+            return this.playLastClue();
+        }
+
+        const numCategories = session.getCurrentRound()?.settings.numCategories || 0;
+
+        for (; session.readingCategoryIndex < numCategories; session.readingCategoryIndex++) {
+            const isFillingBoard = (session.readingCategoryIndex === 0) && (session.roundIndex > 0);
+
+            broadcast.toHosts(HostServerSocket.UpdateReadingCategoryIndex, session.readingCategoryIndex);
+            stage.playVoiceLine(VoiceLineType.ReadCategoryName, isFillingBoard ? BOARD_FILL_VOICE_DELAY_MS : 0);
+            await stage.wait(SessionTimeoutType.ReadingCategoryName);
+        }
+
+        session.resetClueSelection();
+        this.promptClueSelection(true);
+    }
+
+    // announce whichever round we're on now, and get it going
+    private async startRound() {
+        const { session, broadcast } = this;
+
+        broadcast.toHosts(HostServerSocket.UpdateReadingCategoryIndex, -1);
+        broadcast.state();
+
+        const isFinalRound = session.isFinalRound();
+
+        // the final clue comes with an announcement of its own
+        if (isFinalRound && this.lastCluePosition) {
+            return this.playLastClue();
+        }
+
+        await this.stage.announce(isFinalRound ? SessionAnnouncement.StartFinalRound : SessionAnnouncement.StartRound);
+
+        broadcast.round();
+        await this.readCategoryNames();
+    }
+
+    private async finishRound() {
+        this.session.advanceRound();
+
+        if (this.session.state === SessionState.GameOver) {
+            await this.finishGame();
+        }
+        else {
+            await this.startRound();
+        }
+    }
+
+    private async finishGame() {
+        const { session, broadcast, stage } = this;
+
+        // there's nothing left to pause
+        stage.stopPausing();
+
+        broadcast.toHosts(HostServerSocket.UpdateReadingCategoryIndex, -1);
+        broadcast.state();
+
+        session.phaseTimer.logSummary(session.name);
+        stage.playAudio(AudioType.LongApplause);
+
+        sendTelemetryEvent(TelemetryEvent.GameFinished, session.name, {
+            num_players: session.getConnectedPlayerIDs().length,
+            game_duration_sec: session.getGameDurationSec(),
+            session_duration_sec: session.getSessionDurationSec()
+        });
+
+        await stage.until(this.updateLeaderboard());
+        await stage.announce(SessionAnnouncement.GameOver);
+
+        broadcast.round();
+    }
+
+    private async updateLeaderboard() {
+        const { session, broadcast } = this;
+        const isLeaderboardGame = countsForLeaderboard(session.preparation.preset);
+
+        if (!process.env.DEBUG_MODE && !isLeaderboardGame) {
+            return;
+        }
+
+        session.clearPlayerClueDecisions();
+        broadcast.state();
+
+        const moneyEarned = Object.values(session.players).reduce((total, player) => total + Math.max(player.score, 0), 0);
+        await recordLeaderboardGameStats(moneyEarned);
+
+        for (const playerID of getSortedSessionPlayerIDs(session.players)) {
+            const player = session.players[playerID];
+
+            if (isLeaderboardGame && player?.qualifiesForLeaderboard()) {
+                await addNewLeaderboardPlayer(player, session.name);
+            }
+        }
+
+        broadcast.state();
+    }
+
+    // ==================
+    // clue selection
+    // ==================
+    private promptClueSelection(promptLowestScorePlayer: boolean = false) {
+        const { session } = this;
+
+        session.promptClueSelection(promptLowestScorePlayer);
+
+        if (!session.getCurrentRound()?.getFinalCluePosition() && didClueSelectorClearCategory(session)) {
+            this.stage.playAudio(AudioType.Applause);
+        }
+
+        this.stage.playVoiceLine(VoiceLineType.PromptClueSelection);
+        this.startClueSelectionNudges();
+
+        this.broadcast.state();
+    }
+
+    // call on whoever is supposed to be picking a clue if they're taking a while. this starts over if it was already in progress
+    private startClueSelectionNudges() {
+        const { session, stage } = this;
+
+        stage.run(async () => {
+            for (let i = 0; i < MAX_CLUE_SELECTION_NUDGES; i++) {
+                await stage.wait(SessionTimeoutType.ClueSelectionNudge);
+
+                if (session.players[session.clueSelectorID]?.connected) {
+                    stage.playVoiceLine(VoiceLineType.ClueSelectionNudge);
+                }
+            }
+        });
+    }
+
+    selectClue(playerID: SocketID, categoryIndex: number, clueIndex: number) {
+        if (this.session.canSelectClue(playerID, categoryIndex, clueIndex)) {
+            this.run(() => this.playClue(categoryIndex, clueIndex));
+        }
+    }
+
+    private async playClue(categoryIndex: number, clueIndex: number) {
+        const { session, stage } = this;
+
+        stage.cancelTimer(SessionTimeoutType.ClueSelectionNudge);
+
+        await this.clue.play(categoryIndex, clueIndex);
+        session.finishClue();
+
+        if (session.getCurrentRound()?.completed) {
+            return this.finishRound();
+        }
+
+        session.resetClueSelection();
+        this.broadcast.state();
+
+        await this.moveOnToNextClue();
+    }
+
+    private async moveOnToNextClue() {
+        if (this.lastCluePosition) {
+            await this.playLastClue();
+        }
+        else {
+            this.promptClueSelection();
+        }
+    }
+
+    // if there's only one clue remaining in the current round, this is where it is
+    private get lastCluePosition() {
+        const position = this.session.getCurrentRound()?.getFinalCluePosition();
+        return position?.validate() ? position : undefined;
+    }
+
+    // save some time by selecting the last clue automatically, on behalf of the current clue selector
+    private async playLastClue() {
+        const { session } = this;
+        const { categoryIndex, clueIndex } = this.lastCluePosition!;
+
+        // give the players some warning first. clue bonuses are always announced, so we don't have to worry about it in that case
+        if (!session.getCurrentRound()?.categories[categoryIndex].clues[clueIndex].bonus) {
+            await this.stage.announce(SessionAnnouncement.FinalClue);
+        }
+
+        // because this isn't a "real" clue selection, we may not have chosen a clue selector or reset clue selection yet
+        session.updateClueSelector();
+        session.resetClueSelection();
+
+        // the previous clue's answer might still be on screen. we're done with it, and we don't want to reveal this clue the same way
+        session.state = SessionState.PromptClueSelection;
+
+        await this.playClue(categoryIndex, clueIndex);
+    }
+
+    // ==================
+    // overturning rulings
+    // ==================
+
+    // players can still vote on the last clue while they're picking the next one
+    voteToReverseDecision(voterID: SocketID, responderID: SocketID) {
+        const { session, broadcast, stage } = this;
+
+        if (!session.voteToReverseDecision(voterID, responderID)) {
+            broadcast.state();
+            return;
+        }
+
+        stage.animatePositionChanges();
+
+        // don't interrupt a clue for this. the big screen already says what happened
+        if (session.isWaitingForClueSelection && !session.isPaused) {
+            stage.playVoiceLine(VoiceLineType.RulingReversed, 0, { name: session.players[responderID].name });
+            this.startClueSelectionNudges();
+        }
+    }
+
+    // ==================
+    // shortcuts for testing
+    // ==================
+    adjustScore(playerID: SocketID, amount: number) {
+        this.session.adjustScore(playerID, amount);
+        this.stage.animatePositionChanges();
+    }
+
+    // finish every category in this round except for the first one
+    private completeMostOfRound() {
+        const { session } = this;
+        const round = session.getCurrentRound();
+
+        round?.categories.slice(1).forEach((category, index) => category.clues.forEach((clue, clueIndex) => {
+            if (clue.bonus === TriviaClueBonus.Wager) {
+                session.wagerBonusCount++;
+            }
+
+            round.setClueCompleted(index + 1, clueIndex);
+        }));
+    }
+
+    skipToRound(roundIndex: number, completeBoard: boolean = false) {
+        const { session } = this;
+
+        // only skip forward
+        if (!session.isGameInProgress || !session.triviaGame || (roundIndex <= session.roundIndex) || (roundIndex >= session.triviaGame.rounds.length)) {
+            return;
+        }
+
+        this.stage.clear();
+
+        session.roundIndex = roundIndex;
+        session.wagerBonusCount = (roundIndex === 1) ? 1 : 3;
+
+        if (completeBoard) {
+            this.completeMostOfRound();
+        }
+
+        session.resetClueSelection();
+        this.run(() => this.startRound());
+    }
+
+    skipToEndOfRound(roundIndex: number) {
+        const { session, broadcast } = this;
+
+        if (!session.isGameInProgress || (roundIndex !== session.roundIndex)) {
+            this.skipToRound(roundIndex, true /* completeBoard */);
+            return;
+        }
+
+        this.stage.clear();
+        this.completeMostOfRound();
+        session.resetClueSelection();
+
+        broadcast.toHosts(HostServerSocket.UpdateReadingCategoryIndex, -1);
+        broadcast.round();
+
+        this.run(() => this.moveOnToNextClue());
+    }
+
+    // skip to the part where someone gets to pick a clue
+    skipCategoryNames() {
+        const currentRound = this.session.getCurrentRound();
+
+        if (currentRound && this.stage.isTimerRunning(SessionTimeoutType.ReadingCategoryName)) {
+            // pretend that we're already on the last one
+            this.session.readingCategoryIndex = currentRound.settings.numCategories - 1;
+            this.stage.restartTimer(SessionTimeoutType.ReadingCategoryName, 0);
+        }
+    }
+
+    skipTimer() {
+        this.stage.skipTimer();
+    }
+}

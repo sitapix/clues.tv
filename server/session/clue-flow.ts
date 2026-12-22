@@ -1,0 +1,608 @@
+
+import {
+    AudioType, FinalRevealStage, HostServerSocket, Player, PlayerResponseType, ServerSocket, SessionAnnouncement, SessionState, SessionTimeoutType,
+    SocketID, TriviaClue, TriviaClueBonus, TriviaClueDecision, VoiceLineType
+} from "jparty-shared";
+
+import { Broadcast } from "./broadcast.js";
+import { Session } from "./session.js";
+import { Stage } from "./stage.js";
+import { getClueDecision } from "../api-requests/clue-decision.js";
+import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
+import { sendTelemetryEvent, TelemetryEvent } from "../misc/telemetry.js";
+import { joinWithAnd } from "../misc/text-utils.js";
+
+// used any time we want to make sure a voice line waits for the end of a sound effect before starting
+const VOICE_DELAY_MS = 1000;
+const WAGER_BONUS_VOICE_DELAY_MS = 1250;
+const ALL_WAGER_VOICE_DELAY_MS = 1000;
+
+// the sound of a miss is short, so the host only has to wait for a moment
+const MISS_VOICE_DELAY_MS = 350;
+
+// most decisions are made before anyone notices. if not, the host should say something
+const CHECKING_RESPONSE_DELAY_MS = 3000;
+
+// how long to linger on a response window that nobody can actually respond to (i.e. nobody has any money to wager)
+const EMPTY_RESPONSE_WINDOW_DURATION_MS = 4000;
+
+export type JudgeResponse = (clue: TriviaClue, response: string) => Promise<TriviaClueDecision>;
+
+// a response to the final clue. its decision might not be here yet
+interface FinalResponse {
+    responder: Player;
+    decision: Promise<TriviaClueDecision>;
+}
+
+// plays one clue at a time, from the moment it's selected until everyone's seen its answer. it doesn't know anything about the rest of the game.
+//
+// this file goes from the big picture down to the details: how each kind of clue is played, the steps they're made of, and what players can do
+export class ClueFlow {
+    // whoever wins the current tossup, once we know who that is
+    private tossup?: Promise<SocketID | undefined>;
+
+    constructor(private session: Session, private broadcast: Broadcast, private stage: Stage, private judgeResponse: JudgeResponse = getClueDecision) { }
+
+    // ==================
+    // how each kind of clue is played
+    // ==================
+
+    // returns once we're done with this clue
+    async play(categoryIndex: number, clueIndex: number) {
+        this.select(categoryIndex, clueIndex);
+
+        switch (this.session.getCurrentClue()?.bonus) {
+            case TriviaClueBonus.Wager:
+                return this.playWager();
+            case TriviaClueBonus.AllPlay:
+                return this.playAllPlay();
+            case TriviaClueBonus.AllWager:
+                return this.playAllWager();
+            default:
+                return this.playNormalClue();
+        }
+    }
+
+    // anyone can buzz in. if they're wrong, everyone else gets another chance
+    private async playNormalClue() {
+        await this.readClueSelection();
+        await this.readClue();
+
+        let isAnswered = false;
+
+        while (!isAnswered) {
+            const responderID = await this.waitForBuzz();
+
+            if (!responderID) {
+                this.stage.playAudio(AudioType.BuzzWindowTimeout);
+
+                // everyone passed, or whoever tried was wrong
+                const didAnyoneRespond = this.session.previousResponderIDs.length > 0;
+                return this.revealUnclaimedAnswer(didAnyoneRespond ? VoiceLineType.ShowCorrectAnswer : VoiceLineType.NobodyBuzzed);
+            }
+
+            isAnswered = await this.hearResponse(responderID);
+        }
+    }
+
+    // only the player who found this clue gets to respond, and they decide how much it's worth
+    private async playWager() {
+        const { session, stage } = this;
+
+        // keep track of them right away, just in case their socket ID happens to change during the announcement
+        session.spotlightResponderID = session.clueSelectorID;
+        session.wagerBonusCount++;
+
+        stage.playAudio(AudioType.Applause);
+        stage.playAudio(AudioType.FoundWagerBonus);
+        await this.announceBonus(SessionAnnouncement.ClueBonusWager, WAGER_BONUS_VOICE_DELAY_MS);
+
+        await this.waitForResponses(PlayerResponseType.Wager, session.spotlightResponderID);
+        await this.readClue();
+        await this.hearResponse(session.spotlightResponderID);
+    }
+
+    // everyone responds at the same time
+    private async playAllPlay() {
+        const { session } = this;
+
+        session.currentResponderIDs = Object.keys(session.players).filter(playerID => !session.players[playerID].removed);
+        await this.announceBonus(SessionAnnouncement.ClueBonusAllPlay);
+
+        await this.readClue();
+        await this.waitForResponses(PlayerResponseType.Clue, ...session.currentResponderIDs);
+        await this.revealAllPlayDecisions();
+    }
+
+    // the final clue. everyone with any money decides how much it's worth, and then they all respond at the same time. anyone else can still
+    // respond for fun
+    private async playAllWager() {
+        const { session, stage } = this;
+
+        await this.announceBonus(SessionAnnouncement.ClueBonusAllWager);
+
+        stage.playAudio(AudioType.AllWagerCategoryRevealed);
+        stage.playVoiceLine(VoiceLineType.RevealAllWagerCategory, ALL_WAGER_VOICE_DELAY_MS);
+        await this.waitForResponses(PlayerResponseType.Wager, ...session.getSolventPlayerIDs());
+
+        this.showClue();
+        await this.readAloud(VoiceLineType.IntroduceAllWagerClue);
+        stage.playAudio(AudioType.AllWagerCategoryRevealed);
+        await this.readAloud(VoiceLineType.ReadClue, ALL_WAGER_VOICE_DELAY_MS);
+
+        await this.waitForResponses(PlayerResponseType.Clue, ...session.currentResponderIDs);
+        await this.revealFinalResponses();
+    }
+
+    // one player responds, and then everyone finds out if they were right. returns false if someone else can still respond
+    private async hearResponse(responderID: SocketID): Promise<boolean> {
+        const { session, stage } = this;
+
+        await this.waitForResponses(PlayerResponseType.Clue, responderID);
+
+        const responder = session.players[session.currentResponderIDs[0]];
+        if (!responder) {
+            // they're gone, but everyone else still wants to know the answer
+            stage.playAudio(AudioType.BuzzWindowTimeout);
+            await this.revealUnclaimedAnswer();
+            return true;
+        }
+
+        const [decision] = await Promise.all([this.judgeOutLoud(responder), stage.sleep(VOICE_DELAY_MS)]);
+        await this.revealDecision(responder, decision);
+
+        if (session.displayingCorrectAnswer) {
+            return true;
+        }
+
+        // this might not be the same decision anymore. it could've been reversed while everyone was looking at it
+        switch (responder.clueDecisionInfo?.decision) {
+            case TriviaClueDecision.Correct:
+                // nobody else gets to respond after all
+                this.revealCorrectAnswer();
+                await stage.wait(SessionTimeoutType.ReadingClueDecision);
+                return true;
+            case TriviaClueDecision.NeedsMoreDetail:
+                // the same player gets to try again
+                return this.hearResponse(session.spotlightResponderID);
+            default:
+                return false;
+        }
+    }
+
+    // ==================
+    // reading
+    // ==================
+    private select(categoryIndex: number, clueIndex: number) {
+        const { session, broadcast } = this;
+
+        session.setPlayersIdle();
+        broadcast.state();
+
+        session.selectClue(categoryIndex, clueIndex);
+
+        // it's too late to appeal the last clue's decisions
+        broadcast.appeal();
+
+        // clients don't know which bonus a clue has until it's been selected
+        broadcast.round();
+        broadcast.toEveryone(ServerSocket.SelectClue, categoryIndex, clueIndex);
+
+        // the last clue's answer was revealed, but this one's wasn't
+        broadcast.toHosts(HostServerSocket.RevealClueDecision, false);
+
+        if (session.getCurrentClue()?.bonus !== TriviaClueBonus.AllWager) {
+            this.stage.playAudio(AudioType.ClueSelected);
+        }
+    }
+
+    // the clue selector has the slight advantage of knowing the category and clue value before everyone else... so we read it out to make sure everyone's
+    // on the same page. bonus clues are an exception to this rule, because that info will be presented somehow else in those cases
+    private async readClueSelection() {
+        this.session.readClueSelection();
+        this.stage.playVoiceLine(VoiceLineType.ReadClueSelection);
+        this.broadcast.state();
+
+        await this.stage.wait(SessionTimeoutType.ReadingClueSelection);
+    }
+
+    private async announceBonus(announcement: SessionAnnouncement, voiceDelayMs?: number) {
+        const announced = this.stage.announce(announcement, voiceDelayMs);
+        this.broadcast.state();
+
+        await announced;
+    }
+
+    private async readClue() {
+        this.showClue();
+        await this.readAloud(VoiceLineType.ReadClue);
+    }
+
+    private showClue() {
+        this.session.readClue();
+
+        // now that everyone's about to see this clue, let them know what it says
+        this.broadcast.round();
+        this.broadcast.state();
+    }
+
+    private async readAloud(type: VoiceLineType, voiceDelayMs?: number) {
+        this.stage.playVoiceLine(type, voiceDelayMs);
+        await this.stage.wait(SessionTimeoutType.ReadingClue);
+    }
+
+    // ==================
+    // waiting for players
+    // ==================
+
+    // returns whoever gets to respond, or undefined if time ran out
+    private async waitForBuzz() {
+        this.tossup = undefined;
+        this.session.displayTossupClue();
+
+        const buzzWindow = this.stage.wait(SessionTimeoutType.BuzzWindow);
+        this.broadcast.state();
+        await buzzWindow;
+
+        // someone might have buzzed in at the last moment. there's no time left for anyone else to join them
+        this.stage.finishTimer(SessionTimeoutType.TossupWindow);
+        return this.tossup;
+    }
+
+    // the first player to buzz in doesn't win right away. everyone else gets a moment to buzz in too, and then we choose one of them
+    private async holdTossup() {
+        await this.stage.wait(SessionTimeoutType.TossupWindow);
+
+        // if everyone who buzzed in is gone, the buzz window stays open for someone else
+        const winnerID = this.session.getFinalBuzzPlayerID();
+        if (winnerID) {
+            this.stage.finishTimer(SessionTimeoutType.BuzzWindow);
+        }
+
+        return winnerID;
+    }
+
+    // returns once everyone's submitted their response, or they ran out of time
+    private async waitForResponses(type: PlayerResponseType, ...responderIDs: SocketID[]) {
+        const { session, broadcast, stage } = this;
+
+        session.promptResponse(type, ...responderIDs);
+
+        const responseWindow = stage.wait(SessionTimeoutType.ResponseWindow, session.getPromptedPlayerIDs().length ? undefined : EMPTY_RESPONSE_WINDOW_DURATION_MS);
+        broadcast.numSubmittedResponders();
+        broadcast.state();
+        await responseWindow;
+
+        broadcast.toEveryone(ServerSocket.StopTimeout);
+        session.resetPlayerSubmissions();
+
+        const isWager = type === PlayerResponseType.Wager;
+
+        if (session.getCurrentClue()?.bonus !== TriviaClueBonus.AllWager) {
+            stage.playAudio(isWager ? AudioType.WagerResponseSubmitted : AudioType.ClueResponseSubmitted);
+        }
+
+        if (!isWager) {
+            session.finishClueResponseWindow();
+            broadcast.state();
+        }
+    }
+
+    // ==================
+    // decisions
+    // ==================
+    private judge(responder: Player, handleDecided?: () => void) {
+        const request = this.judgeResponse(this.session.getCurrentClue()!, responder.responses[PlayerResponseType.Clue]);
+        return this.stage.until(request.finally(handleDecided));
+    }
+
+    // if this takes a while, the host has something to say about it
+    private judgeOutLoud(responder: Player) {
+        const { stage } = this;
+        let isDecided = false;
+
+        stage.run(async () => {
+            await stage.sleep(CHECKING_RESPONSE_DELAY_MS);
+
+            if (!isDecided) {
+                stage.playVoiceLine(VoiceLineType.CheckingResponse);
+            }
+        });
+
+        return this.judge(responder, () => isDecided = true);
+    }
+
+    private ruleOnResponse(responder: Player, decision: TriviaClueDecision) {
+        return this.session.ruleOnResponse(this.session.getPlayerID(responder), decision);
+    }
+
+    private playDecisionSound(decision: TriviaClueDecision) {
+        if (decision === TriviaClueDecision.Correct) {
+            this.stage.playAudio(AudioType.CorrectDecision);
+        }
+        else if (decision === TriviaClueDecision.Incorrect) {
+            this.stage.playAudio(AudioType.IncorrectDecision);
+        }
+    }
+
+    // everyone's waiting to hear whether this player was right
+    private async revealDecision(responder: Player, requestedDecision: TriviaClueDecision) {
+        const { session, broadcast, stage } = this;
+
+        const decision = this.ruleOnResponse(responder, requestedDecision);
+        const isCorrect = decision === TriviaClueDecision.Correct;
+        const isIncorrect = decision === TriviaClueDecision.Incorrect;
+
+        session.state = SessionState.ReadingClueDecision;
+        this.reportDecision(responder);
+
+        // show the correct answer once nobody else can respond. a responder who needs to be more specific is about to get another chance
+        session.displayingCorrectAnswer = isCorrect || (isIncorrect && !session.getNumEligibleResponders());
+
+        this.playDecisionSound(decision);
+        stage.animatePositionChanges();
+        broadcast.toHosts(HostServerSocket.RevealClueDecision, session.displayingCorrectAnswer);
+
+        const voiceLineType = (session.displayingCorrectAnswer && isIncorrect) ? VoiceLineType.ShowCorrectAnswerAfterMiss : VoiceLineType.RevealClueDecision;
+        stage.playVoiceLine(voiceLineType, isIncorrect ? MISS_VOICE_DELAY_MS : 0);
+
+        if (isCorrect && (session.getCurrentClue()?.bonus === TriviaClueBonus.Wager)) {
+            stage.playAudio(AudioType.Applause);
+        }
+
+        await stage.wait(SessionTimeoutType.ReadingClueDecision);
+    }
+
+    private revealCorrectAnswer() {
+        this.session.displayingCorrectAnswer = true;
+        this.broadcast.toHosts(HostServerSocket.RevealClueDecision, true);
+    }
+
+    // nobody responded to this clue, so we have to say it ourselves
+    private async revealUnclaimedAnswer(voiceLineType = VoiceLineType.ShowCorrectAnswer) {
+        this.session.finishBuzzWindow();
+        this.broadcast.state();
+
+        this.revealCorrectAnswer();
+        this.stage.playVoiceLine(voiceLineType);
+
+        await this.stage.wait(SessionTimeoutType.ReadingClueDecision);
+    }
+
+    // nobody can respond to an all play anymore, so we can safely announce the correct answer before finding out any of the decisions
+    private async revealAllPlayDecisions() {
+        const { session, broadcast, stage } = this;
+
+        const responders = session.currentResponderIDs.map(responderID => session.players[responderID]).filter(responder => !!responder);
+        const rulings = responders.map(async responder => this.ruleOnResponse(responder, await this.judge(responder)));
+
+        broadcast.toHosts(HostServerSocket.RevealClueDecision, true);
+        stage.playVoiceLine(VoiceLineType.ShowCorrectAnswer, VOICE_DELAY_MS);
+
+        await Promise.all([...rulings, stage.wait(SessionTimeoutType.ReadingClueDecision)]);
+
+        responders.forEach(responder => this.reportDecision(responder));
+
+        // no spotlight responder on an all play clue. we just show a list of all the correct responder names
+        session.spotlightResponderID = "";
+        session.displayingCorrectAnswer = true;
+        session.state = SessionState.ReadingClueDecision;
+
+        // this emits a state update, revealing every decision and score change at once
+        stage.animatePositionChanges();
+
+        await stage.wait(SessionTimeoutType.ReadingClueDecision);
+    }
+
+    // the final clue goes one player at a time, just like on the show
+    private async revealFinalResponses() {
+        const { session } = this;
+
+        session.sortRespondersForFinalReveal();
+
+        // request every decision at once, so that nobody has to wait for them later
+        const responses = session.currentResponderIDs.map(responderID => this.judgeFinalResponse(session.players[responderID]));
+        const playAlongResponses = Object.values(session.players).filter(player => player.playingAlong).map(player => this.judgeFinalResponse(player));
+
+        // take a breath before the first one
+        await this.waitInSilence();
+
+        for (const response of responses) {
+            await this.revealFinalResponse(response);
+        }
+
+        if (!responses.length) {
+            await this.revealUnclaimedAnswer();
+        }
+
+        await this.creditPlayAlongResponses(playAlongResponses);
+    }
+
+    private judgeFinalResponse(responder: Player): FinalResponse {
+        // one bad request shouldn't keep everyone from finding out who won
+        const decision = this.judge(responder).catch(e => {
+            console.error(e);
+            return TriviaClueDecision.Incorrect;
+        });
+
+        return { responder, decision };
+    }
+
+    // first their wager, then their response, and then the decision
+    private async revealFinalResponse({ responder, decision: requestedDecision }: FinalResponse) {
+        const { session, broadcast, stage } = this;
+
+        session.state = SessionState.WaitingForClueDecision;
+        session.spotlightResponderID = session.getPlayerID(responder);
+        responder.finalRevealStage = FinalRevealStage.Wager;
+
+        // it's only a name, so there's no need to wait for it. the response shows up in silence anyway
+        stage.playVoiceLine(VoiceLineType.RevealFinalWager);
+        broadcast.state();
+        await this.waitInSilence();
+
+        responder.finalRevealStage = FinalRevealStage.Response;
+        broadcast.state();
+        await this.waitInSilence();
+
+        const decision = this.ruleOnResponse(responder, await requestedDecision);
+
+        session.state = SessionState.ReadingClueDecision;
+        this.reportDecision(responder);
+
+        this.playDecisionSound(decision);
+
+        // everyone's response is locked in, so the correct answer goes up with the first decision and stays there
+        if (!session.displayingCorrectAnswer) {
+            this.revealCorrectAnswer();
+        }
+
+        stage.playVoiceLine(VoiceLineType.RevealClueDecision, (decision === TriviaClueDecision.Correct) ? 0 : MISS_VOICE_DELAY_MS);
+        stage.animatePositionChanges();
+        await stage.wait(SessionTimeoutType.ReadingClueDecision);
+    }
+
+    // if anyone who had nothing to wager got it anyway, they deserve to hear their name
+    private async creditPlayAlongResponses(responses: FinalResponse[]) {
+        const { session, broadcast, stage } = this;
+        const names: string[] = [];
+
+        for (const { responder, decision } of responses) {
+            if ((await decision === TriviaClueDecision.Correct) && !responder.removed) {
+                responder.playedAlongCorrectly = true;
+                names.push(responder.name);
+            }
+        }
+
+        if (!names.length) {
+            return;
+        }
+
+        session.state = SessionState.ReadingClueDecision;
+        session.spotlightResponderID = "";
+
+        stage.playVoiceLine(VoiceLineType.PlayedAlongCorrectly, 0, { name: joinWithAnd(names) });
+        broadcast.state();
+        await stage.wait(SessionTimeoutType.ReadingClueDecision);
+    }
+
+    // each step of the final reveal takes a fixed amount of time, no matter what the host has to say about it
+    private async waitInSilence() {
+        this.session.currentVoiceLineFinished = true;
+        await this.stage.wait(SessionTimeoutType.ReadingClueDecision);
+    }
+
+    private reportDecision(responder: Player) {
+        const info = responder.clueDecisionInfo;
+
+        // "needs more detail" isn't a final decision. this responder is about to respond again and will get a real decision then
+        if (!info || (info.decision === TriviaClueDecision.NeedsMoreDetail)) {
+            return;
+        }
+
+        sendTelemetryEvent(TelemetryEvent.ClueDecision, this.session.name, {
+            player_name: responder.name,
+            player_answer: info.response,
+            clue: info.clue.question,
+            answer: info.clue.answer,
+            clue_value: info.clueValue * ((info.decision === TriviaClueDecision.Correct) ? 1 : -1)
+        });
+    }
+
+    // ==================
+    // what players can do
+    // ==================
+
+    // returns whether this player's buzz counted, so that their phone never has to pretend that it did
+    buzz(playerID: SocketID, reactionTimeMs?: unknown) {
+        const { session, stage } = this;
+
+        // we already heard this player the first time
+        if (session.hasBuzzed(playerID)) {
+            return true;
+        }
+
+        if (!session.canBuzz(playerID)) {
+            return false;
+        }
+
+        const isFirst = !session.buzzPlayerIDs.length;
+        if (isFirst) {
+            stage.playAudio(AudioType.Buzz);
+            this.tossup = stage.run(() => this.holdTossup());
+        }
+
+        session.buzz(playerID, reactionTimeMs);
+        this.broadcast.state();
+        return true;
+    }
+
+    updateResponse(playerID: SocketID, response: string) {
+        if (this.session.canRespond(playerID)) {
+            this.session.updateResponse(playerID, response);
+            this.broadcast.state();
+        }
+    }
+
+    submitResponse(playerID: SocketID) {
+        if (this.session.canRespond(playerID)) {
+            this.session.submitResponse(playerID);
+            this.broadcast.state();
+
+            this.attemptFinishResponseWindow();
+        }
+    }
+
+    confirmWindow(playerID: SocketID, windowID: number) {
+        this.session.actionWindow.confirm(playerID, windowID);
+        this.attemptAccelerateWindow();
+    }
+
+    // everyone else shouldn't have to wait for a player who isn't here anymore
+    handlePlayerDisconnected() {
+        // if this player was the last one holding a pending action window closed, it can open for everyone else now
+        this.attemptAccelerateWindow();
+
+        this.broadcast.state();
+
+        // similarly, their response isn't coming
+        this.attemptFinishResponseWindow();
+    }
+
+    // open the current window early if everyone already knows about it
+    attemptAccelerateWindow() {
+        const { actionWindow, players, isPaused } = this.session;
+
+        // if there's nobody to wait for, this window already has a shorter duration of its own (see waitForResponses)
+        const isEmptyResponseWindow = (actionWindow.type === SessionTimeoutType.ResponseWindow) && !this.session.getPromptedPlayerIDs().length;
+
+        if (isPaused || isEmptyResponseWindow || (actionWindow.type === undefined) || !this.stage.isTimerRunning(actionWindow.type)) {
+            return;
+        }
+
+        if (actionWindow.accelerate(playerID => !!players[playerID]?.connected)) {
+            debugLog(LogCategory.Timeout, `every potential responder confirmed ${SessionTimeoutType[actionWindow.type]}. accelerating its open time`, LogVerbosity.VeryVerbose);
+            this.stage.restartTimer(actionWindow.type, actionWindow.remainingMs);
+        }
+    }
+
+    // finish the response window early if we aren't waiting for any more submissions
+    private attemptFinishResponseWindow() {
+        const { session, stage } = this;
+
+        if (!stage.isTimerRunning(SessionTimeoutType.ResponseWindow)) {
+            return;
+        }
+
+        if (!session.spotlightResponderID) {
+            this.broadcast.numSubmittedResponders();
+        }
+
+        // if every responder disconnected, leave the window open. a phone that dropped its connection for a second should get a chance to come back
+        const numSubmittedResponders = session.getNumSubmittedResponders();
+
+        if (numSubmittedResponders && (numSubmittedResponders >= session.getNumActiveResponders())) {
+            stage.finishTimer(SessionTimeoutType.ResponseWindow);
+        }
+    }
+}

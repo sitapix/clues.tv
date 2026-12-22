@@ -1,0 +1,141 @@
+
+import { AttemptReconnectResult, ClientSocket, ClientSocketCallback, HostServerSocket, LeaderboardType, ServerSocket, ServerSocketMessage } from "jparty-shared";
+import { Socket } from "socket.io";
+
+import { GameFlow } from "./game-flow.js";
+import { getGame } from "./sessions.js";
+import { getLeaderboardPlayers, getLeaderboardStats } from "../api-requests/leaderboard-db.js";
+import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
+
+// which game each socket belongs to. a socket is never in more than one game at a time
+
+export function getSocketGame(socket: Socket) {
+    return getGame((socket as any).sessionName);
+}
+
+export function enterRoom(socket: Socket, sessionName: string) {
+    // hacky way to assign custom properties to a typed object in typescript...
+    (socket as any).sessionName = sessionName;
+    socket.join(sessionName);
+}
+
+export function leaveRoom(socket: Socket, sessionName: string) {
+    socket.leave(sessionName);
+    (socket as any).sessionName = undefined;
+}
+
+// every socket event handler needs to go through here, see GameFlow.run
+export function runSafely(socket: Socket, callback: () => unknown) {
+    const game = getSocketGame(socket);
+    if (game) {
+        game.run(callback, socket.id);
+        return;
+    }
+
+    const handleError = (e: unknown) => {
+        console.error(e);
+        socket.emit(ServerSocket.Message, new ServerSocketMessage("Something went wrong. Please try again", true));
+    }
+
+    try {
+        const result = callback();
+
+        if (result instanceof Promise) {
+            result.catch(handleError);
+        }
+    }
+    catch (e) {
+        handleError(e);
+    }
+}
+
+export async function emitLeaderboardUpdate(socket: Socket) {
+    await Promise.all(Object.values(LeaderboardType).map(async (type) => {
+        const [players, stats] = await Promise.all([getLeaderboardPlayers(type), getLeaderboardStats(type)]);
+
+        socket.emit(HostServerSocket.UpdateLeaderboardPlayers, type, players);
+        socket.emit(HostServerSocket.UpdateLeaderboardStats, type, stats);
+    }));
+}
+
+export function joinAsHost(socket: Socket, game: GameFlow) {
+    enterRoom(socket, game.session.name);
+    game.welcomeHost(socket.id);
+
+    debugLog(LogCategory.ClientConnection, `host socket ID (${socket.id}) joined session: ${game.session.name}`, LogVerbosity.VeryVerbose);
+
+    // nobody needs to wait for this
+    emitLeaderboardUpdate(socket).catch(e => console.error(e));
+}
+
+export function handleDisconnect(socket: Socket) {
+    const game = getSocketGame(socket);
+    if (!game) {
+        return;
+    }
+
+    runSafely(socket, () => {
+        if (game.session.players[socket.id]) {
+            game.disconnectPlayer(socket.id);
+        }
+        else {
+            game.disconnectHost(socket.id);
+        }
+
+        debugLog(LogCategory.ClientConnection, `socket ID (${socket.id}) disconnected from session: ${game.session.name}`, LogVerbosity.VeryVerbose);
+    });
+}
+
+export function handleAttemptReconnect(socket: Socket, sessionName: string, clientID: string, callback: ClientSocketCallback[ClientSocket.AttemptReconnect]) {
+    debugLog(LogCategory.ClientConnection, `socket ID (${socket.id}), client ID (${clientID}), attempting to reconnect to session: ${sessionName}`, LogVerbosity.VeryVerbose);
+
+    runSafely(socket, () => {
+        const result = attemptReconnect(socket, sessionName, clientID);
+        debugLog(LogCategory.ClientConnection, `finished reconnection attempt with result: ${AttemptReconnectResult[result]}`, LogVerbosity.VeryVerbose);
+
+        if (typeof callback === "function") {
+            callback(result);
+        }
+    });
+}
+
+function attemptReconnect(socket: Socket, sessionName: string, clientID: string) {
+    const game = getGame(sessionName);
+    if (!game) {
+        return AttemptReconnectResult.StaleSession;
+    }
+
+    if ((typeof clientID !== "string") || !clientID) {
+        return AttemptReconnectResult.InvalidClientID;
+    }
+
+    const { session } = game;
+
+    if (session.wasRemoved(clientID)) {
+        return AttemptReconnectResult.InvalidClientID;
+    }
+
+    // clients ask for a refresh anytime they suspect they might have missed something. if they're still connected: only they need to hear about it
+    if ((getSocketGame(socket) === game) && (session.hosts[socket.id]?.connected || session.players[socket.id]?.connected)) {
+        game.sync(socket.id);
+        return AttemptReconnectResult.AlreadyConnected;
+    }
+
+    // we don't know whether this client was a host or player, so try both starting with host
+    const hostResult = session.attemptReconnectHost(socket.id, clientID);
+
+    if (hostResult !== AttemptReconnectResult.InvalidClientID) {
+        joinAsHost(socket, game);
+        return hostResult;
+    }
+
+    // this client wasn't a host... maybe they're a player
+    const playerResult = session.attemptReconnectPlayer(socket.id, clientID);
+
+    if (playerResult !== AttemptReconnectResult.InvalidClientID) {
+        enterRoom(socket, session.name);
+        game.welcomePlayer(socket.id);
+    }
+
+    return playerResult;
+}

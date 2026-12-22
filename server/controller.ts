@@ -12,17 +12,18 @@ import { fileURLToPath } from "url";
 import { handleSubmitFeedback } from "./api-requests/feedback.js";
 import { streamVoiceAudio } from "./api-requests/tts.js";
 import { debugLog, LogCategory, LogVerbosity } from "./misc/log.js";
+import { handleAttemptReconnect, handleDisconnect } from "./session/client-connections.js";
 import handleCheatEvent from "./session/handle-cheat-event.js";
 import handleHostEvent from "./session/handle-host-event.js";
 import handlePlayerEvent from "./session/handle-player-event.js";
-import { handleAttemptReconnect, handleDisconnect, sessions } from "./session/session-utils.js";
+import { getAllSessions } from "./session/sessions.js";
 
 dotenv.config({ quiet: true });
 
 const app = express();
 const server = createServer(app);
 
-export const io = new Server(server, { pingInterval: 10000, pingTimeout: 10000 });
+const io = new Server(server, { pingInterval: 10000, pingTimeout: 10000 });
 const port = process.env.PORT || 3000;
 
 // gzip responses (most importantly the client JS bundle, which every new visitor downloads)
@@ -124,7 +125,7 @@ function shutdown(exitCode: number) {
     // if the server is shutting down for any reason, log all of the sessions in progress so we can assess the damage (if any)
     if (process.env.NODE_ENV === "production") {
         try {
-            const sessionSnapshots = Object.values(sessions).map(session => ({
+            const sessionSnapshots = getAllSessions().map(session => ({
                 name: session.name,
                 state: session.state,
                 gameCount: session.gameCount,

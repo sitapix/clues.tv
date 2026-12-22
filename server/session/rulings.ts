@@ -1,0 +1,131 @@
+
+import {
+    canReverseDecision, ClueAppeal, getNumRequiredReversalVotes, Player, PlayerResponseType, SessionPlayers, SocketID, TriviaCategory, TriviaClue,
+    TriviaClueBonus, TriviaClueDecision, TriviaClueDecisionInfo
+} from "jparty-shared";
+
+// a ruling is what happens to a player once we've decided whether their response was correct. this is the only place that knows what a decision
+// is worth. every ruling remembers exactly what it did, so reversing one never has to guess
+
+interface Ruling {
+    clue: TriviaClue; // the actual clue, unlike the copy that clients get to see
+    stake: number;
+    scoreChange: number;
+}
+
+const rulings = new WeakMap<TriviaClueDecisionInfo, Ruling>();
+
+function getValue(clue: TriviaClue, stake: number, decision: TriviaClueDecision) {
+    // "all plays" are intended to be casual, don't penalize incorrect answers
+    if ((clue.bonus === TriviaClueBonus.AllPlay) && (decision === TriviaClueDecision.Incorrect)) {
+        return 0;
+    }
+
+    return stake;
+}
+
+function getScoreChange(clue: TriviaClue, stake: number, decision: TriviaClueDecision) {
+    switch (decision) {
+        case TriviaClueDecision.Correct:
+            return getValue(clue, stake, decision);
+        case TriviaClueDecision.Incorrect:
+            return 0 - getValue(clue, stake, decision);
+        default:
+            return 0;
+    }
+}
+
+function applyRuling(player: Player, info: TriviaClueDecisionInfo, clue: TriviaClue, stake: number, previousScoreChange: number) {
+    const scoreChange = getScoreChange(clue, stake, info.decision);
+
+    player.clueDecisionInfo = info;
+    player.score += scoreChange - previousScoreChange;
+
+    clue.setCorrectResponder(player.clientID, info.decision === TriviaClueDecision.Correct);
+    rulings.set(info, { clue, stake, scoreChange });
+}
+
+// decide what this player's response to a clue was worth. returns the final decision, because it might not be the one that was asked for
+export function rule(player: Player, category: TriviaCategory, clue: TriviaClue, decision: TriviaClueDecision) {
+    const isFollowUpResponse = player.clueDecisionInfo?.decision === TriviaClueDecision.NeedsMoreDetail;
+
+    // don't allow the decision to be "needs more detail" more than once in a row
+    if ((decision === TriviaClueDecision.NeedsMoreDetail) && (isFollowUpResponse || clue.isAllPlayClue())) {
+        decision = TriviaClueDecision.Incorrect;
+    }
+
+    const stake = clue.isWagerClue() ? player.responses[PlayerResponseType.Wager] : clue.value;
+    const response = player.responses[PlayerResponseType.Clue];
+
+    applyRuling(player, new TriviaClueDecisionInfo(category.id, category.name, clue, response, decision, getValue(clue, stake, decision)), clue, stake, 0);
+    player.decided = true;
+
+    return decision;
+}
+
+function reverseRuling(player: Player, info: TriviaClueDecisionInfo) {
+    const ruling = rulings.get(info);
+    if (!ruling) {
+        return false;
+    }
+
+    const { clue, stake, scoreChange } = ruling;
+    const decision = (info.decision === TriviaClueDecision.Correct) ? TriviaClueDecision.Incorrect : TriviaClueDecision.Correct;
+    const value = getValue(clue, stake, decision);
+
+    applyRuling(player, new TriviaClueDecisionInfo(info.categoryID, info.categoryName, clue, info.response, decision, value, true), clue, stake, scoreChange);
+
+    if (decision === TriviaClueDecision.Correct) {
+        player.earnedReversalScore += value;
+    }
+
+    return true;
+}
+
+// players who left don't count anymore
+function countReversalVotes(players: SessionPlayers, info: TriviaClueDecisionInfo) {
+    return {
+        numVotes: info.reversalVoterIDs.filter(voterID => players[voterID]?.connected).length,
+        numVotesNeeded: getNumRequiredReversalVotes(Object.values(players).filter(player => player.connected).length)
+    };
+}
+
+// spectators don't get a vote
+export function canVoteToReverseRuling(players: SessionPlayers, voterID: SocketID, responderID: SocketID) {
+    const info = players[responderID]?.clueDecisionInfo;
+    return !!players[voterID] && !!info && canReverseDecision(info);
+}
+
+// the voter wants to reverse the responder's latest ruling (they may be the same player). returns true if that was the deciding vote
+export function voteToReverseRuling(players: SessionPlayers, voterID: SocketID, responderID: SocketID) {
+    if (!canVoteToReverseRuling(players, voterID, responderID)) {
+        return false;
+    }
+
+    const responder = players[responderID];
+    const info = responder.clueDecisionInfo!;
+
+    if (!info.reversalVoterIDs.includes(voterID)) {
+        info.reversalVoterIDs.push(voterID);
+    }
+
+    const { numVotes, numVotesNeeded } = countReversalVotes(players, info);
+    return (numVotes >= numVotesNeeded) && reverseRuling(responder, info);
+}
+
+// what the big screen should say about a ruling that players are voting on
+export function getAppeal(players: SessionPlayers, responder: Player, isAnswerSecret: boolean): ClueAppeal | undefined {
+    const info = responder.clueDecisionInfo;
+    if (!info) {
+        return;
+    }
+
+    return {
+        playerName: responder.name,
+        response: info.response,
+        correctAnswer: isAnswerSecret ? undefined : info.clue.answer,
+        wasRuledCorrect: (info.decision === TriviaClueDecision.Correct) !== info.isReversal,
+        isOverturned: info.isReversal,
+        ...countReversalVotes(players, info)
+    };
+}
