@@ -153,6 +153,9 @@ psd
 thumb
 sketch
 
+# trivia database
+/data/
+
 # jparty build folders
 **/build/*
 test.json

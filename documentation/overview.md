@@ -62,9 +62,12 @@ Environment variables are set by a .env file at the roots of the server and clie
 - All server logging flows through a single custom function: "debugLog". This is so that each log can be labelled by the system its a part of (i.e. connection, clue decision, game generation) and can be chosen to be logged or not depending on the current log level (which is ultimately set by an environment variable: LOG_LEVEL)
 
 ## _[Trivia Database](../server/api-requests/generate-trivia-game.ts)_
-- jparty has its own database for trivia clues. It holds two collections: "categories" (organized as categories -> clue difficulty -> clues) and "final-clues" (a flat collection of final jeopardy clues)
-- For example: within "categories" we have one called "Solar System". Within "Solar System" we have an array of clues including one of difficulty=1 (easiest) which is "The Earth orbits around this star"
-- `TRIVIA_DB_NAME` chooses which database all of this reads and writes, so an environment can be pointed at a copy of the data (i.e. "trivia-staging") without any code change. It defaults to "trivia"
+- jparty has its own database for trivia clues. It holds three tables: "categories", the "clues" that belong to them, and "final_clues" for final jeopardy
+- For example: within "categories" we have one called "Solar System". Within "Solar System" we have clues including one of difficulty=1 (easiest) which is "The Earth orbits around this star"
+- The database is a single SQLite file. The server only reads from it, and only opens it when it starts. Without one, every clue is a placeholder
+- `TRIVIA_DB_PATH` chooses which file all of this reads and writes. It defaults to "data/trivia.db", which isn't checked into git
+- [import-clue-dataset](../server/api-requests/import-clue-dataset.ts) fills it with clues, using a dataset that somebody else already put together
+- [update-trivia-db](../server/api-requests/trivia-db-utils.ts) adds newer games from j-archive.com. It saves as it goes and skips any clue that we already have, so it's safe to stop and run again
 
 ## _Buzz Tossup_
 - The fastest reaction wins, the same way it does on the show. A phone on a slow connection isn't at a disadvantage, because everyone's buzzers open at the same instant and each phone reports how long its player took to react
