@@ -2,7 +2,8 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    /* otherwise, the top would be out of reach whenever this doesn't fit */
+    justify-content: safe center;
     gap: 1.25em;
     height: 100vh;
     width: 100vw;
@@ -37,16 +38,22 @@
     width: 24em;
     height: 34em;
     padding: 1.5em;
+    background-color: var(--phone-sheet);
+    box-shadow: 7px 7px black;
+    color: var(--panel-text);
 }
 
 #join-box {
     align-items: center;
 }
 
+/* cameras need the white part */
 #qr-code-box {
-    width: 16em;
-    margin: 1em 0;
-    padding: 0.5em;
+    width: 15.5em;
+    margin: 1.25em 0 1em;
+    padding: 0.4em;
+    background-color: white;
+    border-radius: var(--phone-radius);
 }
 
 #qr-code-box svg {
@@ -54,23 +61,140 @@
     height: auto;
 }
 
+/* everyone needs to be able to read this from the couch */
+#lobby-game-code {
+    color: var(--panel-accent);
+    font-size: 3.5em;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    user-select: text;
+}
+
 #joined-players-list-box {
     flex-grow: 1;
     min-height: 0;
+    margin: 1em 0;
     overflow-y: auto;
-    margin-bottom: 1em;
-    padding-bottom: 6px;
+}
+
+#joined-players-list-box.crowded {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: start;
+    gap: 0.5em;
+}
+
+.lobby-player {
+    position: relative;
+    align-items: center;
+    gap: 0.75em;
+    padding: 0.4em;
+    background-color: var(--phone-surface);
+    border-radius: var(--phone-radius);
+    animation: status-pop 0.25s ease-out both;
+}
+
+#joined-players-list-box:not(.crowded) .lobby-player + .lobby-player {
+    margin-top: 0.5em;
+}
+
+.lobby-player > * {
+    position: relative;
+}
+
+.lobby-player > .lobby-player-buzz {
+    position: absolute;
+    inset: 0;
+    background-color: var(--jeopardy-yellow);
+    border-radius: var(--phone-radius);
+    animation: practice-buzz 0.8s ease-out both;
+}
+
+@keyframes practice-buzz {
+    0%, 40% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0;
+    }
+}
+
+.lobby-player .signature-tile {
+    flex-shrink: 0;
+    height: 3em;
+    width: 4.5em;
+}
+
+.lobby-player-name {
+    font-size: 1.25em;
+    font-weight: bold;
+    line-height: 1.15;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+.crowded .lobby-player .signature-tile {
+    height: 2.8em;
+    width: 4em;
+}
+
+.crowded .lobby-player-name {
+    font-size: 1.05em;
+}
+
+#game-box .chakra-tabs__tab-panel:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 1.25em 0 0;
+}
+
+#game-box .setting {
+    margin: 1.25em 0;
 }
 
 #game-preview-box {
-    height: 9.25em;
+    flex: 1;
+    min-height: 0;
+}
+
+/* a little piece of the board that they're about to play on */
+#game-preview-categories {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-auto-rows: 1fr;
+    gap: 4px;
+    height: 100%;
+    background-color: black;
+    border: 4px solid black;
+}
+
+#game-preview-categories .category-text {
+    padding: 0.4em;
+    font-size: 0.9em;
+    line-height: 1.15;
+    -webkit-text-stroke: 0;
+    overflow: hidden;
 }
 
 #leaderboard-players-box {
     flex-grow: 1;
     min-height: 0;
+    margin-top: 0.75em;
     overflow-y: auto;
-    padding-bottom: 6px;
+}
+
+.leaderboard-player {
+    align-items: center;
+    gap: 0.5em;
+    padding: 0.45em 0.75em;
+}
+
+.leaderboard-player + .leaderboard-player {
+    border-top: 1px solid var(--phone-surface);
 }
 
 #lobby-footer {
@@ -83,12 +207,15 @@
     color: white;
 }
 
+#lobby-footer .chakra-button {
+    font-size: 1em;
+}
+
 /* a short window has to fit the same things in less space */
 @media (max-height: 820px) {
     #host-lobby {
         font-size: 0.85em;
         gap: 0.75em;
-        justify-content: flex-start;
     }
 }
 

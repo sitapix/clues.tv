@@ -1,0 +1,463 @@
+/* everything on the host's screen that isn't part of the show. the background is dark, so these are light in order to stand out from it.
+anything that's shared with the phones uses the same colors by name (see PlayerLayout.css) */
+.host-panel {
+    --phone-sheet: #f3f4fd;
+    --phone-surface: #e0e3f7;
+    --phone-surface-bright: #cbd0ef;
+    --phone-muted: #4d5179;
+    --phone-correct: #1b7a2f;
+    --phone-incorrect: #b91c1c;
+    --panel-text: #10103c;
+}
+
+/* buttons */
+.host-panel button.primary-button {
+    background-color: var(--jeopardy-yellow);
+    border-radius: var(--phone-radius);
+    color: #07074f;
+}
+
+.host-panel button.primary-button:disabled {
+    background-color: transparent;
+    box-shadow: inset 0 0 0 2px var(--phone-surface);
+    color: var(--phone-muted);
+    opacity: 1;
+}
+
+.host-panel button.secondary-button {
+    background-color: var(--phone-surface);
+    border-radius: var(--phone-radius);
+    color: var(--panel-text);
+}
+
+.host-panel button.danger-button {
+    background-color: #b91c1c;
+    border-radius: var(--phone-radius);
+    color: white;
+}
+
+.host-panel button.quiet-button {
+    background-color: transparent;
+    color: var(--panel-accent);
+}
+
+.host-panel button.primary-button:hover:not(:disabled) {
+    background-color: #ffdb4d;
+}
+
+.host-panel button.secondary-button:hover:not(:disabled),
+.host-panel button.quiet-button:hover:not(:disabled),
+.choice-button:hover:not(:disabled) {
+    background-color: var(--phone-surface-bright);
+}
+
+.host-panel button.danger-button:hover {
+    background-color: #d32626;
+}
+
+.host-panel button,
+#host-menu-button {
+    transition: transform 0.12s ease-out, opacity 0.12s ease-out, background-color 0.12s ease-out;
+}
+
+.host-panel button:active:not(:disabled):not([role="tab"]) {
+    transform: scale(0.97);
+}
+
+.host-panel button:focus-visible,
+.host-panel [role="slider"]:focus-visible,
+.host-panel select:focus-visible,
+#host-menu-button:focus-visible {
+    outline: 3px solid var(--panel-accent);
+    outline-offset: 2px;
+    box-shadow: none;
+}
+
+/* these are on top of the background instead of a panel */
+#lobby-footer button:focus-visible,
+#host-menu-button:focus-visible {
+    outline-color: white;
+}
+
+/* choices. the one that's picked is always outlined */
+.choices {
+    gap: 0.5em;
+}
+
+.choice-button {
+    flex: 1;
+    padding: 0.6em 0.5em;
+    background-color: var(--phone-surface);
+    border-radius: var(--phone-radius);
+    box-shadow: inset 0 0 0 2px transparent;
+    color: var(--panel-text);
+}
+
+.choice-button[aria-pressed="true"] {
+    background-color: var(--phone-surface-bright);
+    box-shadow: inset 0 0 0 3px var(--panel-accent);
+    font-weight: bold;
+}
+
+.choice-button:disabled:not([aria-pressed="true"]) {
+    opacity: 0.6;
+}
+
+.choice-description {
+    display: block;
+    margin-top: 0.2em;
+    color: var(--phone-muted);
+    font-size: 0.75em;
+    font-weight: normal;
+}
+
+.round-choices {
+    flex-wrap: wrap;
+}
+
+.round-choices .choice-button {
+    flex: 0 1 auto;
+    min-width: 3em;
+    white-space: nowrap;
+}
+
+/* tabs */
+.host-panel [role="tab"] {
+    padding: 0.6em 0.75em;
+    border-bottom: 3px solid var(--phone-surface);
+    color: var(--phone-muted);
+    font-size: 1.1em;
+}
+
+.host-panel [role="tab"]:hover {
+    color: var(--panel-text);
+}
+
+.host-panel [role="tab"][aria-selected="true"] {
+    border-color: var(--panel-accent);
+    color: var(--panel-text);
+    font-weight: bold;
+}
+
+/* sliders. these get used from across the room with a trackpad on someone's lap, so they're hard to miss */
+.host-panel .chakra-slider {
+    cursor: pointer;
+}
+
+.host-panel .chakra-slider__track {
+    height: 0.6em;
+    background-color: var(--phone-surface-bright);
+    border-radius: 1em;
+}
+
+.host-panel .chakra-slider__filled-track {
+    background-color: var(--panel-accent);
+}
+
+.host-panel .chakra-slider__thumb {
+    height: 1.5em;
+    width: 1.5em;
+    background-color: var(--panel-accent);
+    border: 3px solid white;
+    box-shadow: 0 0 0 2px var(--panel-accent);
+}
+
+.host-panel .chakra-slider[data-disabled] {
+    cursor: not-allowed;
+    opacity: 0.5;
+}
+
+/* settings */
+.setting-columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(17em, 1fr));
+    align-items: start;
+    gap: 2em 3em;
+}
+
+.setting-group {
+    display: flex;
+    flex-direction: column;
+    gap: 1.1em;
+    min-width: 0;
+}
+
+.setting-group-name {
+    font-size: 1.25em;
+    font-weight: 800;
+    text-align: left;
+}
+
+.setting {
+    width: 100%;
+}
+
+.setting .setting-row {
+    align-items: baseline;
+    margin-bottom: 0.35em;
+}
+
+.setting-value {
+    color: var(--panel-accent);
+    font-weight: bold;
+}
+
+.setting-description {
+    color: var(--phone-muted);
+    font-size: 0.85em;
+}
+
+.setting-notice {
+    /* stay clear of the close button */
+    margin-right: 2.5em;
+    padding: 0.75em 1em;
+    background-color: var(--phone-surface);
+    border-radius: var(--phone-radius);
+    text-align: left;
+}
+
+.host-panel .error-text {
+    color: var(--phone-incorrect);
+    text-align: left;
+}
+
+.host-panel .mute-button {
+    flex-shrink: 0;
+    margin-left: -0.4em;
+    padding: 0.4em;
+    border-radius: var(--phone-radius);
+}
+
+.host-panel select,
+.host-panel textarea,
+.host-panel input:not(.stepper input) {
+    background-color: var(--phone-surface);
+    border: 2px solid transparent;
+    border-radius: var(--phone-radius);
+    color: var(--panel-text);
+}
+
+.host-panel textarea:focus,
+.host-panel input:focus {
+    border-color: var(--panel-accent);
+    box-shadow: none;
+}
+
+/* the browser draws the open list by itself, and it doesn't always match */
+.host-panel select option,
+.host-panel select optgroup {
+    background-color: white;
+    color: black;
+}
+
+.stepper {
+    flex-shrink: 0;
+    align-items: center;
+    background-color: var(--phone-surface);
+    border-radius: var(--phone-radius);
+}
+
+.stepper button {
+    height: 2.4em;
+    width: 2.4em;
+    border-radius: var(--phone-radius);
+    font-weight: bold;
+}
+
+.stepper button:hover:not(:disabled) {
+    background-color: var(--phone-surface-bright);
+}
+
+.stepper button:disabled {
+    opacity: 0.35;
+}
+
+.host-panel .stepper input {
+    height: 2.4em;
+    width: 3em;
+    border-radius: 0;
+    font-weight: bold;
+    text-align: center;
+}
+
+.host-panel .theme-swatch[aria-pressed="true"] .theme-swatch-color {
+    border-color: var(--panel-accent);
+}
+
+.host-panel .chakra-checkbox__control:not([data-checked]) {
+    border-color: var(--phone-muted);
+}
+
+.visually-hidden {
+    position: absolute;
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+/* the menu itself */
+#host-menu-button {
+    position: fixed;
+    right: 1em;
+    bottom: 0.5em;
+    background-color: var(--phone-sheet);
+    border-radius: var(--phone-radius);
+    color: white;
+    opacity: 0.5;
+}
+
+#host-menu-button.in-lobby {
+    top: 1em;
+    bottom: auto;
+    opacity: 1;
+}
+
+#host-menu-button:hover,
+#host-menu-button:focus-visible {
+    opacity: 1;
+}
+
+.host-panel.host-menu {
+    height: min(90vh, 46em);
+    width: min(94vw, 68em);
+    max-width: none;
+    margin: 0;
+    overflow: hidden;
+    background-color: var(--phone-sheet);
+    border-radius: 0;
+    box-shadow: 7px 7px black;
+    color: var(--panel-text);
+    text-align: center;
+    animation: status-pop 0.15s ease-out both;
+}
+
+.host-panel.host-menu > .chakra-tabs {
+    height: 100%;
+}
+
+#host-menu-sidebar {
+    flex-direction: column;
+    flex-shrink: 0;
+    width: 13em;
+    padding: 1.5em 1em;
+    background-color: rgba(16, 16, 60, 0.07);
+    text-align: left;
+}
+
+#host-menu-sidebar .chakra-tabs__tablist {
+    gap: 0.25em;
+    margin-top: 1em;
+}
+
+#host-menu-sidebar [role="tab"] {
+    justify-content: flex-start;
+    border: none;
+    border-radius: var(--phone-radius);
+    font-size: 1em;
+}
+
+#host-menu-sidebar [role="tab"]:hover {
+    background-color: var(--phone-surface);
+}
+
+#host-menu-sidebar [role="tab"][aria-selected="true"] {
+    background-color: var(--panel-accent);
+    color: white;
+}
+
+#host-menu-leave .secondary-button {
+    background-color: var(--phone-surface-bright);
+}
+
+#host-menu-leave {
+    margin-top: auto;
+    padding-top: 1em;
+}
+
+.host-panel.host-menu > .chakra-tabs > .chakra-tabs__tab-panels {
+    flex: 1;
+    min-width: 0;
+}
+
+.host-panel.host-menu > .chakra-tabs > .chakra-tabs__tab-panels > .chakra-tabs__tab-panel {
+    height: 100%;
+    padding: 1.75em 2em;
+    overflow-y: auto;
+}
+
+.host-panel.host-menu .debug-panel {
+    background-color: white;
+    color: black;
+}
+
+#host-menu-close {
+    position: absolute;
+    top: 0.75em;
+    right: 0.75em;
+    padding: 0.5em;
+    border-radius: var(--phone-radius);
+}
+
+#host-menu-close:hover {
+    background-color: var(--phone-surface-bright);
+}
+
+/* what you're about to play, and the button to do it, should always be on screen */
+#game-settings {
+    flex-direction: column;
+    gap: 1.25em;
+    height: 100%;
+}
+
+#game-settings-body {
+    flex: 1;
+    min-height: 0;
+    /* leaves room for the edges of the sliders */
+    margin: 0 -1em;
+    padding: 0 1em;
+    overflow-y: auto;
+}
+
+#game-settings-body .setting-group {
+    gap: 0.75em;
+}
+
+#game-settings-footer {
+    justify-content: space-between;
+    align-items: center;
+    gap: 1em;
+    padding-top: 1em;
+    border-top: 1px solid var(--phone-surface-bright);
+}
+
+/* a small window doesn't have room for a sidebar */
+@media (max-width: 700px) {
+    .host-panel.host-menu > .chakra-tabs {
+        flex-direction: column;
+    }
+
+    #host-menu-sidebar {
+        width: 100%;
+        padding: 1em;
+    }
+
+    #host-menu-sidebar .chakra-tabs__tablist {
+        flex-flow: row wrap;
+    }
+
+    .host-panel.host-menu > .chakra-tabs > .chakra-tabs__tab-panels {
+        min-height: 0;
+    }
+}
+
+/* the same idea as the lobby: a short window has to fit the same things in less space */
+@media (max-height: 760px) {
+    .host-panel.host-menu {
+        font-size: 0.92em;
+    }
+
+    #game-settings {
+        gap: 0.75em;
+    }
+}

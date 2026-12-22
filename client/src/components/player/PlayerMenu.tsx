@@ -11,13 +11,13 @@ import {
 import { getEnumKeys, PlayerState } from "jparty-shared";
 import { useContext, useState } from "react";
 
-import PlayerCredits from "./PlayerCredits";
-import PlayerFeedback from "./PlayerFeedback";
 import PlayerSettings from "./PlayerSettings";
 import PlayerSheet from "./PlayerSheet";
 import FitScreen from "../common/FitScreen";
 import { LayoutContext } from "../common/Layout";
+import MenuPanel_Credits from "../common/MenuPanel_Credits";
 import MenuPanel_Debug from "../common/MenuPanel_Debug";
+import MenuPanel_Feedback from "../common/MenuPanel_Feedback";
 import { DebugCommand, handleDebugCommand } from "../../misc/debug-command";
 import { Layer } from "../../misc/ui-constants";
 
@@ -75,7 +75,7 @@ export default function PlayerMenu() {
           }
         >
           <TabPanels className={"player-sheet-body"}>
-            {[<PlayerSettings />, <PlayerFeedback />, <PlayerCredits />].map(
+            {[<PlayerSettings />, <MenuPanel_Feedback />, <MenuPanel_Credits />].map(
               (panel, index) => (
                 <TabPanel key={index}>
                   <FitScreen>{panel}</FitScreen>

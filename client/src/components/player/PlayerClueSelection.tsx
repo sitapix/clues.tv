@@ -5,6 +5,7 @@ import { useContext } from "react";
 import PlayerDecisions from "./PlayerDecisions";
 import { LayoutContext } from "../common/Layout";
 import { formatDollarValueString } from "../../misc/client-utils";
+import { Hint, markLearned, useHint } from "../../misc/hints";
 import { socket } from "../../misc/socket";
 
 import "../../style/components/PlayerClueSelection.css";
@@ -13,13 +14,17 @@ import "../../style/components/PlayerClueSelection.css";
 export default function PlayerClueSelection() {
     const context = useContext(LayoutContext);
 
+    const showHint = useHint(Hint.PickClue);
+
     const emitSelectClue = (categoryIndex: number, clueIndex: number) => {
         socket.emit(PlayerSocket.SelectClue, categoryIndex, clueIndex);
+        markLearned(Hint.PickClue);
     }
 
     return (
         <Box>
             <Heading fontSize={"1.6em"} className={"title-text"}>Your pick!</Heading>
+            {showHint && <Text className={"muted-text"}>Tap an amount. Bigger is harder</Text>}
 
             {context.triviaRound?.categories.map((triviaCategory: TriviaCategory, categoryIndex: number) => !triviaCategory.completed && (
                 <Box key={categoryIndex} className={"clue-selection-category"} role={"group"} aria-label={triviaCategory.name}>

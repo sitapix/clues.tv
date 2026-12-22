@@ -1,153 +1,51 @@
-import { ExternalLinkIcon } from "@chakra-ui/icons";
-import {
-  Box,
-  Button,
-  Flex,
-  Heading,
-  HStack,
-  Link,
-  Stack,
-  TabPanel,
-  Text,
-  Textarea,
-  useColorModeValue,
-} from "@chakra-ui/react";
-import {
-  ClientSocket,
-  Feedback,
-  FeedbackType,
-} from "jparty-shared";
+import { Button, Link, Text, Textarea } from "@chakra-ui/react";
+import { ClientSocket, Feedback, FeedbackType } from "jparty-shared";
 import { useState } from "react";
 
 import { socket } from "../../misc/socket";
 import { KNOWN_ISSUES_LINK } from "../../misc/ui-constants";
 
-export function useFeedback() {
-  const [feedbackMessage, setFeedbackMessage] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
+function useFeedback() {
+    const [feedbackMessage, setFeedbackMessage] = useState("");
+    const [isLoading, setIsLoading] = useState(false);
 
-  const emitSubmitFeedback = () => {
-    const feedback: Feedback = {
-      type: FeedbackType.Suggestion,
-      message: feedbackMessage,
+    const emitSubmitFeedback = () => {
+        const feedback: Feedback = {
+            type: FeedbackType.Suggestion,
+            message: feedbackMessage,
+        };
+
+        setIsLoading(true);
+
+        socket
+            .timeout(15000)
+            .emit(
+                ClientSocket.SubmitFeedback,
+                feedback,
+                (error: Error | null, success: boolean) => {
+                    setIsLoading(false);
+
+                    // if it didn't work, let them try again without having to retype it
+                    if (!error && success) {
+                        setFeedbackMessage("");
+                    }
+                }
+            );
     };
 
-    setIsLoading(true);
-
-    socket
-      .timeout(15000)
-      .emit(
-        ClientSocket.SubmitFeedback,
-        feedback,
-        (error: Error | null, success: boolean) => {
-          setIsLoading(false);
-
-          // if it didn't work, let them try again without having to retype it
-          if (!error && success) {
-            setFeedbackMessage("");
-          }
-        }
-      );
-  };
-
-  return { feedbackMessage, setFeedbackMessage, isLoading, emitSubmitFeedback };
+    return { feedbackMessage, setFeedbackMessage, isLoading, emitSubmitFeedback };
 }
 
 export default function MenuPanel_Feedback() {
-  const { feedbackMessage, setFeedbackMessage, isLoading, emitSubmitFeedback } =
-    useFeedback();
+    const { feedbackMessage, setFeedbackMessage, isLoading, emitSubmitFeedback } = useFeedback();
 
-  const panelBg = useColorModeValue("gray.50", "whiteAlpha.50");
-  const cardBg = useColorModeValue("white", "gray.900");
-  const borderColor = useColorModeValue("gray.200", "whiteAlpha.200");
-  const muted = useColorModeValue("gray.600", "gray.300");
-  const inputBg = useColorModeValue("gray.50", "whiteAlpha.100");
-
-  return (
-    <TabPanel px={{ base: 4, md: 6 }} py={{ base: 4, md: 5 }}>
-      <Flex justify="center">
-        <Box w="full" maxW="lg">
-          <Box
-            bg={cardBg}
-            borderWidth="1px"
-            borderColor={borderColor}
-            borderRadius="2xl"
-            boxShadow="md"
-            overflow="hidden"
-          >
-            <Box
-              px={{ base: 4, md: 5 }}
-              py={{ base: 3, md: 4 }}
-              bg={panelBg}
-              borderBottomWidth="1px"
-              borderBottomColor={borderColor}
-            >
-              <Stack
-                direction={{ base: "column", sm: "row" }}
-                spacing={{ base: 2, sm: 3 }}
-                justify="space-between"
-                align={{ base: "flex-start", sm: "center" }}
-              >
-                <Heading size="md" letterSpacing="tight">
-                  Submit feedback
-                </Heading>
-
-                <Link
-                  href={KNOWN_ISSUES_LINK}
-                  isExternal
-                  color={muted}
-                  fontWeight="semibold"
-                  fontSize="sm"
-                  _hover={{ color: "inherit", textDecoration: "none" }}
-                >
-                  <HStack spacing={1}>
-                    <Text as="u">Known issues</Text>
-                    <ExternalLinkIcon />
-                  </HStack>
-                </Link>
-              </Stack>
-            </Box>
-
-            <Box px={{ base: 4, md: 5 }} py={{ base: 4, md: 5 }}>
-              <Stack spacing={4}>
-                <Textarea
-                  id={"feedback-text"}
-                  aria-label="Your feedback"
-                  maxLength={2000}
-                  placeholder={"Report a bug, share your opinion, etc."}
-                  value={feedbackMessage}
-                  onChange={(e) => setFeedbackMessage(e.target.value)}
-                  bg={inputBg}
-                  borderColor={borderColor}
-                  borderRadius="lg"
-                  focusBorderColor="blue.400"
-                  resize="vertical"
-                  minH="140px"
-                />
-              </Stack>
-            </Box>
-
-            <Box
-              px={{ base: 4, md: 5 }}
-              py={{ base: 3, md: 4 }}
-              bg={panelBg}
-              borderTopWidth="1px"
-              borderTopColor={borderColor}
-            >
-              <Button
-                onClick={emitSubmitFeedback}
-                isDisabled={!feedbackMessage.trim()}
-                isLoading={isLoading}
-                colorScheme={"blue"}
-                w="full"
-                borderRadius="lg"
-              >
-                Submit
-              </Button>
-            </Box>
-          </Box>
-        </Box>
-      </Flex>
-    </TabPanel>
-  );
+    return (
+        <>
+            <Text className={"setting-name"}>Found a bug? Have an idea?</Text>
+            <Textarea aria-label={"Your feedback"} maxLength={2000} value={feedbackMessage} onChange={(e) => setFeedbackMessage(e.target.value)}
+                marginTop={"0.6em"} minHeight={"8em"} resize={"none"} />
+            <Button onClick={emitSubmitFeedback} isDisabled={!feedbackMessage.trim()} isLoading={isLoading} className={"primary-button"} size={"lg"} marginTop={"0.75em"}>Send</Button>
+            <Link href={KNOWN_ISSUES_LINK} isExternal className={"muted-text"} textDecoration={"underline"} padding={"0.75em"} marginTop={"0.5em"}>See known issues</Link>
+        </>
+    );
 }

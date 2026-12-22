@@ -296,12 +296,3 @@ export function isClueYearRangeValid(minClueYear: number, maxClueYear: number) {
         (maxClueYear <= TriviaGameSettings.MAX_CLUE_YEAR) &&
         (minClueYear <= maxClueYear);
 }
-
-export function getClueYearOptions() {
-    let years: number[] = [];
-    for (let year = TriviaGameSettings.MAX_CLUE_YEAR; year >= TriviaGameSettings.MIN_CLUE_YEAR; year--) {
-        years.push(year);
-    }
-
-    return years;
-}

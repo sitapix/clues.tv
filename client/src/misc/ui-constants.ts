@@ -30,22 +30,18 @@ export const TRIVIA_ROUND_TYPE_DISPLAY_NAMES: Record<TriviaRoundType, string> = 
     [TriviaRoundType.Standard]: "Standard"
 }
 
-export const TRIVIA_ROUND_TYPE_DESCRIPTIONS: Record<TriviaRoundType, string> = {
-    [TriviaRoundType.Standard]: "A random selection of categories with increasing clue value"
-}
-
 export const TRIVIA_CLUE_BONUS_DISPLAY_NAMES: Record<TriviaClueBonus, string> = {
     [TriviaClueBonus.None]: "None",
-    [TriviaClueBonus.Wager]: "Wager",
-    [TriviaClueBonus.AllWager]: "All Wager",
-    [TriviaClueBonus.AllPlay]: "All Play"
+    [TriviaClueBonus.Wager]: "Daily Double",
+    [TriviaClueBonus.AllWager]: "Final wager",
+    [TriviaClueBonus.AllPlay]: "All play"
 }
 
 export const TRIVIA_CLUE_BONUS_DESCRIPTIONS: Record<TriviaClueBonus, string> = {
     [TriviaClueBonus.None]: "A normal clue without any bonuses",
-    [TriviaClueBonus.Wager]: "Responder may wager before seeing the clue",
-    [TriviaClueBonus.AllWager]: "All solvent players may wager before seeing the clue",
-    [TriviaClueBonus.AllPlay]: "All players may attempt a response. Incorrect responses aren't penalized"
+    [TriviaClueBonus.Wager]: "Whoever picks it bets first",
+    [TriviaClueBonus.AllWager]: "Everyone with money bets first",
+    [TriviaClueBonus.AllPlay]: "Everyone answers, and nobody loses money"
 }
 
 export const SESSION_ANNOUNCEMENT_MESSAGES: Record<SessionAnnouncement, string> = {

@@ -6,6 +6,7 @@ import { FormEvent, useContext, useEffect, useRef, useState } from "react";
 import PlayerClue from "./PlayerClue";
 import { LayoutContext } from "../common/Layout";
 import { formatDollarValueString } from "../../misc/client-utils";
+import { Hint, markLearned, useHint } from "../../misc/hints";
 import { estimateClientTimeMs, socket } from "../../misc/socket";
 
 let responseWindowOpenClientTimeMs = 0;
@@ -63,6 +64,7 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
     }, [windowOpen]);
 
     const isWager = responseType === PlayerResponseType.Wager;
+    const showWagerHint = useHint(Hint.Wager) && isWager;
 
     const emitUpdateResponse = (response: string) => {
         if (Date.now() < responseWindowOpenClientTimeMs) {
@@ -86,6 +88,10 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
         }
 
         socket.emit(PlayerSocket.SubmitResponse);
+
+        if (isWager) {
+            markLearned(Hint.Wager);
+        }
     }
 
     const wager = parseInt(response);
@@ -105,6 +111,8 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
             <Box marginTop={"1.25em"}>
                 <Heading fontSize={"1.25em"} className={"title-text"}>{isWager ? "Make your wager" : "What's your answer?"}</Heading>
                 {isWager && <Text className={"muted-text"}>Anything from {formatDollarValueString(player.minWager)} to {formatDollarValueString(player.maxWager)}</Text>}
+
+                {showWagerHint && <Text className={"muted-text"}>Right, you win it. Wrong, you lose it</Text>}
 
                 <form onSubmit={emitSubmitResponse}>
                     <Input ref={inputRef} aria-label={isWager ? "Your wager" : "Your response"} size={"lg"} marginTop={"0.5em"}

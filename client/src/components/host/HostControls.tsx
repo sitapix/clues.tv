@@ -1,0 +1,127 @@
+import {
+    Box, Flex, Input, RangeSlider, RangeSliderFilledTrack, RangeSliderThumb, RangeSliderTrack, Slider, SliderFilledTrack, SliderThumb, SliderTrack, Text
+} from "@chakra-ui/react";
+import { TriviaGameSettings } from "jparty-shared";
+import { ReactNode, useEffect, useState } from "react";
+
+interface SettingSliderProps {
+    label: string;
+    value: number;
+    displayValue: string;
+    min?: number;
+    max?: number;
+    step?: number;
+    isDisabled?: boolean;
+    onChange: (value: number) => void;
+    onChangeEnd?: (value: number) => void;
+    // sits right next to the slider
+    button?: ReactNode;
+}
+
+export function SettingSlider({ label, value, displayValue, min = 0, max = 100, step = 1, isDisabled, onChange, onChangeEnd, button }: SettingSliderProps) {
+    return (
+        <Box className={"setting"}>
+            <Flex className={"setting-row"}>
+                <Text className={"setting-name"}>{label}</Text>
+                <Text className={"setting-value"}>{displayValue}</Text>
+            </Flex>
+
+            <Flex alignItems={"center"} gap={"0.5em"}>
+                {button}
+                <Slider aria-label={label} aria-valuetext={displayValue} value={value} min={min} max={max} step={step} isDisabled={isDisabled}
+                    onChange={onChange} onChangeEnd={onChangeEnd}>
+                    <SliderTrack><SliderFilledTrack /></SliderTrack>
+                    <SliderThumb />
+                </Slider>
+            </Flex>
+        </Box>
+    );
+}
+
+interface ClueYearSliderProps {
+    minClueYear: number;
+    maxClueYear: number;
+    isDisabled?: boolean;
+    onChangeEnd: (minClueYear: number, maxClueYear: number) => void;
+}
+
+export function ClueYearSlider({ minClueYear, maxClueYear, isDisabled, onChangeEnd }: ClueYearSliderProps) {
+    // a new set of categories gets picked every time this changes, so wait until they let go
+    const [years, setYears] = useState([minClueYear, maxClueYear]);
+
+    useEffect(() => {
+        setYears([minClueYear, maxClueYear]);
+    }, [minClueYear, maxClueYear]);
+
+    return (
+        <Box className={"setting"}>
+            <Flex className={"setting-row"}>
+                <Text className={"setting-name"}>Clues from</Text>
+                <Text className={"setting-value"}>{(years[0] === years[1]) ? years[0] : `${years[0]} to ${years[1]}`}</Text>
+            </Flex>
+
+            <RangeSlider aria-label={["Earliest year", "Latest year"]} value={years} min={TriviaGameSettings.MIN_CLUE_YEAR} max={TriviaGameSettings.MAX_CLUE_YEAR}
+                isDisabled={isDisabled} onChange={setYears} onChangeEnd={([newMinClueYear, newMaxClueYear]) => onChangeEnd(newMinClueYear, newMaxClueYear)}>
+                <RangeSliderTrack><RangeSliderFilledTrack /></RangeSliderTrack>
+                <RangeSliderThumb index={0} />
+                <RangeSliderThumb index={1} />
+            </RangeSlider>
+        </Box>
+    );
+}
+
+interface SettingStepperProps {
+    label: string;
+    description?: string;
+    value: number;
+    min: number;
+    max: number;
+    step?: number;
+    isDisabled?: boolean;
+    onChange: (value: number) => void;
+}
+
+export function SettingStepper({ label, description, value, min, max, step = 1, isDisabled, onChange }: SettingStepperProps) {
+    // whatever is being typed right now. it isn't necessarily a number that we can use yet
+    const [draft, setDraft] = useState<string | undefined>();
+
+    const update = (newValue: number) => {
+        setDraft(undefined);
+        onChange(Math.min(Math.max(newValue, min), max));
+    }
+
+    const handleType = (text: string) => {
+        setDraft(text);
+
+        if (/^\d+$/.test(text) && (parseInt(text) >= min) && (parseInt(text) <= max)) {
+            onChange(parseInt(text));
+        }
+    }
+
+    return (
+        <Flex className={"setting setting-row"} alignItems={"center"} gap={"1em"}>
+            <Box textAlign={"left"}>
+                <Text className={"setting-name"}>{label}</Text>
+                {description && <Text className={"setting-description"}>{description}</Text>}
+            </Box>
+
+            <Flex className={"stepper"}>
+                <button aria-label={`Less: ${label}`} disabled={isDisabled || (value <= min)} onClick={() => update(value - step)}>−</button>
+                <Input aria-label={label} inputMode={"numeric"} value={draft ?? value} isDisabled={isDisabled} variant={"unstyled"}
+                    onChange={(e) => handleType(e.target.value)} onBlur={() => setDraft(undefined)} />
+                <button aria-label={`More: ${label}`} disabled={isDisabled || (value >= max)} onClick={() => update(value + step)}>+</button>
+            </Flex>
+        </Flex>
+    );
+}
+
+interface ChoiceButtonProps {
+    isSelected?: boolean;
+    isDisabled?: boolean;
+    onClick: () => void;
+    children: ReactNode;
+}
+
+export function ChoiceButton({ isSelected, isDisabled, onClick, children }: ChoiceButtonProps) {
+    return <button className={"choice-button"} aria-pressed={isSelected} disabled={isDisabled} onClick={onClick}>{children}</button>;
+}

@@ -4,9 +4,9 @@ import { useContext, useRef } from "react";
 
 import HostScoreboard from "./HostScoreboard";
 import { LayoutContext } from "../common/Layout";
-import { emitLeaveSession } from "../common/MenuPanel_Settings";
 import { stopAudio } from "../../misc/audio";
 import { formatPlayerName, getPlace } from "../../misc/client-utils";
+import { emitLeaveSession } from "../../misc/leave-session";
 import { socket } from "../../misc/socket";
 
 import "../../style/components/HostGameOver.css";

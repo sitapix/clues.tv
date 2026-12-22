@@ -38,3 +38,10 @@
     transform: translateY(0.45rem);
     box-shadow: 0 0.15rem 0 #8a1010;
 }
+
+/* the lobby has other things to fit */
+.buzzer.practice {
+    --buzzer-size: calc(min(12rem, 55vw, 28dvh) * var(--fit, 1));
+    margin: 0.5rem auto 0.75rem;
+    font-size: 2em;
+}

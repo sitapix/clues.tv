@@ -168,6 +168,21 @@ test("joining", async () => {
     }
 });
 
+test("practice buzzes light up a name in the lobby, and do nothing after that", async () => {
+    const { host, players } = await createGame("ann", "bob");
+    const buzzedIDs: string[] = [];
+    host.socket.on(HostServerSocket.PracticeBuzz, playerID => buzzedIDs.push(playerID));
+
+    players[1].socket.emit(PlayerSocket.PracticeBuzz);
+    await until(() => buzzedIDs.length, "the host sees the buzz");
+    assert.deepEqual(buzzedIDs, [players[1].socket.id]);
+
+    await startGame(host, players);
+    players[1].socket.emit(PlayerSocket.PracticeBuzz);
+    await wait(100);
+    assert.equal(buzzedIDs.length, 1);
+});
+
 test("clients only find out what they're allowed to know", async () => {
     const { host, players } = await createGame("ann", "bob");
     await startGame(host, players);

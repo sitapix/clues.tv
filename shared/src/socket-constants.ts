@@ -76,7 +76,8 @@ export enum HostServerSocket {
     ShowAnnouncement = "host_server_show_announcement",
     HideAnnouncement = "host_server_hide_announcement",
     UpdateNumSubmittedResponders = "host_server_update_num_submitted_responders",
-    RevealClueDecision = "host_server_reveal_clue_decision"
+    RevealClueDecision = "host_server_reveal_clue_decision",
+    PracticeBuzz = "host_server_practice_buzz"
 }
 
 export enum PlayerSocket {
@@ -85,6 +86,7 @@ export enum PlayerSocket {
     UpdateSignature = "player_update_signature",
     StartGame = "player_start_game",
     SelectClue = "player_select_clue",
+    PracticeBuzz = "player_practice_buzz",
     Buzz = "player_buzz",
     UpdateResponse = "player_update_response",
     SubmitResponse = "player_submit_response",

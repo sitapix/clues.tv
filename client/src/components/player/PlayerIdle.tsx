@@ -6,6 +6,7 @@ import { useContext, useEffect, useState } from "react";
 import { buzzerUnmountTimeMs } from "./PlayerBuzzer";
 import PlayerClue, { useCurrentClue } from "./PlayerClue";
 import PlayerDecisions from "./PlayerDecisions";
+import PlayerPracticeBuzzer from "./PlayerPracticeBuzzer";
 import PlayerScoreboard, { MAX_COMPACT_SCOREBOARD_PLAYERS } from "./PlayerScoreboard";
 import PlayerScoreStrip from "./PlayerScoreStrip";
 import { LayoutContext } from "../common/Layout";
@@ -87,7 +88,14 @@ export default function PlayerIdle({ player: initialPlayer, announcement, setIsE
 
         switch (context.sessionState) {
             case SessionState.Lobby:
-                return promptStartGame ? { title: "Everyone here?", detail: "You can start whenever you're ready" } : { title: "You're in!", detail: "Waiting for the game to start" };
+                {
+                    if (promptStartGame) {
+                        return { title: "You're in!", detail: "Start the game once everyone's here" };
+                    }
+
+                    const gameStarter = players.find(player => player.state === PlayerState.PromptStartGame);
+                    return { title: "You're in!", detail: `Waiting for ${gameStarter ? `${formatPlayerName(gameStarter.name)} to start` : "the game to start"}` };
+                }
             case SessionState.ReadingCategoryNames:
                 return { title: "Here come the categories", detail: "Watch the big screen" };
             case SessionState.PromptClueSelection:
@@ -224,9 +232,11 @@ export default function PlayerIdle({ player: initialPlayer, announcement, setIsE
                 </Box>
 
                 {isLobby && (
-                    <Stack direction={"column"} marginTop={"1em"} marginBottom={"1em"} gap={"0.5em"}>
+                    <Stack direction={"column"} marginTop={"1em"} gap={"0.75em"}>
                         {promptStartGame &&
                             <Button onClick={emitStartGame} isLoading={isLoading} loadingText={"Starting"} className={"primary-button"} size={"lg"}>Start game</Button>}
+
+                        <PlayerPracticeBuzzer />
 
                         <Button onClick={handleEditSignature} className={"secondary-button"}>
                             {player.signatureImageBase64 ? "Edit your signature" : "Draw your signature"}
@@ -234,7 +244,8 @@ export default function PlayerIdle({ player: initialPlayer, announcement, setIsE
                     </Stack>
                 )}
 
-                {isCrowded ? <PlayerScoreStrip /> : <PlayerScoreboard />}
+                {/* everyone who's here is already on the big screen */}
+                {!isLobby && (isCrowded ? <PlayerScoreStrip /> : <PlayerScoreboard />)}
                 <PlayerDecisions collapsed={isCrowded} />
             </Box>
         </Stack>

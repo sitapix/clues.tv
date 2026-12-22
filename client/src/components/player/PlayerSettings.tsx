@@ -1,12 +1,9 @@
-import { Box, Button, Checkbox, Flex, Slider, SliderFilledTrack, SliderThumb, SliderTrack, Text } from "@chakra-ui/react";
+import { Box, Button, Flex, Slider, SliderFilledTrack, SliderThumb, SliderTrack, Text } from "@chakra-ui/react";
 import { useContext, useState } from "react";
 
+import BackgroundSettings from "../common/BackgroundSettings";
 import { LayoutContext } from "../common/Layout";
-import { emitLeaveSession } from "../common/MenuPanel_Settings";
-import {
-    BACKGROUND_THEME_DISPLAY_NAMES, BACKGROUND_THEME_SWATCHES, BackgroundTheme, getBackgroundParticlesEnabled, getBackgroundTheme,
-    updateBackgroundParticlesEnabled, updateBackgroundTheme
-} from "../../misc/background-theme";
+import { emitLeaveSession } from "../../misc/leave-session";
 import { getUIScale, MAX_UI_SCALE, MIN_UI_SCALE, updateUIScale } from "../../misc/ui-scale";
 
 export default function PlayerSettings() {
@@ -14,18 +11,6 @@ export default function PlayerSettings() {
 
     const [isConfirmingLeave, setIsConfirmingLeave] = useState(false);
     const [uiScale, setUIScale] = useState(getUIScale());
-    const [backgroundTheme, setBackgroundTheme] = useState(getBackgroundTheme());
-    const [particlesEnabled, setParticlesEnabled] = useState(getBackgroundParticlesEnabled());
-
-    const selectBackgroundTheme = (theme: BackgroundTheme) => {
-        setBackgroundTheme(theme);
-        updateBackgroundTheme(theme);
-    }
-
-    const selectParticlesEnabled = (enabled: boolean) => {
-        setParticlesEnabled(enabled);
-        updateBackgroundParticlesEnabled(enabled);
-    }
 
     return (
         <>
@@ -44,19 +29,7 @@ export default function PlayerSettings() {
             </Box>
 
             <Text className={"setting-name"} marginTop={"1em"}>Background</Text>
-            <Flex gap={"0.6em"} marginTop={"0.6em"}>
-                {Object.values(BackgroundTheme).map(theme => (
-                    <button key={theme} className={"theme-swatch"} aria-pressed={theme === backgroundTheme} onClick={() => selectBackgroundTheme(theme)}>
-                        <span className={"theme-swatch-color"} style={{ background: BACKGROUND_THEME_SWATCHES[theme] }} />
-                        {BACKGROUND_THEME_DISPLAY_NAMES[theme]}
-                    </button>
-                ))}
-            </Flex>
-
-            <Checkbox className={"setting-checkbox"} colorScheme={"yellow"} isDisabled={backgroundTheme === BackgroundTheme.Kaleidoscope}
-                isChecked={particlesEnabled} onChange={(e) => selectParticlesEnabled(e.target.checked)}>
-                Show moving squares
-            </Checkbox>
+            <BackgroundSettings />
 
             {/* as far away from everything else as possible */}
             {context.sessionName && (
