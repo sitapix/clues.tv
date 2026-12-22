@@ -1,12 +1,10 @@
 import { Box, Flex, Heading, SimpleGrid, Text } from "@chakra-ui/react";
 import { getSortedSessionPlayerIDs, SessionState, SocketID, TriviaClueBonus, TriviaClueDecision } from "jparty-shared";
-import { useContext } from "react";
 import { PiCrownSimpleFill } from "react-icons/pi";
 
-import { LayoutContext } from "../common/Layout";
 import Signature from "../common/Signature";
 import { formatDollarValueString, formatPlayerName, getPlace, getScoreFontSize } from "../../misc/client-utils";
-import { socket } from "../../misc/socket";
+import { useSession } from "../../session/session-context";
 
 import "../../style/components/PlayerScoreboard.css";
 
@@ -17,7 +15,7 @@ const ROW_GAP_EM = 0.25;
 export const MAX_COMPACT_SCOREBOARD_PLAYERS = 5;
 
 export default function PlayerScoreboard() {
-    const context = useContext(LayoutContext);
+    const context = useSession();
 
     const sortedSessionPlayerIDs = getSortedSessionPlayerIDs(context.sessionPlayers);
     const numPlayers = sortedSessionPlayerIDs.length;
@@ -45,7 +43,7 @@ export default function PlayerScoreboard() {
 
                     return (
                         <Flex key={`${player.clientID}-${player.positionChange}`}
-                            className={`player-scoreboard-box ${(playerID === socket.id) ? "you" : ""}`} style={{ "--height-change": heightChange } as React.CSSProperties}
+                            className={`player-scoreboard-box ${(playerID === context.ownPlayerID) ? "you" : ""}`} style={{ "--height-change": heightChange } as React.CSSProperties}
                             height={`${ROW_HEIGHT_EM}em`} zIndex={zIndex} opacity={player.connected ? 1 : 0.5}>
 
                             <Box className={"player-scoreboard-signature signature-tile"}>
@@ -53,7 +51,7 @@ export default function PlayerScoreboard() {
                             </Box>
 
                             <Text className={"player-scoreboard-name"}>
-                                {(playerID === socket.id) ? `${formatPlayerName(player.name)} (you)` : formatPlayerName(player.name)}{!player.connected && (player.removed ? " (removed)" : " (away)")}
+                                {(playerID === context.ownPlayerID) ? `${formatPlayerName(player.name)} (you)` : formatPlayerName(player.name)}{!player.connected && (player.removed ? " (removed)" : " (away)")}
                             </Text>
 
                             <Flex alignItems={"center"} gap={"0.4em"} flexShrink={0} whiteSpace={"nowrap"}>

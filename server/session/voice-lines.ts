@@ -1,71 +1,55 @@
 
 import {
-    ALL_PLAY_REVEAL_CLUE_DECISION_VOICE_LINES, AudioType, CHECKING_RESPONSE_VOICE_LINES, CLEARED_CATEGORY_PROMPT_CLUE_SELECTION_VOICE_LINES,
-    CLOSE_FINAL_VOICE_LINES, CLUE_SELECTION_NUDGE_VOICE_LINES, DISPLAY_CORRECT_ANSWER_AFTER_MISS_VOICE_LINES, DISPLAY_CORRECT_ANSWER_VOICE_LINES, FIRST_PROMPT_CLUE_SELECTION_VOICE_LINES, FIRST_WAGER_BONUS_VOICE_LINES, getOrdinalString,
-    getRandomChoiceNoRepeat, HOST_REACTION_VOICE_LINES, HostServerSocket,
-    INTRODUCE_ALL_WAGER_CLUE_VOICE_LINES, LAST_WAGER_BONUS_VOICE_LINES, LEADERBOARD_GAME_OVER_VOICE_LINES, LEADERBOARD_TYPE_DISPLAY_NAMES,
-    NOBODY_BUZZED_VOICE_LINES, PLAYED_ALONG_CORRECTLY_VOICE_LINES, RULING_REVERSED_VOICE_LINES, RUNAWAY_FINAL_VOICE_LINES, TIED_FINAL_VOICE_LINES,
-    PROMPT_CLUE_SELECTION_VOICE_LINES, QUOTED_LETTER_CATEGORY_VOICE_LINES, QUOTED_MULTIPLE_CATEGORY_VOICE_LINES, QUOTED_OTHER_CATEGORY_VOICE_LINES,
-    QUOTED_WORD_CATEGORY_VOICE_LINES, READ_CLUE_SELECTION_VOICE_LINE, READ_FIRST_CATEGORY_NAME_VOICE_LINES, READ_LAST_CATEGORY_NAME_VOICE_LINES,
-    READ_MIDDLE_CATEGORY_NAME_VOICE_LINES, REVEAL_ALL_WAGER_CATEGORY_VOICE_LINE, REVEAL_FINAL_WAGER_VOICE_LINES, REVEAL_FIRST_FINAL_WAGER_VOICE_LINES, SECOND_WAGER_BONUS_VOICE_LINES, SESSION_ANNOUNCEMENT_VOICE_LINES,
-    SessionAnnouncement, TriviaClueDecision, TOSSUP_REVEAL_CLUE_DECISION_VOICE_LINES, TriviaClueBonus, VoiceLineType, VoiceLineVariable, WELCOME_VOICE_LINES,
+    ALL_PLAY_REVEAL_CLUE_DECISION_VOICE_LINES, CHECKING_RESPONSE_VOICE_LINES, CLEARED_CATEGORY_PROMPT_CLUE_SELECTION_VOICE_LINES, CLOSE_FINAL_VOICE_LINES,
+    CLUE_SELECTION_NUDGE_VOICE_LINES, DISPLAY_CORRECT_ANSWER_AFTER_MISS_VOICE_LINES, DISPLAY_CORRECT_ANSWER_VOICE_LINES, FIRST_PROMPT_CLUE_SELECTION_VOICE_LINES,
+    FIRST_WAGER_BONUS_VOICE_LINES, getOrdinalString, getRandomChoiceNoRepeat, HOST_REACTION_VOICE_LINES, INTRODUCE_ALL_WAGER_CLUE_VOICE_LINES,
+    LAST_WAGER_BONUS_VOICE_LINES, LEADERBOARD_GAME_OVER_VOICE_LINES, LEADERBOARD_TYPE_DISPLAY_NAMES, NOBODY_BUZZED_VOICE_LINES,
+    PLAYED_ALONG_CORRECTLY_VOICE_LINES, PROMPT_CLUE_SELECTION_VOICE_LINES, QUOTED_LETTER_CATEGORY_VOICE_LINES, QUOTED_MULTIPLE_CATEGORY_VOICE_LINES,
+    QUOTED_OTHER_CATEGORY_VOICE_LINES, QUOTED_WORD_CATEGORY_VOICE_LINES, READ_CLUE_SELECTION_VOICE_LINE, READ_FIRST_CATEGORY_NAME_VOICE_LINES,
+    READ_LAST_CATEGORY_NAME_VOICE_LINES, READ_MIDDLE_CATEGORY_NAME_VOICE_LINES, REVEAL_ALL_WAGER_CATEGORY_VOICE_LINE, REVEAL_FINAL_WAGER_VOICE_LINES,
+    REVEAL_FIRST_FINAL_WAGER_VOICE_LINES, RULING_REVERSED_VOICE_LINES, RUNAWAY_FINAL_VOICE_LINES, SECOND_WAGER_BONUS_VOICE_LINES,
+    SESSION_ANNOUNCEMENT_VOICE_LINES, SessionAnnouncement, TIED_FINAL_VOICE_LINES, TOSSUP_REVEAL_CLUE_DECISION_VOICE_LINES, TriviaClueBonus, TriviaClueDecision,
+    VoiceLineType, VoiceLineVariable, WELCOME_VOICE_LINES
 } from "jparty-shared";
 
+import { VoiceLineSubject } from "./host-reactions.js";
 import { Session } from "./session.js";
-import { emitToHosts, getSession } from "./session-utils.js";
-import { shouldStreamVoiceAudio } from "../api-requests/tts.js";
 import { chooseFreshVoiceLine } from "../misc/fresh-voice-lines.js";
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
-import { formatSpokenVoiceLine, getQuotedCategoryTexts } from "../misc/text-utils.js";
+import { formatSpokenVoiceLine, getQuotedCategoryTexts, joinWithAnd } from "../misc/text-utils.js";
 
-export function playAudio(sessionName: string, audioType: AudioType) {
-    let session = getSession(sessionName);
-    if (!session) {
-        return;
-    }
-
-    emitToHosts(sessionName, HostServerSocket.PlayAudio, audioType);
-}
-
-function joinQuotedCategoryTexts(quotedTexts: string[]) {
-    if (quotedTexts.length <= 1) {
-        return quotedTexts[0] || "";
-    }
-
-    return `${quotedTexts.slice(0, -1).join(", ")} and ${quotedTexts[quotedTexts.length - 1]}`;
+// a joke is only funny the first time, so this remembers what the host's already heard
+function chooseFresh(session: Session, voiceLines: string[]) {
+    return chooseFreshVoiceLine(session.hosts[session.creatorSocketID]?.clientID ?? "", voiceLines);
 }
 
 // set the stage before the final wagers. how close is it?
-function getFinalStandingsVoiceLine(session: Session, hostClientID: string) {
-    const players = Object.values(session.players).filter(player => !player.removed && (player.score > 0)).sort((a, b) => b.score - a.score);
-    if (players.length < 2) {
-        return "";
-    }
-
-    const [first, second] = players;
-
-    session.reactionName = first.name;
-    session.reactionAmount = first.score - second.score;
-
-    if (first.score === second.score) {
-        return chooseFreshVoiceLine(hostClientID, TIED_FINAL_VOICE_LINES);
-    }
-
-    return chooseFreshVoiceLine(hostClientID, ((second.score * 2) >= first.score) ? CLOSE_FINAL_VOICE_LINES : RUNAWAY_FINAL_VOICE_LINES);
-}
-
-export function playVoiceLine(sessionName: string, type: VoiceLineType, delayMs: number = 0) {
-    let session = getSession(sessionName);
-    if (!session) {
+function describeFinalStandings(session: Session) {
+    const [first, second] = Object.values(session.players).filter(player => !player.removed && (player.score > 0)).sort((a, b) => b.score - a.score);
+    if (!second) {
         return;
     }
 
-    debugLog(LogCategory.Voice, `playing voice line of type: ${VoiceLineType[type]}`, LogVerbosity.Verbose);
+    const isTied = first.score === second.score;
+    const canCatchUp = (second.score * 2) >= first.score;
+
+    return {
+        subject: { name: first.name, amount: first.score - second.score },
+        voiceLine: chooseFresh(session, isTied ? TIED_FINAL_VOICE_LINES : canCatchUp ? CLOSE_FINAL_VOICE_LINES : RUNAWAY_FINAL_VOICE_LINES)
+    };
+}
+
+// did the player who's about to choose a clue get every single clue in this category right?
+export function didClueSelectorClearCategory(session: Session) {
+    const clueSelector = session.players[session.clueSelectorID];
+    return !!clueSelector && !!session.getCurrentCategory()?.didPlayerClear(clueSelector.clientID);
+}
+
+// decide what the host should say. returns undefined if there's nothing worth saying
+export function chooseVoiceLine(session: Session, type: VoiceLineType, subject?: VoiceLineSubject) {
+    debugLog(LogCategory.Voice, `choosing a voice line of type: ${VoiceLineType[type]}`, LogVerbosity.Verbose);
 
     let voiceLine: string = "";
-
-    const hostClientID = session.hosts[session.creatorSocketID]?.clientID ?? "";
-    const chooseFresh = (voiceLines: string[]) => chooseFreshVoiceLine(hostClientID, voiceLines);
 
     switch (type) {
         case VoiceLineType.ReadCategoryName:
@@ -132,10 +116,12 @@ export function playVoiceLine(sessionName: string, type: VoiceLineType, delayMs:
                 }
                 else {
                     voiceLine = getRandomChoiceNoRepeat(SESSION_ANNOUNCEMENT_VOICE_LINES[session.currentAnnouncement]);
+                }
 
-                    if (session.currentAnnouncement === SessionAnnouncement.ClueBonusAllWager) {
-                        voiceLine = `${getFinalStandingsVoiceLine(session, hostClientID)} ${voiceLine}`.trim();
-                    }
+                const standings = (session.currentAnnouncement === SessionAnnouncement.ClueBonusAllWager) ? describeFinalStandings(session) : undefined;
+                if (standings) {
+                    subject = standings.subject;
+                    voiceLine = `${standings.voiceLine} ${voiceLine}`;
                 }
             }
             break;
@@ -153,14 +139,12 @@ export function playVoiceLine(sessionName: string, type: VoiceLineType, delayMs:
                     return;
                 }
 
-                const currentCategory = session.getCurrentCategory();
                 const currentClue = session.getCurrentClue();
 
                 const keptControlAfterWagerBonus = (currentClue?.bonus === TriviaClueBonus.Wager) &&
                     (clueSelector.clueDecisionInfo?.clue.id === currentClue.id);
 
-                if (currentCategory && currentCategory.didPlayerClear(clueSelector.clientID)) {
-                    playAudio(sessionName, AudioType.Applause);
+                if (didClueSelectorClearCategory(session)) {
                     voiceLine = getRandomChoiceNoRepeat(CLEARED_CATEGORY_PROMPT_CLUE_SELECTION_VOICE_LINES);
                 }
                 else if (session.hasNewClueSelector() || keptControlAfterWagerBonus) {
@@ -168,14 +152,16 @@ export function playVoiceLine(sessionName: string, type: VoiceLineType, delayMs:
                         FIRST_PROMPT_CLUE_SELECTION_VOICE_LINES : PROMPT_CLUE_SELECTION_VOICE_LINES);
                 }
 
-                const reactionInfo = session.pendingReaction;
-                session.pendingReaction = undefined;
-
-                if (reactionInfo) {
-                    session.reactionName = reactionInfo.playerName;
-                    session.reactionAmount = reactionInfo.amount;
-                    voiceLine = `${chooseFresh(HOST_REACTION_VOICE_LINES[reactionInfo.reaction])} ${voiceLine}`.trim();
+                const reaction = session.reactions.take();
+                if (reaction) {
+                    subject = reaction;
+                    voiceLine = `${chooseFresh(session, HOST_REACTION_VOICE_LINES[reaction.reaction])} ${voiceLine}`.trim();
                 }
+            }
+            break;
+        case VoiceLineType.ClueSelectionNudge:
+            {
+                voiceLine = chooseFresh(session, CLUE_SELECTION_NUDGE_VOICE_LINES);
             }
             break;
         case VoiceLineType.ReadClueSelection:
@@ -213,6 +199,11 @@ export function playVoiceLine(sessionName: string, type: VoiceLineType, delayMs:
                 }
             }
             break;
+        case VoiceLineType.CheckingResponse:
+            {
+                voiceLine = getRandomChoiceNoRepeat(CHECKING_RESPONSE_VOICE_LINES);
+            }
+            break;
         case VoiceLineType.ShowCorrectAnswer:
             {
                 voiceLine = getRandomChoiceNoRepeat(DISPLAY_CORRECT_ANSWER_VOICE_LINES);
@@ -225,27 +216,12 @@ export function playVoiceLine(sessionName: string, type: VoiceLineType, delayMs:
             break;
         case VoiceLineType.NobodyBuzzed:
             {
-                voiceLine = chooseFresh(NOBODY_BUZZED_VOICE_LINES);
-            }
-            break;
-        case VoiceLineType.CheckingResponse:
-            {
-                voiceLine = getRandomChoiceNoRepeat(CHECKING_RESPONSE_VOICE_LINES);
-            }
-            break;
-        case VoiceLineType.ClueSelectionNudge:
-            {
-                voiceLine = chooseFresh(CLUE_SELECTION_NUDGE_VOICE_LINES);
+                voiceLine = chooseFresh(session, NOBODY_BUZZED_VOICE_LINES);
             }
             break;
         case VoiceLineType.RulingReversed:
             {
-                voiceLine = chooseFresh(RULING_REVERSED_VOICE_LINES);
-            }
-            break;
-        case VoiceLineType.PlayedAlongCorrectly:
-            {
-                voiceLine = getRandomChoiceNoRepeat(PLAYED_ALONG_CORRECTLY_VOICE_LINES);
+                voiceLine = chooseFresh(session, RULING_REVERSED_VOICE_LINES);
             }
             break;
         case VoiceLineType.RevealAllWagerCategory:
@@ -264,6 +240,11 @@ export function playVoiceLine(sessionName: string, type: VoiceLineType, delayMs:
                 voiceLine = getRandomChoiceNoRepeat(isFirstResponder ? REVEAL_FIRST_FINAL_WAGER_VOICE_LINES : REVEAL_FINAL_WAGER_VOICE_LINES);
             }
             break;
+        case VoiceLineType.PlayedAlongCorrectly:
+            {
+                voiceLine = getRandomChoiceNoRepeat(PLAYED_ALONG_CORRECTLY_VOICE_LINES);
+            }
+            break;
     }
 
     if (!voiceLine) {
@@ -279,7 +260,7 @@ export function playVoiceLine(sessionName: string, type: VoiceLineType, delayMs:
 
         const quotedTexts = getQuotedCategoryTexts(readingCategoryName);
         if (quotedTexts.length) {
-            voiceLine = voiceLine.replaceAll(VoiceLineVariable.QuotedCategoryText, () => joinQuotedCategoryTexts(quotedTexts));
+            voiceLine = voiceLine.replaceAll(VoiceLineVariable.QuotedCategoryText, () => joinWithAnd(quotedTexts));
         }
     }
 
@@ -294,8 +275,11 @@ export function playVoiceLine(sessionName: string, type: VoiceLineType, delayMs:
         voiceLine = voiceLine.replaceAll(VoiceLineVariable.ClueAnswer, () => clue.answer);
     }
 
-    voiceLine = voiceLine.replaceAll(VoiceLineVariable.ReactionName, () => session.reactionName);
-    voiceLine = voiceLine.replaceAll(VoiceLineVariable.ReactionAmount, () => `${session.reactionAmount} dollars`);
+    if (subject) {
+        const { name, amount } = subject;
+        voiceLine = voiceLine.replaceAll(VoiceLineVariable.ReactionName, () => name);
+        voiceLine = voiceLine.replaceAll(VoiceLineVariable.ReactionAmount, () => `${amount} dollars`);
+    }
 
     const clueSelector = session.players[session.clueSelectorID];
     if (clueSelector) {
@@ -319,42 +303,8 @@ export function playVoiceLine(sessionName: string, type: VoiceLineType, delayMs:
     }
 
     voiceLine = formatSpokenVoiceLine(voiceLine, type);
-    session.setCurrentVoiceLine(voiceLine);
 
     debugLog(LogCategory.Voice, `final spoken voice line: \"${voiceLine}\"`, LogVerbosity.Verbose);
 
-    // a delay gives whatever sound is currently playing some room to breathe before the host starts talking over it
-    const emitPlayVoice = () => {
-        let session = getSession(sessionName);
-        if (!session || (session.currentVoiceLine !== voiceLine)) {
-            return;
-        }
-
-        emitCurrentVoiceLine(sessionName);
-    }
-
-    if (delayMs > 0) {
-        setTimeout(emitPlayVoice, delayMs);
-    }
-    else {
-        emitPlayVoice();
-    }
-}
-
-export function emitCurrentVoiceLine(sessionName: string) {
-    let session = getSession(sessionName);
-
-    if (!session || !session.currentVoiceLine) {
-        return;
-    }
-
-    // this will have to wait until the game is back
-    if (session.isPaused()) {
-        session.currentVoiceLineHeld = true;
-        return;
-    }
-
-    session.currentVoiceLineHeld = false;
-
-    emitToHosts(sessionName, HostServerSocket.PlayVoice, session.voiceType, session.currentVoiceLine, shouldStreamVoiceAudio(session.voiceType), session.voiceSpeed);
+    return voiceLine;
 }

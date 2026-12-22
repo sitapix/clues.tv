@@ -7,6 +7,8 @@ import {
 } from "jparty-shared";
 import { io as connect, Socket } from "socket.io-client";
 
+import "./no-services";
+
 // these tests run the real server, and play the game the same way that real clients do: over a socket
 const PORT = 3999;
 
@@ -15,11 +17,6 @@ let sockets: Socket[] = [];
 before(async () => {
     process.env.PORT = `${PORT}`;
     process.env.DEBUG_MODE = "true";
-
-    // never use real services, even if there's an .env file in this project
-    for (const key of ["MONGO_CONNECTION_STRING", "OPENAI_SECRET_KEY", "USE_OPENAI_TTS", "FEEDBACK_EMAIL", "FEEDBACK_EMAIL_PASSWORD", "GA_MEASUREMENT_ID", "GA_API_SECRET"]) {
-        process.env[key] = "";
-    }
 
     console.log = () => { };
     await import("../server/controller");

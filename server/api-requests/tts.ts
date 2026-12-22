@@ -5,7 +5,8 @@ import { VoiceType } from "jparty-shared";
 import { pipeline, Readable } from "stream";
 
 import { debugLog, formatDebugLog, LogCategory, LogVerbosity } from "../misc/log.js";
-import { getSession } from "../session/session-utils.js";
+import { shouldStreamVoiceAudio } from "../misc/voice-streaming.js";
+import { getSession } from "../session/sessions.js";
 
 dotenv.config({ quiet: true });
 
@@ -14,14 +15,6 @@ if (process.env.USE_OPENAI_TTS && !process.env.OPENAI_SECRET_KEY) {
 }
 
 const TTS_MODEL = "tts-1";
-
-export function shouldStreamVoiceAudio(voiceType: VoiceType) {
-    if (!process.env.USE_OPENAI_TTS) {
-        return false;
-    }
-
-    return (voiceType === VoiceType.ModernMasculine) || (voiceType === VoiceType.ModernFeminine);
-}
 
 // stream TTS audio straight from OpenAI to the client so playback can begin before the whole file is generated
 export async function streamVoiceAudio(req: Request, res: Response) {

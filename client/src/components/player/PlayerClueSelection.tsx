@@ -1,18 +1,17 @@
 import { Box, Flex, Heading, Text } from "@chakra-ui/react";
 import { PlayerSocket, TriviaCategory, TriviaClue } from "jparty-shared";
-import { useContext } from "react";
 
 import PlayerDecisions from "./PlayerDecisions";
-import { LayoutContext } from "../common/Layout";
 import { formatDollarValueString } from "../../misc/client-utils";
 import { Hint, markLearned, useHint } from "../../misc/hints";
 import { socket } from "../../misc/socket";
+import { useSession } from "../../session/session-context";
 
 import "../../style/components/PlayerClueSelection.css";
 
 // the entire board fits on a phone, so any clue is only one tap away
 export default function PlayerClueSelection() {
-    const context = useContext(LayoutContext);
+    const context = useSession();
 
     const showHint = useHint(Hint.PickClue);
 

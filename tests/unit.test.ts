@@ -2,17 +2,17 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
-    getPresetGameSettings, getWeightedRandomKey, HostReaction, LeaderboardType, PauseReason, SESSION_ANNOUNCEMENT_VOICE_LINES, SessionAnnouncement, SessionState,
-    SessionTimeoutType, TriviaClueBonus, TriviaClueDecision, TriviaClueDecisionInfo, TriviaGameSettings, TriviaGameSettingsPreset, VoiceLineType
+    getPresetGameSettings, getWeightedRandomKey, LeaderboardType, SESSION_ANNOUNCEMENT_VOICE_LINES, SessionAnnouncement, TriviaClueBonus,
+    TriviaClueDecision, TriviaGameSettings, TriviaGameSettingsPreset, VoiceLineType
 } from "jparty-shared";
 
+import "./no-services";
 import { formatLocalVoiceText } from "../client/src/misc/local-voice-text";
 import { generateTriviaGame, getNormalizedAnswer } from "../server/api-requests/generate-trivia-game";
 import { getLeaderboardPeriodStartMs } from "../server/api-requests/leaderboard-db";
 import { checkAnswer, isObviouslyCorrect } from "../server/misc/answer-checker";
 import { chooseFreshVoiceLine } from "../server/misc/fresh-voice-lines";
 import { formatSpokenVoiceLine, validatePlayerName } from "../server/misc/text-utils";
-import { Session } from "../server/session/session";
 
 test("weighted random never picks something with no weight", () => {
     for (let i = 0; i < 5000; i++) {
@@ -176,95 +176,4 @@ test("a host hears every line before any of them repeat", () => {
     const heard = lines.map(() => chooseFreshVoiceLine("host", lines));
     assert.deepEqual(heard.sort(), lines);
     assert.ok(lines.includes(chooseFreshVoiceLine("host", lines)));
-});
-
-async function createSessionWithGame(...names: string[]) {
-    const session = new Session("test", "host", "host-client");
-    names.forEach(name => session.connectPlayer(name, `${name}-client`, name));
-    await session.generateTriviaGame(getPresetGameSettings(TriviaGameSettingsPreset.Normal));
-    return session;
-}
-
-test("the fastest buzz wins, even if it wasn't the first to arrive", async () => {
-    const session = await createSessionWithGame("ann", "bob");
-    session.state = SessionState.ClueTossup;
-    session.windowAckRttsMs = { ann: 20, bob: 300 };
-
-    session.buzzWindowOpenTimeMs = Date.now() - 600;
-    session.buzz("ann", 580);
-    session.buzz("bob", 350);
-    assert.equal(session.getFinalBuzzPlayerID(), "bob");
-    assert.equal(session.players.ann.tossupWeight, 1, "it wasn't a draw");
-
-    // nobody gets to claim more than their connection can explain
-    assert.ok(session.getBuzzReactionTimeMs("ann", 1) >= 480);
-    assert.ok(session.getBuzzReactionTimeMs("ann", 99999) <= 700);
-    assert.ok(session.getBuzzReactionTimeMs("ann", "fast") >= 600);
-});
-
-test("a buzz that's too close to call is a draw", async () => {
-    const session = await createSessionWithGame("ann", "bob", "cat");
-    session.buzzPlayerIDs = ["ann", "bob", "cat"];
-    session.buzzReactionTimesMs = { ann: 300, bob: 320, cat: 500 };
-    session.players.ann.tossupWeight = 0;
-
-    assert.equal(session.getFinalBuzzPlayerID(), "bob");
-    assert.equal(session.players.bob.tossupWeight, 0.5);
-    assert.equal(session.players.cat.tossupWeight, 1, "cat was never in the running");
-});
-
-test("a paused game picks up exactly where it left off", async () => {
-    const session = await createSessionWithGame("ann");
-    let isFinished = false;
-
-    session.state = SessionState.ClueResponse;
-    session.startTimeout(SessionTimeoutType.ResponseWindow, () => isFinished = true);
-    session.restartTimeout(SessionTimeoutType.ResponseWindow, 60);
-    const openTimeMs = session.responseWindowOpenTimeMs;
-
-    session.addPauseReason(PauseReason.Manual);
-    session.addPauseReason(PauseReason.HostDisconnected);
-    await new Promise(resolve => setTimeout(resolve, 120));
-    assert.ok(!isFinished);
-
-    assert.equal(session.removePauseReason(PauseReason.HostDisconnected), undefined, "still paused by hand");
-    assert.ok(session.removePauseReason(PauseReason.Manual)! >= 100);
-    assert.ok(session.responseWindowOpenTimeMs >= openTimeMs + 100);
-    assert.ok(!isFinished);
-
-    await new Promise(resolve => setTimeout(resolve, 100));
-    assert.ok(isFinished);
-});
-
-test("the host notices streaks, comebacks and lead changes", async () => {
-    const session = await createSessionWithGame("ann", "bob");
-    const round = session.getCurrentRound()!;
-    round.categories.forEach(category => category.clues.forEach(clue => clue.bonus = TriviaClueBonus.None));
-
-    let clueCount = 0;
-
-    const playClue = (playerID: string, decision: TriviaClueDecision, value: number, bonus = TriviaClueBonus.None) => {
-        const categoryIndex = clueCount % 6;
-        const clueIndex = Math.floor(clueCount / 6);
-        clueCount++;
-
-        const clue = round.categories[categoryIndex].clues[clueIndex];
-        clue.bonus = bonus;
-        session.selectClue(categoryIndex, clueIndex);
-        session.players[playerID].clueDecisionInfo = new TriviaClueDecisionInfo(1, "", clue, "", decision, value);
-        session.updatePlayerScore(playerID, value, decision);
-        session.updatePendingReaction();
-        return session.pendingReaction?.reaction;
-    };
-
-    const { Correct, Incorrect } = TriviaClueDecision;
-
-    assert.equal(playClue("ann", Correct, 200), undefined);
-    assert.equal(playClue("ann", Correct, 200), undefined);
-    assert.equal(playClue("ann", Correct, 200), HostReaction.Streak);
-    assert.equal(playClue("bob", Incorrect, 400), undefined);
-    assert.equal(playClue("bob", Correct, 600), HostReaction.BackInTheBlack);
-    assert.equal(playClue("bob", Correct, 800), undefined, "bob took the lead, but the host just said something");
-    assert.equal(playClue("ann", Correct, 1000), HostReaction.LeadChange);
-    assert.equal(playClue("ann", Incorrect, 1600, TriviaClueBonus.Wager), HostReaction.BigWagerMiss, "too good to skip");
 });

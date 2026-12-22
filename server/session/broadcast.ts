@@ -1,0 +1,162 @@
+
+import { HostServerSocket, PlayerSignatures, ServerSocket, ServerSocketMessage, SessionState, SocketID, TriviaClueBonus } from "jparty-shared";
+
+import { Audience, AudienceEvent } from "./audience.js";
+import { getPublicPlayers, getPublicRound, shouldHideResponses } from "./public-state.js";
+import { Session } from "./session.js";
+
+// tells clients about the current state of a session. every update knows who's allowed to see it, and which order its parts need to arrive in
+export class Broadcast {
+    constructor(private session: Session, private audience: Audience) { }
+
+    toEveryone(event: AudienceEvent, ...args: any[]) {
+        this.audience.toEveryone(event, ...args);
+    }
+
+    toHosts(event: AudienceEvent, ...args: any[]) {
+        this.audience.toClients(Object.keys(this.session.hosts), event, ...args);
+    }
+
+    toClient(clientID: SocketID, event: AudienceEvent, ...args: any[]) {
+        this.audience.toClients([clientID], event, ...args);
+    }
+
+    // clients wait for the players before they show any of this, so the players always need to go last
+    state() {
+        const { currentAnnouncement, state, phaseTimer, name } = this.session;
+        phaseTimer.update(name, (currentAnnouncement !== undefined) ? "Announcement" : SessionState[state]);
+
+        // votes come and go along with the players who made them
+        if (this.session.getAppeal()) {
+            this.appeal();
+        }
+
+        this.toEveryone(ServerSocket.UpdateSpotlightResponderID, this.session.spotlightResponderID);
+        this.toEveryone(ServerSocket.UpdateSessionState, this.session.state);
+
+        if (!shouldHideResponses(this.session)) {
+            this.toEveryone(ServerSocket.UpdateSessionPlayers, getPublicPlayers(this.session));
+            return;
+        }
+
+        // responses are a secret right now, but each player still needs to see their own
+        this.toHosts(ServerSocket.UpdateSessionPlayers, getPublicPlayers(this.session));
+
+        for (const playerID of this.session.getConnectedPlayerIDs()) {
+            this.toClient(playerID, ServerSocket.UpdateSessionPlayers, getPublicPlayers(this.session, playerID));
+        }
+    }
+
+    // the decision that players are voting on. there might not be one anymore
+    appeal() {
+        this.toHosts(HostServerSocket.UpdateAppeal, this.session.getAppeal());
+    }
+
+    round() {
+        this.toHosts(ServerSocket.UpdateTriviaRound, getPublicRound(this.session, true));
+        this.audience.toEveryoneExcept(Object.keys(this.session.hosts), ServerSocket.UpdateTriviaRound, getPublicRound(this.session, false));
+    }
+
+    // send these players' signatures to one client, or to the entire session if a client isn't specified
+    signatures(playerIDs: SocketID[], clientID?: SocketID) {
+        const signatures: PlayerSignatures = {};
+
+        for (const playerID of playerIDs) {
+            const player = this.session.players[playerID];
+            if (!player) {
+                continue;
+            }
+
+            signatures[playerID] = { imageBase64: player.signatureImageBase64 };
+
+            // only the player who drew this gets the strokes it's made of, so that they can edit it later
+            if (playerID === clientID) {
+                signatures[playerID].canvasPath = player.signatureCanvasPath;
+            }
+        }
+
+        if (clientID) {
+            this.toClient(clientID, ServerSocket.UpdatePlayerSignatures, signatures);
+        }
+        else {
+            this.toEveryone(ServerSocket.UpdatePlayerSignatures, signatures);
+        }
+    }
+
+    // a host who just changed these already knows about it
+    gameSettings(exceptHostID?: SocketID) {
+        Object.keys(this.session.hosts).filter(hostID => hostID !== exceptHostID).forEach(hostID => this.gameSettingsTo(hostID));
+    }
+
+    gamePreview() {
+        this.toHosts(HostServerSocket.UpdateGamePreview, this.session.preparation.previewCategoryNames);
+    }
+
+    numSubmittedResponders() {
+        this.toHosts(HostServerSocket.UpdateNumSubmittedResponders, this.session.getNumSubmittedResponders(), this.session.getNumActiveResponders());
+    }
+
+    message(clientID: SocketID, message: string, isError: boolean = false) {
+        this.toClient(clientID, ServerSocket.Message, new ServerSocketMessage(message, isError));
+    }
+
+    // everything that a client needs in order to pick up where everyone else already is
+    snapshotTo(clientID: SocketID) {
+        const { session } = this;
+        const isHost = !!session.hosts[clientID];
+
+        this.toClient(clientID, ServerSocket.UpdateSessionName, session.name);
+        this.toClient(clientID, ServerSocket.UpdatePaused, session.pauseReason);
+
+        if (session.getCurrentRound() && (session.state !== SessionState.Lobby)) {
+            this.toClient(clientID, ServerSocket.UpdateTriviaRound, getPublicRound(session, isHost));
+            this.toClient(clientID, ServerSocket.SelectClue, session.categoryIndex, session.clueIndex);
+        }
+
+        if (session.currentAnnouncement !== undefined) {
+            this.toClient(clientID, HostServerSocket.ShowAnnouncement, session.currentAnnouncement, session.currentVoiceLine);
+        }
+        else {
+            this.toClient(clientID, HostServerSocket.HideAnnouncement, true);
+        }
+
+        this.signatures(Object.keys(session.players), clientID);
+
+        // include this player's own response, so they can pick up where they left off
+        this.toClient(clientID, ServerSocket.UpdateSpotlightResponderID, session.spotlightResponderID);
+        this.toClient(clientID, ServerSocket.UpdateSessionState, session.state);
+        this.toClient(clientID, ServerSocket.UpdateSessionPlayers, getPublicPlayers(session, clientID));
+
+        if (isHost) {
+            this.hostSnapshotTo(clientID);
+        }
+    }
+
+    private hostSnapshotTo(hostID: SocketID) {
+        const { session } = this;
+
+        this.toClient(hostID, HostServerSocket.UpdateVoiceType, session.voiceType, !process.env.USE_OPENAI_TTS /* modernVoicesDisabled */);
+        this.toClient(hostID, HostServerSocket.UpdateVoiceSpeed, session.voiceSpeed);
+        this.toClient(hostID, ServerSocket.UpdateSpectatorStatus, hostID !== session.creatorSocketID);
+
+        this.gameSettingsTo(hostID);
+        this.toClient(hostID, HostServerSocket.UpdateReadingCategoryIndex, session.readingCategoryIndex);
+
+        if (session.state === SessionState.Lobby) {
+            this.toClient(hostID, HostServerSocket.UpdateGamePreview, session.preparation.previewCategoryNames);
+        }
+
+        // the correct answer to an all play clue goes up before the decisions do
+        const isWaitingForAllPlayDecisions = (session.state === SessionState.WaitingForClueDecision) && (session.getCurrentClue()?.bonus === TriviaClueBonus.AllPlay);
+        this.toClient(hostID, HostServerSocket.RevealClueDecision, session.displayingCorrectAnswer || isWaitingForAllPlayDecisions);
+        this.toClient(hostID, HostServerSocket.UpdateNumSubmittedResponders, session.getNumSubmittedResponders(), session.getNumActiveResponders());
+        this.toClient(hostID, HostServerSocket.UpdateAppeal, session.getAppeal());
+    }
+
+    gameSettingsTo(hostID: SocketID) {
+        const { preset, settings } = this.session.preparation;
+
+        this.toClient(hostID, HostServerSocket.UpdateGameSettingsPreset, preset, true /* fromServer */);
+        this.toClient(hostID, HostServerSocket.UpdateClueYearRange, settings.minClueYear, settings.maxClueYear);
+    }
+}

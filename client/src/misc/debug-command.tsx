@@ -55,11 +55,6 @@ export function handleDebugCommand(command: DebugCommand, ...args: any[]) {
         return;
     }
 
-    const mockSocket = document.getElementById("mock-socket");
-    if (!mockSocket) {
-        return;
-    }
-
     switch (command) {
         case DebugCommand.PopulatePlaceholderData:
             {
@@ -104,6 +99,9 @@ export function handleDebugCommand(command: DebugCommand, ...args: any[]) {
                 const triviaRound = TriviaRound.clone(PLACEHOLDER_TRIVIA_ROUND);
                 const triviaCategory = triviaRound.categories[args[0]];
                 const triviaClue = triviaCategory.clues[args[1]];
+
+                // a decision only shows up on the clue it belongs to
+                emitMockSocketEvent(ServerSocket.UpdateSessionPlayers, getPlaceholderSessionPlayers(triviaCategory, triviaClue));
 
                 if (triviaClue.value === 200) {
                     handleDebugCommand(DebugCommand.UpdateSessionState, SessionState.ReadingClueDecision);

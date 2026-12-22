@@ -1,0 +1,866 @@
+
+import assert from "node:assert/strict";
+import { afterEach, beforeEach, describe, mock, test } from "node:test";
+
+import {
+    canReverseDecision, getNumRequiredReversalVotes, getPresetGameSettings, HostReaction, HostServerSocket, NORMAL_GAME_SETTINGS, PauseReason, Player,
+    PlayerResponseType, PlayerState, ServerSocket, SessionPlayers, SessionState, SessionTimeoutType, TriviaCategory, TriviaClue, TriviaClueBonus, TriviaClueDecision,
+    TriviaGame, TriviaGameSettings, TriviaGameSettingsPreset, TriviaRound, TriviaRoundSettings, TriviaRoundType, wouldReversalDisqualify
+} from "jparty-shared";
+
+import "./no-services";
+import { ActionWindow } from "../server/session/action-window";
+import { Audience, AudienceEvent } from "../server/session/audience";
+import { Broadcast } from "../server/session/broadcast";
+import { ClueFlow, JudgeResponse } from "../server/session/clue-flow";
+import { GameFlow } from "../server/session/game-flow";
+import { GamePreparation } from "../server/session/game-preparation";
+import { HostReactions } from "../server/session/host-reactions";
+import { rule, voteToReverseRuling } from "../server/session/rulings";
+import { Session } from "../server/session/session";
+import { SessionTimers } from "../server/session/session-timers";
+import { Stage } from "../server/session/stage";
+
+console.log = () => { };
+
+// ==================
+// helpers
+// ==================
+let nextClueID = 1;
+
+function createClue(bonus = TriviaClueBonus.None, value = 200) {
+    const id = nextClueID++;
+    const clue = new TriviaClue({ id, category_id: 1, question: `question ${id}`, answer: `answer ${id}`, difficulty: 1, year: 2020 }, value, 0);
+    clue.bonus = bonus;
+
+    return clue;
+}
+
+function createCategory(...clues: TriviaClue[]) {
+    const category = new TriviaCategory({ id: nextClueID++, name: "things", clues: {} as any });
+    category.clues = clues;
+
+    return category;
+}
+
+function createRound(...categories: TriviaCategory[]) {
+    return new TriviaRound(new TriviaRoundSettings(TriviaRoundType.Standard, categories.length, categories[0].clues.length, 200, {}), categories);
+}
+
+function createPlayers(...names: string[]): SessionPlayers {
+    return Object.fromEntries(names.map(name => [name, new Player(`client-${name}`, name)]));
+}
+
+// ==================
+// rulings
+// ==================
+describe("rulings", () => {
+    const reverse = (players: SessionPlayers, responderID: string) => Object.keys(players).map(voterID => voteToReverseRuling(players, voterID, responderID)).some(Boolean);
+
+    for (const { name, bonus, wager, correct, incorrect } of [
+        { name: "a normal clue", bonus: TriviaClueBonus.None, wager: 0, correct: 200, incorrect: -200 },
+        { name: "a wager", bonus: TriviaClueBonus.Wager, wager: 750, correct: 750, incorrect: -750 },
+        { name: "an all play", bonus: TriviaClueBonus.AllPlay, wager: 0, correct: 200, incorrect: 0 }
+    ]) {
+        test(`reversing a ruling on ${name} is the same as having made the other one to begin with`, () => {
+            for (const [decision, score, reversedScore] of [
+                [TriviaClueDecision.Correct, correct, incorrect], [TriviaClueDecision.Incorrect, incorrect, correct]
+            ] as const) {
+                const players = createPlayers("ann", "bob");
+                const clue = createClue(bonus);
+                players.ann.responses[PlayerResponseType.Wager] = wager;
+
+                rule(players.ann, createCategory(clue), clue, decision);
+                assert.equal(players.ann.score, score);
+
+                assert.ok(reverse(players, "ann"));
+                assert.equal(players.ann.score, reversedScore);
+                assert.equal(players.ann.earnedReversalScore, (reversedScore > 0) ? reversedScore : 0);
+                assert.equal(clue.correctClientIDs?.includes("client-ann"), decision === TriviaClueDecision.Incorrect);
+
+                assert.ok(!reverse(players, "ann"), "only once");
+                assert.equal(players.ann.score, reversedScore);
+            }
+        });
+    }
+
+    test("nobody gets to be vague twice in a row", () => {
+        const { ann } = createPlayers("ann");
+        const clue = createClue();
+        const category = createCategory(clue);
+
+        assert.equal(rule(ann, category, clue, TriviaClueDecision.NeedsMoreDetail), TriviaClueDecision.NeedsMoreDetail);
+        assert.equal(ann.score, 0);
+        assert.equal(rule(ann, category, clue, TriviaClueDecision.NeedsMoreDetail), TriviaClueDecision.Incorrect);
+        assert.equal(ann.score, -200);
+    });
+
+    test("the final wagers stand", () => {
+        const players = createPlayers("ann");
+        const clue = createClue(TriviaClueBonus.AllWager);
+        rule(players.ann, createCategory(clue), clue, TriviaClueDecision.Incorrect);
+
+        assert.ok(!canReverseDecision(players.ann.clueDecisionInfo!));
+        assert.ok(!reverse(players, "ann"));
+    });
+
+    test("it takes a majority of whoever's here", () => {
+        assert.deepEqual([1, 2, 3, 4, 5].map(getNumRequiredReversalVotes), [1, 2, 2, 3, 3]);
+
+        const players = createPlayers("ann", "bob", "cat");
+        const clue = createClue();
+        rule(players.ann, createCategory(clue), clue, TriviaClueDecision.Incorrect);
+
+        assert.ok(!voteToReverseRuling(players, "spectator", "ann"));
+        assert.ok(!voteToReverseRuling(players, "ann", "ann"));
+        assert.ok(!voteToReverseRuling(players, "ann", "ann"));
+        assert.ok(voteToReverseRuling(players, "bob", "ann"));
+    });
+
+    test("players are only warned about the leaderboard when there's something to lose", () => {
+        const { ann } = createPlayers("ann");
+        const clue = createClue();
+        rule(ann, createCategory(clue), clue, TriviaClueDecision.Incorrect);
+        ann.earnedReversalScore = 1900;
+
+        assert.ok(!wouldReversalDisqualify(ann));
+        ann.isLeaderboardGame = true;
+        assert.ok(wouldReversalDisqualify(ann));
+        ann.earnedReversalScore = 1800;
+        assert.ok(!wouldReversalDisqualify(ann));
+    });
+});
+
+// ==================
+// host reactions
+// ==================
+test("the host notices streaks, comebacks and lead changes", () => {
+    const { Correct, Incorrect } = TriviaClueDecision;
+    const players = createPlayers("ann", "bob");
+    const reactions = new HostReactions();
+
+    const playClue = (name: string, decision: TriviaClueDecision, value: number, bonus = TriviaClueBonus.None) => {
+        const clue = createClue(bonus, value);
+        players[name].responses[PlayerResponseType.Wager] = value;
+
+        reactions.startClue(players);
+        rule(players[name], createCategory(clue), clue, decision);
+        reactions.finishClue(players, clue, 1000 /* bigWager */);
+
+        return reactions.take()?.reaction;
+    };
+
+    assert.equal(playClue("ann", Correct, 200), undefined);
+    assert.equal(playClue("ann", Correct, 200), undefined);
+    assert.equal(playClue("ann", Correct, 200), HostReaction.Streak);
+    assert.equal(playClue("bob", Incorrect, 400), undefined);
+    assert.equal(playClue("bob", Correct, 600), HostReaction.BackInTheBlack);
+    assert.equal(playClue("bob", Correct, 800), undefined, "bob took the lead, but the host just said something");
+    assert.equal(playClue("ann", Correct, 1000), HostReaction.LeadChange);
+    assert.equal(playClue("ann", Incorrect, 1600, TriviaClueBonus.Wager), HostReaction.BigWagerMiss, "too good to skip");
+    assert.equal(reactions.take(), undefined, "the host only says it once");
+});
+
+// ==================
+// game preparation
+// ==================
+describe("game preparation", () => {
+    // every generated game waits for us to finish it
+    function createPreparation() {
+        const requests: { settings: TriviaGameSettings, finish: () => TriviaGame, fail: () => void }[] = [];
+
+        const preparation = new GamePreparation(settings => new Promise((resolve, reject) => requests.push({
+            settings,
+            finish: () => {
+                const game = new TriviaGame(settings, [createRound(createCategory(createClue()))]);
+                resolve(game);
+                return game;
+            },
+            fail: () => reject(new Error("not enough clues"))
+        })));
+
+        return { preparation, requests };
+    }
+
+    test("only the latest roll counts", async () => {
+        const { preparation, requests } = createPreparation();
+
+        const first = preparation.rollGame();
+        preparation.usePreset(TriviaGameSettingsPreset.Party);
+        const second = preparation.rollGame();
+
+        requests[1].finish();
+        assert.equal(await second, true);
+        requests[0].finish();
+        assert.equal(await first, false);
+
+        assert.equal((await preparation.takeGame())!.settings.difficulty, getPresetGameSettings(TriviaGameSettingsPreset.Party).difficulty);
+    });
+
+    test("a custom game that takes too long doesn't replace the one that already started", async () => {
+        const { preparation, requests } = createPreparation();
+
+        const roll = preparation.rollGame();
+        const normalGame = requests[0].finish();
+        await roll;
+
+        const custom = preparation.useCustomSettings(getPresetGameSettings(TriviaGameSettingsPreset.Party));
+        assert.equal(await preparation.takeGame(), normalGame);
+
+        requests[1].finish();
+        assert.equal(await custom, false);
+        assert.equal(preparation.preset, TriviaGameSettingsPreset.Normal);
+        assert.equal(preparation.previewCategoryNames, undefined);
+    });
+
+    test("custom settings that don't work out leave everything alone", async () => {
+        const { preparation, requests } = createPreparation();
+
+        const roll = preparation.rollGame();
+        const custom = preparation.useCustomSettings(getPresetGameSettings(TriviaGameSettingsPreset.Party));
+
+        requests[1].fail();
+        await assert.rejects(custom);
+        requests[0].finish();
+        assert.equal(await roll, true);
+
+        assert.equal(preparation.preset, TriviaGameSettingsPreset.Normal);
+        assert.deepEqual(preparation.previewCategoryNames, ["things"]);
+    });
+
+    test("starting waits for the game that's already on its way, and only happens once", async () => {
+        const { preparation, requests } = createPreparation();
+        const roll = preparation.rollGame();
+
+        const taken = preparation.takeGame();
+        assert.ok(preparation.isLocked);
+        assert.equal(await preparation.takeGame(), undefined);
+
+        const game = requests[0].finish();
+        await roll;
+        assert.equal(await taken, game);
+        assert.equal(requests.length, 1);
+        assert.ok(!preparation.isLocked);
+    });
+
+    test("a failed roll can be tried again", async () => {
+        const { preparation, requests } = createPreparation();
+
+        const roll = preparation.rollGame();
+        requests[0].fail();
+        await assert.rejects(roll);
+        assert.deepEqual(preparation.previewCategoryNames, []);
+
+        const taken = preparation.takeGame();
+        await Promise.resolve();
+        await new Promise(resolve => setImmediate(resolve));
+        requests[1].fail();
+        await assert.rejects(taken);
+        assert.ok(!preparation.isLocked);
+    });
+});
+
+// ==================
+// anything that takes time
+// ==================
+describe("time", () => {
+    beforeEach(() => mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1000000 }));
+    afterEach(() => mock.timers.reset());
+
+    describe("action window", () => {
+        const everyoneIsHere = () => true;
+
+        test("opens early once everyone knows about it", () => {
+            const window = new ActionWindow();
+            window.schedule(SessionTimeoutType.BuzzWindow, 5000, ["ann", "bob"]);
+            assert.equal(window.remainingMs, ActionWindow.MAX_OPEN_DELAY_MS + 5000 + ActionWindow.CLOSE_SLACK_MS);
+
+            mock.timers.tick(100);
+            window.confirm("ann", window.id);
+            window.confirm("bob", window.id - 1);
+            assert.ok(!window.accelerate(everyoneIsHere), "bob confirmed the wrong window");
+
+            // the slowest player decides how long everyone waits
+            mock.timers.tick(700);
+            window.confirm("bob", window.id);
+            assert.ok(window.accelerate(everyoneIsHere));
+            assert.equal(window.times.openTimeMs - Date.now(), 400 + ActionWindow.OPEN_SLACK_MS);
+            assert.ok(!window.accelerate(everyoneIsHere), "only once");
+
+            assert.ok(!window.isOpen);
+            mock.timers.tick(650);
+            assert.ok(window.isOpen);
+        });
+
+        test("doesn't wait for anyone who's gone, and never opens later than planned", () => {
+            const window = new ActionWindow();
+            window.schedule(SessionTimeoutType.ResponseWindow, 5000, ["ann", "bob"]);
+            window.confirm("ann", window.id);
+            assert.ok(!window.accelerate(everyoneIsHere));
+
+            const { openTimeMs } = window.times;
+            mock.timers.tick(ActionWindow.MAX_OPEN_DELAY_MS - 100);
+            assert.ok(!window.accelerate(playerID => playerID === "ann"));
+            assert.equal(window.times.openTimeMs, openTimeMs);
+        });
+
+        test("nobody gets to claim more than their connection can explain", () => {
+            const window = new ActionWindow();
+            window.schedule(SessionTimeoutType.BuzzWindow, 5000, ["ann", "bob"]);
+
+            mock.timers.tick(20);
+            window.confirm("ann", window.id);
+            mock.timers.tick(280);
+            window.confirm("bob", window.id);
+            window.accelerate(everyoneIsHere);
+            mock.timers.tick(window.times.openTimeMs - Date.now() + 600);
+
+            // someone's connection still belongs to them after they reconnect
+            window.updatePlayerSocketID("ann", "ann2");
+
+            assert.equal(window.getReactionTimeMs("ann2", 580), 580);
+            assert.equal(window.getReactionTimeMs("ann2", 1), 480);
+            assert.equal(window.getReactionTimeMs("bob", 1), 200);
+            assert.equal(window.getReactionTimeMs("bob", 99999), 600);
+            assert.equal(window.getReactionTimeMs("bob", "fast"), 600);
+            assert.equal(window.getReactionTimeMs("stranger", 1), 500);
+        });
+
+        test("a perfectly timed buzz can look like it's early, but nothing else can", () => {
+            const window = new ActionWindow();
+            window.schedule(SessionTimeoutType.BuzzWindow, 5000, []);
+            mock.timers.tick(ActionWindow.MAX_OPEN_DELAY_MS - ActionWindow.EARLY_TOLERANCE_MS - 1);
+            assert.ok(!window.isOpenForBuzzing);
+            mock.timers.tick(1);
+            assert.ok(window.isOpenForBuzzing);
+            assert.ok(!window.isOpen);
+        });
+    });
+
+    test("paused timers pick up exactly where they left off", () => {
+        const timers = new SessionTimers();
+        const finished: SessionTimeoutType[] = [];
+        const start = (type: SessionTimeoutType, durationMs: number) => timers.start(type, durationMs, () => finished.push(type));
+
+        start(SessionTimeoutType.ReadingClue, 1000);
+        mock.timers.tick(400);
+
+        timers.pause();
+        mock.timers.tick(100);
+        timers.pause();
+        start(SessionTimeoutType.Announcement, 200);
+        mock.timers.tick(5000);
+        assert.deepEqual(finished, []);
+        assert.equal(timers.getElapsedMs(SessionTimeoutType.ReadingClue), 400);
+
+        assert.equal(timers.resume(), 5100);
+        mock.timers.tick(200);
+        assert.deepEqual(finished, [SessionTimeoutType.Announcement]);
+        assert.equal(timers.getElapsedMs(SessionTimeoutType.ReadingClue), 600);
+        mock.timers.tick(399);
+        assert.equal(finished.length, 1);
+        mock.timers.tick(1);
+        assert.deepEqual(finished, [SessionTimeoutType.Announcement, SessionTimeoutType.ReadingClue]);
+    });
+
+    describe("game flow", () => {
+        class FakeAudience implements Audience {
+            events: { event: AudienceEvent, args: any[] }[] = [];
+
+            toEveryone(event: AudienceEvent, ...args: any[]) { this.events.push({ event, args }); }
+            toEveryoneExcept(_: string[], event: AudienceEvent, ...args: any[]) { this.events.push({ event, args }); }
+            toClients(_: string[], event: AudienceEvent, ...args: any[]) { this.events.push({ event, args }); }
+
+            last(event: AudienceEvent) { return this.events.filter(sent => sent.event === event).at(-1)?.args; }
+        }
+
+        // let anything that's waiting on a promise catch up
+        const settle = () => new Promise(resolve => setImmediate(resolve));
+
+        // two rounds. the first has a clue for each bonus that was asked for, plus one extra so that it isn't over yet
+        function createGame(bonus = TriviaClueBonus.None, playerNames = ["ann", "bob"], judgeResponse: JudgeResponse = async (_, response) => response as TriviaClueDecision) {
+            const session = new Session("test", "host", "client-host");
+            const audience = new FakeAudience();
+            const game = new GameFlow(session, audience, judgeResponse);
+
+            playerNames.forEach(name => game.joinAsPlayer(name, `client-${name}`, name));
+
+            const rounds = [
+                createRound(createCategory(createClue(bonus)), createCategory(createClue()), createCategory(createClue())),
+                createRound(createCategory(createClue()), createCategory(createClue()))
+            ];
+
+            session.triviaGame = new TriviaGame(TriviaGameSettings.clone(NORMAL_GAME_SETTINGS), rounds);
+            session.resetClueSelection();
+            session.promptClueSelection();
+
+            const selectClue = (categoryIndex: number) => game.selectClue(session.clueSelectorID, categoryIndex, 0);
+
+            const skipUntil = async (condition: () => boolean) => {
+                for (let i = 0; !condition(); i++) {
+                    assert.ok(i < 100, `the game is stuck (state: ${SessionState[session.state]})`);
+                    mock.timers.tick(500);
+                    await settle();
+                }
+            };
+
+            const openWindow = async (state: PlayerState, playerID: string) => {
+                await skipUntil(() => (session.players[playerID].state === state) && session.actionWindow.isOpen);
+            };
+
+            const respond = async (playerID: string, response: string) => {
+                await openWindow(PlayerState.PromptClueResponse, playerID);
+                game.clue.updateResponse(playerID, response);
+                game.clue.submitResponse(playerID);
+            };
+
+            const buzzAndRespond = async (playerID: string, response: string) => {
+                await openWindow(PlayerState.PromptBuzz, playerID);
+                game.clue.buzz(playerID);
+                await respond(playerID, response);
+                await skipUntil(() => session.state === SessionState.ReadingClueDecision);
+            };
+
+            return { session, audience, game, rounds, selectClue, skipUntil, openWindow, respond, buzzAndRespond };
+        }
+
+        test("the game goes on when an incorrect decision is reversed right away", async () => {
+            const { session, audience, game, selectClue, skipUntil, buzzAndRespond } = createGame();
+            selectClue(0);
+            await buzzAndRespond("ann", TriviaClueDecision.Incorrect);
+            assert.deepEqual(audience.last(HostServerSocket.RevealClueDecision), [false]);
+
+            game.voteToReverseDecision("ann", "ann");
+            game.voteToReverseDecision("bob", "ann");
+            assert.equal(session.players.ann.score, 200);
+
+            await skipUntil(() => session.displayingCorrectAnswer);
+            assert.deepEqual(audience.last(HostServerSocket.RevealClueDecision), [true]);
+            await skipUntil(() => session.state === SessionState.PromptClueSelection);
+            assert.equal(session.clueSelectorID, "ann");
+        });
+
+        test("the last clue's answer is put away before the next clue", async () => {
+            const { session, audience, selectClue, skipUntil, buzzAndRespond } = createGame();
+            selectClue(0);
+            await buzzAndRespond("ann", TriviaClueDecision.Correct);
+            assert.deepEqual(audience.last(HostServerSocket.RevealClueDecision), [true]);
+
+            await skipUntil(() => session.state === SessionState.PromptClueSelection);
+            selectClue(1);
+            assert.deepEqual(audience.last(HostServerSocket.RevealClueDecision), [false]);
+        });
+
+        test("everyone gets a chance, and the answer only shows up once nobody's left", async () => {
+            const { session, selectClue, skipUntil, respond, buzzAndRespond } = createGame();
+            selectClue(0);
+
+            await buzzAndRespond("ann", TriviaClueDecision.Incorrect);
+            assert.ok(!session.displayingCorrectAnswer);
+            await buzzAndRespond("bob", TriviaClueDecision.NeedsMoreDetail);
+            assert.ok(!session.displayingCorrectAnswer);
+
+            await respond("bob", TriviaClueDecision.Incorrect);
+            await skipUntil(() => session.displayingCorrectAnswer);
+            assert.deepEqual([session.players.ann.score, session.players.bob.score], [-200, -200]);
+        });
+
+        test("nobody can act before the window is open", async () => {
+            const { session, game, selectClue, skipUntil } = createGame();
+            selectClue(0);
+            await skipUntil(() => session.state === SessionState.ClueTossup);
+
+            assert.ok(!session.actionWindow.isOpen);
+            game.clue.buzz("ann");
+            assert.equal(session.buzzPlayerIDs.length, 0);
+        });
+
+        test("a ruling that's reversed after the round is over still belongs to its own clue", async () => {
+            const { session, game, rounds, selectClue, skipUntil, buzzAndRespond } = createGame();
+            rounds[0].setClueCompleted(1, 0);
+            rounds[0].setClueCompleted(2, 0);
+            selectClue(0);
+            await buzzAndRespond("ann", TriviaClueDecision.Correct);
+            await skipUntil(() => session.roundIndex === 1);
+
+            game.voteToReverseDecision("ann", "ann");
+            game.voteToReverseDecision("bob", "ann");
+            assert.equal(session.players.ann.score, -200);
+            assert.deepEqual(rounds[0].categories[0].clues[0].correctClientIDs, []);
+            assert.ok(!rounds[1].categories.some(category => category.clues.some(clue => clue.correctClientIDs)));
+        });
+
+        test("players who leave in the middle of a clue are gone by the next one", async () => {
+            const { session, game, selectClue, skipUntil, buzzAndRespond } = createGame(TriviaClueBonus.None, ["ann", "bob", "cat"]);
+            selectClue(0);
+            await buzzAndRespond("ann", TriviaClueDecision.Correct);
+
+            game.leave("bob");
+            assert.ok(session.players.bob, "not yet");
+            await skipUntil(() => session.state === SessionState.PromptClueSelection);
+            assert.deepEqual(Object.keys(session.players).sort(), ["ann", "cat"]);
+        });
+
+        test("an all play is scored all at once", async () => {
+            const { session, selectClue, skipUntil, openWindow, respond } = createGame(TriviaClueBonus.AllPlay);
+            selectClue(0);
+            await openWindow(PlayerState.PromptClueResponse, "ann");
+            await respond("ann", TriviaClueDecision.Correct);
+            assert.equal(session.state, SessionState.ClueResponse);
+            await respond("bob", TriviaClueDecision.Incorrect);
+
+            await skipUntil(() => session.state === SessionState.ReadingClueDecision);
+            assert.deepEqual([session.players.ann.score, session.players.bob.score, session.spotlightResponderID], [200, 0, ""]);
+            await skipUntil(() => session.state === SessionState.PromptClueSelection);
+        });
+
+        test("nobody ever finds out someone else's client ID, or the answer", async () => {
+            const { session, audience, selectClue, skipUntil, buzzAndRespond } = createGame();
+            selectClue(0);
+            await buzzAndRespond("ann", TriviaClueDecision.Correct);
+            await skipUntil(() => session.state === SessionState.PromptClueSelection);
+
+            const updates = audience.events.filter(({ event }) => event === ServerSocket.UpdateSessionPlayers);
+            assert.ok(updates.some(({ args }) => args[0].ann.clueDecisionInfo));
+
+            const everything = JSON.stringify(updates);
+            assert.ok(!everything.includes("client-ann"));
+            assert.ok(!everything.includes(session.triviaGame!.rounds[0].categories[0].clues[0].answer));
+        });
+
+        test("nobody waits around for a final clue that nobody can afford", async () => {
+            const { session, audience, game, selectClue, skipUntil, respond } = createGame(TriviaClueBonus.AllWager);
+
+            // every client confirms every window, whether or not they have anything to do with it
+            const confirm = () => ["ann", "bob"].forEach(name => game.clue.confirmWindow(name, session.actionWindow.id));
+            selectClue(0);
+
+            const numWindows = () => audience.events.filter(({ event }) => event === ServerSocket.StartTimeout).length;
+            const previousNumWindows = numWindows();
+            await skipUntil(() => session.state === SessionState.WagerResponse);
+            confirm();
+            assert.equal(numWindows(), previousNumWindows + 1, "clients should only hear about this window once");
+
+            const startTimeMs = Date.now();
+            await skipUntil(() => session.state !== SessionState.WagerResponse);
+            assert.ok((Date.now() - startTimeMs) <= 4000);
+
+            // they can still answer it for fun
+            await respond("ann", TriviaClueDecision.Correct);
+            await respond("bob", TriviaClueDecision.Incorrect);
+            await skipUntil(() => session.players.ann.playedAlongCorrectly);
+            assert.deepEqual([session.players.ann.score, session.players.bob.score, session.players.bob.playedAlongCorrectly], [0, 0, false]);
+
+            await skipUntil(() => session.state === SessionState.PromptClueSelection);
+        });
+
+        // ==================
+        // buzzing in
+        // ==================
+        test("the fastest buzz wins, even if it wasn't the first to arrive", async () => {
+            const { session, game, selectClue, openWindow, skipUntil } = createGame();
+            selectClue(0);
+
+            // it takes 300ms to hear back from bob
+            await skipUntil(() => session.state === SessionState.ClueTossup);
+            game.clue.confirmWindow("ann", session.actionWindow.id);
+            mock.timers.tick(300);
+            game.clue.confirmWindow("bob", session.actionWindow.id);
+            await openWindow(PlayerState.PromptBuzz, "ann");
+            mock.timers.tick(session.actionWindow.times.openTimeMs + 600 - Date.now());
+
+            assert.equal(game.clue.buzz("ann", 580), true);
+            assert.equal(game.clue.buzz("bob", 350), true);
+            await skipUntil(() => session.state === SessionState.ClueResponse);
+            assert.equal(session.spotlightResponderID, "bob");
+            assert.equal(session.players.ann.tossupWeight, 1, "it wasn't a draw");
+        });
+
+        test("a buzz that's too close to call is a draw", () => {
+            const { session } = createGame(TriviaClueBonus.None, ["ann", "bob", "cat"]);
+            session.buzzPlayerIDs = ["ann", "bob", "cat"];
+            session.buzzReactionTimesMs = { ann: 300, bob: 320, cat: 500 };
+            session.players.ann.tossupWeight = 0;
+
+            assert.equal(session.getFinalBuzzPlayerID(), "bob");
+            assert.equal(session.players.bob.tossupWeight, 0.5);
+            assert.equal(session.players.cat.tossupWeight, 1, "cat was never in the running");
+        });
+
+        // ==================
+        // pausing
+        // ==================
+        test("a paused window moves by exactly as long as the pause, once every reason for it is gone", async () => {
+            const { session, audience, game, selectClue, openWindow, skipUntil } = createGame();
+            selectClue(0);
+            await openWindow(PlayerState.PromptBuzz, "ann");
+            const { openTimeMs } = session.actionWindow.times;
+
+            game.setPaused(PauseReason.Manual, true);
+            game.disconnectHost("host");
+            assert.deepEqual(audience.last(ServerSocket.UpdatePaused), [PauseReason.HostDisconnected]);
+            assert.equal(game.clue.buzz("ann"), false);
+
+            mock.timers.tick(60000);
+            await settle();
+            game.setPaused(PauseReason.Manual, false);
+            assert.ok(session.isPaused, "the host still isn't here");
+            assert.equal(session.state, SessionState.ClueTossup);
+
+            session.attemptReconnectHost("host2", "client-host");
+            game.welcomeHost("host2");
+            assert.ok(!session.isPaused);
+            assert.equal(session.actionWindow.times.openTimeMs, openTimeMs + 60000);
+            assert.equal(audience.last(ServerSocket.StartTimeout)![1], openTimeMs + 60000);
+
+            assert.equal(game.clue.buzz("ann"), true);
+            await skipUntil(() => session.state === SessionState.ClueResponse);
+        });
+
+        test("nothing happens while a game is paused, not even something that was already on its way", async () => {
+            let decide = (_: TriviaClueDecision) => { };
+            const { session, audience, game, selectClue, openWindow, skipUntil } = createGame(TriviaClueBonus.None, ["ann", "bob"], () => new Promise(resolve => decide = resolve));
+            selectClue(0);
+            await openWindow(PlayerState.PromptBuzz, "ann");
+            game.clue.buzz("ann");
+            await openWindow(PlayerState.PromptClueResponse, "ann");
+            game.clue.submitResponse("ann");
+            await skipUntil(() => session.state === SessionState.WaitingForClueDecision);
+
+            game.setPaused(PauseReason.Manual, true);
+            const numEvents = audience.events.length;
+            mock.timers.tick(30000);
+            await settle();
+            decide(TriviaClueDecision.Correct);
+            await settle();
+            assert.equal(session.state, SessionState.WaitingForClueDecision);
+            assert.equal(session.players.ann.score, 0);
+            assert.equal(audience.events.length, numEvents);
+
+            game.setPaused(PauseReason.Manual, false);
+            await settle();
+            assert.equal(session.state, SessionState.ReadingClueDecision);
+            assert.equal(session.players.ann.score, 200);
+        });
+
+        test("a voice line that got cut off starts over", async () => {
+            const { session, audience, game, selectClue, skipUntil } = createGame();
+            const numVoiceLines = () => audience.events.filter(({ event }) => event === HostServerSocket.PlayVoice).length;
+            selectClue(0);
+            await skipUntil(() => session.state === SessionState.ReadingClue);
+            const question = session.currentVoiceLine;
+
+            // the host's screen was only gone for a moment, so they've already heard it
+            let previousNumVoiceLines = numVoiceLines();
+            game.disconnectHost("host");
+            game.updateVoiceDuration(question, 0);
+            mock.timers.tick(1000);
+            session.attemptReconnectHost("host2", "client-host");
+            game.welcomeHost("host2");
+            assert.equal(numVoiceLines(), previousNumVoiceLines);
+            assert.ok(!session.currentVoiceLineFinished, "it was cut off, it didn't finish");
+
+            previousNumVoiceLines = numVoiceLines();
+            game.setPaused(PauseReason.Manual, true);
+            mock.timers.tick(100);
+            game.setPaused(PauseReason.Manual, false);
+            assert.equal(numVoiceLines(), previousNumVoiceLines + 1);
+            assert.equal(audience.last(HostServerSocket.PlayVoice)![1], question);
+
+            // it still finishes like it normally would
+            game.updateVoiceDuration(question, 0);
+            mock.timers.tick(1);
+            await settle();
+            assert.equal(session.state, SessionState.ClueTossup);
+        });
+
+        test("skipping ahead while a game is paused doesn't bring back the old clue", async () => {
+            const { session, game, selectClue, skipUntil } = createGame();
+            selectClue(0);
+            await skipUntil(() => session.state === SessionState.ReadingClue);
+
+            game.setPaused(PauseReason.Manual, true);
+            game.skipToRound(1);
+            mock.timers.tick(60000);
+            await settle();
+            assert.equal(session.currentAnnouncement !== undefined, true, "the announcement is on hold too");
+
+            game.setPaused(PauseReason.Manual, false);
+            await skipUntil(() => session.state === SessionState.PromptClueSelection);
+            mock.timers.tick(60000);
+            await settle();
+            assert.equal(session.state, SessionState.PromptClueSelection);
+            assert.equal(session.roundIndex, 1);
+        });
+
+        // ==================
+        // what the host has to say
+        // ==================
+        test("the host calls on slow pickers, but only a couple of times", async () => {
+            const { session, audience, game, selectClue, skipUntil, buzzAndRespond } = createGame();
+            selectClue(0);
+            await buzzAndRespond("ann", TriviaClueDecision.Correct);
+            await skipUntil(() => session.state === SessionState.PromptClueSelection);
+
+            const numVoiceLines = () => audience.events.filter(({ event }) => event === HostServerSocket.PlayVoice).length;
+            const waitForNudges = async () => {
+                const previousNumVoiceLines = numVoiceLines();
+                for (let i = 0; i < 100; i++) {
+                    mock.timers.tick(1000);
+                    await settle();
+                }
+                return numVoiceLines() - previousNumVoiceLines;
+            };
+
+            assert.equal(await waitForNudges(), 2);
+
+            // it's someone else's turn now, so they get just as many
+            game.disconnectPlayer("ann");
+            assert.equal(session.clueSelectorID, "bob");
+            assert.equal(await waitForNudges(), 2);
+
+            // picking a clue puts an end to it. everything after this belongs to the clue
+            game.disconnectPlayer("bob");
+            game.joinAsPlayer("bob", "client-bob", "bob");
+            selectClue(1);
+            await skipUntil(() => session.state === SessionState.ClueTossup);
+            const previousNumVoiceLines = numVoiceLines();
+            mock.timers.tick(9000);
+            await settle();
+            assert.equal(numVoiceLines(), previousNumVoiceLines);
+        });
+
+        test("the host only mentions a decision that's taking a while", async () => {
+            for (const [delayMs, isMentioned] of [[2000, false], [4000, true]] as const) {
+                const { session, audience, game, selectClue, openWindow, skipUntil } = createGame(TriviaClueBonus.None, ["ann", "bob"],
+                    () => new Promise(resolve => setTimeout(() => resolve(TriviaClueDecision.Correct), delayMs)));
+
+                selectClue(0);
+                await openWindow(PlayerState.PromptBuzz, "ann");
+                game.clue.buzz("ann");
+                await openWindow(PlayerState.PromptClueResponse, "ann");
+                game.clue.submitResponse("ann");
+                await skipUntil(() => session.state === SessionState.WaitingForClueDecision);
+
+                const { length } = audience.events;
+                await skipUntil(() => session.state === SessionState.ReadingClueDecision);
+                const voiceLines = audience.events.slice(length).filter(({ event }) => event === HostServerSocket.PlayVoice);
+                assert.equal(voiceLines.length, isMentioned ? 2 : 1);
+            }
+        });
+
+        // ==================
+        // removing players
+        // ==================
+        test("a removed player can't win, come back, or hold anyone up", async () => {
+            const { session, game, selectClue, openWindow, skipUntil } = createGame(TriviaClueBonus.AllPlay, ["ann", "bob", "cat"]);
+            session.players.cat.score = 5000;
+            selectClue(0);
+            await openWindow(PlayerState.PromptClueResponse, "ann");
+            game.clue.submitResponse("ann");
+            game.clue.submitResponse("bob");
+            assert.equal(session.state, SessionState.ClueResponse);
+
+            game.removePlayer("cat");
+            await settle();
+            assert.equal(session.state, SessionState.WaitingForClueDecision, "nobody waits for cat");
+            assert.ok(session.players.cat.removed, "their score stays up");
+            assert.ok(session.wasRemoved("client-cat"));
+            assert.ok(!session.getSolventPlayerIDs().includes("cat"));
+
+            await skipUntil(() => session.state === SessionState.PromptClueSelection);
+            session.endGame();
+            assert.ok(!session.players.cat);
+        });
+
+        test("a clue can be played without the rest of the game", async () => {
+            const session = new Session("test", "host", "client-host");
+            const broadcast = new Broadcast(session, new FakeAudience());
+            const stage = new Stage(session, broadcast, e => { throw e; });
+
+            let numFinished = 0;
+            const clue = new ClueFlow(session, broadcast, stage);
+
+            session.connectPlayer("ann", "client-ann", "ann");
+            session.triviaGame = new TriviaGame(TriviaGameSettings.clone(NORMAL_GAME_SETTINGS), [createRound(createCategory(createClue()))]);
+            session.resetClueSelection();
+            session.promptClueSelection();
+            clue.play(0, 0).then(() => numFinished++);
+
+            // nobody buzzes in
+            for (let i = 0; !numFinished && (i < 200); i++) {
+                mock.timers.tick(500);
+                await settle();
+            }
+
+            assert.equal(numFinished, 1);
+            assert.ok(session.displayingCorrectAnswer);
+
+            // whatever happens next isn't up to the clue
+            mock.timers.tick(60000);
+            await settle();
+            assert.equal(numFinished, 1);
+            assert.equal(session.state, SessionState.ReadingClueDecision);
+        });
+
+        // anything that interrupts a clue has to end it for good, no matter what it was waiting for
+        for (const state of [SessionState.ReadingClue, SessionState.ClueTossup, SessionState.ClueResponse, SessionState.WaitingForClueDecision,
+            SessionState.ReadingClueDecision]) {
+            test(`skipping ahead ends a clue for good (${SessionState[state]})`, async () => {
+                const { session, game, selectClue, skipUntil, openWindow } = createGame();
+                selectClue(0);
+
+                if (state !== SessionState.ReadingClue) {
+                    await openWindow(PlayerState.PromptBuzz, "ann");
+                }
+                if (state > SessionState.ClueTossup) {
+                    game.clue.buzz("ann");
+                    await openWindow(PlayerState.PromptClueResponse, "ann");
+                }
+                if (state > SessionState.ClueResponse) {
+                    game.clue.updateResponse("ann", TriviaClueDecision.Correct);
+                    game.clue.submitResponse("ann");
+                    await settle();
+                }
+                await skipUntil(() => session.state === state);
+
+                const { score } = session.players.ann;
+                game.skipToRound(1);
+                await skipUntil(() => session.state === SessionState.PromptClueSelection);
+
+                mock.timers.tick(60000);
+                await settle();
+                assert.equal(session.state, SessionState.PromptClueSelection);
+                assert.equal(session.roundIndex, 1);
+                assert.equal(session.players.ann.score, score);
+            });
+        }
+
+        test("a request that fails after its clue is over doesn't interrupt the next one", async () => {
+            const session = new Session("test", "host", "client-host");
+            const audience = new FakeAudience();
+            const stage = new Stage(session, new Broadcast(session, audience), () => assert.fail("nobody should hear about this"));
+
+            let isFinished = false;
+            let fail = (_: Error) => { };
+            stage.run(() => stage.until(new Promise((_, reject) => fail = reject)).finally(() => isFinished = true));
+
+            stage.clear();
+            fail(new Error("too late"));
+            await settle();
+            assert.ok(!isFinished);
+        });
+
+        test("nothing happens after a game is closed", async () => {
+            const { session, audience, game, selectClue } = createGame();
+            selectClue(0);
+            game.close();
+
+            const numEvents = audience.events.length;
+            mock.timers.tick(60000);
+            await settle();
+            assert.equal(audience.events.length, numEvents);
+            assert.equal(session.state, SessionState.GameOver);
+        });
+    });
+});

@@ -1,0 +1,152 @@
+
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+
+import {
+    HostServerSocket, PLACEHOLDER_TRIVIA_ROUND, Player, PlayerState, ServerSocket, SessionAnnouncement, SessionPlayers, SessionState, TriviaClueBonus,
+    TriviaClueDecision, TriviaClueDecisionInfo, TriviaGameSettingsPreset, TriviaRound
+} from "jparty-shared";
+
+import { getClueView } from "../client/src/session/clue-view";
+import { SessionSnapshotBuilder } from "../client/src/session/session-snapshot";
+
+function createBuilder(holdPartialUpdates?: boolean) {
+    const builder = new SessionSnapshotBuilder(holdPartialUpdates);
+    const send = (event: ServerSocket | HostServerSocket, ...args: any[]) => builder.handlers[event](...args);
+
+    return { builder, send };
+}
+
+describe("session snapshot", () => {
+    test("an update only shows up once all of it is here", () => {
+        const { builder, send } = createBuilder();
+        const before = builder.snapshot;
+
+        send(ServerSocket.UpdateSpotlightResponderID, "ann");
+        send(ServerSocket.UpdateSessionState, SessionState.ClueResponse);
+        assert.equal(builder.snapshot, before);
+
+        send(ServerSocket.UpdateSessionPlayers, { ann: new Player("1", "ann") });
+        assert.equal(builder.snapshot.sessionState, SessionState.ClueResponse);
+        assert.equal(builder.snapshot.spotlightResponderID, "ann");
+        assert.equal(builder.snapshot.sessionPlayers.ann.name, "ann");
+    });
+
+    test("debug commands don't need to wait for anything", () => {
+        const { builder, send } = createBuilder(false);
+        send(ServerSocket.UpdateSessionState, SessionState.ClueTossup);
+        assert.equal(builder.snapshot.sessionState, SessionState.ClueTossup);
+    });
+
+    test("an announcement stays until the next update, unless it's told to leave right away", () => {
+        const { builder, send } = createBuilder();
+
+        send(HostServerSocket.ShowAnnouncement, SessionAnnouncement.StartRound);
+        send(HostServerSocket.HideAnnouncement, false);
+        assert.equal(builder.snapshot.announcement, SessionAnnouncement.StartRound);
+        send(ServerSocket.UpdateSessionPlayers, {});
+        assert.equal(builder.snapshot.announcement, undefined);
+
+        // a new announcement isn't the one that was on its way out
+        send(HostServerSocket.ShowAnnouncement, SessionAnnouncement.StartRound);
+        send(HostServerSocket.HideAnnouncement, false);
+        send(HostServerSocket.ShowAnnouncement, SessionAnnouncement.FinalClue);
+        send(ServerSocket.UpdateSessionPlayers, {});
+        assert.equal(builder.snapshot.announcement, SessionAnnouncement.FinalClue);
+
+        send(HostServerSocket.HideAnnouncement, true);
+        assert.equal(builder.snapshot.announcement, undefined);
+    });
+
+    test("the last clue's answer never shows up on a new clue, but a refresh doesn't hide it", () => {
+        const { builder, send } = createBuilder();
+        send(ServerSocket.SelectClue, 0, 0);
+        send(HostServerSocket.RevealClueDecision, true);
+
+        send(ServerSocket.SelectClue, 0, 0);
+        assert.ok(builder.snapshot.showCorrectAnswer);
+        send(ServerSocket.SelectClue, 0, 1);
+        assert.ok(!builder.snapshot.showCorrectAnswer);
+    });
+
+    test("signatures survive every other update", () => {
+        const { builder, send } = createBuilder();
+        send(ServerSocket.UpdatePlayerSignatures, { ann: { imageBase64: "image", canvasPath: ["stroke"] } });
+        send(ServerSocket.UpdateSessionPlayers, { ann: new Player("1", "ann") });
+        assert.equal(builder.snapshot.sessionPlayers.ann.signatureImageBase64, "image");
+
+        // only whoever drew it gets the strokes, so an update without them doesn't mean they're gone
+        send(ServerSocket.UpdatePlayerSignatures, { ann: { imageBase64: "new image" } });
+        assert.equal(builder.snapshot.sessionPlayers.ann.signatureImageBase64, "new image");
+        assert.deepEqual(builder.snapshot.sessionPlayers.ann.signatureCanvasPath, ["stroke"]);
+    });
+
+    test("new settings mean that there's a new preview on its way", () => {
+        const { builder, send } = createBuilder();
+        send(HostServerSocket.UpdateGamePreview, ["things"]);
+        send(HostServerSocket.UpdateGameSettingsPreset, TriviaGameSettingsPreset.Party);
+        assert.equal(builder.snapshot.gamePreviewCategoryNames, undefined);
+        send(HostServerSocket.UpdateGamePreview, []);
+        assert.deepEqual(builder.snapshot.gamePreviewCategoryNames, []);
+        send(HostServerSocket.UpdateGamePreview, null);
+        assert.equal(builder.snapshot.gamePreviewCategoryNames, undefined);
+    });
+});
+
+describe("clue view", () => {
+    function createSession(sessionState: SessionState, spotlightResponderID = "") {
+        const triviaRound = TriviaRound.clone(PLACEHOLDER_TRIVIA_ROUND);
+        triviaRound.categories[0].clues[0].bonus = TriviaClueBonus.None;
+
+        const sessionPlayers: SessionPlayers = { ann: new Player("1", "ann"), bob: new Player("2", "bob") };
+        const decide = (playerID: string, decision: TriviaClueDecision, clueIndex = 0) => {
+            const category = triviaRound.categories[0];
+            sessionPlayers[playerID].clueDecisionInfo = new TriviaClueDecisionInfo(category.id, category.name, category.clues[clueIndex], "", decision, 200, false);
+        };
+
+        return { session: { sessionState, spotlightResponderID, sessionPlayers, triviaRound, categoryIndex: 0, clueIndex: 0 }, decide };
+    }
+
+    test("decisions only count for the clue they belong to", () => {
+        const { session, decide } = createSession(SessionState.ClueTossup);
+        decide("ann", TriviaClueDecision.Incorrect, 1);
+        assert.equal(getClueView(session).getDecision(session.sessionPlayers.ann), undefined);
+        assert.ok(getClueView(session).canStillBuzz("ann"));
+
+        decide("ann", TriviaClueDecision.Incorrect);
+        assert.ok(getClueView(session).getDecision(session.sessionPlayers.ann));
+        assert.ok(!getClueView(session).canStillBuzz("ann"));
+        assert.ok(getClueView(session).canStillBuzz("bob"));
+    });
+
+    test("the buzzer stays for as long as there's a chance to use it", () => {
+        for (const [state, canStillBuzz] of [
+            [SessionState.Lobby, false], [SessionState.PromptClueSelection, false], [SessionState.ReadingClueSelection, false],
+            [SessionState.ReadingClue, true], [SessionState.ClueTossup, true]
+        ] as const) {
+            assert.equal(getClueView(createSession(state).session).canStillBuzz("bob"), canStillBuzz, SessionState[state]);
+        }
+
+        const { session, decide } = createSession(SessionState.ReadingClueDecision, "ann");
+        decide("ann", TriviaClueDecision.Incorrect);
+        assert.ok(getClueView(session).canStillBuzz("bob"));
+
+        // ...which could end because of a reversal
+        decide("ann", TriviaClueDecision.Correct);
+        assert.ok(!getClueView(session).canStillBuzz("bob"));
+        assert.ok(!getClueView({ ...session, spotlightResponderID: "" }).canStillBuzz("bob"), "time ran out");
+    });
+
+    test("nobody buzzes in for a bonus, or while they're answering", () => {
+        const { session } = createSession(SessionState.ClueResponse, "ann");
+        assert.ok(!getClueView(session).canStillBuzz("ann"));
+        assert.ok(getClueView(session).canStillBuzz("bob"));
+
+        session.sessionPlayers.bob.state = PlayerState.PromptClueResponse;
+        assert.ok(!getClueView(session).canStillBuzz("bob"));
+
+        session.sessionPlayers.bob.state = PlayerState.Idle;
+        session.triviaRound.categories[0].clues[0].bonus = TriviaClueBonus.AllPlay;
+        assert.ok(!getClueView(session).canStillBuzz("bob"));
+    });
+});

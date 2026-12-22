@@ -1,20 +1,20 @@
 
 import { Box, Button, Heading, Stack, Text } from "@chakra-ui/react";
-import { FinalRevealStage, Player, PlayerResponseType, PlayerSocket, PlayerState, SessionAnnouncement, SessionState, TriviaClueBonus, TriviaClueDecision } from "jparty-shared";
-import { useContext, useEffect, useState } from "react";
+import { FinalRevealStage, Player, PlayerResponseType, PlayerSocket, PlayerState, SessionState, TriviaClueBonus, TriviaClueDecision } from "jparty-shared";
+import { useEffect, useState } from "react";
 import { isMobile } from "react-device-detect";
 
 import { buzzerUnmountTimeMs } from "./PlayerBuzzer";
-import PlayerClue, { useCurrentClue } from "./PlayerClue";
+import PlayerClue from "./PlayerClue";
 import PlayerDecisions from "./PlayerDecisions";
 import PlayerPracticeBuzzer from "./PlayerPracticeBuzzer";
 import PlayerScoreboard, { MAX_COMPACT_SCOREBOARD_PLAYERS } from "./PlayerScoreboard";
 import PlayerScoreStrip from "./PlayerScoreStrip";
-import { LayoutContext } from "../common/Layout";
 import { formatDollarValueString, formatOrdinal, formatPlayerName, getPlace } from "../../misc/client-utils";
 import { socket } from "../../misc/socket";
 import { SESSION_ANNOUNCEMENT_MESSAGES } from "../../misc/ui-constants";
 import { canKeepScreenAwake } from "../../misc/wake-lock";
+import { useClueView, useSession } from "../../session/session-context";
 
 interface PlayerStatus {
     title: string,
@@ -24,17 +24,17 @@ interface PlayerStatus {
 
 interface PlayerIdleProps {
     player: Player,
-    announcement?: SessionAnnouncement,
     setIsEditingSignature: Function,
     promptStartGame?: boolean
 }
 
-export default function PlayerIdle({ player: initialPlayer, announcement, setIsEditingSignature, promptStartGame }: PlayerIdleProps) {
-    const context = useContext(LayoutContext);
+export default function PlayerIdle({ player: initialPlayer, setIsEditingSignature, promptStartGame }: PlayerIdleProps) {
+    const context = useSession();
 
     // props stop updating while this is on its way out, which would leave us with an old player in a new state
-    const player = context.sessionPlayers[socket.id || ""] || initialPlayer;
-    const { triviaClue } = useCurrentClue();
+    const player = context.sessionPlayers[context.ownPlayerID] || initialPlayer;
+    const { announcement } = context;
+    const { triviaClue, isPlaying, spotlightResponder, getDecision } = useClueView();
     const [isLoading, setIsLoading] = useState(false);
 
     const isLobby = context.sessionState === SessionState.Lobby;
@@ -64,14 +64,8 @@ export default function PlayerIdle({ player: initialPlayer, announcement, setIsE
     // a player who isn't being asked to do anything should still be able to tell what's going on
     const getStatus = (): PlayerStatus => {
         const players = Object.values(context.sessionPlayers);
-        const isSpotlight = context.spotlightResponderID === socket.id;
-        const spotlightResponder = context.sessionPlayers[context.spotlightResponderID];
+        const isSpotlight = context.spotlightResponderID === context.ownPlayerID;
         const spotlightName = spotlightResponder && formatPlayerName(spotlightResponder.name);
-
-        const getClueDecision = (responder?: Player) => {
-            const info = responder?.clueDecisionInfo;
-            return (info && triviaClue && (info.clue.id === triviaClue.id)) ? info : undefined;
-        }
 
         // not every announcement has something to say
         const announcementMessage = (announcement !== undefined) && SESSION_ANNOUNCEMENT_MESSAGES[announcement];
@@ -177,9 +171,9 @@ export default function PlayerIdle({ player: initialPlayer, announcement, setIsE
             case SessionState.ReadingClueDecision:
                 {
                     // our own decision is the only one that matters to us, but otherwise show how it went for whoever responded
-                    const info = getClueDecision(player);
+                    const info = getDecision(player);
                     const isOwnDecision = !!info && (isSpotlight || (triviaClue?.bonus === TriviaClueBonus.AllPlay));
-                    const shownInfo = isOwnDecision ? info : getClueDecision(spotlightResponder);
+                    const shownInfo = isOwnDecision ? info : getDecision(spotlightResponder);
 
                     if (!shownInfo) {
                         const playAlongNames = players.filter(player => player.playedAlongCorrectly).map(player => formatPlayerName(player.name));
@@ -192,7 +186,7 @@ export default function PlayerIdle({ player: initialPlayer, announcement, setIsE
                             return { title: `${playAlongNames.join(", ")} got it too`, detail: "Just for pride" };
                         }
 
-                        const didAnyoneAnswer = players.some(getClueDecision);
+                        const didAnyoneAnswer = players.some(getDecision);
 
                         if ((triviaClue?.bonus === TriviaClueBonus.AllWager) && !didAnyoneAnswer) {
                             return { title: "No wagers this time", detail: "Nobody finished above $0" };
@@ -233,8 +227,7 @@ export default function PlayerIdle({ player: initialPlayer, announcement, setIsE
 
     const status = getStatus();
 
-    const isCluePlaying = (context.sessionState >= SessionState.ReadingClueSelection) && (context.sessionState <= SessionState.ReadingClueDecision);
-    const isCrowded = isCluePlaying && (Object.keys(context.sessionPlayers).length > MAX_COMPACT_SCOREBOARD_PLAYERS);
+    const isCrowded = isPlaying && (Object.keys(context.sessionPlayers).length > MAX_COMPACT_SCOREBOARD_PLAYERS);
 
     return (
         <Stack direction={"column"} gap={"1em"}>

@@ -1,19 +1,16 @@
 import { Box, Button, Select, Text } from "@chakra-ui/react";
-import { AudioType, DEFAULT_VOICE_SPEED, HostSocket, MAX_VOICE_SPEED, MIN_VOICE_SPEED, SessionState, VoiceType, VolumeType } from "jparty-shared";
-import { useContext, useEffect, useRef, useState } from "react";
+import { HostSocket, MAX_VOICE_SPEED, MIN_VOICE_SPEED, SessionState, VoiceType, VolumeType } from "jparty-shared";
+import { useEffect, useRef, useState } from "react";
 import { GoMute, GoPlay, GoUnmute } from "react-icons/go";
 
 import { SettingSlider } from "./HostControls";
-import { LayoutContext } from "../common/Layout";
-import {
-    getAutomaticClassicVoice, getAvailableClassicVoices, getClassicVoiceOverrideURI, getVolume, playAudio, playLocalVoice, playSpeechSynthesisVoice,
-    updateClassicVoiceOverrideURI, updateVolume
-} from "../../misc/audio";
-import { loadLocalVoice } from "../../misc/local-voice";
+import { getAutomaticClassicVoice, getAvailableClassicVoices, getClassicVoiceOverrideURI, updateClassicVoiceOverrideURI } from "../../audio/classic-voices";
+import { previewSoundEffects, previewVoice } from "../../audio/host-audio";
+import { getVolume, updateVolume } from "../../audio/volume";
 import { socket } from "../../misc/socket";
+import { useSession } from "../../session/session-context";
 
 const DEFAULT_UNMUTED_VOLUME = 50;
-const VOICE_PREVIEW_LINE = "Welcome to j-party! This is how I'll sound.";
 
 const VOICE_SPEED_SLIDER_MAX = 100;
 const VOICE_SPEED_SLIDER_STEP = 5;
@@ -62,15 +59,10 @@ function VolumeSlider({ label, volumeType, onChangeEnd }: VolumeSliderProps) {
     );
 }
 
-interface HostSoundSettingsProps {
-    voiceType: VoiceType;
-    voiceSpeed: number;
-    modernVoicesDisabled: boolean;
-}
-
-export default function HostSoundSettings({ voiceType, voiceSpeed, modernVoicesDisabled }: HostSoundSettingsProps) {
-    const context = useContext(LayoutContext);
-    const [voiceSpeedPosition, setVoiceSpeedPosition] = useState(voiceSpeedToSliderPosition(voiceSpeed ?? DEFAULT_VOICE_SPEED));
+export default function HostSoundSettings() {
+    const context = useSession();
+    const { voiceType, voiceSpeed, modernVoicesDisabled } = context;
+    const [voiceSpeedPosition, setVoiceSpeedPosition] = useState(voiceSpeedToSliderPosition(voiceSpeed));
     const [classicVoiceURI, setClassicVoiceURI] = useState(getClassicVoiceOverrideURI());
     const [classicVoices, setClassicVoices] = useState(getAvailableClassicVoices());
 
@@ -78,7 +70,8 @@ export default function HostSoundSettings({ voiceType, voiceSpeed, modernVoicesD
     const canPreview = context.sessionState === SessionState.Lobby;
 
     // the server only reads out lines that belong to a game, so these can't be heard ahead of time
-    const isModernVoice = !modernVoicesDisabled && ((voiceType === VoiceType.ModernMasculine) || (voiceType === VoiceType.ModernFeminine));
+    const isStreamed = (type: VoiceType) => !modernVoicesDisabled && ((type === VoiceType.ModernMasculine) || (type === VoiceType.ModernFeminine));
+    const isModernVoice = isStreamed(voiceType);
 
     useEffect(() => {
         setVoiceSpeedPosition(currentPosition => (sliderPositionToVoiceSpeed(currentPosition) === voiceSpeed) ? currentPosition : voiceSpeedToSliderPosition(voiceSpeed));
@@ -98,23 +91,9 @@ export default function HostSoundSettings({ voiceType, voiceSpeed, modernVoicesD
         return () => window.speechSynthesis.removeEventListener("voiceschanged", handleVoicesChanged);
     }, []);
 
-    const previewVoice = (previewVoiceType: VoiceType = voiceType, previewVoiceSpeed: number = sliderPositionToVoiceSpeed(voiceSpeedPosition)) => {
-        if (!canPreview) {
-            return;
-        }
-
-        switch (previewVoiceType) {
-            case VoiceType.LocalFeminine:
-                loadLocalVoice().then(() => playLocalVoice(VOICE_PREVIEW_LINE, previewVoiceSpeed)).catch(console.error);
-                break;
-            case VoiceType.ModernMasculine:
-            case VoiceType.ModernFeminine:
-                if (!isModernVoice) {
-                    playSpeechSynthesisVoice(previewVoiceType, VOICE_PREVIEW_LINE, previewVoiceSpeed);
-                }
-                break;
-            default:
-                playSpeechSynthesisVoice(previewVoiceType, VOICE_PREVIEW_LINE, previewVoiceSpeed);
+    const attemptPreviewVoice = (previewVoiceType: VoiceType = voiceType, previewVoiceSpeed: number = sliderPositionToVoiceSpeed(voiceSpeedPosition)) => {
+        if (canPreview && !isStreamed(previewVoiceType)) {
+            previewVoice(previewVoiceType, previewVoiceSpeed);
         }
     }
 
@@ -162,13 +141,13 @@ export default function HostSoundSettings({ voiceType, voiceSpeed, modernVoicesD
         }
 
         socket.emit(HostSocket.UpdateVoiceType, newVoiceType);
-        previewVoice(newVoiceType);
+        attemptPreviewVoice(newVoiceType);
     }
 
     const selectVoiceSpeed = (sliderPosition: number) => {
         const newVoiceSpeed = sliderPositionToVoiceSpeed(sliderPosition);
         socket.emit(HostSocket.UpdateVoiceSpeed, newVoiceSpeed);
-        previewVoice(voiceType, newVoiceSpeed);
+        attemptPreviewVoice(voiceType, newVoiceSpeed);
     }
 
     return (
@@ -177,8 +156,8 @@ export default function HostSoundSettings({ voiceType, voiceSpeed, modernVoicesD
                 <Text className={"setting-group-name"}>Volume</Text>
                 <VolumeSlider label={"Everything"} volumeType={VolumeType.Master} />
                 <VolumeSlider label={"Music"} volumeType={VolumeType.Music} />
-                <VolumeSlider label={"Host"} volumeType={VolumeType.Voice} onChangeEnd={() => previewVoice()} />
-                <VolumeSlider label={"Sound effects"} volumeType={VolumeType.SoundEffects} onChangeEnd={() => canPreview && playAudio(AudioType.Buzz)} />
+                <VolumeSlider label={"Host"} volumeType={VolumeType.Voice} onChangeEnd={() => attemptPreviewVoice()} />
+                <VolumeSlider label={"Sound effects"} volumeType={VolumeType.SoundEffects} onChangeEnd={() => canPreview && previewSoundEffects()} />
             </Box>
 
             <Box className={"setting-group"}>
@@ -196,7 +175,7 @@ export default function HostSoundSettings({ voiceType, voiceSpeed, modernVoicesD
                     max={VOICE_SPEED_SLIDER_MAX} step={VOICE_SPEED_SLIDER_STEP} isDisabled={context.isSpectator} onChange={setVoiceSpeedPosition} onChangeEnd={selectVoiceSpeed} />
 
                 {canPreview && !isModernVoice && (
-                    <Button onClick={() => previewVoice()} className={"secondary-button"} leftIcon={<GoPlay size={"1.2em"} />} width={"100%"}>Hear the host</Button>
+                    <Button onClick={() => attemptPreviewVoice()} className={"secondary-button"} leftIcon={<GoPlay size={"1.2em"} />} width={"100%"}>Hear the host</Button>
                 )}
             </Box>
         </Box>

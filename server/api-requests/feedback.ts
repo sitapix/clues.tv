@@ -4,7 +4,7 @@ import nodemailer from "nodemailer";
 import { Socket } from "socket.io";
 
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log";
-import { getSession } from "../session/session-utils";
+import { getSession } from "../session/sessions";
 
 const feedbackEmail = process.env.FEEDBACK_EMAIL;
 const feedbackEmailPassword = process.env.FEEDBACK_EMAIL_PASSWORD;
@@ -20,8 +20,8 @@ const transporter = (feedbackEmail && feedbackEmailPassword) ? nodemailer.create
 const MAX_FEEDBACK_MESSAGE_LENGTH = 2000;
 const FEEDBACK_COOLDOWN_MS = 30 * 1000;
 
-// timeouts can't be serialized, signatures are huge, and client IDs are private
-const SESSION_DUMP_IGNORED_KEYS = ["timeoutInfo", "signatureImageBase64", "signatureCanvasPath", "clientID", "correctClientIDs", "reversalVoterIDs"];
+// signatures are huge, and client IDs are private
+const SESSION_DUMP_IGNORED_KEYS = ["signatureImageBase64", "signatureCanvasPath", "clientID", "correctClientIDs", "reversalVoterIDs"];
 
 export function handleSubmitFeedback(socket: Socket, feedback: Feedback, callback: (success: boolean) => any) {
     if (!feedback || (typeof feedback.message !== "string") || !feedback.message.trim()) {

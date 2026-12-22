@@ -3,12 +3,12 @@ import {
     HostSocket, NORMAL_GAME_SETTINGS, NORMAL_SINGLE_ROUND_SETTINGS, PARTY_GAME_SETTINGS, SessionState, TEST_GAME_SETTINGS, TriviaGameDifficulty,
     TriviaGameSettings, TriviaRoundSettings
 } from "jparty-shared";
-import { useContext, useState } from "react";
+import { useState } from "react";
 
 import { ChoiceButton, ClueYearSlider, SettingSlider } from "./HostControls";
 import RoundSettings from "./RoundSettings";
-import { LayoutContext } from "../common/Layout";
 import { socket } from "../../misc/socket";
+import { useSession } from "../../session/session-context";
 
 const GENERATE_GAME_TIMEOUT_MS = 30000;
 
@@ -20,14 +20,13 @@ interface GameSettingsProps {
 }
 
 export default function GameSettings({ onCloseHostMenu }: GameSettingsProps) {
-    const context = useContext(LayoutContext);
+    const context = useSession();
     const [gameSettings, setGameSettings] = useState(TriviaGameSettings.clone(lastGameSettings));
     const [selectedRoundIndex, setSelectedRoundIndex] = useState(0);
     const [isLoading, setIsLoading] = useState(false);
 
     const isLobby = context.sessionState === SessionState.Lobby;
     const isDisabled = context.isSpectator || !isLobby;
-    const rating = gameSettings.getRating();
 
     // change a copy, otherwise we'd be editing the presets
     const updateGameSettings = (update: (newGameSettings: TriviaGameSettings) => void) => {
@@ -137,7 +136,7 @@ export default function GameSettings({ onCloseHostMenu }: GameSettingsProps) {
                 <Box textAlign={"left"}>
                     <Text><b>{gameSettings.getTotalNumClues()} clues</b>, about {gameSettings.getEstimatedGameDuration()} minutes</Text>
                     <Text className={"setting-description"}>
-                        {rating.isRated ? "Counts for the leaderboard" : `Won't count for the leaderboard: ${rating.notRatedReason}`}
+                        Custom games don't count for the leaderboard
                     </Text>
                 </Box>
 

@@ -1,11 +1,11 @@
 import { Box } from "@chakra-ui/react";
 import { SessionState, TriviaRound } from "jparty-shared";
-import { ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CSSTransition } from "react-transition-group";
 
 import FitText from "../common/FitText";
-import { LayoutContext } from "../common/Layout";
 import HostBoard, { getBoardPanelID } from "./HostBoard";
+import { useSession } from "../../session/session-context";
 
 import "../../style/components/HostRound.css";
 
@@ -22,7 +22,7 @@ interface HostRoundProps {
 
 // the board is always here, and everything else is a monitor that grows until it fills the screen
 export default function HostRound({ triviaRound, readingCategoryIndex, card, hideBoard }: HostRoundProps) {
-    const context = useContext(LayoutContext);
+    const context = useSession();
 
     const roundRef = useRef<HTMLDivElement>(null);
     const categoryCardsRef = useRef(null);

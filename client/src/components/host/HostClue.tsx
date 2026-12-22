@@ -1,16 +1,16 @@
 
 import { Box, Heading, Text } from "@chakra-ui/react";
 import { Player, PlayerResponseType, SessionState, TriviaCategory, TriviaClue, TriviaClueBonus } from "jparty-shared";
-import { useContext, useRef } from "react";
+import { useRef } from "react";
 import { CSSTransition } from "react-transition-group";
 
 import HostScoreStrip from "./HostScoreStrip";
 import ResponderInfo from "./ResponderInfo";
 import FitText from "../common/FitText";
 import FormattedDollarValue from "../common/FormattedDollarValue";
-import { LayoutContext } from "../common/Layout";
 import { formatDollarValueString } from "../../misc/client-utils";
 import { DebugCommand, handleDebugCommand } from "../../misc/debug-command";
+import { useClueView, useSession } from "../../session/session-context";
 
 import "../../style/components/HostClue.css";
 
@@ -27,13 +27,12 @@ export default function HostClue({ triviaCategory, triviaClue, showCorrectAnswer
     const correctAnswerRef = useRef(null);
     const frozenSpotlightResponderRef = useRef<Player | undefined>(undefined);
 
-    const context = useContext(LayoutContext);
+    const context = useSession();
 
     const showQuestion = context.sessionState !== SessionState.ReadingClueSelection;
-    const isWagerBonus = (triviaClue.bonus === TriviaClueBonus.Wager) || (triviaClue.bonus === TriviaClueBonus.AllWager);
-    let showClueDecision = false;
+    const clueView = useClueView();
 
-    let spotlightResponder = context.spotlightResponderID ? context.sessionPlayers[context.spotlightResponderID] : undefined;
+    let spotlightResponder: Player | undefined = clueView.spotlightResponder;
 
     if (context.sessionState === SessionState.ReadingClueDecision) {
         if (spotlightResponder) {
@@ -47,9 +46,7 @@ export default function HostClue({ triviaCategory, triviaClue, showCorrectAnswer
         frozenSpotlightResponderRef.current = undefined;
     }
 
-    if (spotlightResponder && spotlightResponder.clueDecisionInfo && context.sessionState === SessionState.ReadingClueDecision) {
-        showClueDecision = context.debugMode || (spotlightResponder.clueDecisionInfo.clue.id === triviaClue.id);
-    }
+    const showClueDecision = (context.sessionState === SessionState.ReadingClueDecision) && !!clueView.getDecision(spotlightResponder);
 
     // only show the correct answer if either: 1) nobody responded or 2) someone did respond and we're also showing their decision
     showCorrectAnswer = showCorrectAnswer && (triviaClue.isAllPlayClue() || showClueDecision || !spotlightResponder);
@@ -61,7 +58,7 @@ export default function HostClue({ triviaCategory, triviaClue, showCorrectAnswer
         <Box id={"clue"} className={isChecking ? "checking" : ""}>
             <Box id={"clue-header"} onClick={() => handleDebugCommand(DebugCommand.UpdateSessionState, SessionState.PromptClueSelection)}>
                 <Heading size={"lg"} className={"category-text"}>
-                    {triviaCategory.name}{!isWagerBonus && <> for <span className={"gold-text"}>{formatDollarValueString(triviaClue.value)}</span></>}
+                    {triviaCategory.name}{!triviaClue.isWagerClue() && <> for <span className={"gold-text"}>{formatDollarValueString(triviaClue.value)}</span></>}
                 </Heading>
                 <Text fontSize={"1.25em"}><i>From {triviaClue.year}</i></Text>
             </Box>
@@ -78,7 +75,8 @@ export default function HostClue({ triviaCategory, triviaClue, showCorrectAnswer
             </Box>
 
             <Box id={"correct-answer-box"}>
-                <CSSTransition nodeRef={correctAnswerRef} in={showCorrectAnswer} timeout={250} classNames={"correct-answer"} appear mountOnEnter>
+                {/* start over with every clue. otherwise the last answer would turn into this clue's answer on its way out */}
+                <CSSTransition key={triviaClue.id} nodeRef={correctAnswerRef} in={showCorrectAnswer} timeout={250} classNames={"correct-answer"} appear mountOnEnter>
                     <Box ref={correctAnswerRef} height={"100%"}>
                         <FitText text={triviaClue.answer} maxFontSizeEm={2.75} minFontSizeEm={1} className={"board-text gold-text"} />
                     </Box>

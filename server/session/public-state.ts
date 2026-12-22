@@ -1,6 +1,9 @@
 
 import { createHash } from "crypto";
-import { FinalRevealStage, Player, PlayerResponses, PlayerResponseType, PlayerState, SessionPlayers, SessionState, SocketID, TriviaClueBonus, TriviaRound } from "jparty-shared";
+import {
+    countsForLeaderboard, FinalRevealStage, Player, PlayerResponses, PlayerResponseType, PlayerState, SessionPlayers, SessionState, SocketID,
+    TriviaClueBonus, TriviaClueDecisionInfo, TriviaRound
+} from "jparty-shared";
 
 import { Session } from "./session.js";
 
@@ -43,6 +46,13 @@ function getPublicResponses(player: Player): PlayerResponses {
     };
 }
 
+// this player already responded, but there might be other players who haven't yet. so this describes the clue without giving away its answer,
+// or the client IDs of whoever got it right
+function getPublicClueDecisionInfo(info: TriviaClueDecisionInfo) {
+    const { id, question, value, difficulty, year, bonus, completed } = info.clue;
+    return { ...info, clue: { id, question, answer: "", value, difficulty, year, bonus, completed } };
+}
+
 // optionally specify a viewer, who's allowed to see their own response
 export function getPublicPlayers(session: Session, viewerID?: SocketID) {
     const publicPlayers: SessionPlayers = {};
@@ -59,9 +69,8 @@ export function getPublicPlayers(session: Session, viewerID?: SocketID) {
             signatureImageBase64: "",
             signatureCanvasPath: [],
             responses: hideResponse ? getPublicResponses(player) : player.responses,
-
-            // this player already responded, but there might be other players who haven't yet
-            clueDecisionInfo: player.clueDecisionInfo && { ...player.clueDecisionInfo, clue: { ...player.clueDecisionInfo.clue, answer: "" } },
+            clueDecisionInfo: player.clueDecisionInfo && getPublicClueDecisionInfo(player.clueDecisionInfo),
+            isLeaderboardGame: countsForLeaderboard(session.preparation.preset),
 
             // wager limits are only relevant to the player who's wagering
             maxWager: (player.state === PlayerState.PromptWager) ? player.maxWager : 0

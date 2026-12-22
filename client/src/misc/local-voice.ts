@@ -8,7 +8,6 @@ const SAMPLE_RATE = 24000;
 // this has to fit inside of the server's base voice duration estimate, with enough time left over to fall back to another voice
 const SYNTHESIS_TIMEOUT_MS = 2000;
 
-let worker: Worker | undefined;
 let loadPromise: Promise<Worker> | undefined;
 let nextRequestID = 1;
 
@@ -17,31 +16,39 @@ export function loadLocalVoice(): Promise<Worker> {
         return loadPromise;
     }
 
-    loadPromise = new Promise<Worker>((resolve, reject) => {
-        const newWorker = new Worker(WORKER_URL, { type: "module" });
-        worker = newWorker;
+    const worker = new Worker(WORKER_URL, { type: "module" });
 
-        newWorker.onerror = () => reject(new Error("local voice worker failed to start"));
-        newWorker.onmessage = ({ data }) => {
-            if (data.op === "loaded") {
-                resolve(newWorker);
+    const newLoadPromise = new Promise<Worker>((resolve, reject) => {
+        // forget about a worker that didn't work out, so that the next voice line can try again with a new one.
+        // it could still crash after it's done loading, and it won't ever respond to anything after that
+        const discard = (message: string) => {
+            worker.terminate();
+
+            if (loadPromise === newLoadPromise) {
+                loadPromise = undefined;
             }
-            else if (data.op === "error") {
-                reject(new Error(data.message));
+
+            reject(new Error(message));
+        }
+
+        let isLoaded = false;
+
+        worker.onerror = () => discard("local voice worker crashed");
+        worker.onmessage = ({ data }) => {
+            if (data.op === "loaded") {
+                isLoaded = true;
+                resolve(worker);
+            }
+            else if ((data.op === "error") && !isLoaded) {
+                discard(data.message);
             }
         };
 
-        newWorker.postMessage({ op: "load", model: "v3" });
-    }).catch((e) => {
-        // forget about the failed attempt so that the next voice line can try again
-        worker?.terminate();
-        worker = undefined;
-        loadPromise = undefined;
-
-        throw e;
+        worker.postMessage({ op: "load", model: "v3" });
     });
 
-    return loadPromise;
+    loadPromise = newLoadPromise;
+    return newLoadPromise;
 }
 
 function encodeWav(chunks: Float32Array[]) {

@@ -99,6 +99,7 @@ export class Player {
     state: PlayerState;
     score: number;
     earnedReversalScore: number;
+    isLeaderboardGame?: boolean; // only filled in for clients
     tossupWeight: number;
     positionChange: number;
     minWager: number;

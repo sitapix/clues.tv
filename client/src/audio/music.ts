@@ -1,0 +1,272 @@
+import { AudioType, VolumeType } from "jparty-shared";
+
+import { createAudio } from "./create-audio";
+import { getEffectiveVolume, onVolumeChange } from "./volume";
+
+import GameMusic1MP3 from "../assets/game-music-1.mp3";
+import GameMusic2MP3 from "../assets/game-music-2.mp3";
+import GameMusic3MP3 from "../assets/game-music-3.mp3";
+import LobbyMusicMP3 from "../assets/lobby-music.mp3";
+import ThinkingMusicMP3 from "../assets/thinking-music.mp3";
+
+// music fades from one track to the next, and there's only ever one playing at a time
+
+const musicAudios: { [key in AudioType]?: HTMLAudioElement } = {
+    [AudioType.LobbyMusic]: createAudio(LobbyMusicMP3),
+    [AudioType.GameMusic]: createAudio(GameMusic1MP3),
+    [AudioType.GameMusic2]: createAudio(GameMusic2MP3),
+    [AudioType.GameMusic3]: createAudio(GameMusic3MP3),
+    [AudioType.ThinkingMusic]: createAudio(ThinkingMusicMP3)
+};
+
+const GAME_MUSIC_ROTATION = [AudioType.GameMusic, AudioType.GameMusic2, AudioType.GameMusic3];
+let currentGameMusicAudioType = GAME_MUSIC_ROTATION[0];
+
+const MUSIC_FADE_IN_DURATION_MS = 800;
+const MUSIC_FADE_OUT_DURATION_MS = 800;
+const MUSIC_FADE_TICK_MS = 50;
+const THINKING_MUSIC_ENDING_SEC = 5;
+
+const musicFadeLevels: { [key in AudioType]?: number } = {
+    [AudioType.LobbyMusic]: 0,
+    [AudioType.GameMusic]: 0,
+    [AudioType.GameMusic2]: 0,
+    [AudioType.GameMusic3]: 0,
+    [AudioType.ThinkingMusic]: 0
+};
+
+let currentMusicAudioType: AudioType | undefined;
+let musicFadeInterval: ReturnType<typeof setTimeout> | undefined;
+
+let pendingMusicAudioType: AudioType | undefined;
+
+let musicPlaying = false;
+const muteStateListeners = new Set<(muted: boolean) => void>();
+
+let musicEndingAfterCurrentTrack = false;
+
+// once this is set, the current track is the last one
+export function setMusicEndingAfterCurrentTrack(ending: boolean) {
+    musicEndingAfterCurrentTrack = ending;
+}
+
+const MUSIC_SILENCE_GRACE_MS = 500;
+let musicSilenceTimeout: ReturnType<typeof setTimeout> | undefined;
+
+// whatever was playing when the game was paused
+let pausedMusicAudios: HTMLAudioElement[] | undefined;
+
+// whatever should be playing once the game isn't paused anymore, if that's something else
+let queuedMusicAudioType: AudioType | undefined;
+
+export function setMusicPaused(paused: boolean) {
+    if (paused === !!pausedMusicAudios) {
+        return;
+    }
+
+    if (paused) {
+        pausedMusicAudios = Object.values(musicAudios).filter(audio => !!audio && !audio.paused);
+        pausedMusicAudios.forEach(audio => audio.pause());
+        return;
+    }
+
+    const audios = pausedMusicAudios || [];
+    pausedMusicAudios = undefined;
+
+    const currentMusicAudio = (currentMusicAudioType !== undefined) ? musicAudios[currentMusicAudioType] : undefined;
+    audios.filter(audio => audio === currentMusicAudio).forEach(audio => audio.play().catch(() => recomputeMusicPlaying()));
+
+    if (queuedMusicAudioType !== undefined) {
+        const audioType = queuedMusicAudioType;
+        queuedMusicAudioType = undefined;
+        playMusic(audioType);
+    }
+}
+
+function isAnyMusicPlaying() {
+    return Object.values(musicAudios).some((audio) => !!audio && !audio.paused);
+}
+
+function setMusicPlaying(playing: boolean) {
+    if (playing === musicPlaying) {
+        return;
+    }
+
+    musicPlaying = playing;
+    muteStateListeners.forEach((listener) => listener(!musicPlaying));
+}
+
+function recomputeMusicPlaying() {
+    if (isAnyMusicPlaying()) {
+        if (musicSilenceTimeout) {
+            clearTimeout(musicSilenceTimeout);
+            musicSilenceTimeout = undefined;
+        }
+
+        setMusicPlaying(true);
+        return;
+    }
+
+    if (musicEndingAfterCurrentTrack || pausedMusicAudios) {
+        return;
+    }
+
+    // nothing's playing right now. wait out a short grace period before considering ourselves muted, so that
+    // momentary silence between tracks doesn't briefly reveal the mute icon
+    if (!musicPlaying || musicSilenceTimeout) {
+        return;
+    }
+
+    musicSilenceTimeout = setTimeout(() => {
+        musicSilenceTimeout = undefined;
+
+        if (!isAnyMusicPlaying()) {
+            setMusicPlaying(false);
+        }
+    }, MUSIC_SILENCE_GRACE_MS);
+}
+
+for (const audio of Object.values(musicAudios)) {
+    if (!audio) {
+        continue;
+    }
+
+    audio.addEventListener("playing", recomputeMusicPlaying);
+    audio.addEventListener("pause", recomputeMusicPlaying);
+    audio.addEventListener("ended", recomputeMusicPlaying);
+}
+
+musicAudios[AudioType.ThinkingMusic]?.addEventListener("ended", () => {
+    if (pendingMusicAudioType !== undefined) {
+        const nextAudioType = pendingMusicAudioType;
+        pendingMusicAudioType = undefined;
+        playMusic(nextAudioType);
+    }
+});
+
+GAME_MUSIC_ROTATION.forEach((audioType, rotationIndex) => {
+    musicAudios[audioType]?.addEventListener("ended", () => {
+        const nextAudioType = GAME_MUSIC_ROTATION[(rotationIndex + 1) % GAME_MUSIC_ROTATION.length];
+
+        currentGameMusicAudioType = nextAudioType;
+
+        if (currentMusicAudioType === audioType) {
+            playMusic(nextAudioType);
+        }
+    });
+});
+
+export function subscribeToMuteState(listener: (muted: boolean) => void) {
+    muteStateListeners.add(listener);
+    listener(!musicPlaying);
+
+    return () => {
+        muteStateListeners.delete(listener);
+    };
+}
+
+const DEFAULT_BASE_VOLUME = 0.5;
+
+// override per-track if a particular mp3 is unusually loud or quiet
+const baseVolumeOverrides: { [key in AudioType]?: number } = {
+    [AudioType.GameMusic]: 0.05625,
+    [AudioType.GameMusic2]: 0.05625,
+    [AudioType.GameMusic3]: 0.05625,
+    [AudioType.ThinkingMusic]: 0.25,
+};
+
+function applyMusicVolume(audioType: AudioType) {
+    const musicAudio = musicAudios[audioType];
+    if (musicAudio) {
+        musicAudio.volume = getEffectiveVolume(VolumeType.Music, (baseVolumeOverrides[audioType] ?? DEFAULT_BASE_VOLUME) * (musicFadeLevels[audioType] ?? 0));
+    }
+}
+
+function tickMusicFade() {
+    let anyStillFading = false;
+
+    for (const audioTypeKey of Object.keys(musicAudios)) {
+        const audioType = parseInt(audioTypeKey) as AudioType;
+        const target = (audioType === currentMusicAudioType) ? 1 : 0;
+        const level = musicFadeLevels[audioType] ?? 0;
+
+        if (level === target) {
+            continue;
+        }
+
+        const durationMs = (target > level) ? MUSIC_FADE_IN_DURATION_MS : MUSIC_FADE_OUT_DURATION_MS;
+        const step = (durationMs > 0) ? (MUSIC_FADE_TICK_MS / durationMs) : 1;
+        const newLevel = (target > level) ? Math.min(level + step, 1) : Math.max(level - step, 0);
+
+        musicFadeLevels[audioType] = newLevel;
+        applyMusicVolume(audioType);
+
+        // this track is done fading out, so it can stop playing for real
+        if (newLevel === 0) {
+            musicAudios[audioType]?.pause();
+        }
+
+        if (newLevel !== target) {
+            anyStillFading = true;
+        }
+    }
+
+    if (!anyStillFading && musicFadeInterval) {
+        clearInterval(musicFadeInterval);
+        musicFadeInterval = undefined;
+    }
+}
+
+onVolumeChange(() => {
+    for (const audioTypeKey of Object.keys(musicAudios)) {
+        applyMusicVolume(parseInt(audioTypeKey) as AudioType);
+    }
+});
+
+export function playMusic(audioType: AudioType) {
+    if (audioType === AudioType.GameMusic) {
+        audioType = currentGameMusicAudioType;
+    }
+
+    if (musicEndingAfterCurrentTrack && GAME_MUSIC_ROTATION.includes(audioType)) {
+        return;
+    }
+
+    const musicAudio = musicAudios[audioType];
+    if (!musicAudio) {
+        return;
+    }
+
+    if (pausedMusicAudios) {
+        queuedMusicAudioType = audioType;
+        return;
+    }
+
+    // let thinking music play its last few notes. if everyone finished early, it fades out like any other music
+    const thinkingMusic = musicAudios[AudioType.ThinkingMusic];
+    const isThinkingMusicEnding = !!thinkingMusic && !thinkingMusic.paused && ((thinkingMusic.duration - thinkingMusic.currentTime) <= THINKING_MUSIC_ENDING_SEC);
+    if ((audioType !== AudioType.ThinkingMusic) && isThinkingMusicEnding) {
+        pendingMusicAudioType = audioType;
+        return;
+    }
+
+    currentMusicAudioType = audioType;
+    pendingMusicAudioType = undefined;
+
+    if (musicAudio.paused || !musicAudio.currentTime) {
+        applyMusicVolume(audioType);
+
+        // game music tracks don't loop themselves; their "ended" listeners chain to the next track in the rotation
+        musicAudio.loop = (audioType === AudioType.LobbyMusic);
+
+        if (audioType === AudioType.ThinkingMusic) {
+            musicAudio.currentTime = 0;
+        }
+
+        musicAudio.play().catch(() => recomputeMusicPlaying());
+    }
+
+    if (!musicFadeInterval) {
+        musicFadeInterval = setInterval(tickMusicFade, MUSIC_FADE_TICK_MS);
+    }
+}

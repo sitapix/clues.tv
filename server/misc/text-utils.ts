@@ -45,6 +45,12 @@ export function formatClueResponse(response: string) {
     return formatText(response).slice(0, MAX_RESPONSE_LENGTH);
 }
 
+// i.e. "ann, bob and cat"
+export function joinWithAnd(texts: string[]) {
+    const last = texts.at(-1) ?? "";
+    return (texts.length > 1) ? `${texts.slice(0, -1).join(", ")} and ${last}` : last;
+}
+
 // captures every quoted segment in a category name (i.e. `hollowed "ground"` -> ["ground"])
 export function getQuotedCategoryTexts(categoryName: string) {
     return [...categoryName.matchAll(/["“”]([^"“”]+)["“”]/g)].map(match => match[1].trim());

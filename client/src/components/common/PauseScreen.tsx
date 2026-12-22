@@ -1,10 +1,10 @@
 import { Button, Flex, Text } from "@chakra-ui/react";
 import { HostSocket, PauseReason, SessionState } from "jparty-shared";
-import { useContext, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
-import { LayoutContext } from "./Layout";
 import { socket } from "../../misc/socket";
 import { Layer } from "../../misc/ui-constants";
+import { useSession } from "../../session/session-context";
 
 import "../../style/components/PauseScreen.css";
 
@@ -12,7 +12,7 @@ import "../../style/components/PauseScreen.css";
 const SHOW_DISCONNECTED_DELAY_MS = 1000;
 
 export default function PauseScreen() {
-    const context = useContext(LayoutContext);
+    const context = useSession();
     const [isVisible, setIsVisible] = useState(false);
 
     const { pauseReason, isPlayer, isSpectator } = context;

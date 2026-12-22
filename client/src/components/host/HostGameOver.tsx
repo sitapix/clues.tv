@@ -1,18 +1,17 @@
 import { Button, Flex, Heading } from "@chakra-ui/react";
-import { AudioType, HostSocket, SessionState } from "jparty-shared";
-import { useContext, useRef } from "react";
+import { HostSocket, SessionState } from "jparty-shared";
+import { useRef } from "react";
 
 import HostScoreboard from "./HostScoreboard";
-import { LayoutContext } from "../common/Layout";
-import { stopAudio } from "../../misc/audio";
 import { formatPlayerName, getPlace } from "../../misc/client-utils";
 import { emitLeaveSession } from "../../misc/leave-session";
 import { socket } from "../../misc/socket";
+import { useSession } from "../../session/session-context";
 
 import "../../style/components/HostGameOver.css";
 
 export default function HostGameOver() {
-    const context = useContext(LayoutContext);
+    const context = useSession();
 
     // everyone's score resets as soon as the next game is on its way
     const finalSessionPlayersRef = useRef(context.sessionPlayers);
@@ -32,11 +31,6 @@ export default function HostGameOver() {
         return (winners.length > 1) ? "It's a tie!" : `${formatPlayerName(winners[0].name)} wins!`;
     }
 
-    const emitPlayAgain = () => {
-        socket.emit(HostSocket.PlayAgain);
-        stopAudio(AudioType.LongApplause);
-    }
-
     return (
         <Flex id={"game-over"}>
             <Heading id={"game-over-title"} className={"title-text"}>{getTitle()}</Heading>
@@ -44,7 +38,7 @@ export default function HostGameOver() {
             <HostScoreboard sessionPlayers={finalSessionPlayersRef.current} />
 
             <Flex id={"game-over-buttons"}>
-                {!context.isSpectator && <Button onClick={emitPlayAgain} className={"play-again-button"} size={"lg"}>Play again</Button>}
+                {!context.isSpectator && <Button onClick={() => socket.emit(HostSocket.PlayAgain)} className={"play-again-button"} size={"lg"}>Play again</Button>}
                 <Button onClick={() => emitLeaveSession(false)} className={"leave-button"} size={"lg"}>Leave</Button>
             </Flex>
         </Flex>

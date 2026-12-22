@@ -1,201 +1,32 @@
 
-import { CheatSocket, HostServerSocket, ServerSocket, SessionAnnouncement, SessionState, SessionTimeoutType, TriviaClueBonus, TriviaClueDecision, VoiceLineType } from "jparty-shared";
+import { CheatSocket } from "jparty-shared";
 import { Socket } from "socket.io";
 
-import { playVoiceLine } from "./audio.js";
-import { attemptForceSelectFinalClue, recursiveReadCategoryName } from "./handle-player-event.js";
-import { Session } from "./session.js";
-import { emitServerError, emitStateUpdate, emitToHosts, emitTriviaRoundUpdate, getSession, restartTimeout, showAnnouncement, startClueSelectionNudge, startPositionChangeAnimation } from "./session-utils.js";
-import { io } from "../controller.js";
+import { getSocketGame, runSafely } from "./client-connections.js";
+import { GameFlow } from "./game-flow.js";
 
 const CHEAT_MONEY_INCREMENT = 100;
 
-function handleAdjustMoney(socket: Socket, sessionName: string, increment: number) {
-    let session = getSession(sessionName);
-    if (!session || !session.players[socket.id]) {
-        return;
-    }
-
-    const decision = (increment > 0) ? TriviaClueDecision.Correct : TriviaClueDecision.Incorrect;
-    session.updatePlayerScore(socket.id, Math.abs(increment), decision);
-
-    startPositionChangeAnimation(sessionName);
-}
-
-function completeRoundExceptFirstCategory(session: Session, roundIndex: number) {
-    const round = session.triviaGame?.rounds[roundIndex];
-    if (!round) {
-        return;
-    }
-
-    for (let categoryIndex = 1; categoryIndex < round.categories.length; categoryIndex++) {
-        const category = round.categories[categoryIndex];
-
-        for (let clueIndex = 0; clueIndex < category.clues.length; clueIndex++) {
-            if (category.clues[clueIndex].bonus === TriviaClueBonus.Wager) {
-                session.wagerBonusCount++;
-            }
-
-            round.setClueCompleted(categoryIndex, clueIndex);
-        }
+function handleAdjustMoney(socket: Socket, game: GameFlow, amount: number) {
+    if (game.session.players[socket.id]) {
+        game.adjustScore(socket.id, amount);
     }
 }
 
-function handleSkipToRound(socket: Socket, sessionName: string, targetRoundIndex: number, completeBoard: boolean = false) {
-    let session = getSession(sessionName);
-    if (!session || !session.triviaGame) {
-        return;
-    }
-
-    if ((session.state === SessionState.Lobby) || (session.state === SessionState.GameOver)) {
-        return;
-    }
-
-    // only skip forward
-    if ((targetRoundIndex <= session.roundIndex) || (targetRoundIndex >= session.triviaGame.rounds.length)) {
-        return;
-    }
-
-    session.stopAllTimeouts();
-    io.in(sessionName).emit(ServerSocket.StopTimeout);
-    session.setCurrentAnnouncement(undefined);
-    io.in(sessionName).emit(HostServerSocket.HideAnnouncement, true);
-
-    session.roundIndex = targetRoundIndex;
-    session.wagerBonusCount = (targetRoundIndex === 1) ? 1 : 3;
-
-    if (completeBoard) {
-        completeRoundExceptFirstCategory(session, targetRoundIndex);
-    }
-
-    session.resetClueSelection();
-    session.resetPlayerSubmissions();
-
-    emitToHosts(sessionName, HostServerSocket.UpdateReadingCategoryIndex, -1);
-    emitStateUpdate(sessionName);
-
-    const announcement = session.isFinalRound() ? SessionAnnouncement.StartFinalRound : SessionAnnouncement.StartRound;
-
-    if (session.isFinalRound()) {
-        emitTriviaRoundUpdate(sessionName);
-
-        const didForceSelectFinalClue = attemptForceSelectFinalClue(sessionName);
-        if (didForceSelectFinalClue) {
-            return;
-        }
-    }
-
-    showAnnouncement(sessionName, announcement, () => {
-        let session = getSession(sessionName);
-        if (!session) {
-            return;
-        }
-
-        emitTriviaRoundUpdate(sessionName);
-
-        const didForceSelectFinalClue = attemptForceSelectFinalClue(sessionName);
-        if (didForceSelectFinalClue) {
-            return;
-        }
-
-        session.readCategoryNames();
-        emitStateUpdate(sessionName);
-        recursiveReadCategoryName(sessionName);
-    });
+const handlers: Record<CheatSocket, (socket: Socket, game: GameFlow) => void> = {
+    [CheatSocket.AddMoney]: (socket, game) => handleAdjustMoney(socket, game, CHEAT_MONEY_INCREMENT),
+    [CheatSocket.SubtractMoney]: (socket, game) => handleAdjustMoney(socket, game, -CHEAT_MONEY_INCREMENT),
+    [CheatSocket.SkipToEndOfRound1]: (_, game) => game.skipToEndOfRound(0),
+    [CheatSocket.SkipToRound2]: (_, game) => game.skipToRound(1),
+    [CheatSocket.SkipToEndOfRound2]: (_, game) => game.skipToEndOfRound(1),
+    [CheatSocket.SkipToRound3]: (_, game) => game.skipToRound(2),
+    [CheatSocket.SkipCategoryNames]: (_, game) => game.skipCategoryNames(),
+    [CheatSocket.SkipTimeout]: (_, game) => game.skipTimer()
 }
 
-function handleSkipToEndOfRound(socket: Socket, sessionName: string, targetRoundIndex: number) {
-    let session = getSession(sessionName);
-    if (!session || !session.triviaGame) {
-        return;
-    }
-
-    if ((session.state === SessionState.Lobby) || (session.state === SessionState.GameOver)) {
-        return;
-    }
-
-    if ((targetRoundIndex < session.roundIndex) || (targetRoundIndex >= session.triviaGame.rounds.length)) {
-        return;
-    }
-
-    if (targetRoundIndex > session.roundIndex) {
-        handleSkipToRound(socket, sessionName, targetRoundIndex, true /* completeBoard */);
-        return;
-    }
-
-    session.stopAllTimeouts();
-    io.in(sessionName).emit(ServerSocket.StopTimeout);
-    session.setCurrentAnnouncement(undefined);
-    io.in(sessionName).emit(HostServerSocket.HideAnnouncement, true);
-
-    completeRoundExceptFirstCategory(session, targetRoundIndex);
-
-    session.resetClueSelection();
-    session.resetPlayerSubmissions();
-
-    emitToHosts(sessionName, HostServerSocket.UpdateReadingCategoryIndex, -1);
-    emitTriviaRoundUpdate(sessionName);
-
-    const didForceSelectFinalClue = attemptForceSelectFinalClue(sessionName);
-    if (!didForceSelectFinalClue) {
-        session.promptClueSelection();
-        playVoiceLine(sessionName, VoiceLineType.PromptClueSelection);
-        startClueSelectionNudge(sessionName);
-    }
-
-    emitStateUpdate(sessionName);
-}
-
-// skip to the part where someone gets to pick a clue
-function handleSkipCategoryNames(socket: Socket, sessionName: string) {
-    let session = getSession(sessionName);
-    if (!session || (session.state !== SessionState.ReadingCategoryNames) || !session.timeoutInfo[SessionTimeoutType.ReadingCategoryName]) {
-        return;
-    }
-
-    // pretend that we're already on the last one
-    session.readingCategoryIndex = session.getCurrentRound()!.settings.numCategories - 1;
-    restartTimeout(sessionName, SessionTimeoutType.ReadingCategoryName, 0);
-}
-
-function handleSkipTimeout(socket: Socket, sessionName: string) {
-    let session = getSession(sessionName);
-    if (!session) {
-        return;
-    }
-
-    if (session.timeoutInfo[SessionTimeoutType.TossupWindow]) {
-        restartTimeout(sessionName, SessionTimeoutType.TossupWindow, 0);
-        return;
-    }
-
-    for (const timeoutType in session.timeoutInfo) {
-        // this one isn't holding anything up
-        if (parseInt(timeoutType) === SessionTimeoutType.ClueSelectionNudge) {
-            continue;
-        }
-
-        restartTimeout(sessionName, parseInt(timeoutType), 0);
-    }
-}
-
-const handlers: Record<CheatSocket, Function> = {
-    [CheatSocket.AddMoney]: (socket: Socket, sessionName: string) => handleAdjustMoney(socket, sessionName, CHEAT_MONEY_INCREMENT),
-    [CheatSocket.SubtractMoney]: (socket: Socket, sessionName: string) => handleAdjustMoney(socket, sessionName, -CHEAT_MONEY_INCREMENT),
-    [CheatSocket.SkipToEndOfRound1]: (socket: Socket, sessionName: string) => handleSkipToEndOfRound(socket, sessionName, 0),
-    [CheatSocket.SkipToRound2]: (socket: Socket, sessionName: string) => handleSkipToRound(socket, sessionName, 1),
-    [CheatSocket.SkipToEndOfRound2]: (socket: Socket, sessionName: string) => handleSkipToEndOfRound(socket, sessionName, 1),
-    [CheatSocket.SkipToRound3]: (socket: Socket, sessionName: string) => handleSkipToRound(socket, sessionName, 2),
-    [CheatSocket.SkipCategoryNames]: (socket: Socket, sessionName: string) => handleSkipCategoryNames(socket, sessionName),
-    [CheatSocket.SkipTimeout]: (socket: Socket, sessionName: string) => handleSkipTimeout(socket, sessionName)
-}
-
-export default function handleCheatEvent(socket: Socket, event: CheatSocket, ...args: any[]) {
-    try {
-        const sessionName = (socket as any).sessionName;
-        handlers[event](socket, sessionName, ...args);
-    }
-    catch (e) {
-        emitServerError(e, socket);
+export default function handleCheatEvent(socket: Socket, event: CheatSocket) {
+    const game = getSocketGame(socket);
+    if (game) {
+        runSafely(socket, () => handlers[event](socket, game));
     }
 }

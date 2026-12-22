@@ -1,13 +1,12 @@
 
 import { Box, Text } from "@chakra-ui/react";
-import { ServerSocket, SessionTimeoutType } from "jparty-shared";
+import { SessionTimeoutType } from "jparty-shared";
 import { useEffect, useRef, useState } from "react";
 import { isMobile } from "react-device-detect";
 import { CSSTransition } from "react-transition-group";
 
-import { addMockSocketEventHandler, removeMockSocketEventHandler } from "../../misc/mock-socket";
-import { estimateClientTimeMs, socket } from "../../misc/socket";
 import { Layer } from "../../misc/ui-constants";
+import { ActionWindow, useActionWindow } from "../../session/action-window";
 
 import "../../style/components/Timer.css";
 
@@ -24,69 +23,31 @@ interface TimerProps {
 export default function Timer({ small = isMobile }: TimerProps) {
     const timerRef = useRef(null);
 
-    const [currentTimeoutType, setCurrentTimeoutType] = useState<SessionTimeoutType | undefined>();
-    const lastTimeoutTypeRef = useRef<SessionTimeoutType | undefined>(undefined);
-    const [currentTimeoutOpenTimeMs, setCurrentTimeoutOpenTimeMs] = useState(0);
-    const [currentTimeoutEndTimeMs, setCurrentTimeoutEndTimeMs] = useState(0);
-    const [windowOpen, setWindowOpen] = useState(false);
+    const actionWindow = useActionWindow();
     const [timeMs, setTimeMs] = useState(Date.now());
 
     useEffect(() => {
         const interval = setInterval(() => setTimeMs(Date.now()), 250);
-
-        socket.on(ServerSocket.StartTimeout, handleStartTimeout);
-        socket.on(ServerSocket.StopTimeout, handleStopTimeout);
-
-        addMockSocketEventHandler(ServerSocket.StartTimeout, handleStartTimeout);
-
-        return () => {
-            clearInterval(interval);
-            socket.off(ServerSocket.StartTimeout, handleStartTimeout);
-            socket.off(ServerSocket.StopTimeout, handleStopTimeout);
-
-            removeMockSocketEventHandler(ServerSocket.StartTimeout, handleStartTimeout);
-        };
+        return () => clearInterval(interval);
     }, []);
 
-    const handleStartTimeout = (timeoutType: SessionTimeoutType, openTimeMs: number, closeTimeMs: number) => {
-        setCurrentTimeoutType(timeoutType);
-        lastTimeoutTypeRef.current = timeoutType;
-        setCurrentTimeoutOpenTimeMs(estimateClientTimeMs(openTimeMs));
-        setCurrentTimeoutEndTimeMs(estimateClientTimeMs(closeTimeMs));
+    // hold on to the last one, so that the timer doesn't flash "0" on its way out
+    const lastWindowRef = useRef<ActionWindow | undefined>(undefined);
+    if (actionWindow) {
+        lastWindowRef.current = actionWindow;
     }
 
-    const handleStopTimeout = () => {
-        setCurrentTimeoutType(undefined);
-        // hold on to the end time, so that the timer doesn't flash "0" on its way out
-    }
+    const { type, openTimeMs, closeTimeMs } = lastWindowRef.current || { type: undefined, openTimeMs: 0, closeTimeMs: 0 };
 
-    // don't show the timer until the window is actually open
-    useEffect(() => {
-        if (currentTimeoutType === undefined) {
-            setWindowOpen(false);
-            return;
-        }
+    const timeRemainingSec = Math.max(Math.round((closeTimeMs - Math.max(timeMs, openTimeMs)) / 1000), 0);
+    const isLowOnTime = timeRemainingSec <= ((type === SessionTimeoutType.BuzzWindow) ? LOW_BUZZ_TIME_REMAINING_SEC : LOW_TIME_REMAINING_SEC);
 
-        const remainingMs = currentTimeoutOpenTimeMs - Date.now();
-        if (remainingMs <= 0) {
-            setWindowOpen(true);
-            return;
-        }
-
-        setWindowOpen(false);
-
-        const timeout = setTimeout(() => setWindowOpen(true), remainingMs);
-        return () => clearTimeout(timeout);
-    }, [currentTimeoutType, currentTimeoutOpenTimeMs]);
-
-    const timeRemainingSec = Math.max(Math.round((currentTimeoutEndTimeMs - Math.max(timeMs, currentTimeoutOpenTimeMs)) / 1000), 0);
-    const isLowOnTime = timeRemainingSec <= ((lastTimeoutTypeRef.current === SessionTimeoutType.BuzzWindow) ? LOW_BUZZ_TIME_REMAINING_SEC : LOW_TIME_REMAINING_SEC);
-
+    // don't show the timer until the window is actually open.
     // no need to wait for a "stop timeout" message from the server if we know the timer expired
-    const isExpired = timeMs >= currentTimeoutEndTimeMs;
+    const isExpired = timeMs >= closeTimeMs;
 
     return (
-        <CSSTransition nodeRef={timerRef} in={windowOpen && !isExpired} timeout={500} classNames={"timer"}
+        <CSSTransition nodeRef={timerRef} in={!!actionWindow?.isOpen && !actionWindow.isOnHold && !isExpired} timeout={500} classNames={"timer"}
             appear mountOnEnter unmountOnExit>
 
             <Box ref={timerRef}>

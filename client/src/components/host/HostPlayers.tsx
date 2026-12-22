@@ -1,14 +1,14 @@
 import { Box, Button, Flex, Text } from "@chakra-ui/react";
 import { getSortedSessionPlayerIDs, HostSocket, SessionState, SocketID } from "jparty-shared";
-import { useContext, useState } from "react";
+import { useState } from "react";
 
-import { LayoutContext } from "../common/Layout";
 import Signature from "../common/Signature";
 import { formatDollarValueString, formatPlayerName } from "../../misc/client-utils";
 import { socket } from "../../misc/socket";
+import { useSession } from "../../session/session-context";
 
 export default function HostPlayers() {
-    const context = useContext(LayoutContext);
+    const context = useSession();
     const [removingPlayerID, setRemovingPlayerID] = useState<SocketID | undefined>();
 
     const isInGame = (context.sessionState !== SessionState.Lobby) && (context.sessionState !== SessionState.GameOver);

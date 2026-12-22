@@ -1,24 +1,19 @@
 
 import { Box, Button, Flex, Stack, Text } from "@chakra-ui/react";
-import { MAX_EARNED_REVERSAL_SCORE_FOR_LEADERBOARD, PlayerSocket, SessionState, SocketID, TriviaClueBonus, TriviaClueDecision } from "jparty-shared";
-import { useContext, useState } from "react";
+import { canReverseDecision, getNumRequiredReversalVotes, PlayerSocket, SessionState, SocketID, TriviaClueDecision, wouldReversalDisqualify } from "jparty-shared";
+import { useState } from "react";
 
 import { MAX_COMPACT_SCOREBOARD_PLAYERS } from "./PlayerScoreboard";
-import { LayoutContext } from "../common/Layout";
 import { formatDollarValueString, formatPlayerName } from "../../misc/client-utils";
 import { socket } from "../../misc/socket";
-
-// reversing a decision takes a majority of the players who are here right now
-function getNumRequiredVoters(numPlayers: number) {
-    return Math.floor(numPlayers / 2) + 1;
-}
+import { useSession } from "../../session/session-context";
 
 interface ClueDecisionInfoProps {
     playerID: SocketID
 }
 
 export default function ClueDecisionInfo({ playerID }: ClueDecisionInfoProps) {
-    const context = useContext(LayoutContext);
+    const context = useSession();
 
     const [isConfirmingVote, setIsConfirmingVote] = useState(false);
 
@@ -37,15 +32,10 @@ export default function ClueDecisionInfo({ playerID }: ClueDecisionInfoProps) {
 
     // voting info
     const numCurrentVoters = info.reversalVoterIDs.filter(voterID => context.sessionPlayers[voterID]?.connected).length;
-    const numRequiredVoters = getNumRequiredVoters(Object.values(context.sessionPlayers).filter(player => player.connected).length);
+    const numRequiredVoters = getNumRequiredReversalVotes(Object.values(context.sessionPlayers).filter(player => player.connected).length);
 
-    const hasVotedToReverseDecision = info.reversalVoterIDs.includes(socket.id || "");
-    const canVoteToReverseDecision = !hasVotedToReverseDecision && (info.decision !== TriviaClueDecision.NeedsMoreDetail) && !info.isReversal && (info.clue.bonus !== TriviaClueBonus.AllWager);
-
-    // check to see if this responder is currently qualified for the leaderboard, and that this reversal would grant them enough money to disqualify them
-    const wasRuledIncorrect = info.decision === TriviaClueDecision.Incorrect;
-    const isResponderQualified = player.earnedReversalScore <= MAX_EARNED_REVERSAL_SCORE_FOR_LEADERBOARD;
-    const needsConfirmation = wasRuledIncorrect && isResponderQualified && ((player.earnedReversalScore + info.clueValue) > MAX_EARNED_REVERSAL_SCORE_FOR_LEADERBOARD);
+    const hasVotedToReverseDecision = info.reversalVoterIDs.includes(context.ownPlayerID);
+    const canVoteToReverseDecision = !hasVotedToReverseDecision && canReverseDecision(info);
 
     const emitVoteToReverseDecision = () => {
         setIsConfirmingVote(false);
@@ -55,7 +45,7 @@ export default function ClueDecisionInfo({ playerID }: ClueDecisionInfoProps) {
     }
 
     const handleVoteClick = () => {
-        if (needsConfirmation) {
+        if (wouldReversalDisqualify(player)) {
             setIsConfirmingVote(true);
         }
         else {

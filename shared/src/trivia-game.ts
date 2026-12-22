@@ -1,5 +1,4 @@
 
-import { Player } from "./session-constants";
 import { TriviaClueBonus, TriviaClueDecision, TriviaClueDifficulty } from "./trivia-game-constants";
 import { TriviaGameSettings, TriviaRoundSettings } from "./trivia-game-settings";
 
@@ -240,11 +239,12 @@ export class TriviaClue {
         return false;
     }
 
-    updateClueDecision(responder: Player) {
-        this.correctClientIDs = (this.correctClientIDs || []).filter(correctClientID => correctClientID !== responder.clientID);
+    // remember who got this right, so we can tell when someone clears an entire category
+    setCorrectResponder(clientID: string, isCorrect: boolean) {
+        this.correctClientIDs = (this.correctClientIDs || []).filter(correctClientID => correctClientID !== clientID);
 
-        if (responder.clueDecisionInfo?.decision === TriviaClueDecision.Correct) {
-            this.correctClientIDs.push(responder.clientID);
+        if (isCorrect) {
+            this.correctClientIDs.push(clientID);
         }
     }
 }

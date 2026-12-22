@@ -1,0 +1,125 @@
+
+import { SessionTimeoutType, SocketID } from "jparty-shared";
+
+// a short period of time where players may buzz in or respond. it's scheduled a little ahead of time, so that it opens on every screen at once.
+// see "scheduled action windows" in documentation/overview.md
+export class ActionWindow {
+    // even a badly desynced player gets their full window, but a frozen client can only hold up everyone else for this long
+    static MAX_OPEN_DELAY_MS = 5000;
+
+    static MIN_OPEN_DELAY_MS = 500;
+    static OPEN_SLACK_MS = 250;
+    static CLOSE_SLACK_MS = 500;
+
+    // clocks are only synced to within a few milliseconds of each other, so a perfectly timed buzz can look like it's early
+    static EARLY_TOLERANCE_MS = 50;
+
+    // how much of a buzz's delay we're willing to blame on the connection instead of the player
+    static MAX_LATENCY_CREDIT_MS = 500;
+    static LATENCY_CREDIT_SLACK_MS = 100;
+
+    // clients use this to tell us which window they're confirming
+    id = 0;
+    type: SessionTimeoutType | undefined;
+
+    private openTimeMs = 0;
+    private durationMs = 0;
+
+    private scheduledTimeMs = 0;
+
+    // how long it took to hear back from each player once we told them about this window
+    private confirmationTimesMs = new Map<SocketID, number>();
+
+    // the players who haven't confirmed that they know about this window yet. undefined once we've stopped waiting for them
+    private unconfirmedPlayerIDs: SocketID[] | undefined;
+
+    schedule(type: SessionTimeoutType, durationMs: number, playerIDs: SocketID[]) {
+        this.id++;
+        this.type = type;
+        this.durationMs = durationMs;
+        this.scheduledTimeMs = Date.now();
+        this.openTimeMs = this.scheduledTimeMs + ActionWindow.MAX_OPEN_DELAY_MS;
+        this.confirmationTimesMs.clear();
+        this.unconfirmedPlayerIDs = playerIDs;
+    }
+
+    // before this, any action must have come from a hacked or misbehaving client. the window isn't live on anyone's screen yet
+    get isOpen() {
+        return Date.now() >= this.openTimeMs;
+    }
+
+    // buzzing in is a race, so it's normal for someone to be right on time
+    get isOpenForBuzzing() {
+        return Date.now() >= (this.openTimeMs - ActionWindow.EARLY_TOLERANCE_MS);
+    }
+
+    get times() {
+        return { openTimeMs: this.openTimeMs, closeTimeMs: this.openTimeMs + this.durationMs };
+    }
+
+    // how long to wait before we stop accepting actions. includes some extra time for the last ones to reach us
+    get remainingMs() {
+        return (this.times.closeTimeMs - Date.now()) + ActionWindow.CLOSE_SLACK_MS;
+    }
+
+    confirm(playerID: SocketID, windowID: number) {
+        if ((windowID !== this.id) || !this.unconfirmedPlayerIDs?.includes(playerID)) {
+            return;
+        }
+
+        this.unconfirmedPlayerIDs = this.unconfirmedPlayerIDs.filter(unconfirmedPlayerID => unconfirmedPlayerID !== playerID);
+        this.confirmationTimesMs.set(playerID, Math.max(Date.now() - this.scheduledTimeMs, 0));
+    }
+
+    // once everyone who's still connected knows about this window, there's no reason to wait any longer. returns true if it'll open sooner now
+    accelerate(isConnected: (playerID: SocketID) => boolean) {
+        if (!this.unconfirmedPlayerIDs || this.unconfirmedPlayerIDs.some(isConnected)) {
+            return false;
+        }
+
+        this.unconfirmedPlayerIDs = undefined;
+
+        const slowestConfirmationMs = Math.max(0, ...this.confirmationTimesMs.values());
+        const openDelayMs = Math.max(ActionWindow.MIN_OPEN_DELAY_MS, (slowestConfirmationMs / 2) + ActionWindow.OPEN_SLACK_MS);
+        const newOpenTimeMs = Date.now() + openDelayMs;
+
+        if (newOpenTimeMs >= this.openTimeMs) {
+            return false;
+        }
+
+        this.openTimeMs = newOpenTimeMs;
+        return true;
+    }
+
+    // how long this player took to act once the window was open. phones know exactly when it happened, but we can't just take their word for it.
+    // their connection only explains so much of the delay
+    getReactionTimeMs(playerID: SocketID, claimedReactionTimeMs: unknown) {
+        const latestReactionTimeMs = Math.max(Date.now() - this.openTimeMs, 0);
+
+        if ((typeof claimedReactionTimeMs !== "number") || !Number.isFinite(claimedReactionTimeMs)) {
+            return latestReactionTimeMs;
+        }
+
+        const confirmationTimeMs = this.confirmationTimesMs.get(playerID) ?? 0;
+        const latencyCreditMs = Math.min(confirmationTimeMs + ActionWindow.LATENCY_CREDIT_SLACK_MS, ActionWindow.MAX_LATENCY_CREDIT_MS);
+        const earliestReactionTimeMs = Math.max(latestReactionTimeMs - latencyCreditMs, 0);
+
+        return Math.min(Math.max(claimedReactionTimeMs, earliestReactionTimeMs), latestReactionTimeMs);
+    }
+
+    // these are points in real time, so they have to move forward by however much time we missed
+    postpone(durationMs: number) {
+        this.openTimeMs += durationMs;
+        this.scheduledTimeMs += durationMs;
+    }
+
+    updatePlayerSocketID(oldPlayerID: SocketID, newPlayerID: SocketID) {
+        this.unconfirmedPlayerIDs = this.unconfirmedPlayerIDs?.map(playerID => (playerID === oldPlayerID) ? newPlayerID : playerID);
+
+        const confirmationTimeMs = this.confirmationTimesMs.get(oldPlayerID);
+        if (confirmationTimeMs !== undefined) {
+            this.confirmationTimesMs.delete(oldPlayerID);
+            this.confirmationTimesMs.set(newPlayerID, confirmationTimeMs);
+        }
+    }
+}

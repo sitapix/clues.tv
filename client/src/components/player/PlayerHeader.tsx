@@ -1,14 +1,13 @@
 import { Box, Flex, Text } from "@chakra-ui/react";
 import { Player } from "jparty-shared";
-import { useContext } from "react";
 
-import { LayoutContext } from "../common/Layout";
 import Signature from "../common/Signature";
 import { formatDollarValueString, formatOrdinal, getPlace } from "../../misc/client-utils";
+import { useSession } from "../../session/session-context";
 
 // a player should never have to go looking for how they're doing
 export default function PlayerHeader({ player }: { player: Player }) {
-    const context = useContext(LayoutContext);
+    const context = useSession();
 
     const scores = Object.values(context.sessionPlayers).map(sessionPlayer => sessionPlayer.score);
     const place = getPlace(player.score, scores);

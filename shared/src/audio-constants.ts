@@ -78,7 +78,7 @@ export enum VoiceLineType {
 }
 
 // "voice line variables" are used to inject live game data into voice lines without needing to construct voice line strings during runtime
-// voice line randomization and variable data injection happens on the server in session-utils::playVoiceLine
+// voice line randomization and variable data injection happens on the server in voice-lines::chooseVoiceLine
 export enum VoiceLineVariable {
     RoundNumber = "{roundNumber}",
     ReadingCategoryName = "{readingCategoryName}",
