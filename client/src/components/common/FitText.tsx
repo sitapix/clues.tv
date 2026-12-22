@@ -53,7 +53,7 @@ export default function FitText({ text, maxFontSizeEm, minFontSizeEm, className,
     // if the text doesn't fit at its smallest size, "safe" centering makes sure that the top of it can still be scrolled to
     return (
         <Box ref={containerRef} width={"100%"} height={"100%"} minHeight={0} display={"flex"} justifyContent={"center"} alignItems={"safe center"} overflow={"auto"}>
-            <Box ref={textRef} className={className} width={"100%"} lineHeight={1.12}>
+            <Box ref={textRef} className={`fit-text ${className ?? ""}`} width={"100%"}>
                 {children ?? text}
             </Box>
         </Box>

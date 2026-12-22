@@ -62,15 +62,12 @@
     }
 }
 
-#category-box,
-#question-box,
 #logo-box,
 #game-settings-preset-box,
 #leaderboard-box,
 #joined-players-box,
 #game-over-box,
 #responder-info-box,
-.announcement-box,
 .scoreboard-player-box,
 .timer-wrapper {
     will-change: transform;

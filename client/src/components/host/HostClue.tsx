@@ -1,13 +1,15 @@
 
-import { Box, Heading, Stack } from "@chakra-ui/react";
-import { Player, PlayerResponseType, SessionState, TriviaCategory, TriviaClue } from "jparty-shared";
+import { Box, Heading, Text } from "@chakra-ui/react";
+import { Player, PlayerResponseType, SessionState, TriviaCategory, TriviaClue, TriviaClueBonus } from "jparty-shared";
 import { useContext, useRef } from "react";
 import { CSSTransition } from "react-transition-group";
 
-import CategoryBox from "./CategoryBox";
 import ResponderInfo from "./ResponderInfo";
 import FitText from "../common/FitText";
+import FormattedDollarValue from "../common/FormattedDollarValue";
 import { LayoutContext } from "../common/Layout";
+import { formatDollarValueString } from "../../misc/client-utils";
+import { DebugCommand, handleDebugCommand } from "../../misc/debug-command";
 
 import "../../style/components/HostClue.css";
 
@@ -20,13 +22,13 @@ interface HostClueProps {
 }
 
 export default function HostClue({ triviaCategory, triviaClue, showCorrectAnswer, numSubmittedResponders, numResponders }: HostClueProps) {
-    const questionBoxRef = useRef(null);
     const correctAnswerRef = useRef(null);
     const frozenSpotlightResponderRef = useRef<Player | undefined>(undefined);
 
     const context = useContext(LayoutContext);
 
     const showQuestion = context.sessionState !== SessionState.ReadingClueSelection;
+    const isWagerBonus = (triviaClue.bonus === TriviaClueBonus.Wager) || (triviaClue.bonus === TriviaClueBonus.AllWager);
     let showClueDecision = false;
 
     let spotlightResponder = context.spotlightResponderID ? context.sessionPlayers[context.spotlightResponderID] : undefined;
@@ -51,37 +53,37 @@ export default function HostClue({ triviaCategory, triviaClue, showCorrectAnswer
     showCorrectAnswer = showCorrectAnswer && (triviaClue.isAllPlayClue() || showClueDecision || !spotlightResponder);
 
     return (
-        <Stack direction={"column"}>
-            <CategoryBox triviaCategory={triviaCategory} triviaClue={triviaClue} />
+        <Box id={"clue"}>
+            <Box id={"clue-header"} onClick={() => handleDebugCommand(DebugCommand.UpdateSessionState, SessionState.PromptClueSelection)}>
+                <Heading size={"lg"} className={"category-text"}>
+                    {triviaCategory.name}{!isWagerBonus && <> for <span className={"gold-text"}>{formatDollarValueString(triviaClue.value)}</span></>}
+                </Heading>
+                <Text fontSize={"1.1em"}><i>From the year {triviaClue.year}</i></Text>
+            </Box>
 
-            <Box margin={"0.25em"} />
+            {/* it's still a dollar value from the board until the clue is read */}
+            <Box id={"clue-text"}>
+                {showQuestion ? (
+                    <FitText key={"question"} text={triviaClue.question} maxFontSizeEm={4.5} minFontSizeEm={1.25} className={"board-text"} />
+                ) : (
+                    <FitText key={"value"} text={`${triviaClue.value}`} maxFontSizeEm={16} minFontSizeEm={4}>
+                        <FormattedDollarValue value={triviaClue.value} />
+                    </FitText>
+                )}
+            </Box>
 
-            <Box height={"50vh"} width={"70vw"} marginLeft={"auto"} marginRight={"auto"} position={"relative"}>
-                <CSSTransition nodeRef={questionBoxRef} in={showQuestion} timeout={{ enter: 1050, exit: 1000 }} classNames={"question-box"}
-                    appear mountOnEnter unmountOnExit>
-
-                    <Box ref={questionBoxRef} id={"question-box"} className={"box screen"}>
-                        <Box id={"question-text-box"}>
-                            <FitText text={triviaClue.question} maxFontSizeEm={4} minFontSizeEm={1.25} className={"board-text"} />
-                        </Box>
-
-                        <CSSTransition nodeRef={correctAnswerRef} in={showCorrectAnswer} timeout={500} classNames={"correct-answer"} appear mountOnEnter>
-                            <Box ref={correctAnswerRef} id={"correct-answer"}>
-                                <Heading size={"lg"} className={"board-text"}>
-                                    {triviaClue.answer}
-                                </Heading>
-                            </Box>
-                        </CSSTransition>
+            <Box id={"correct-answer-box"}>
+                <CSSTransition nodeRef={correctAnswerRef} in={showCorrectAnswer} timeout={250} classNames={"correct-answer"} appear mountOnEnter>
+                    <Box ref={correctAnswerRef} height={"100%"}>
+                        <FitText text={triviaClue.answer} maxFontSizeEm={2.75} minFontSizeEm={1} className={"board-text gold-text"} />
                     </Box>
                 </CSSTransition>
             </Box>
 
-            <Box margin={"0.25em"} />
-
-            <Box height={"7em"}>
+            <Box height={"7.5em"} flexShrink={0}>
                 <ResponderInfo triviaClue={triviaClue} responder={spotlightResponder} responseType={PlayerResponseType.Clue} showClueDecision={showClueDecision}
                     numSubmittedResponders={numSubmittedResponders} numResponders={numResponders} />
             </Box>
-        </Stack>
+        </Box>
     );
 }

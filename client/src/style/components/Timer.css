@@ -5,6 +5,8 @@
 }
 
 #desktop-timer-wrapper {
+    top: 1.5em;
+    left: 1.5em;
     height: 6em;
     width: 6em;
 }

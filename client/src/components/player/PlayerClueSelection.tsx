@@ -112,7 +112,7 @@ export default function PlayerClueSelection() {
                 <Stack direction={"row"} justifyContent={"center"} alignItems={"center"}>
                     {ArrowButton("Previous category", <FaArrowLeft />, nextLeftCategoryIndex)}
 
-                    <Box id={"selected-category-box"} className={"child-box screen"} aria-live={"polite"}>
+                    <Box id={"selected-category-box"} className={"child-box screen category-text"} aria-live={"polite"}>
                         {triviaCategory?.name.toUpperCase()}
                     </Box>
 
@@ -127,8 +127,8 @@ export default function PlayerClueSelection() {
                 </Stack>
 
                 {triviaCategory?.clues.map((clue: TriviaClue, index: number) => !clue.completed && (
-                    <button key={index} className={"child-box screen board-text dollar-value clue-value-button"} onClick={() => emitSelectClue(index)}>
-                        <FormattedDollarValue value={clue.value} signOffsetY={"-3%"} />
+                    <button key={index} className={"child-box screen clue-value-button"} onClick={() => emitSelectClue(index)}>
+                        <FormattedDollarValue value={clue.value} />
                     </button>
                 ))}
             </Stack>

@@ -17,26 +17,19 @@
 .board-column {
     display: flex;
     flex-direction: column;
-    transition: transform 1s ease-in-out;
-    will-change: transform;
 }
 
-.board-column.even {
-    transform: translateY(-100vh);
+/* values don't fade in, they just turn on. the board stops using this as soon as it's full */
+.board-value-fill {
+    animation: board-value-on 60ms linear both;
 }
 
-.board-column.odd {
-    transform: translateY(100vh);
-}
+@keyframes board-value-on {
+    from {
+        opacity: 0;
+    }
 
-.session-state-appear-active .board-column.visible,
-.session-state-appear-done .board-column.visible,
-.session-state-enter-active .board-column.visible,
-.session-state-enter-done .board-column.visible {
-    transform: translateY(0);
-}
-
-.session-state-appear-active .board-column.visible,
-.session-state-enter-active .board-column.visible {
-    transition-delay: 50ms;
+    to {
+        opacity: 1;
+    }
 }

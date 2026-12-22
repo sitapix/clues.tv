@@ -32,10 +32,6 @@ body {
     outline: black solid 2px;
 }
 
-.dollar-sign {
-    display: inline-block;
-    font-size: 0.75em;
-}
 .box,
 .mobile-box,
 .child-box {
@@ -54,8 +50,43 @@ body {
     text-shadow: 0.04em 0.06em 0 black;
 }
 
+/* measured from a real clue: the shadow is about 12% as deep as the letters are tall. the layers make it solid instead of a floating copy */
+.screen .board-text,
+.screen .board-text *,
+.screen .announcement-text {
+    text-shadow:
+        0.015em 0.015em 0 black, 0.03em 0.03em 0 black, 0.045em 0.045em 0 black,
+        0.06em 0.06em 0 black, 0.075em 0.075em 0 black, 0.09em 0.09em 0.01em black;
+}
+
+.screen .box:not(.screen) * {
+    text-shadow: none;
+}
+
+:where(.fit-text) {
+    line-height: 1.12;
+}
+
+/* text gets smaller to make room for a long word, instead of splitting it in half */
+.fit-text {
+    overflow-wrap: normal;
+}
+
+.gold-text,
 .dollar-value {
     color: var(--jeopardy-yellow);
+}
+
+.screen .category-text,
+.screen .category-text *,
+.screen.category-text {
+    text-shadow: 0.02em 0.02em 0 black, 0.04em 0.045em 0.02em black;
+}
+
+/* the shadow on the board's numbers is about 7% as deep as they are tall, with a slightly soft edge */
+.screen .dollar-value,
+.screen .dollar-value * {
+    text-shadow: 0.025em 0.02em 0 black, 0.05em 0.045em 0 black, 0.075em 0.065em 0.03em black;
 }
 
 .mobile-box .logo-text {

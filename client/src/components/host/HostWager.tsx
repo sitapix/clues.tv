@@ -3,8 +3,8 @@ import { Box, Text } from "@chakra-ui/react";
 import { PlayerResponseType, TriviaCategory, TriviaClue } from "jparty-shared";
 import { useContext } from "react";
 
-import CategoryBox from "./CategoryBox";
 import ResponderInfo from "./ResponderInfo";
+import FitText from "../common/FitText";
 import { LayoutContext } from "../common/Layout";
 
 import "../../style/components/HostWager.css";
@@ -22,17 +22,17 @@ export default function HostWager({ triviaCategory, triviaClue, numSubmittedResp
     const spotlightResponder = context.spotlightResponderID ? context.sessionPlayers[context.spotlightResponderID] : undefined;
 
     return (
-        <>
-            <Text id={"wager-category-preamble"} fontSize={"2em"} color={"white"} textShadow={"2px 2px black"}>
-                The category will be...
-            </Text>
-            <Box margin={"0.5em"} />
+        <Box id={"wager"}>
+            <Text fontSize={"2em"} flexShrink={0}>The category is</Text>
 
-            <CategoryBox triviaCategory={triviaCategory} triviaClue={triviaClue} />
-            <Box margin={"1em"} />
+            <Box id={"wager-category"}>
+                <FitText text={triviaCategory.name} maxFontSizeEm={10} minFontSizeEm={2} className={"category-text"} />
+            </Box>
 
-            <ResponderInfo triviaClue={triviaClue} responder={spotlightResponder} responseType={PlayerResponseType.Wager}
+            <Box height={"7.5em"} flexShrink={0}>
+                <ResponderInfo triviaClue={triviaClue} responder={spotlightResponder} responseType={PlayerResponseType.Wager}
                     numSubmittedResponders={numSubmittedResponders} numResponders={numResponders} />
-        </>
+            </Box>
+        </Box>
     );
 }

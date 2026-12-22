@@ -1,0 +1,77 @@
+#host-round {
+    position: relative;
+    height: 100vh;
+    width: 100vw;
+    overflow: hidden;
+
+    /* cards grow out of the center of the screen unless we know which panel they came from */
+    --panel-x: 40vw;
+    --panel-y: 40vh;
+    --panel-scale-x: 0.2;
+    --panel-scale-y: 0.2;
+}
+
+.round-card {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    transform-origin: top left;
+}
+
+/* the same black frame that's around every panel on the board */
+.monitor {
+    border: 0.75em solid black;
+}
+
+.category-cards-strip {
+    display: flex;
+    height: 100%;
+    width: max-content;
+    transition: transform 0.7s cubic-bezier(0.45, 0, 0.2, 1);
+}
+
+.category-card {
+    flex-shrink: 0;
+    height: 100vh;
+    width: 100vw;
+    padding: 4em 10vw;
+}
+
+/* anims */
+
+.category-cards-appear,
+.category-cards-enter,
+.clue-card-appear,
+.clue-card-enter {
+    animation: zoom-from-panel 0.6s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+.category-cards-exit {
+    animation: zoom-to-panel 0.5s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+/* once a clue is over, it's just a quick cut back to the board */
+.clue-card-exit,
+.session-state-exit #host-round {
+    animation: fade-in 0.2s linear reverse both;
+}
+
+@keyframes zoom-from-panel {
+    from {
+        transform: translate(var(--panel-x), var(--panel-y)) scale(var(--panel-scale-x), var(--panel-scale-y));
+    }
+
+    to {
+        transform: none;
+    }
+}
+
+@keyframes zoom-to-panel {
+    from {
+        transform: none;
+    }
+
+    to {
+        transform: translate(var(--panel-x), var(--panel-y)) scale(var(--panel-scale-x), var(--panel-scale-y));
+    }
+}

@@ -1,35 +1,12 @@
-/* category box anims */
-
-.session-state-appear #category-box,
-.session-state-enter #category-box {
-    animation-name: slide-from-top;
-    animation-duration: 1s;
-    animation-delay: 50ms;
-    animation-timing-function: ease-in-out;
-    animation-fill-mode: both;
+#wager {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    padding: 2em 0 1.25em;
 }
 
-.session-state-exit #category-box {
-    animation-name: slide-from-top;
-    animation-duration: 1s;
-    animation-timing-function: ease-in-out;
-    animation-direction: reverse;
-    animation-fill-mode: both;
-}
-
-/* wager category preamble anims */
-
-#wager-category-preamble {
-    animation-name: fade-in;
-    animation-duration: 0.75s;
-    animation-delay: 1.05s;
-    animation-fill-mode: both;
-}
-
-.session-state-exit #wager-category-preamble {
-    animation-name: fade-in;
-    animation-duration: 0.5s;
-    animation-direction: reverse;
-    animation-fill-mode: both;
-    animation-delay: 0.5s;
+#wager-category {
+    flex: 1;
+    min-height: 0;
+    padding: 1em 12vw;
 }

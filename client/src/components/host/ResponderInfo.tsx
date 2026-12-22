@@ -158,13 +158,13 @@ export default function ResponderInfo({ triviaClue, responder, responseType, sho
         }
     }
 
-    let timeout: number | { enter: number, exit: number } = 1000;
+    let timeout: number | { enter: number, exit: number } = { enter: 200, exit: 150 };
     if (responderInfoState === "none") {
         timeout = 0;
     }
     else if (responderInfoState === "buzz-prompt") {
         // get out of the way immediately, because everyone's waiting to see who buzzed in
-        timeout = { enter: 1000, exit: 0 };
+        timeout = { enter: 200, exit: 0 };
     }
 
     return (

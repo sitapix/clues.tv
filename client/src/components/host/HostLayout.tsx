@@ -5,11 +5,11 @@ import { useContext, useEffect, useRef, useState } from "react";
 import { GoMute } from "react-icons/go";
 import { CSSTransition, SwitchTransition } from "react-transition-group";
 
-import HostBoard from "./HostBoard";
 import HostClue from "./HostClue";
 import HostGameOver from "./HostGameOver";
 import HostLobby from "./HostLobby";
 import HostMenu from "./HostMenu";
+import HostRound from "./HostRound";
 import HostWager from "./HostWager";
 import Announcement from "./HostAnnouncement";
 import { LayoutContext } from "../common/Layout";
@@ -22,13 +22,14 @@ import { Layer } from "../../misc/ui-constants";
 
 import "../../style/components/HostLayout.css";
 
+// these are found on the board, so they grow out of a panel like any other clue
+const CLUE_BONUS_ANNOUNCEMENTS = [SessionAnnouncement.ClueBonusWager, SessionAnnouncement.ClueBonusAllWager, SessionAnnouncement.ClueBonusAllPlay];
+
 enum HostComponentState {
     None,
     Announcement,
     Lobby,
-    Board,
-    Clue,
-    Wager,
+    Round,
     GameOver
 }
 
@@ -45,6 +46,7 @@ export default function HostLayout() {
     const [weeklyLeaderboardStats, setWeeklyLeaderboardStats] = useState<LeaderboardStatsSchema | undefined>();
     const [announcement, setAnnouncement] = useState<SessionAnnouncement | undefined>();
     const queuedToHideAnnouncement = useRef(false);
+    const [readingCategoryIndex, setReadingCategoryIndex] = useState(-1);
     const [numSubmittedResponders, setNumSubmittedResponders] = useState(0);
     const [numResponders, setNumResponders] = useState(0);
     const [showCorrectAnswer, setShowCorrectAnswer] = useState(false);
@@ -65,6 +67,7 @@ export default function HostLayout() {
         socket.on(HostServerSocket.ShowAnnouncement, handleShowAnnouncement);
         socket.on(HostServerSocket.HideAnnouncement, handleHideAnnouncement);
         socket.on(HostServerSocket.UpdateNumSubmittedResponders, handleUpdateNumSubmittedResponders);
+        socket.on(HostServerSocket.UpdateReadingCategoryIndex, setReadingCategoryIndex);
         socket.on(HostServerSocket.RevealClueDecision, handleRevealClueDecision);
         socket.on(HostServerSocket.UpdateGameSettingsPreset, handleServerUpdateGameSettingsPreset);
         socket.on(HostServerSocket.UpdateClueYearRange, handleUpdateClueYearRange);
@@ -80,6 +83,7 @@ export default function HostLayout() {
         addMockSocketEventHandler(HostServerSocket.ShowAnnouncement, handleShowAnnouncement);
         addMockSocketEventHandler(HostServerSocket.HideAnnouncement, handleHideAnnouncement);
         addMockSocketEventHandler(HostServerSocket.UpdateNumSubmittedResponders, handleUpdateNumSubmittedResponders);
+        addMockSocketEventHandler(HostServerSocket.UpdateReadingCategoryIndex, setReadingCategoryIndex);
         addMockSocketEventHandler(HostServerSocket.RevealClueDecision, handleRevealClueDecision);
         addMockSocketEventHandler(HostServerSocket.UpdateGamePreview, handleUpdateGamePreview);
         addMockSocketEventHandler(ServerSocket.StartTimeout, handleStartTimeout);
@@ -93,6 +97,7 @@ export default function HostLayout() {
             socket.off(HostServerSocket.ShowAnnouncement, handleShowAnnouncement);
             socket.off(HostServerSocket.HideAnnouncement, handleHideAnnouncement);
             socket.off(HostServerSocket.UpdateNumSubmittedResponders, handleUpdateNumSubmittedResponders);
+            socket.off(HostServerSocket.UpdateReadingCategoryIndex, setReadingCategoryIndex);
             socket.off(HostServerSocket.RevealClueDecision, handleRevealClueDecision);
             socket.off(HostServerSocket.UpdateGameSettingsPreset, handleServerUpdateGameSettingsPreset);
             socket.off(HostServerSocket.UpdateClueYearRange, handleUpdateClueYearRange);
@@ -108,6 +113,7 @@ export default function HostLayout() {
             removeMockSocketEventHandler(HostServerSocket.ShowAnnouncement, handleShowAnnouncement);
             removeMockSocketEventHandler(HostServerSocket.HideAnnouncement, handleHideAnnouncement);
             removeMockSocketEventHandler(HostServerSocket.UpdateNumSubmittedResponders, handleUpdateNumSubmittedResponders);
+            removeMockSocketEventHandler(HostServerSocket.UpdateReadingCategoryIndex, setReadingCategoryIndex);
             removeMockSocketEventHandler(HostServerSocket.RevealClueDecision, handleRevealClueDecision);
             removeMockSocketEventHandler(HostServerSocket.UpdateGamePreview, handleUpdateGamePreview);
             removeMockSocketEventHandler(ServerSocket.StartTimeout, handleStartTimeout);
@@ -276,7 +282,8 @@ export default function HostLayout() {
 
     // returns both the JSX component and a state representing the specific component that was returned
     const getHostComponent = () => {
-        if (announcement !== undefined) {
+        const isClueBonusAnnouncement = (announcement !== undefined) && CLUE_BONUS_ANNOUNCEMENTS.includes(announcement);
+        if ((announcement !== undefined) && !(isClueBonusAnnouncement && context.triviaRound)) {
             return [<Announcement announcement={announcement} />, SessionAnnouncement[announcement]];
         }
 
@@ -300,41 +307,54 @@ export default function HostLayout() {
             return [<Spinner size={"xl"} color={"white"} />, HostComponentState.None];
         }
 
-        if ((context.sessionState === SessionState.ReadingCategoryNames) || (context.sessionState === SessionState.PromptClueSelection)) {
-            return [<HostBoard triviaRound={context.triviaRound} />, HostComponentState.Board];
-        }
-
-        const triviaCategory = context.triviaRound.categories[context.categoryIndex];
-        const triviaClue = triviaCategory?.clues[context.clueIndex];
-
-        if (!triviaClue) {
-            return [<></>, HostComponentState.None];
-        }
-
-        if ((context.sessionState === SessionState.ReadingClueSelection) || (context.sessionState === SessionState.ReadingClue) || (context.sessionState === SessionState.ClueTossup)) {
-            return [<HostClue triviaCategory={triviaCategory} triviaClue={triviaClue} />, HostComponentState.Clue];
-        }
-
-        if (context.sessionState === SessionState.ClueResponse) {
-            return [<HostClue triviaCategory={triviaCategory} triviaClue={triviaClue} numSubmittedResponders={numSubmittedResponders} numResponders={numResponders} />, HostComponentState.Clue];
-        }
-
-        if (context.sessionState === SessionState.WagerResponse) {
-            return [<HostWager triviaCategory={triviaCategory} triviaClue={triviaClue} numSubmittedResponders={numSubmittedResponders} numResponders={numResponders} />, HostComponentState.Wager];
-        }
-
-        if ((context.sessionState === SessionState.WaitingForClueDecision) || (context.sessionState === SessionState.ReadingClueDecision)) {
-            return [<HostClue triviaCategory={triviaCategory} triviaClue={triviaClue} showCorrectAnswer={showCorrectAnswer} />, HostComponentState.Clue]
-        }
-
         if (context.sessionState === SessionState.GameOver) {
             return [<HostGameOver />, HostComponentState.GameOver];
         }
 
-        return [<></>, HostComponentState.None];
+        const triviaClue = context.triviaRound.categories[context.categoryIndex]?.clues[context.clueIndex];
+
+        return [
+            <HostRound triviaRound={context.triviaRound} readingCategoryIndex={readingCategoryIndex} card={getRoundCard()}
+                hideBoard={triviaClue?.bonus === TriviaClueBonus.AllWager} />,
+            HostComponentState.Round
+        ];
+    }
+
+    // whatever is covering the board right now
+    const getRoundCard = () => {
+        if (announcement !== undefined) {
+            return <Announcement announcement={announcement} />;
+        }
+
+        const triviaCategory = context.triviaRound?.categories[context.categoryIndex];
+        const triviaClue = triviaCategory?.clues[context.clueIndex];
+
+        if (!triviaCategory || !triviaClue) {
+            return undefined;
+        }
+
+        switch (context.sessionState) {
+            case SessionState.ReadingClueSelection:
+            case SessionState.ReadingClue:
+            case SessionState.ClueTossup:
+                return <HostClue triviaCategory={triviaCategory} triviaClue={triviaClue} />;
+            case SessionState.ClueResponse:
+                return <HostClue triviaCategory={triviaCategory} triviaClue={triviaClue} numSubmittedResponders={numSubmittedResponders} numResponders={numResponders} />;
+            case SessionState.WagerResponse:
+                return <HostWager triviaCategory={triviaCategory} triviaClue={triviaClue} numSubmittedResponders={numSubmittedResponders} numResponders={numResponders} />;
+            case SessionState.WaitingForClueDecision:
+            case SessionState.ReadingClueDecision:
+                return <HostClue triviaCategory={triviaCategory} triviaClue={triviaClue} showCorrectAnswer={showCorrectAnswer} />;
+            default:
+                return undefined;
+        }
     }
 
     const [HostComponent, componentState] = getHostComponent();
+
+    // the lobby and the final scores take their time sliding around. everything on the board is a lot snappier
+    const isSlowTransition = (componentState === HostComponentState.Lobby) || (componentState === HostComponentState.GameOver);
+    const transitionTimeout = isSlowTransition ? { appear: 1050, enter: 1050, exit: 1000 } : { appear: 450, enter: 450, exit: 200 };
 
     return (
         <Box onClick={handleUserInteraction} overflow={"hidden"}>
@@ -352,7 +372,7 @@ export default function HostLayout() {
             <Flex height={"100vh"} width={"100vw"} alignContent={"center"} justifyContent={"center"}>
                 <Center zIndex={Layer.Bottom}>
                     <SwitchTransition>
-                        <CSSTransition key={componentState as HostComponentState} nodeRef={sessionStateRef} timeout={{ appear: 1050, enter: 1050, exit: 1000 }} classNames={"session-state"}
+                        <CSSTransition key={componentState as HostComponentState} nodeRef={sessionStateRef} timeout={transitionTimeout} classNames={"session-state"}
                             appear mountOnEnter unmountOnExit>
 
                             <Box ref={sessionStateRef}>

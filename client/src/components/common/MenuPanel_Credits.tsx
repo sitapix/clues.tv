@@ -134,6 +134,10 @@ export default function MenuPanel_Credits() {
                   Bringbold Nineties (Zarma Type)
                   <br />
                   Merriweather (Sorkin Type)
+                  <br />
+                  Anton (Vernon Adams)
+                  <br />
+                  Oswald (Vernon Adams)
                 </Text>
               </CreditRow>
             </Box>
