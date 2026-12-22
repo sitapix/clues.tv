@@ -5,28 +5,32 @@ import { getTimeStamp } from "jparty-shared";
 dotenv.config({ quiet: true });
 
 // label for easier log searching
-export enum LogCategory {
-    Server = "server",
-    ClientConnection = "client_connection",
-    Telemetry = "telemetry",
-    TriviaDatabase = "trivia_db",
-    Buzz = "buzz",
-    ClueDecision = "clue_decision",
-    Email = "email",
-    Voice = "voice",
-    Leaderboard = "leaderboard",
-    Timeout = "timeout",
-    Timing = "timing"
-}
+export const LogCategory = {
+    Server: "server",
+    ClientConnection: "client_connection",
+    Telemetry: "telemetry",
+    TriviaDatabase: "trivia_db",
+    Buzz: "buzz",
+    ClueDecision: "clue_decision",
+    Email: "email",
+    Voice: "voice",
+    Leaderboard: "leaderboard",
+    Timeout: "timeout",
+    Timing: "timing"
+} as const;
 
-export enum LogVerbosity {
-    Normal,
-    Verbose,
-    VeryVerbose
-}
+export type LogCategory = typeof LogCategory[keyof typeof LogCategory];
+
+export const LogVerbosity = {
+    Normal: 0,
+    Verbose: 1,
+    VeryVerbose: 2
+} as const;
+
+export type LogVerbosity = typeof LogVerbosity[keyof typeof LogVerbosity];
 
 export function debugLog(category: LogCategory, message: unknown, verbosity: LogVerbosity) {
-    let logLevel: LogVerbosity = process.env.LOG_LEVEL ? parseInt(process.env.LOG_LEVEL) : LogVerbosity.Normal;
+    let logLevel: number = process.env.LOG_LEVEL ? parseInt(process.env.LOG_LEVEL) : LogVerbosity.Normal;
     if (process.env.DEBUG_MODE && (logLevel < LogVerbosity.Verbose)) {
         logLevel = LogVerbosity.Verbose;
     }

@@ -1,6 +1,6 @@
 
 import { Box, Center, Flex, Spinner, Text } from "@chakra-ui/react";
-import { SessionAnnouncement, SessionState, SessionTimeoutType, TriviaClueBonus } from "jparty-shared";
+import { getEnumName, SessionAnnouncement, SessionState, SessionTimeoutType, TriviaClueBonus } from "jparty-shared";
 import { type ReactNode, useRef, useState } from "react";
 import { GoMute } from "react-icons/go";
 import { CSSTransition, SwitchTransition } from "react-transition-group";
@@ -23,15 +23,17 @@ import { useClueView, useSession } from "../../session/session-context";
 import "../../style/components/HostLayout.css";
 
 // these are found on the board, so they grow out of a panel like any other clue
-const CLUE_BONUS_ANNOUNCEMENTS = [SessionAnnouncement.ClueBonusWager, SessionAnnouncement.ClueBonusAllWager, SessionAnnouncement.ClueBonusAllPlay];
+const CLUE_BONUS_ANNOUNCEMENTS: SessionAnnouncement[] = [SessionAnnouncement.ClueBonusWager, SessionAnnouncement.ClueBonusAllWager, SessionAnnouncement.ClueBonusAllPlay];
 
-enum HostComponentState {
-    None,
-    Announcement,
-    Lobby,
-    Round,
-    GameOver
-}
+const HostComponentState = {
+    None: 0,
+    Announcement: 1,
+    Lobby: 2,
+    Round: 3,
+    GameOver: 4
+} as const;
+
+type HostComponentState = typeof HostComponentState[keyof typeof HostComponentState];
 
 export default function HostLayout() {
     const sessionStateRef = useRef(null);
@@ -49,10 +51,10 @@ export default function HostLayout() {
     const { isMuted, unlockAudio } = useHostAudio(context.sessionState, triviaClue?.bonus, isResponseWindowOpen);
 
     // returns both the JSX component and a state representing the specific component that was returned. each announcement has a state of its own
-    const getHostComponent = (): [ReactNode, HostComponentState | keyof typeof SessionAnnouncement] => {
+    const getHostComponent = (): [ReactNode, HostComponentState | string] => {
         const isClueBonusAnnouncement = (announcement !== undefined) && CLUE_BONUS_ANNOUNCEMENTS.includes(announcement);
         if ((announcement !== undefined) && !(isClueBonusAnnouncement && context.triviaRound)) {
-            return [<Announcement announcement={announcement} />, SessionAnnouncement[announcement] as keyof typeof SessionAnnouncement];
+            return [<Announcement announcement={announcement} />, getEnumName(SessionAnnouncement, announcement)];
         }
 
         if (context.sessionState === SessionState.Lobby) {

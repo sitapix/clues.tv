@@ -1,6 +1,6 @@
 
 import {
-    CLUE_DIFFICULTY_DISTRIBUTIONS, getEnumValues, getRandomChoice, getRandomNum, getWeightedRandomNum, RATED_CLUE_BONUS_POSITION_DISTRIBUTION,
+    CLUE_DIFFICULTY_DISTRIBUTIONS, getEnumName, getEnumValues, getRandomChoice, getRandomNum, getWeightedRandomNum, RATED_CLUE_BONUS_POSITION_DISTRIBUTION,
     RATED_CLUE_DIFFICULTY_ORDER, TriviaCategory, TriviaClueBonus, TriviaClue, TriviaClueDifficulty, type TriviaClueSchema, TriviaGame, TriviaGameSettings,
     TriviaRoundSettings, TriviaRound
 } from "jparty-shared";
@@ -73,7 +73,7 @@ async function generateTriviaCategory(gameSettings: TriviaGameSettings, roundSet
         return imageClueKeywords.some(keyword => clue.toLowerCase().includes(keyword));
     }
 
-    for (let difficulty = TriviaClueDifficulty.Easiest; difficulty <= TriviaClueDifficulty.Hardest; difficulty++) {
+    for (const difficulty of getEnumValues(TriviaClueDifficulty)) {
         categorySchema.clues[difficulty] = (categorySchema.clues[difficulty] || []).filter((clueSchema: TriviaClueSchema) => !likelyToBeImageClue(clueSchema.question));
     }
 
@@ -241,7 +241,7 @@ function addClueBonuses(triviaGame: TriviaGame) {
                     continue;
                 }
 
-                debugLog(LogCategory.TriviaDatabase, `adding ${TriviaClueBonus[clueBonus]} to "${category.name}" for $${clue.value}`, LogVerbosity.Verbose);
+                debugLog(LogCategory.TriviaDatabase, `adding ${getEnumName(TriviaClueBonus, clueBonus)} to "${category.name}" for $${clue.value}`, LogVerbosity.Verbose);
 
                 clue.bonus = clueBonus;
 
@@ -252,7 +252,7 @@ function addClueBonuses(triviaGame: TriviaGame) {
 
             if (cluesAssigned < bonusCount) {
                 debugLog(LogCategory.TriviaDatabase,
-                    `failed to add ${bonusCount - cluesAssigned}/${bonusCount} ${TriviaClueBonus[clueBonus]} bonuses to round ${roundIndex + 1}`,
+                    `failed to add ${bonusCount - cluesAssigned}/${bonusCount} ${getEnumName(TriviaClueBonus, clueBonus)} bonuses to round ${roundIndex + 1}`,
                     LogVerbosity.Normal);
             }
         }

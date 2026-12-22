@@ -74,7 +74,7 @@ export async function getClueDecision(clue: TriviaClue, response: string) {
         return checkAnswer(clue.question, clue.answer, response);
     }
 
-    let decision = TriviaClueDecision.Incorrect;
+    let decision: TriviaClueDecision = TriviaClueDecision.Incorrect;
 
     // the model is instructed to reply in a very specific format but sometimes punctuation (like "correct.") or bad formatting (like "decision: incorrect")
     // slips through the cracks. we do an inclusive search as a safety measure against that inconsistency

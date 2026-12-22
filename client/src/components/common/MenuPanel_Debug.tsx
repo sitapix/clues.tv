@@ -12,7 +12,7 @@ import {
   Text,
   useColorModeValue,
 } from "@chakra-ui/react";
-import { getEnumValues, SessionState } from "jparty-shared";
+import { getEnumName, getEnumValues, isEnumValue, SessionState } from "jparty-shared";
 
 import { getClientID } from "../../misc/client-utils";
 import { DebugCommand, handleDebugCommand } from "../../misc/debug-command";
@@ -32,16 +32,16 @@ export function DebugSessionStateSelect(sessionState: SessionState) {
       borderRadius="lg"
       focusBorderColor="blue.400"
       _hover={{ opacity: 1 }}
-      onChange={(e) =>
-        handleDebugCommand(
-          DebugCommand.UpdateSessionState,
-          parseInt(e.target.value)
-        )
-      }
+      onChange={(e) => {
+        const state = parseInt(e.target.value);
+        if (isEnumValue(SessionState, state)) {
+          handleDebugCommand(DebugCommand.UpdateSessionState, state);
+        }
+      }}
     >
       {getEnumValues(SessionState).map((state) => (
         <option key={state} value={state}>
-          {SessionState[state]}
+          {getEnumName(SessionState, state)}
         </option>
       ))}
     </Select>

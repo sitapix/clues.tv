@@ -1,26 +1,30 @@
 
 import { FeedbackType, SessionAnnouncement, TriviaClueBonus, TriviaRoundType } from "jparty-shared";
 
-export enum LocalStorageKey {
-    ClientID = "clientID",
-    IsPlayer = "isPlayer",
-    SessionName = "sessionName",
-    BackgroundTheme = "backgroundTheme",
-    BackgroundParticles = "backgroundParticles",
-    UIScale = "uiScale",
-    BigScreenUIScale = "bigScreenUIScale",
-    ClassicVoiceURI = "classicVoiceURI",
-    PlayerName = "playerName"
-}
+export const LocalStorageKey = {
+    ClientID: "clientID",
+    IsPlayer: "isPlayer",
+    SessionName: "sessionName",
+    BackgroundTheme: "backgroundTheme",
+    BackgroundParticles: "backgroundParticles",
+    UIScale: "uiScale",
+    BigScreenUIScale: "bigScreenUIScale",
+    ClassicVoiceURI: "classicVoiceURI",
+    PlayerName: "playerName"
+} as const;
+
+export type LocalStorageKey = typeof LocalStorageKey[keyof typeof LocalStorageKey];
 
 // z-index values for UI components
-export enum Layer {
-    Bottom = "9",
-    Middle = "99",
-    Top = "999",
-    Fixed = "9999",
-    ServerMessageAlert = "99999"
-}
+export const Layer = {
+    Bottom: "9",
+    Middle: "99",
+    Top: "999",
+    Fixed: "9999",
+    ServerMessageAlert: "99999"
+} as const;
+
+export type Layer = typeof Layer[keyof typeof Layer];
 
 export const JARCHIVE_LINK = "https://j-archive.com";
 export const SOURCE_CODE_LINK = "https://github.com/sitapix/jparty";

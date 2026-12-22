@@ -78,7 +78,7 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
             .then(({ address }) => address && setJoinOrigin(`${window.location.protocol}//${address}:${window.location.port}`))
             .catch(() => { });
     }, []);
-    const [currentLeaderboardType, setCurrentLeaderboardType] = useState(LeaderboardType.AllTime);
+    const [currentLeaderboardType, setCurrentLeaderboardType] = useState<LeaderboardType>(LeaderboardType.AllTime);
 
     const emitAttemptSpectate = (e: FormEvent) => {
         e.preventDefault();

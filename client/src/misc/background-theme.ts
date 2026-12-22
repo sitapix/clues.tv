@@ -5,12 +5,14 @@ import { LocalStorageKey } from "./ui-constants";
 
 export const BACKGROUND_THEME_CHANGE_EVENT = "backgroundThemeChange";
 
-export enum BackgroundTheme {
-    Blue = "blue",
-    Red = "red",
-    Green = "green",
-    Kaleidoscope = "kaleidoscope"
-}
+export const BackgroundTheme = {
+    Blue: "blue",
+    Red: "red",
+    Green: "green",
+    Kaleidoscope: "kaleidoscope"
+} as const;
+
+export type BackgroundTheme = typeof BackgroundTheme[keyof typeof BackgroundTheme];
 
 export const BACKGROUND_THEME_DISPLAY_NAMES: Record<BackgroundTheme, string> = {
     [BackgroundTheme.Blue]: "Blue",

@@ -3,9 +3,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import {
-    HostServerSocket, PLACEHOLDER_TRIVIA_ROUND, Player, PlayerState, type ServerEvent, type ServerEventArgs, type ServerEventHandler, type ServerEventHandlers,
-    ServerSocket, SessionAnnouncement, type SessionPlayers, SessionState, type SignaturePath, TriviaClueBonus, TriviaClueDecision, TriviaClueDecisionInfo,
-    TriviaGameSettingsPreset, TriviaRound
+    getEnumName, HostServerSocket, PLACEHOLDER_TRIVIA_ROUND, Player, PlayerState, type ServerEvent, type ServerEventArgs, type ServerEventHandler,
+    type ServerEventHandlers, ServerSocket, SessionAnnouncement, type SessionPlayers, SessionState, type SignaturePath, TriviaClueBonus, TriviaClueDecision,
+    TriviaClueDecisionInfo, TriviaGameSettingsPreset, TriviaRound
 } from "jparty-shared";
 
 import { getClueView } from "../client/src/session/clue-view";
@@ -132,7 +132,7 @@ describe("clue view", () => {
             [SessionState.Lobby, false], [SessionState.PromptClueSelection, false], [SessionState.ReadingClueSelection, false],
             [SessionState.ReadingClue, true], [SessionState.ClueTossup, true]
         ] as const) {
-            assert.equal(getClueView(createSession(state).session).canStillBuzz("bob"), canStillBuzz, SessionState[state]);
+            assert.equal(getClueView(createSession(state).session).canStillBuzz("bob"), canStillBuzz, getEnumName(SessionState, state));
         }
 
         const { session, decide } = createSession(SessionState.ReadingClueDecision, "ann");

@@ -1,6 +1,6 @@
 
 import { TriviaClueBonus, TriviaGameDifficulty, TriviaRoundType } from "./trivia-game-constants";
-import { getEnumValues, type Serialized } from "./utils";
+import { isEnumValue, getEnumName, getEnumValues, type Serialized } from "./utils";
 
 export class TriviaGameSettings {
     static readonly MIN_CLUE_YEAR = 1983;
@@ -85,7 +85,7 @@ export class TriviaGameSettings {
             }
 
             for (const clueBonus of getEnumValues(TriviaClueBonus)) {
-                const clueBonusName = TriviaClueBonus[clueBonus].toLowerCase();
+                const clueBonusName = getEnumName(TriviaClueBonus, clueBonus).toLowerCase();
 
                 if (roundSettings.clueBonusCounts[clueBonus] != defaultRoundSettings.clueBonusCounts[clueBonus]) {
                     return { isRated: false, notRatedReason: `round ${roundIndex + 1} has the wrong number of ${clueBonusName} bonuses` };
@@ -134,7 +134,7 @@ export class TriviaGameSettings {
     isInvalid() {
         // these settings may have come from an untrusted client. NaN, strings, etc. would slip through all of the range checks below
         const values = [this.minClueYear, this.maxClueYear, this.difficulty, this.buzzWindowDurationSec, this.responseDurationSec, this.revealDecisionDurationSec];
-        if (values.some(value => !Number.isInteger(value)) || (TriviaGameDifficulty[this.difficulty] === undefined)) {
+        if (values.some(value => !Number.isInteger(value)) || !isEnumValue(TriviaGameDifficulty, this.difficulty)) {
             return true;
         }
 
@@ -189,15 +189,12 @@ export class TriviaRoundSettings {
     getTotalNumCluesWithAnyBonus(exclude?: TriviaClueBonus) {
         let totalNumCluesWithBonus = 0;
 
-        for (const _ of Object.keys(this.clueBonusCounts)) {
-            const clueBonus: TriviaClueBonus = parseInt(_);
-            const count = this.clueBonusCounts[clueBonus] || 0;
-
-            if (clueBonus === exclude) {
+        for (const [clueBonus, count] of Object.entries(this.clueBonusCounts)) {
+            if (parseInt(clueBonus) === exclude) {
                 continue;
             }
 
-            totalNumCluesWithBonus += count;
+            totalNumCluesWithBonus += count || 0;
         }
 
         return totalNumCluesWithBonus;
@@ -239,11 +236,13 @@ export class TriviaRoundSettings {
     }
 }
 
-export enum TriviaGameSettingsPreset {
-    Normal,
-    Party,
-    Custom
-}
+export const TriviaGameSettingsPreset = {
+    Normal: 0,
+    Party: 1,
+    Custom: 2
+} as const;
+
+export type TriviaGameSettingsPreset = typeof TriviaGameSettingsPreset[keyof typeof TriviaGameSettingsPreset];
 
 // normal game settings
 export const NORMAL_SINGLE_ROUND_SETTINGS = new TriviaRoundSettings(TriviaRoundType.Standard, 6, 5, 200, { [TriviaClueBonus.Wager]: 1 });

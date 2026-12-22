@@ -1,5 +1,5 @@
 import { Box, Button, Flex, Heading, Modal, ModalContent, ModalOverlay, Tab, TabList, TabPanel, TabPanels, Tabs, Text } from "@chakra-ui/react";
-import { HostSocket, SessionState } from "jparty-shared";
+import { HostSocket, isEnumValue, SessionState } from "jparty-shared";
 import { useState } from "react";
 import { GoGear, GoScreenFull, GoX } from "react-icons/go";
 
@@ -19,15 +19,17 @@ import { useSession } from "../../session/session-context";
 import "../../style/components/HostMenu.css";
 
 // in the same order as they appear in the menu
-export enum HostMenuSection {
-    Players,
-    Sound,
-    Display,
-    CustomGame,
-    Feedback,
-    Credits,
-    Debug
-}
+export const HostMenuSection = {
+    Players: 0,
+    Sound: 1,
+    Display: 2,
+    CustomGame: 3,
+    Feedback: 4,
+    Credits: 5,
+    Debug: 6
+} as const;
+
+export type HostMenuSection = typeof HostMenuSection[keyof typeof HostMenuSection];
 
 interface HostMenuProps {
     // the menu is closed when there isn't one
@@ -66,7 +68,7 @@ export default function HostMenu({ section, setSection }: HostMenuProps) {
             <Modal motionPreset={"none"} isOpen={section !== undefined} onClose={handleClose} isCentered>
                 <ModalOverlay />
                 <ModalContent className={"host-panel host-menu"} aria-label={"Menu"}>
-                    <Tabs orientation={"vertical"} variant={"unstyled"} isLazy index={section ?? HostMenuSection.Sound} onChange={setSection}>
+                    <Tabs orientation={"vertical"} variant={"unstyled"} isLazy index={section ?? HostMenuSection.Sound} onChange={index => isEnumValue(HostMenuSection, index) && setSection(index)}>
                         <Flex id={"host-menu-sidebar"}>
                             <Heading className={"title-text"} fontSize={"1.6em"}>Menu</Heading>
 

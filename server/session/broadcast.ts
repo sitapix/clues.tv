@@ -1,7 +1,7 @@
 
 import {
-    HostServerSocket, type PlayerSignature, type PlayerSignatures, type ServerEvent, type ServerEventArgs, ServerSocket, ServerSocketMessage, SessionState,
-    type SocketID, TriviaClueBonus
+    getEnumName, HostServerSocket, type PlayerSignature, type PlayerSignatures, type ServerEvent, type ServerEventArgs, ServerSocket, ServerSocketMessage,
+    SessionState, type SocketID, TriviaClueBonus
 } from "jparty-shared";
 
 import type { Audience } from "./audience.js";
@@ -27,7 +27,7 @@ export class Broadcast {
     // clients wait for the players before they show any of this, so the players always need to go last
     state() {
         const { currentAnnouncement, state, phaseTimer, name } = this.session;
-        phaseTimer.update(name, (currentAnnouncement !== undefined) ? "Announcement" : SessionState[state]);
+        phaseTimer.update(name, (currentAnnouncement !== undefined) ? "Announcement" : getEnumName(SessionState, state));
 
         // votes come and go along with the players who made them
         if (this.session.getAppeal()) {

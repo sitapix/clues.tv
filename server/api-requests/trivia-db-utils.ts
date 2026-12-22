@@ -273,7 +273,7 @@ async function getMaxFieldValue<Schema extends Document>(collection: Collection<
 function getMaxClueFieldExpression(field: string) {
     let perDifficultyMaxes = [];
 
-    for (let difficulty = TriviaClueDifficulty.Easiest; difficulty <= TriviaClueDifficulty.Hardest; difficulty++) {
+    for (const difficulty of CLUE_DIFFICULTIES) {
         perDifficultyMaxes.push({ $max: `$clues.${difficulty}.${field}` });
     }
 
@@ -405,7 +405,7 @@ async function updateTriviaDatabase(scrapedGames: ScrapedGame[], write: boolean)
             // append each new clue onto the array matching its difficulty
             let pushOperation: Record<string, { $each: TriviaClueSchema[] }> = {};
 
-            for (let difficulty = TriviaClueDifficulty.Easiest; difficulty <= TriviaClueDifficulty.Hardest; difficulty++) {
+            for (const difficulty of CLUE_DIFFICULTIES) {
                 const cluesAtDifficulty = update.newClues.filter(clue => clue.difficulty === difficulty);
                 if (cluesAtDifficulty.length) {
                     pushOperation[`clues.${difficulty}`] = { $each: cluesAtDifficulty };

@@ -13,11 +13,13 @@ import { LocalStorageKey } from "../../misc/ui-constants";
 const MAX_PLAYER_NAME_LENGTH = 20;
 const CONNECT_TIMEOUT_MS = 8000;
 
-enum LobbyError {
-    SessionName,
-    PlayerName,
-    Timeout
-}
+const LobbyError = {
+    SessionName: 0,
+    PlayerName: 1,
+    Timeout: 2
+} as const;
+
+type LobbyError = typeof LobbyError[keyof typeof LobbyError];
 
 export default function PlayerLobby() {
     const [sessionName, setSessionName] = useState(joinSessionName);

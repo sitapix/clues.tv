@@ -8,7 +8,7 @@ import {
   Tab,
   useDisclosure,
 } from "@chakra-ui/react";
-import { getEnumValues, PlayerState } from "jparty-shared";
+import { getEnumName, getEnumValues, isEnumValue, PlayerState } from "jparty-shared";
 import { useState } from "react";
 
 import PlayerSettings from "./PlayerSettings";
@@ -30,16 +30,16 @@ export default function PlayerMenu() {
     <Select
       value={context.sessionPlayers["socket1"]?.state}
       _hover={{ opacity: 1 }}
-      onChange={(e) =>
-        handleDebugCommand(
-          DebugCommand.UpdatePlayerState,
-          parseInt(e.target.value)
-        )
-      }
+      onChange={(e) => {
+        const state = parseInt(e.target.value);
+        if (isEnumValue(PlayerState, state)) {
+          handleDebugCommand(DebugCommand.UpdatePlayerState, state);
+        }
+      }}
     >
       {getEnumValues(PlayerState).map((state) => (
         <option key={state} value={state}>
-          {PlayerState[state]}
+          {getEnumName(PlayerState, state)}
         </option>
       ))}
     </Select>

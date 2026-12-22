@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, mock, test } from "node:test";
 
 import {
-    canReverseDecision, getNumRequiredReversalVotes, getPresetGameSettings, HostReaction, HostServerSocket, NORMAL_GAME_SETTINGS, PauseReason, Player,
-    PlayerResponseType, PlayerState, type ServerEvent, ServerSocket, type SessionPlayers, SessionState, SessionTimeoutType, TriviaCategory, TriviaClue,
+    canReverseDecision, getEnumName, getNumRequiredReversalVotes, getPresetGameSettings, HostReaction, HostServerSocket, NORMAL_GAME_SETTINGS, PauseReason,
+    Player, PlayerResponseType, PlayerState, type ServerEvent, ServerSocket, type SessionPlayers, SessionState, SessionTimeoutType, TriviaCategory, TriviaClue,
     TriviaClueBonus, TriviaClueDecision, TriviaGame, TriviaGameSettings, TriviaGameSettingsPreset, TriviaRound, TriviaRoundSettings, TriviaRoundType,
     wouldReversalDisqualify
 } from "jparty-shared";
@@ -29,7 +29,7 @@ console.log = () => { };
 // ==================
 let nextClueID = 1;
 
-function createClue(bonus = TriviaClueBonus.None, value = 200) {
+function createClue(bonus: TriviaClueBonus = TriviaClueBonus.None, value = 200) {
     const id = nextClueID++;
     const clue = TriviaClue.fromSchema({ id, category_id: 1, question: `question ${id}`, answer: `answer ${id}`, difficulty: 1, year: 2020 }, value, 0);
     clue.bonus = bonus;
@@ -137,7 +137,7 @@ test("the host notices streaks, comebacks and lead changes", () => {
     const players = createPlayers("ann", "bob");
     const reactions = new HostReactions();
 
-    const playClue = (name: string, decision: TriviaClueDecision, value: number, bonus = TriviaClueBonus.None) => {
+    const playClue = (name: string, decision: TriviaClueDecision, value: number, bonus: TriviaClueBonus = TriviaClueBonus.None) => {
         const clue = createClue(bonus, value);
         players[name].responses[PlayerResponseType.Wager] = value;
 
@@ -376,7 +376,7 @@ describe("time", () => {
         const settle = () => new Promise(resolve => setImmediate(resolve));
 
         // two rounds. the first has a clue for each bonus that was asked for, plus one extra so that it isn't over yet
-        function createGame(bonus = TriviaClueBonus.None, playerNames = ["ann", "bob"], judgeResponse: JudgeResponse = async (_, response) => response as TriviaClueDecision) {
+        function createGame(bonus: TriviaClueBonus = TriviaClueBonus.None, playerNames = ["ann", "bob"], judgeResponse: JudgeResponse = async (_, response) => response as TriviaClueDecision) {
             const session = new Session("test", "host", "client-host");
             const audience = new FakeAudience();
             const game = new GameFlow(session, audience, judgeResponse);
@@ -396,7 +396,7 @@ describe("time", () => {
 
             const skipUntil = async (condition: () => boolean) => {
                 for (let i = 0; !condition(); i++) {
-                    assert.ok(i < 100, `the game is stuck (state: ${SessionState[session.state]})`);
+                    assert.ok(i < 100, `the game is stuck (state: ${getEnumName(SessionState, session.state)})`);
                     mock.timers.tick(500);
                     await settle();
                 }
@@ -804,7 +804,7 @@ describe("time", () => {
         // anything that interrupts a clue has to end it for good, no matter what it was waiting for
         for (const state of [SessionState.ReadingClue, SessionState.ClueTossup, SessionState.ClueResponse, SessionState.WaitingForClueDecision,
             SessionState.ReadingClueDecision]) {
-            test(`skipping ahead ends a clue for good (${SessionState[state]})`, async () => {
+            test(`skipping ahead ends a clue for good (${getEnumName(SessionState, state)})`, async () => {
                 const { session, game, selectClue, skipUntil, openWindow } = createGame();
                 selectClue(0);
 
