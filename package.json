@@ -16,6 +16,7 @@
         "test": "tsx --test tests/*.test.ts",
         "lint": "biome check --error-on-warnings .",
         "format": "biome format --write .",
+        "import-clue-dataset": "tsx server/api-requests/import-clue-dataset.ts",
         "update-trivia-db": "tsx server/api-requests/trivia-db-utils.ts"
     },
     "dependencies": {
@@ -28,7 +29,6 @@
         "dotenv": "^18.0.10",
         "express": "^5.3.0",
         "jparty-shared": "file:./shared",
-        "mongodb": "^8.0.0",
         "no-profanity": "^1.5.1",
         "obscenity": "^0.4.6",
         "openai": "^7.80.0",
@@ -38,7 +38,7 @@
         "typescript": "^7.1.2"
     },
     "engines": {
-        "node": ">=22"
+        "node": ">=22.13"
     },
     "devDependencies": {
         "@biomejs/biome": "2.6.11",

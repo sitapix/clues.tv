@@ -79,6 +79,11 @@ export function isMediaClue(question: string) {
     );
 }
 
+// i.e. "[Points to his forehead]"
+export function isGestureAnswer(answer: string) {
+    return /^\s*\[/.test(answer);
+}
+
 // i.e. "ann, bob and cat"
 export function joinWithAnd(texts: string[]) {
     const last = texts.at(-1) ?? "";

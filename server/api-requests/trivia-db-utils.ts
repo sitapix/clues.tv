@@ -1,45 +1,23 @@
-import dotenv from "dotenv";
-import {
-    createCluesByDifficulty,
-    getEnumValues,
-    type TriviaCategorySchema,
-    TriviaClueDifficulty,
-    type TriviaClueSchema,
-    type TriviaFinalClueSchema
-} from "jparty-shared";
-import { type AnyBulkWriteOperation, type Collection, type Document, MongoClient } from "mongodb";
+import { existsSync } from "node:fs";
+import type { DatabaseSync } from "node:sqlite";
 
-import { CATEGORY_COLLECTION_NAME, FINAL_CLUE_COLLECTION_NAME, TRIVIA_DB_NAME } from "./trivia-db";
+import { getEnumValues, TriviaClueDifficulty } from "jparty-shared";
+
+import { openTriviaDatabaseForUpdate, type ScrapedCategory, type ScrapedFinalClue, type ScrapedGame, saveScrapedGames, TRIVIA_DB_PATH } from "./trivia-db-file";
 import { debugLog, formatDebugLog, LogCategory, LogVerbosity } from "../misc/log";
 import { formatText } from "../misc/text-utils";
 
 const J_ARCHIVE_BASE_URL = "https://j-archive.com";
-const J_ARCHIVE_REQUEST_DELAY_MS = 1200;
+// j-archive.com/robots.txt asks for this long between requests
+const J_ARCHIVE_REQUEST_DELAY_MS = 20 * 1000;
 const J_ARCHIVE_USER_AGENT = "jparty-trivia-db-updater (jparty.io)";
 
 const CLUE_DIFFICULTIES = getEnumValues(TriviaClueDifficulty);
 const FIRST_JEOPARDY_SEASON_YEAR = 1983;
 const IMAGE_CLUE_KEYWORDS = ["seen here", "pictured here", "featured here", "shown here", "heard here"];
 
-dotenv.config({ quiet: true });
-
-const client: MongoClient | undefined = process.env.MONGO_CONNECTION_STRING ? new MongoClient(process.env.MONGO_CONNECTION_STRING) : undefined;
-
-function getDatabase() {
-    if (!client) {
-        throw new Error("MONGO_CONNECTION_STRING needs to be set");
-    }
-
-    return client.db(TRIVIA_DB_NAME);
-}
-
-function getCategoryCollection() {
-    return getDatabase().collection<TriviaCategorySchema>(CATEGORY_COLLECTION_NAME);
-}
-
-function getFinalClueCollection() {
-    return getDatabase().collection<TriviaFinalClueSchema>(FINAL_CLUE_COLLECTION_NAME);
-}
+// save as we go, so that a connection problem doesn't throw away hours of scraping
+const GAMES_PER_SAVE = 10;
 
 // ======================
 // text cleaning
@@ -85,39 +63,9 @@ function cleanClueText(html: string) {
     return fixPunctuationSpacing(cleanScrapedHTML(html));
 }
 
-function getNormalizedKey(text: string) {
-    return formatText(text)
-        .toLowerCase()
-        .replace(/[^a-z0-9]/g, "");
-}
-
 // ======================
 // j-archive.com scraper
 // ======================
-
-interface ScrapedClue {
-    question: string;
-    answer: string;
-    difficulty: TriviaClueDifficulty;
-    year: number;
-}
-
-interface ScrapedCategory {
-    name: string;
-    clues: ScrapedClue[];
-}
-
-interface ScrapedFinalClue {
-    categoryName: string;
-    question: string;
-    answer: string;
-    year: number;
-}
-
-interface ScrapedGame {
-    categories: ScrapedCategory[];
-    finalClue: ScrapedFinalClue | undefined;
-}
 
 let lastFetchTimeMs = 0;
 
@@ -261,288 +209,108 @@ async function getGameListSinceYear(sinceYear: number) {
     return games.sort((a, b) => a.airDate.localeCompare(b.airDate));
 }
 
-async function scrapeGamesSinceYear(sinceYear: number) {
-    const gameList = await getGameListSinceYear(sinceYear);
-
-    debugLog(LogCategory.TriviaDatabase, `scraping ${gameList.length} games aired since ${sinceYear}-01-01`, LogVerbosity.Normal);
-
-    const scrapedGames: ScrapedGame[] = [];
+async function scrapeGames(gameList: { gameID: number; airDate: string }[], onGamesScraped: (games: ScrapedGame[]) => void) {
+    let unsavedGames: ScrapedGame[] = [];
 
     for (const [gameIndex, { gameID, airDate }] of gameList.entries()) {
         const gameHTML = await fetchPage(`${J_ARCHIVE_BASE_URL}/showgame.php?game_id=${gameID}`);
-        scrapedGames.push(parseGame(gameHTML, airDate));
+        unsavedGames.push(parseGame(gameHTML, airDate));
 
         debugLog(LogCategory.TriviaDatabase, `scraped game ${gameIndex + 1}/${gameList.length} (game ID: ${gameID}, aired: ${airDate})`, LogVerbosity.Verbose);
 
-        if ((gameIndex + 1) % 100 === 0) {
+        if (unsavedGames.length === GAMES_PER_SAVE || gameIndex === gameList.length - 1) {
+            onGamesScraped(unsavedGames);
+            unsavedGames = [];
+
             debugLog(LogCategory.TriviaDatabase, `scraping progress: ${gameIndex + 1}/${gameList.length} games`, LogVerbosity.Normal);
         }
     }
-
-    return scrapedGames;
-}
-
-// ======================
-// db update
-// ======================
-async function getMaxFieldValue<Schema extends Document>(collection: Collection<Schema>, projectExpression: Document | string) {
-    const [result] = await collection
-        .aggregate<{ maxValue: unknown }>([{ $project: { value: projectExpression } }, { $group: { _id: null, maxValue: { $max: "$value" } } }])
-        .toArray();
-
-    return typeof result?.maxValue === "number" ? result.maxValue : 0;
-}
-
-function getMaxClueFieldExpression(field: string) {
-    const perDifficultyMaxes = [];
-
-    for (const difficulty of CLUE_DIFFICULTIES) {
-        perDifficultyMaxes.push({ $max: `$clues.${difficulty}.${field}` });
-    }
-
-    return { $max: perDifficultyMaxes };
-}
-
-async function getDefaultSinceYear() {
-    const latestClueYear = await getMaxFieldValue(getCategoryCollection(), getMaxClueFieldExpression("year"));
-    const latestFinalClueYear = await getMaxFieldValue(getFinalClueCollection(), "$year");
-
-    const latestYears = [latestClueYear, latestFinalClueYear].filter(year => year > 0);
-    return latestYears.length ? Math.min(...latestYears) : FIRST_JEOPARDY_SEASON_YEAR;
-}
-
-async function updateTriviaDatabase(scrapedGames: ScrapedGame[], write: boolean) {
-    const categoryCollection = getCategoryCollection();
-
-    // merge every scraped category with the same name into a single bucket of clues
-    const scrapedCategoryBuckets: Map<string, ScrapedCategory> = new Map();
-
-    for (const game of scrapedGames) {
-        for (const category of game.categories) {
-            const nameKey = getNormalizedKey(category.name);
-
-            const bucket = scrapedCategoryBuckets.get(nameKey);
-            if (bucket) {
-                bucket.clues = bucket.clues.concat(category.clues);
-            } else {
-                scrapedCategoryBuckets.set(nameKey, { name: category.name, clues: [...category.clues] });
-            }
-        }
-    }
-
-    debugLog(
-        LogCategory.TriviaDatabase,
-        `scraped ${scrapedCategoryBuckets.size} unique category names across ${scrapedGames.length} games`,
-        LogVerbosity.Normal
-    );
-
-    const existingCategoryIDsByName: Map<string, number[]> = new Map();
-
-    for (const doc of await categoryCollection.find({}, { projection: { _id: 0, id: 1, name: 1 } }).toArray()) {
-        const nameKey = getNormalizedKey(doc.name || "");
-        if (nameKey) {
-            existingCategoryIDsByName.set(nameKey, [...(existingCategoryIDsByName.get(nameKey) || []), doc.id]);
-        }
-    }
-
-    let nextCategoryID = (await getMaxFieldValue(categoryCollection, "$id")) + 1;
-    let nextClueID = (await getMaxFieldValue(categoryCollection, getMaxClueFieldExpression("id"))) + 1;
-
-    const newCategories: TriviaCategorySchema[] = [];
-    const existingCategoryUpdates: { categoryID: number; newClues: TriviaClueSchema[] }[] = [];
-    let newClueCount = 0;
-    let duplicateClueCount = 0;
-
-    for (const [nameKey, bucket] of scrapedCategoryBuckets) {
-        const sameNameCategoryIDs = existingCategoryIDsByName.get(nameKey);
-
-        const existingQuestionKeys: Set<string> = new Set();
-
-        for (const sameNameCategoryID of sameNameCategoryIDs || []) {
-            const existingSchema = await categoryCollection.findOne({ id: sameNameCategoryID });
-
-            for (const difficulty of CLUE_DIFFICULTIES) {
-                for (const clue of existingSchema?.clues[difficulty] || []) {
-                    existingQuestionKeys.add(getNormalizedKey(clue.question));
-                }
-            }
-        }
-
-        const existingCategoryID = sameNameCategoryIDs?.[0];
-        const categoryID = existingCategoryID ?? nextCategoryID;
-        const newClues: TriviaClueSchema[] = [];
-
-        for (const clue of bucket.clues) {
-            const questionKey = getNormalizedKey(clue.question);
-            if (existingQuestionKeys.has(questionKey)) {
-                duplicateClueCount++;
-                continue;
-            }
-
-            existingQuestionKeys.add(questionKey);
-
-            newClues.push({
-                id: nextClueID++,
-                category_id: categoryID,
-                question: clue.question,
-                answer: clue.answer,
-                difficulty: clue.difficulty,
-                year: clue.year
-            });
-        }
-
-        if (!newClues.length) {
-            continue;
-        }
-
-        newClueCount += newClues.length;
-
-        if (existingCategoryID !== undefined) {
-            debugLog(
-                LogCategory.TriviaDatabase,
-                `appending ${newClues.length} clues onto existing category "${bucket.name}" (id: ${categoryID})`,
-                LogVerbosity.Verbose
-            );
-            existingCategoryUpdates.push({ categoryID: categoryID, newClues: newClues });
-        } else {
-            nextCategoryID++;
-
-            const clues = createCluesByDifficulty(difficulty => newClues.filter(clue => clue.difficulty === difficulty));
-
-            const name = bucket.name.toLowerCase();
-
-            debugLog(
-                LogCategory.TriviaDatabase,
-                `new category "${name}" (id: ${categoryID}, ${newClues.length} clues) -> "${TRIVIA_DB_NAME}".${CATEGORY_COLLECTION_NAME}`,
-                LogVerbosity.Normal
-            );
-            newCategories.push({ id: categoryID, name: name, clues: clues });
-        }
-    }
-
-    debugLog(
-        LogCategory.TriviaDatabase,
-        `board clue plan: ${newClueCount} new clues (${newCategories.length} new categories, ${existingCategoryUpdates.length} existing categories gaining clues, ${duplicateClueCount} duplicates skipped)`,
-        LogVerbosity.Normal
-    );
-
-    if (!write) {
-        return;
-    }
-
-    if (newCategories.length) {
-        const insertResult = await categoryCollection.insertMany(newCategories);
-        debugLog(LogCategory.TriviaDatabase, `inserted ${insertResult.insertedCount}/${newCategories.length} new categories`, LogVerbosity.Normal);
-    }
-
-    if (existingCategoryUpdates.length) {
-        const bulkOperations: AnyBulkWriteOperation<TriviaCategorySchema>[] = [];
-
-        for (const update of existingCategoryUpdates) {
-            // append each new clue onto the array matching its difficulty
-            const pushOperation: Record<string, { $each: TriviaClueSchema[] }> = {};
-
-            for (const difficulty of CLUE_DIFFICULTIES) {
-                const cluesAtDifficulty = update.newClues.filter(clue => clue.difficulty === difficulty);
-                if (cluesAtDifficulty.length) {
-                    pushOperation[`clues.${difficulty}`] = { $each: cluesAtDifficulty };
-                }
-            }
-
-            bulkOperations.push({ updateOne: { filter: { id: update.categoryID }, update: { $push: pushOperation } } });
-        }
-
-        const bulkResult = await categoryCollection.bulkWrite(bulkOperations);
-        debugLog(
-            LogCategory.TriviaDatabase,
-            `appended new clues onto ${bulkResult.modifiedCount}/${existingCategoryUpdates.length} existing categories`,
-            LogVerbosity.Normal
-        );
-    }
-}
-
-async function updateFinalClueDatabase(scrapedGames: ScrapedGame[], write: boolean) {
-    const finalClueCollection = getFinalClueCollection();
-
-    const scrapedFinalClues = scrapedGames.map(game => game.finalClue).filter(finalClue => !!finalClue);
-
-    const existingQuestionKeys: Set<string> = new Set();
-
-    for (const doc of await finalClueCollection.find({}, { projection: { _id: 0, question: 1 } }).toArray()) {
-        existingQuestionKeys.add(getNormalizedKey(doc.question || ""));
-    }
-
-    let nextFinalClueID = (await getMaxFieldValue(finalClueCollection, "$id")) + 1;
-
-    const newFinalClues: TriviaFinalClueSchema[] = [];
-    let duplicateClueCount = 0;
-
-    for (const finalClue of scrapedFinalClues) {
-        const questionKey = getNormalizedKey(finalClue.question);
-        if (existingQuestionKeys.has(questionKey)) {
-            duplicateClueCount++;
-            continue;
-        }
-
-        existingQuestionKeys.add(questionKey);
-
-        newFinalClues.push({
-            id: nextFinalClueID++,
-            category_name: finalClue.categoryName.toLowerCase(),
-            question: finalClue.question,
-            answer: finalClue.answer,
-            year: finalClue.year
-        });
-    }
-
-    debugLog(
-        LogCategory.TriviaDatabase,
-        `final clue plan: ${newFinalClues.length} new final clues -> "${TRIVIA_DB_NAME}".${FINAL_CLUE_COLLECTION_NAME} (${duplicateClueCount} duplicates skipped)`,
-        LogVerbosity.Normal
-    );
-
-    if (!write || !newFinalClues.length) {
-        return;
-    }
-
-    const insertResult = await finalClueCollection.insertMany(newFinalClues);
-    debugLog(LogCategory.TriviaDatabase, `inserted ${insertResult.insertedCount}/${newFinalClues.length} new final clues`, LogVerbosity.Normal);
 }
 
 // ==========================
 // command line interface
 // =========================
 
-async function runCli() {
-    if (!client) {
-        throw new Error(formatDebugLog("can't update the trivia database without a mongo connection"));
+const USAGE = `usage: npm run update-trivia-db -- [year] [--latest=N] [--write]
+    year          get every game since this year. picks up from the latest year in the database by default
+    --latest=N    only get the N most recent of those games
+    --write       save the clues. without this, it's only a dry run`;
+
+function getDefaultSinceYear(db: DatabaseSync) {
+    const latestYear = db.prepare("SELECT MAX(year) AS year FROM clues").get()?.year;
+    return latestYear ? Number(latestYear) : FIRST_JEOPARDY_SEASON_YEAR;
+}
+
+// a dry run shouldn't leave anything behind, including an empty database
+function openDatabase(write: boolean) {
+    if (write) {
+        return openTriviaDatabaseForUpdate(TRIVIA_DB_PATH);
     }
 
+    const db = openTriviaDatabaseForUpdate(":memory:");
+
+    if (existsSync(TRIVIA_DB_PATH)) {
+        db.prepare("ATTACH DATABASE ? AS saved").run(TRIVIA_DB_PATH);
+
+        for (const table of ["categories", "clues", "final_clues"]) {
+            db.exec(`INSERT INTO main.${table} SELECT * FROM saved.${table}`);
+        }
+
+        db.exec("DETACH DATABASE saved");
+    }
+
+    return db;
+}
+
+async function runCli() {
     const args = process.argv.slice(2);
     const write = args.includes("--write");
-    const yearArg = args.find(arg => arg !== "--write");
+    const latestArg = args.find(arg => /^--latest=[1-9]\d*$/.test(arg));
+    const yearArg = args.find(arg => /^\d{4}$/.test(arg));
 
-    if (yearArg !== undefined && !/^\d{4}$/.test(yearArg)) {
-        console.log("usage: npx tsx server/api-requests/trivia-db-utils.ts [year] [--write]");
+    if (args.some(arg => arg !== "--write" && arg !== latestArg && arg !== yearArg)) {
+        console.log(USAGE);
         process.exit(1);
     }
 
-    console.log(`targeting trivia database: "${TRIVIA_DB_NAME}"`);
-
-    const sinceYear = yearArg ? parseInt(yearArg, 10) : await getDefaultSinceYear();
-    if (!yearArg) {
-        console.log(`no year given: resuming from the latest year already in the database (${sinceYear})`);
+    if (!TRIVIA_DB_PATH) {
+        throw new Error(formatDebugLog("TRIVIA_DB_PATH is empty, so there's nowhere to save any clues"));
     }
 
-    const scrapedGames = await scrapeGamesSinceYear(sinceYear);
+    console.log(`targeting trivia database: ${TRIVIA_DB_PATH}`);
 
-    await updateTriviaDatabase(scrapedGames, write);
-    await updateFinalClueDatabase(scrapedGames, write);
+    const db = openDatabase(write);
 
-    console.log(write ? "finished writing to mongo" : "dry run finished. nothing was written to mongo (re-run with --write to commit)");
+    const sinceYear = yearArg ? parseInt(yearArg, 10) : getDefaultSinceYear(db);
+    if (!yearArg) {
+        console.log(`no year given: starting from ${sinceYear}`);
+    }
 
-    // the mongo client keeps the event loop alive, so end the process explicitly
-    process.exit(0);
+    let gameList = await getGameListSinceYear(sinceYear);
+    if (latestArg) {
+        gameList = gameList.slice(-parseInt(latestArg.replace("--latest=", ""), 10));
+    }
+
+    console.log(`scraping ${gameList.length} games`);
+
+    const totals = { newCategories: 0, newClues: 0, newFinalClues: 0, duplicates: 0 };
+
+    await scrapeGames(gameList, games => {
+        // a dry run writes to a copy that only exists in memory, so its counts are still right
+        const counts = saveScrapedGames(db, games);
+
+        totals.newCategories += counts.newCategories;
+        totals.newClues += counts.newClues;
+        totals.newFinalClues += counts.newFinalClues;
+        totals.duplicates += counts.duplicates;
+    });
+
+    db.close();
+
+    console.log(
+        `${totals.newClues} new clues, ${totals.newCategories} new categories, ${totals.newFinalClues} new final clues (${totals.duplicates} duplicates skipped)`
+    );
+    console.log(write ? "finished saving. restart the server to use the new clues" : "dry run finished. nothing was saved (re-run with --write to save)");
 }
 
 runCli().catch(e => {

@@ -20,7 +20,7 @@ import {
 
 import { getRandomCategorySchema, getRandomFinalClueSchema } from "./trivia-db.js";
 import { debugLog, formatDebugLog, LogCategory, LogVerbosity } from "../misc/log.js";
-import { formatText, getQuotedCategoryTexts, isMediaClue } from "../misc/text-utils.js";
+import { formatText, getQuotedCategoryTexts, isGestureAnswer, isMediaClue } from "../misc/text-utils.js";
 
 const GAME_GENERATION_TIMEOUT_DURATION_MS = 10000;
 const MAX_CATEGORY_REPEAT_ATTEMPTS = 50;
@@ -87,7 +87,9 @@ async function generateTriviaCategory(gameSettings: TriviaGameSettings, roundSet
     categorySchema.name = formatText(categorySchema.name);
 
     for (const difficulty of getEnumValues(TriviaClueDifficulty)) {
-        categorySchema.clues[difficulty] = (categorySchema.clues[difficulty] || []).filter((clueSchema: TriviaClueSchema) => !isMediaClue(clueSchema.question));
+        categorySchema.clues[difficulty] = (categorySchema.clues[difficulty] || []).filter(
+            (clueSchema: TriviaClueSchema) => !isMediaClue(clueSchema.question) && !isGestureAnswer(clueSchema.answer)
+        );
     }
 
     const triviaCategory = new TriviaCategory(categorySchema.id, categorySchema.name);

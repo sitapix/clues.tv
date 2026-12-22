@@ -74,7 +74,7 @@ export class TriviaCluePosition {
     }
 }
 
-// DO NOT TOUCH: mongo schema
+// matches the trivia database (see server/api-requests/trivia-db-file.ts)
 export interface TriviaCategorySchema {
     id: number;
     name: string;
@@ -124,7 +124,7 @@ export class TriviaCategory {
     }
 }
 
-// DO NOT TOUCH: mongo schema
+// matches the trivia database (see server/api-requests/trivia-db-file.ts)
 export interface TriviaClueSchema {
     id: number;
     category_id: number;
@@ -134,7 +134,7 @@ export interface TriviaClueSchema {
     year: number;
 }
 
-// DO NOT TOUCH: mongo schema
+// matches the trivia database (see server/api-requests/trivia-db-file.ts)
 export interface TriviaFinalClueSchema {
     id: number;
     category_name: string;

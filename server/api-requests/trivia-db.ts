@@ -1,30 +1,29 @@
-import dotenv from "dotenv";
-import { getEnumValues, getRandomChoice, type TriviaCategorySchema, TriviaClueDifficulty, type TriviaFinalClueSchema } from "jparty-shared";
-import { type Document, MongoClient, MongoError, type ObjectId } from "mongodb";
+import { existsSync } from "node:fs";
+import type { DatabaseSync } from "node:sqlite";
+
+import {
+    createCluesByDifficulty,
+    getEnumValues,
+    getRandomChoice,
+    type TriviaCategorySchema,
+    TriviaClueDifficulty,
+    type TriviaClueSchema,
+    type TriviaFinalClueSchema
+} from "jparty-shared";
 
 import { getTestCategorySchema, getTestFinalClueSchema } from "./test-trivia-data";
+import { openTriviaDatabase, TRIVIA_DB_PATH } from "./trivia-db-file";
 import { getKnownAnswerKeys } from "../misc/answer-checker";
 import { debugLog, formatDebugLog, LogCategory, LogVerbosity } from "../misc/log";
 
-dotenv.config({ quiet: true });
-
-export const TRIVIA_DB_NAME = process.env.TRIVIA_DB_NAME || "trivia";
-export const CATEGORY_COLLECTION_NAME = "categories";
-export const FINAL_CLUE_COLLECTION_NAME = "final-clues";
-
-// the default is 30 seconds, and everyone's staring at the lobby in the meantime
-const SERVER_SELECTION_TIMEOUT_MS = 5000;
-
-const client: MongoClient | undefined = process.env.MONGO_CONNECTION_STRING
-    ? new MongoClient(process.env.MONGO_CONNECTION_STRING, { serverSelectionTimeoutMS: SERVER_SELECTION_TIMEOUT_MS })
-    : undefined;
+const db: DatabaseSync | undefined = TRIVIA_DB_PATH && existsSync(TRIVIA_DB_PATH) ? openTriviaDatabase(TRIVIA_DB_PATH) : undefined;
 
 // no database means no real trivia. that's fine for testing, but nobody should find out in the middle of a party
-export const isUsingTestClues = !client;
+export const isUsingTestClues = !db;
 
 export function getGameGenerationErrorMessage(error: unknown) {
-    return error instanceof MongoError
-        ? "Couldn't reach the clue database. Check the server's connection, and then shuffle to try again"
+    return error instanceof Error && "code" in error && error.code === "ERR_SQLITE_ERROR"
+        ? "Couldn't read the clue database. Check the server's logs, and then shuffle to try again"
         : "Couldn't find enough clues for a game with those settings. Try a wider range of years";
 }
 
@@ -47,77 +46,54 @@ function getMinRequiredCluesPerDifficulty(clueDifficultyOrder: TriviaClueDifficu
 
 const CATEGORY_ID_CACHE_DURATION_MS = 10 * 60 * 1000;
 
-type CategoryIDCacheEntry = { idsPromise: Promise<ObjectId[]>; expirationTimeMs: number };
+type CategoryIDCacheEntry = { ids: number[]; expirationTimeMs: number };
 const categoryIDCache = new Map<string, CategoryIDCacheEntry>();
 
-function getCandidateCategoryIDs(client: MongoClient, minYear: number, maxYear: number, minRequiredCluesPerDifficulty: number) {
+// finds the categories that have enough clues at every difficulty, only counting clues from within the year range
+function getCandidateCategoryIDs(db: DatabaseSync, minYear: number, maxYear: number, minRequiredCluesPerDifficulty: number) {
     const cacheKey = `${minYear}:${maxYear}:${minRequiredCluesPerDifficulty}`;
 
     const cachedEntry = categoryIDCache.get(cacheKey);
     if (cachedEntry && Date.now() < cachedEntry.expirationTimeMs) {
-        return cachedEntry.idsPromise;
+        return cachedEntry.ids;
     }
 
-    const db = client.db(TRIVIA_DB_NAME);
-    const categoryCollection = db.collection<TriviaCategorySchema>(CATEGORY_COLLECTION_NAME);
+    const rows = db
+        .prepare(
+            `SELECT category_id FROM (
+                SELECT category_id FROM clues
+                WHERE year BETWEEN ? AND ?
+                GROUP BY category_id, difficulty
+                HAVING COUNT(*) >= ?
+            )
+            GROUP BY category_id
+            HAVING COUNT(*) = ?`
+        )
+        .all(minYear, maxYear, minRequiredCluesPerDifficulty, getEnumValues(TriviaClueDifficulty).length);
 
-    // build a filter to remove the clues from each difficulty that fall outside of the year range
-    const clueYearFilter: Document = {};
-    for (const difficulty of getEnumValues(TriviaClueDifficulty)) {
-        clueYearFilter[`clues.${difficulty}`] = {
-            $filter: {
-                input: `$clues.${difficulty}`,
-                as: "clue",
-                cond: {
-                    $and: [{ $gte: ["$$clue.year", minYear] }, { $lte: ["$$clue.year", maxYear] }]
-                }
-            }
-        };
-    }
+    const ids = rows.map(row => Number(row.category_id));
+    categoryIDCache.set(cacheKey, { ids: ids, expirationTimeMs: Date.now() + CATEGORY_ID_CACHE_DURATION_MS });
 
-    // build a filter to find categories that have enough clues at each difficulty to meet the specifications
-    const minRequiredCluesMatch: Document = {};
-
-    for (const difficulty of getEnumValues(TriviaClueDifficulty)) {
-        // i.e. a difficulty level is sure to have at least 3 clues in it if there's an element in its 2nd array position
-        minRequiredCluesMatch[`clues.${difficulty}.${minRequiredCluesPerDifficulty - 1}`] = { $exists: true };
-    }
-
-    const idsPromise = categoryCollection
-        .aggregate<{ _id: ObjectId }>([{ $set: clueYearFilter }, { $match: minRequiredCluesMatch }, { $project: { _id: 1 } }])
-        .toArray()
-        .then(docs => docs.map(doc => doc._id));
-
-    idsPromise.catch(() => categoryIDCache.delete(cacheKey));
-    categoryIDCache.set(cacheKey, { idsPromise: idsPromise, expirationTimeMs: Date.now() + CATEGORY_ID_CACHE_DURATION_MS });
-
-    return idsPromise;
+    return ids;
 }
+
+// there are hundreds of thousands of answers, so take breaks to let the server do everything else it needs to
+const KNOWN_ANSWERS_BATCH_SIZE = 2000;
 
 let knownAnswersPromise: Promise<Set<string>> | undefined;
 
-async function loadKnownAnswers(client: MongoClient) {
-    const db = client.db(TRIVIA_DB_NAME);
+async function loadKnownAnswers(db: DatabaseSync) {
     const knownAnswers = new Set<string>();
+    const rows = db.prepare("SELECT answer FROM clues UNION SELECT answer FROM final_clues").all();
 
-    const addAnswer = (answer: string) => {
-        for (const key of getKnownAnswerKeys(answer)) {
+    for (const [rowIndex, row] of rows.entries()) {
+        for (const key of getKnownAnswerKeys(String(row.answer))) {
             knownAnswers.add(key);
         }
-    };
 
-    const answerProjection = Object.fromEntries(getEnumValues(TriviaClueDifficulty).map(difficulty => [`clues.${difficulty}.answer`, 1]));
-
-    for await (const { clues } of db.collection<TriviaCategorySchema>(CATEGORY_COLLECTION_NAME).find({}, { projection: answerProjection })) {
-        for (const difficulty of getEnumValues(TriviaClueDifficulty)) {
-            for (const clue of clues?.[difficulty] ?? []) {
-                addAnswer(clue.answer);
-            }
+        if ((rowIndex + 1) % KNOWN_ANSWERS_BATCH_SIZE === 0) {
+            await new Promise(resolve => setImmediate(resolve));
         }
-    }
-
-    for await (const { answer } of db.collection<TriviaFinalClueSchema>(FINAL_CLUE_COLLECTION_NAME).find({}, { projection: { answer: 1 } })) {
-        addAnswer(answer);
     }
 
     debugLog(LogCategory.TriviaDatabase, `loaded ${knownAnswers.size} known answers`, LogVerbosity.Verbose);
@@ -126,12 +102,12 @@ async function loadKnownAnswers(client: MongoClient) {
 
 // the answer to every clue we have, so we can tell when a "typo" is actually a different answer. these only get loaded once
 export function getKnownAnswers(): Promise<Set<string>> {
-    if (!client) {
+    if (!db) {
         return Promise.resolve(new Set());
     }
 
     if (!knownAnswersPromise) {
-        knownAnswersPromise = loadKnownAnswers(client);
+        knownAnswersPromise = loadKnownAnswers(db);
 
         // try again next time
         knownAnswersPromise.catch(() => {
@@ -144,57 +120,44 @@ export function getKnownAnswers(): Promise<Set<string>> {
 
 export async function getRandomCategorySchema(minYear: number, maxYear: number, clueDifficultyOrder: TriviaClueDifficulty[]) {
     // no database means no real trivia. serve test data instead
-    if (!client) {
+    if (!db) {
         return getTestCategorySchema();
     }
 
     // these take a moment to load, so get them ready before anyone has a chance to respond
     getKnownAnswers().catch(e => console.error(e));
 
-    const db = client.db(TRIVIA_DB_NAME);
-    const categoryCollection = db.collection<TriviaCategorySchema>(CATEGORY_COLLECTION_NAME);
-
     const minRequiredCluesPerDifficulty = getMinRequiredCluesPerDifficulty(clueDifficultyOrder);
+    const candidateIDs = getCandidateCategoryIDs(db, minYear, maxYear, minRequiredCluesPerDifficulty);
 
-    const candidateIDs = await getCandidateCategoryIDs(client, minYear, maxYear, minRequiredCluesPerDifficulty);
-
-    for (let attempt = 0; attempt < 3 && candidateIDs.length; attempt++) {
-        const categoryID = getRandomChoice(candidateIDs);
-        const categorySchema = await categoryCollection.findOne({ _id: categoryID });
-        if (!categorySchema) {
-            continue;
-        }
-
-        let hasEnoughClues = true;
-
-        for (const difficulty of getEnumValues(TriviaClueDifficulty)) {
-            const filteredClues = (categorySchema.clues[difficulty] || []).filter(clue => clue.year >= minYear && clue.year <= maxYear);
-            categorySchema.clues[difficulty] = filteredClues;
-
-            if (filteredClues.length < minRequiredCluesPerDifficulty) {
-                hasEnoughClues = false;
-            }
-        }
-
-        if (hasEnoughClues) {
-            return categorySchema;
-        }
+    if (!candidateIDs.length) {
+        throw new Error(formatDebugLog("couldn't generate a category with those settings"));
     }
 
-    throw new Error(formatDebugLog("couldn't generate a category with those settings"));
+    return getCategorySchema(db, getRandomChoice(candidateIDs), minYear, maxYear);
+}
+
+function getCategorySchema(db: DatabaseSync, categoryID: number, minYear: number, maxYear: number): TriviaCategorySchema {
+    const category = db.prepare("SELECT name FROM categories WHERE id = ?").get(categoryID);
+    const clues = db
+        .prepare("SELECT id, category_id, question, answer, difficulty, year FROM clues WHERE category_id = ? AND year BETWEEN ? AND ?")
+        .all(categoryID, minYear, maxYear) as unknown as TriviaClueSchema[];
+
+    return {
+        id: categoryID,
+        name: String(category?.name),
+        clues: createCluesByDifficulty(difficulty => clues.filter(clue => clue.difficulty === difficulty))
+    };
 }
 
 export async function getRandomFinalClueSchema(minYear: number, maxYear: number) {
-    if (!client) {
+    if (!db) {
         return getTestFinalClueSchema();
     }
 
-    const db = client.db(TRIVIA_DB_NAME);
-    const finalClueCollection = db.collection<TriviaFinalClueSchema>(FINAL_CLUE_COLLECTION_NAME);
-
-    const [finalClueSchema] = await finalClueCollection
-        .aggregate<TriviaFinalClueSchema>([{ $match: { year: { $gte: minYear, $lte: maxYear } } }, { $sample: { size: 1 } }])
-        .toArray();
+    const finalClueSchema = db
+        .prepare("SELECT id, category_name, question, answer, year FROM final_clues WHERE year BETWEEN ? AND ? ORDER BY RANDOM() LIMIT 1")
+        .get(minYear, maxYear) as unknown as TriviaFinalClueSchema | undefined;
 
     if (!finalClueSchema) {
         debugLog(LogCategory.TriviaDatabase, `no final clues available between years: ${minYear} and ${maxYear}`, LogVerbosity.Verbose);

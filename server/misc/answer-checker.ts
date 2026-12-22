@@ -2,17 +2,24 @@ import { TriviaClueDecision } from "jparty-shared";
 
 import {
     ANSWER_ABBREVIATIONS,
+    DECADES,
     FILLER_WORDS,
     FIRST_NAMES,
+    FRACTIONS,
     GENERIC_NOUNS,
     MONONYMS,
+    MONTH_ABBREVIATIONS,
     NICKNAMES,
+    NUMBER_SCALES,
     NUMBER_WORDS,
     PERSON_CLUE,
+    PLACE_NOUNS,
     ROMAN_NUMERALS,
+    SHARED_CITIES,
     SHARED_FULL_NAMES,
     SHARED_SURNAMES,
     SINGLE_LETTER_ROMAN_NUMERALS,
+    STATES_AND_COUNTRIES,
     SURNAME_PARTICLES,
     WORD_ABBREVIATIONS
 } from "./answer-words.js";
@@ -62,11 +69,33 @@ function cleanText(text: string) {
     );
 }
 
+// "colour" and "theatre" are spelled just fine, depending on where you're from
+function getAmericanSpelling(word: string) {
+    return word
+        .replace(/^((?:behavi|col|disc?hon|endeav|fav|flav|harb|hon|hum|lab|neighb|od|rum|sav|vap|arm|unfav)o)ur/, "$1r")
+        .replace(/^(calib|cent|fib|lit|lust|met|sab|somb|spect|theat)re(s?)$/, "$1er$2")
+        .replace(/^grey/, "gray");
+}
+
 function expandWord(word: string, index: number, words: string[]) {
     const isLast = index === words.length - 1;
 
     if (Object.hasOwn(NUMBER_WORDS, word)) {
         return `${NUMBER_WORDS[word]}`;
+    }
+
+    if (Object.hasOwn(DECADES, word)) {
+        return DECADES[word] ?? word;
+    }
+
+    const isNextToNumber = [words[index - 1], words[index + 1]].some(otherWord => /^\d+(st|nd|rd|th)?$/.test(otherWord ?? ""));
+    if (isNextToNumber && Object.hasOwn(MONTH_ABBREVIATIONS, word)) {
+        return MONTH_ABBREVIATIONS[word] ?? word;
+    }
+
+    // i.e. "Roe v. Wade"
+    if (word === "v" && index > 0 && !isLast) {
+        return "versus";
     }
 
     if (index > 0 && Object.hasOwn(ROMAN_NUMERALS, word)) {
@@ -85,31 +114,72 @@ function expandWord(word: string, index: number, words: string[]) {
         return WORD_ABBREVIATIONS[word] ?? word;
     }
 
-    return word.replace(/^(\d+)(st|nd|rd|th)$/, "$1");
+    return getAmericanSpelling(word).replace(/^(\d+)(st|nd|rd|th)$/, "$1");
 }
 
-// "twenty five" is 25, and "nineteen eighty four" is 1984
+// "twenty five" is 25, "one hundred eighty" is 180, and "nineteen eighty four" is 1984
 function joinNumbers(words: string[]) {
     const joined: string[] = [];
 
-    for (const word of words) {
-        const previous = joined.at(-1) ?? "";
+    // the number that we're in the middle of, i.e. "two thousand five hundred" is 2000 + 500
+    let total = 0;
+    let current = 0;
+    let hasScale = false;
+    let isInNumber = false;
 
-        if (/^[2-9]0$/.test(previous) && /^[1-9]$/.test(word)) {
-            joined[joined.length - 1] = `${parseInt(previous, 10) + parseInt(word, 10)}`;
-        } else if (/^\d+$/.test(previous) && (word === "hundred" || word === "thousand")) {
-            joined[joined.length - 1] = `${parseInt(previous, 10) * (word === "hundred" ? 100 : 1000)}`;
-        } else {
-            joined.push(word);
+    for (const [index, word] of words.entries()) {
+        const scale = Object.hasOwn(NUMBER_SCALES, word) ? NUMBER_SCALES[word] : undefined;
+        const value = /^\d+$/.test(word) ? parseInt(word, 10) : undefined;
+
+        if (isInNumber) {
+            const isOnes = value && value < 10 && current % 100 >= 20 && current % 10 === 0;
+            const isRemainder = value && value < 100 && hasScale && current % 100 === 0;
+
+            if (isOnes || isRemainder) {
+                current += value;
+                joined[joined.length - 1] = `${total + current}`;
+                continue;
+            }
+
+            if (scale && current) {
+                if (scale === 100) {
+                    current *= scale;
+                } else {
+                    total += current * scale;
+                    current = 0;
+                }
+
+                hasScale = true;
+                joined[joined.length - 1] = `${total + current}`;
+                continue;
+            }
         }
+
+        // i.e. "a hundred", but not "The Hundred Years' War"
+        const isEntireNumber = scale && (words.length === 1 || (index === 0 && /^\d+$/.test(words[1] ?? "")));
+
+        joined.push(isEntireNumber ? `${scale}` : word);
+
+        isInNumber = value !== undefined || !!isEntireNumber;
+        hasScale = !!isEntireNumber;
+        total = isEntireNumber && scale > 100 ? scale : 0;
+        current = isEntireNumber ? (scale > 100 ? 0 : scale) : (value ?? 0);
     }
 
     const [century = "", year = ""] = joined;
     return joined.length === 2 && /^(1\d|20)$/.test(century) && /^[1-9]\d$/.test(year) ? [century + year] : joined;
 }
 
+// i.e. "g e", or "j and j"
+function joinInitials(words: string[]) {
+    const letters = words.filter(word => word !== "and");
+    const initials = letters.join("");
+
+    return letters.length > 1 && letters.every(isInitial) && Object.hasOwn(ANSWER_ABBREVIATIONS, initials) ? [initials] : words;
+}
+
 function getWords(cleanedText: string) {
-    const words = cleanedText.split(" ").filter(word => word);
+    const words = joinInitials(cleanedText.split(" ").filter(word => word));
     const significantWords = words.filter(word => !FILLER_WORDS.has(word));
 
     // some answers are nothing but filler (i.e. "The The")
@@ -184,7 +254,10 @@ function getAcceptedAnswers(answer: string): string[][] {
     }
 
     // it's just a note for the host if there's only one possible answer left
-    const text = answer.replace(/^\s*\(\d of\b[^)]*\)/i, " ");
+    const text = answer
+        .replace(/^\s*\(\d of\b[^)]*\)/i, " ")
+        .replaceAll("[", "(")
+        .replaceAll("]", ")");
 
     const main = text.replace(/\([^)]*\)/g, " ");
     const accepted = [main, text.replace(/[()]/g, " ")];
@@ -353,6 +426,12 @@ function isSameWord(answerWord: string, responseWord: string, isKnownAnswer: IsK
         return true;
     }
 
+    // i.e. "the 100 Years' War"
+    const getDigits = (word: string) => (Object.hasOwn(NUMBER_SCALES, word) ? `${NUMBER_SCALES[word]}` : word);
+    if (getDigits(answerWord) === getDigits(responseWord)) {
+        return true;
+    }
+
     // being off by one is a different number, not a typo
     if (/\d/.test(answerWord + responseWord)) {
         return false;
@@ -497,6 +576,15 @@ function checkPartialName(question: string, isThing: boolean, answerWords: strin
     return isShared && canAskAgain ? NeedsMoreDetail : Correct;
 }
 
+// i.e. "kiwifruit" is "kiwi fruit" if the clue already told us that it's a fruit
+function splitCompoundWord(word: string, answerWords: string[], questionWords: Set<string>) {
+    const start = answerWords.find(
+        answerWord =>
+            answerWord.length >= 4 && word.startsWith(answerWord) && questionWords.has(word.slice(answerWord.length)) && word.length > answerWord.length + 2
+    );
+    return start ? [start, word.slice(start.length)] : [word];
+}
+
 function checkResponse(
     question: string,
     answerWords: string[],
@@ -522,6 +610,11 @@ function checkResponse(
     }
 
     const questionWords = new Set(getWords(cleanText(question)));
+
+    const splitWords = responseWords.flatMap(word => splitCompoundWord(word, answerWords, questionWords));
+    if (splitWords.length > responseWords.length) {
+        return checkResponse(question, answerWords, splitWords, options);
+    }
 
     // the best match for this word out of any of the others
     const findWord = (words: string[], word: string, isAnswerWord: boolean): Match => {
@@ -551,6 +644,78 @@ function checkResponse(
         : checkPartialName(question, isThing, answerWords, responseWords, canAskAgain);
 }
 
+// shorter ways to say the same thing. unlike the rest of the answers we accept, there can't be anything extra along with these.
+// i.e. "6" is enough for "6 years", but "6 days" is wrong
+function getShortForms(question: string, answer: string) {
+    const main = answer.replace(/[([][^)\]]*[)\]]/g, " ").trim();
+    const words = cleanText(main).replace(/^the /, "").split(" ");
+
+    const shortForms: string[] = [];
+
+    // this needs to be lowercase, because "60" isn't enough for "60 Minutes"
+    const amount = main.match(/^(.+) (?:feet|miles|years|days|hours|minutes|seconds|degrees|inches|pounds|percent|cents|dollars|weeks|months|times)$/)?.[1];
+    if (amount && /^\d+$/.test(getWords(cleanText(amount)).join(""))) {
+        shortForms.push(amount);
+    }
+
+    const decade = main.match(/^(?:the )?19(\d0)'?s$/i)?.[1];
+    if (decade) {
+        shortForms.push(`${decade}s`);
+    }
+
+    // "Everest", or "the Red" if they already told us it's a sea
+    if (words.length === 2 && (words[0] === "mount" || words[0] === "mt")) {
+        shortForms.push(words.slice(1).join(" "));
+    }
+
+    const questionWords = new Set(cleanText(question).split(" ").flatMap(getSingulars));
+    const isInQuestion = (noun: string) => PLACE_NOUNS.has(noun) && getSingulars(noun).some(word => questionWords.has(word));
+
+    if (words.length > 1 && words.length <= 3 && !words.includes("and") && !words.includes("of")) {
+        if (words[0] === "lake" && isInQuestion("lake")) {
+            shortForms.push(words.slice(1).join(" "));
+        } else if (isInQuestion(words.at(-1) ?? "") && !FIRST_NAMES.has(words[0] ?? "")) {
+            shortForms.push(words.slice(0, -1).join(" "));
+        }
+    }
+
+    const [city = "", state = "", ...others] = main.split(",").map(cleanText);
+    if (!others.length && STATES_AND_COUNTRIES.has(state) && !SHARED_CITIES.has(city) && !STATES_AND_COUNTRIES.has(city)) {
+        shortForms.push(city);
+    }
+
+    return shortForms.map(shortForm => getWords(cleanText(shortForm))).filter(words => words.length);
+}
+
+function isSameFraction(answer: string, response: string) {
+    const fraction = FRACTIONS.find(names => names.has(cleanText(answer)));
+    return !!fraction?.has(cleanText(response).replace(LEAD_IN, ""));
+}
+
+// "bowl", "bowled" and "bowling" all become "bowl"
+function getVerbStem(word: string) {
+    const stem = word.replace(/(?<=..)(?:ing|ed)$/, "");
+    return (stem === word ? word : stem.replace(/([^aeiouls])\1$/, "$1")).replace(/e$/, "");
+}
+
+// the right verb, but not the same form of it. these are only close enough when any form would do (i.e. "to scratch")
+function checkVerb(answer: string, response: string, canAskAgain: boolean): TriviaClueDecision | undefined {
+    const verb = cleanText(answer).match(/^(?:to )?([a-z]+)$/)?.[1];
+    const responseVerb = cleanText(response).replace(LEAD_IN, "").replace(OPTIONAL_START, "");
+
+    if (!verb || !(answer.startsWith("to ") || verb.endsWith("ing"))) {
+        return undefined;
+    }
+
+    // "string" isn't a form of "str"
+    const stem = getVerbStem(verb);
+    if (stem.length < 3 || !/[aeiouy]/.test(stem) || stem !== getVerbStem(responseVerb)) {
+        return undefined;
+    }
+
+    return answer.startsWith("to ") || !canAskAgain ? TriviaClueDecision.Correct : TriviaClueDecision.NeedsMoreDetail;
+}
+
 // only rules on a response if there's no doubt about it, otherwise it's worth asking for a second opinion
 export function isObviouslyCorrect(answer: string, response: string) {
     const responseVariants = getResponseVariants(response).map(words => words.join(""));
@@ -567,6 +732,19 @@ export function checkAnswer(question: string, answer: string, response: string, 
     const decisions = getAcceptedAnswers(answer).flatMap(answerWords =>
         getResponseVariants(response).map(responseWords => checkResponse(question, answerWords, responseWords, { isThing, isKnownAnswer, canAskAgain }))
     );
+
+    const isShortForm = getShortForms(question, answer).some(answerWords =>
+        getResponseVariants(response).some(responseWords => matchAnswer(answerWords, responseWords, isKnownAnswer) === Match.Yes)
+    );
+
+    if (isShortForm || isSameFraction(answer, response)) {
+        return TriviaClueDecision.Correct;
+    }
+
+    const verbDecision = checkVerb(answer, response, canAskAgain);
+    if (verbDecision) {
+        decisions.push(verbDecision);
+    }
 
     return [TriviaClueDecision.Correct, TriviaClueDecision.NeedsMoreDetail].find(decision => decisions.includes(decision)) ?? TriviaClueDecision.Incorrect;
 }

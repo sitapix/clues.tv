@@ -23,7 +23,17 @@ npm run build-all
 npm run prod
 ```
 Open http://localhost:3000 on your computer or TV, then scan the QR code with any phone that's on the same wifi. The game works without
-any extra setup, but it'll use placeholder trivia clues until you connect a trivia database (see [.env.example](.env.example))
+any extra setup, but it'll use placeholder trivia clues until you download some real ones
+
+### _Get real clues_
+```
+# download combined_season1-42.tsv from https://github.com/jwolle1/jeopardy_clue_dataset, and then import it into data/trivia.db
+npm run import-clue-dataset -- path/to/combined_season1-42.tsv
+
+# later on: add newer games from j-archive.com. this waits 20 seconds between games, because their robots.txt asks for that
+npm run update-trivia-db -- --write
+```
+Restart the server afterwards. The dataset's author asks that it isn't used for anything public, so keep these games to yourself
 
 ### _Develop_
 ```
