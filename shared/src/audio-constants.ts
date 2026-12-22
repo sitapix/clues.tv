@@ -54,7 +54,8 @@ export enum VoiceType {
     ModernMasculine = "modern_masculine",
     ModernFeminine = "modern_feminine",
     ClassicMasculine = "classic_masculine",
-    ClassicFeminine = "classic_feminine"
+    ClassicFeminine = "classic_feminine",
+    LocalFeminine = "local_feminine"
 }
 
 export enum VoiceLineType {

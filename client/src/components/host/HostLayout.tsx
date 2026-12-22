@@ -15,7 +15,7 @@ import Announcement from "./HostAnnouncement";
 import { LayoutContext } from "../common/Layout";
 import ServerMessageAlert from "../common/ServerMessage";
 import Timer from "../common/Timer";
-import { getSpeechSynthesisVoices, playAudio, playOpenAIVoice, playSpeechSynthesisVoice, setMusicEndingAfterCurrentTrack, subscribeToMuteState, isAudioMuted, unlockVoiceAudio } from "../../misc/audio";
+import { getSpeechSynthesisVoices, playAudio, playLocalVoice, playOpenAIVoice, playSpeechSynthesisVoice, setMusicEndingAfterCurrentTrack, subscribeToMuteState, isAudioMuted, unlockVoiceAudio } from "../../misc/audio";
 import { addMockSocketEventHandler, removeMockSocketEventHandler } from "../../misc/mock-socket";
 import { estimateClientTimeMs, socket } from "../../misc/socket";
 import { Layer } from "../../misc/ui-constants";
@@ -235,6 +235,9 @@ export default function HostLayout() {
     const handlePlayVoice = (voiceType: VoiceType, voiceLine: string, streamAudio?: boolean, voiceSpeed?: number) => {
         if (streamAudio) {
             playOpenAIVoice(voiceType, voiceLine, voiceSpeed);
+        }
+        else if (voiceType === VoiceType.LocalFeminine) {
+            playLocalVoice(voiceLine, voiceSpeed);
         }
         else {
             playSpeechSynthesisVoice(voiceType, voiceLine, voiceSpeed);
