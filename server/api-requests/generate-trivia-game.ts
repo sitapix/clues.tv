@@ -11,6 +11,7 @@ import { debugLog, formatDebugLog, LogCategory, LogVerbosity } from "../misc/log
 import { formatText, getQuotedCategoryTexts } from "../misc/text-utils.js";
 
 const GAME_GENERATION_TIMEOUT_DURATION_MS = 10000;
+const MAX_CATEGORY_REPEAT_ATTEMPTS = 50;
 
 function checkGameGenerationTimeout(deadlineMs: number) {
     if (Date.now() > deadlineMs) {
@@ -54,19 +55,17 @@ function rollClueDifficultyOrder(gameSettings: TriviaGameSettings, roundSettings
     return clueDifficultyOrder.sort((a, b) => { return a - b; });
 }
 
+// "The Beatles" and "beatles" are the same answer
+export function getNormalizedAnswer(answer: string) {
+    return formatText(answer).toLowerCase().replace(/^(the|a|an) /, "").replace(/[^a-z0-9]/g, "");
+}
+
 async function generateTriviaCategory(gameSettings: TriviaGameSettings, roundSettings: TriviaRoundSettings, deadlineMs: number) {
     checkGameGenerationTimeout(deadlineMs);
 
     const clueDifficultyOrder = rollClueDifficultyOrder(gameSettings, roundSettings);
 
-    let categorySchema;
-
-    try {
-        categorySchema = await getRandomCategorySchema(gameSettings.minClueYear, gameSettings.maxClueYear, clueDifficultyOrder);
-    }
-    catch (e) {
-        throw e;
-    }
+    const categorySchema = await getRandomCategorySchema(gameSettings.minClueYear, gameSettings.maxClueYear, clueDifficultyOrder);
 
     categorySchema.name = formatText(categorySchema.name);
 
@@ -81,54 +80,31 @@ async function generateTriviaCategory(gameSettings: TriviaGameSettings, roundSet
 
     let triviaCategory = new TriviaCategory(categorySchema);
 
-    // generate a clue for each difficulty in the rolled order
-    let clueIndex = 0;
     let usedClueIDs = new Set<number>();
     let usedAnswers = new Set<string>();
 
+    // a category called "red or blue?" is supposed to repeat its answers
     const isDuplicateAnswer = (answer: string) => {
         const answerInCategoryName = triviaCategory.name.toLowerCase().includes(answer.toLowerCase());
-        return !answerInCategoryName && usedAnswers.has(answer);
+        return !answerInCategoryName && usedAnswers.has(getNormalizedAnswer(answer));
     }
 
-    let pickAttempts = 0;
-    const maxPickAttempts = roundSettings.numClues * 20;
-
-    while (triviaCategory.clues.length < roundSettings.numClues) {
-        if (++pickAttempts > maxPickAttempts) {
-            debugLog(LogCategory.TriviaDatabase, `failed to pick enough unique clues for "${triviaCategory.name}", trying a different category`, LogVerbosity.Verbose);
-            return;
-        }
-
-        const clueDifficulty = clueDifficultyOrder[clueIndex];
-        const possibleClues = categorySchema.clues[clueDifficulty];
+    // generate a clue for each difficulty in the rolled order
+    for (let clueIndex = 0; clueIndex < roundSettings.numClues; clueIndex++) {
+        const possibleClues = categorySchema.clues[clueDifficultyOrder[clueIndex]]
+            .filter((clueSchema: TriviaClueSchema) => !usedClueIDs.has(clueSchema.id) && !isDuplicateAnswer(clueSchema.answer));
 
         if (!possibleClues.length) {
             debugLog(LogCategory.TriviaDatabase, `ran out of usable clues for "${triviaCategory.name}", trying a different category`, LogVerbosity.Verbose);
             return;
         }
 
-        let clueSchema: TriviaClueSchema = getRandomChoice<TriviaClueSchema>(possibleClues);
+        const clueSchema = getRandomChoice<TriviaClueSchema>(possibleClues);
 
-        let attempts = 0;
-
-        // ensure category doesn't have two clues with the same answer
-        while (isDuplicateAnswer(clueSchema.answer) && attempts < 10) {
-            clueSchema = getRandomChoice<TriviaClueSchema>(possibleClues);
-            attempts++;
-        }
-
-        usedAnswers.add(clueSchema.answer);
-
-        if (usedClueIDs.has(clueSchema.id)) {
-            continue;
-        }
-
-        const triviaClue = generateTriviaClue(roundSettings, clueSchema, clueIndex);
-
-        triviaCategory.clues.push(triviaClue);
         usedClueIDs.add(clueSchema.id);
-        clueIndex++;
+        usedAnswers.add(getNormalizedAnswer(clueSchema.answer));
+
+        triviaCategory.clues.push(generateTriviaClue(roundSettings, clueSchema, clueIndex));
     }
 
     return triviaCategory;
@@ -168,7 +144,8 @@ async function generateFinalWagerCategory(gameSettings: TriviaGameSettings, roun
     return triviaCategory;
 }
 
-async function generateTriviaRound(gameSettings: TriviaGameSettings, roundSettings: TriviaRoundSettings, deadlineMs: number) {
+// usedCategoryIDs has every category that's already in this game, including the ones from previous rounds
+async function generateTriviaRound(gameSettings: TriviaGameSettings, roundSettings: TriviaRoundSettings, usedCategoryIDs: Set<number>, deadlineMs: number) {
     let triviaRound = new TriviaRound(roundSettings, []);
 
     if (isFinalWagerRound(roundSettings)) {
@@ -184,26 +161,26 @@ async function generateTriviaRound(gameSettings: TriviaGameSettings, roundSettin
             LogVerbosity.Normal);
     }
 
-    let usedCategoryIDs: number[] = [];
+    let roundCategoryIDs = new Set<number>();
     let hasQuotationCategory = false;
+    let numRepeats = 0;
 
     while (triviaRound.categories.length < roundSettings.numCategories) {
         checkGameGenerationTimeout(deadlineMs);
 
-        let triviaCategory;
-
-        try {
-            triviaCategory = await generateTriviaCategory(gameSettings, roundSettings, deadlineMs);
-        }
-        catch (e) {
-            throw e;
-        }
+        const triviaCategory = await generateTriviaCategory(gameSettings, roundSettings, deadlineMs);
 
         if (!triviaCategory) {
             continue;
         }
 
-        if (usedCategoryIDs.includes(triviaCategory.id)) {
+        if (roundCategoryIDs.has(triviaCategory.id)) {
+            continue;
+        }
+
+        // a very specific year range might not have enough categories to fill a whole game. in that case, repeating one from a previous round
+        // is better than not having a game at all
+        if (usedCategoryIDs.has(triviaCategory.id) && (++numRepeats <= MAX_CATEGORY_REPEAT_ATTEMPTS)) {
             continue;
         }
 
@@ -217,7 +194,8 @@ async function generateTriviaRound(gameSettings: TriviaGameSettings, roundSettin
         }
 
         triviaRound.categories.push(triviaCategory);
-        usedCategoryIDs.push(triviaCategory.id);
+        roundCategoryIDs.add(triviaCategory.id);
+        usedCategoryIDs.add(triviaCategory.id);
     }
 
     return triviaRound;
@@ -304,24 +282,11 @@ export async function generateTriviaGame(gameSettings: TriviaGameSettings) {
     // terminate this game generation attempt if it takes too long
     const deadlineMs = Date.now() + GAME_GENERATION_TIMEOUT_DURATION_MS;
 
-    let roundIndex = 0;
+    let usedCategoryIDs = new Set<number>();
 
-    while (triviaGame.rounds.length < gameSettings.roundSettings.length) {
+    for (const roundSettings of gameSettings.roundSettings) {
         checkGameGenerationTimeout(deadlineMs);
-
-        let roundSettings = gameSettings.roundSettings[roundIndex];
-
-        let triviaRound;
-
-        try {
-            triviaRound = await generateTriviaRound(gameSettings, roundSettings, deadlineMs);
-        }
-        catch (e) {
-            throw e;
-        }
-
-        triviaGame.rounds.push(triviaRound);
-        roundIndex++;
+        triviaGame.rounds.push(await generateTriviaRound(gameSettings, roundSettings, usedCategoryIDs, deadlineMs));
     }
 
     debugLog(LogCategory.TriviaDatabase, `finished generating trivia game`, LogVerbosity.Normal);

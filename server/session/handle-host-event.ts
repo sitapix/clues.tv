@@ -6,13 +6,21 @@ import {
 import { generate as generateRandomWord } from "random-words";
 import { Socket } from "socket.io";
 
-import { createSession, deleteSession, emitClueYearRangeUpdate, emitGamePreviewUpdate, emitLeaderboardUpdate, emitServerError, emitStateUpdate, emitTriviaRoundUpdate, getSession, joinSessionAsHost, updateVoiceDuration } from "./session-utils.js";
+import { startGame } from "./handle-player-event.js";
+import {
+    createSession, deleteSession, emitClueYearRangeUpdate, emitGamePreviewUpdate, emitLeaderboardUpdate, emitServerError, emitStateUpdate, emitToHosts,
+    emitTriviaRoundUpdate, getSession, joinSessionAsHost, runSafely, updateVoiceDuration
+} from "./session-utils.js";
 import { generateTriviaGame } from "../api-requests/generate-trivia-game.js";
 import { io } from "../controller.js";
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 import { formatText } from "../misc/text-utils.js";
 
 function handleConnect(socket: Socket, clientID: string) {
+    if (!clientID || (typeof clientID !== "string")) {
+        return;
+    }
+
     // a host that asks for a session twice on the same socket (i.e. a buffered emit that lands right before a second request)
     // should get the session it already has. otherwise we'd strand its first session and generate a second trivia game for no reason
     const existingSessionName = (socket as any).sessionName;
@@ -52,7 +60,7 @@ async function generateGamePreview(socket: Socket, sessionName: string) {
         triviaGame = await generateTriviaGame(TriviaGameSettings.clone(session.triviaGameSettings));
     }
     catch (e) {
-        emitServerError(e, socket);
+        emitServerError(e, socket, sessionName, "Couldn't find enough clues for a game with those settings. Try a wider range of years");
 
         if (session.gamePreviewToken === gamePreviewToken) {
             session.gamePreviewFailed = true;
@@ -134,19 +142,19 @@ function handleUpdateClueYearRange(socket: Socket, sessionName: string, minClueY
 
 function handleUpdateVoiceType(socket: Socket, sessionName: string, voiceType: VoiceType) {
     let session = getSession(sessionName);
-    if (!session) {
+    if (!session || (socket.id !== session.creatorSocketID) || !Object.values(VoiceType).includes(voiceType)) {
         return;
     }
 
     debugLog(LogCategory.Voice, `updating session (${sessionName}) to use voice type: ${voiceType}`, LogVerbosity.Verbose);
 
     session.voiceType = voiceType;
-    io.to(Object.keys(session.hosts)).emit(HostServerSocket.UpdateVoiceType, voiceType, !process.env.USE_OPENAI_TTS /* modernVoicesDisabled */);
+    emitToHosts(sessionName, HostServerSocket.UpdateVoiceType, voiceType, !process.env.USE_OPENAI_TTS /* modernVoicesDisabled */);
 }
 
 function handleUpdateVoiceSpeed(socket: Socket, sessionName: string, voiceSpeed: number) {
     let session = getSession(sessionName);
-    if (!session) {
+    if (!session || (socket.id !== session.creatorSocketID)) {
         return;
     }
 
@@ -155,7 +163,7 @@ function handleUpdateVoiceSpeed(socket: Socket, sessionName: string, voiceSpeed:
     debugLog(LogCategory.Voice, `updating session (${sessionName}) to use voice speed: ${voiceSpeed}`, LogVerbosity.Verbose);
 
     session.voiceSpeed = voiceSpeed;
-    io.to(Object.keys(session.hosts)).emit(HostServerSocket.UpdateVoiceSpeed, voiceSpeed);
+    emitToHosts(sessionName, HostServerSocket.UpdateVoiceSpeed, voiceSpeed);
 }
 
 function handleUpdateVoiceDuration(socket: Socket, sessionName: string, voiceLine: string, durationSec: number) {
@@ -170,16 +178,20 @@ function handleUpdateVoiceDuration(socket: Socket, sessionName: string, voiceLin
 }
 
 function handleAttemptSpectate(socket: Socket, sessionName: string, clientID: string) {
+    if (!clientID || (typeof clientID !== "string")) {
+        return;
+    }
+
     sessionName = formatText(`${sessionName}`.toLowerCase());
 
     let session = getSession(sessionName);
     if (!session) {
-        socket.emit(ServerSocket.Message, new ServerSocketMessage(`Couldn't find a session named: ${sessionName}`, true));
+        socket.emit(ServerSocket.Message, new ServerSocketMessage(`Couldn't find a game with the code "${sessionName}"`, true));
         return;
     }
 
     if (Object.keys(session.hosts).includes(socket.id)) {
-        socket.emit(ServerSocket.Message, new ServerSocketMessage(`Already a host in session: ${sessionName}`, true));
+        socket.emit(ServerSocket.Message, new ServerSocketMessage("You're already hosting that game", true));
         return;
     }
 
@@ -187,16 +199,15 @@ function handleAttemptSpectate(socket: Socket, sessionName: string, clientID: st
     const previousSessionName = (socket as any).sessionName;
     if (previousSessionName && (previousSessionName !== sessionName)) {
         handleLeaveSession(socket, previousSessionName);
-        socket.leave(previousSessionName);
     }
 
     session.connectHost(socket.id, clientID);
     joinSessionAsHost(socket, sessionName);
 
-    socket.emit(ServerSocket.Message, new ServerSocketMessage(`Joined session: ${sessionName} as spectator`));
+    socket.emit(ServerSocket.Message, new ServerSocketMessage(`You're now watching "${sessionName}"`));
 }
 
-function handleLeaveSession(socket: Socket, sessionName: string) {
+function handleLeaveSession(socket: Socket, sessionName: string, callback?: HostSocketCallback[HostSocket.LeaveSession]) {
     let session = getSession(sessionName);
     if (!session) {
         return;
@@ -209,6 +220,13 @@ function handleLeaveSession(socket: Socket, sessionName: string) {
     if (socket.id === session.creatorSocketID) {
         deleteSession(sessionName);
         socket.broadcast.to(sessionName).emit(ServerSocket.CancelGame);
+    }
+
+    socket.leave(sessionName);
+    (socket as any).sessionName = undefined;
+
+    if (typeof callback === "function") {
+        callback();
     }
 }
 
@@ -239,11 +257,19 @@ async function handleGenerateCustomGame(socket: Socket, sessionName: string, gam
         return;
     }
 
+    // throw out any preview that's still being generated, otherwise it would overwrite this custom game
+    session.gamePreviewToken++;
+
     try {
         await session.generateTriviaGame(cleanGameSettings);
     }
     catch (e) {
-        emitServerError(e, socket);
+        emitServerError(e, socket, sessionName, "Couldn't find enough clues for a game with those settings");
+        callback(false);
+        return;
+    }
+
+    if (session.state !== SessionState.Lobby) {
         callback(false);
         return;
     }
@@ -251,28 +277,41 @@ async function handleGenerateCustomGame(socket: Socket, sessionName: string, gam
     session.triviaGameSettingsPreset = TriviaGameSettingsPreset.Custom;
     session.setGameSettings(cleanGameSettings);
 
-    io.to(Object.keys(session.hosts)).emit(HostServerSocket.UpdateGameSettingsPreset, TriviaGameSettingsPreset.Custom);
+    emitToHosts(sessionName, HostServerSocket.UpdateGameSettingsPreset, TriviaGameSettingsPreset.Custom);
     emitClueYearRangeUpdate(sessionName);
     socket.emit(ServerSocket.Message, new ServerSocketMessage("Custom settings were saved successfully"));
-    emitTriviaRoundUpdate(sessionName);
     callback(true);
 }
 
 function handlePlayAgain(socket: Socket, sessionName: string) {
     let session = getSession(sessionName);
-    if (!session || (session.state !== SessionState.GameOver)) {
+    if (!session || (session.state !== SessionState.GameOver) || (socket.id !== session.creatorSocketID)) {
         return;
     }
 
     session.resetGame();
+
+    // the "game over" announcement might still be up
+    io.in(sessionName).emit(HostServerSocket.HideAnnouncement, true);
+    io.in(sessionName).emit(ServerSocket.StopTimeout);
+
     emitStateUpdate(sessionName);
     emitTriviaRoundUpdate(sessionName);
     emitLeaderboardUpdate(socket);
 
-    io.to(Object.keys(session.hosts)).emit(HostServerSocket.UpdateGameSettingsPreset, session.triviaGameSettingsPreset, true /* fromServer */);
+    emitToHosts(sessionName, HostServerSocket.UpdateGameSettingsPreset, session.triviaGameSettingsPreset, true /* fromServer */);
     emitClueYearRangeUpdate(sessionName);
 
     generateGamePreview(socket, sessionName);
+}
+
+async function handleStartGame(socket: Socket, sessionName: string, callback: HostSocketCallback[HostSocket.StartGame]) {
+    const canStartGame = getSession(sessionName)?.creatorSocketID === socket.id;
+    const success = canStartGame && await startGame(socket, sessionName);
+
+    if (typeof callback === "function") {
+        callback(success);
+    }
 }
 
 const handlers: Record<HostSocket, Function> = {
@@ -286,22 +325,24 @@ const handlers: Record<HostSocket, Function> = {
     [HostSocket.LeaveSession]: handleLeaveSession,
     [HostSocket.GenerateCustomGame]: handleGenerateCustomGame,
     [HostSocket.GenerateGamePreview]: handleGenerateGamePreview,
+    [HostSocket.StartGame]: handleStartGame,
     [HostSocket.PlayAgain]: handlePlayAgain
 }
 
 export default function handleHostEvent(socket: Socket, event: HostSocket, ...args: any[]) {
-    try {
-        // handle any events that could occur before this host has joined a session
-        // (these handlers won't take sessionName as their second param like all the other ones do)
-        if ((event === HostSocket.Connect) || (event === HostSocket.AttemptSpectate)) {
-            handlers[event](socket, ...args);
-            return;
-        }
+    // these could occur before this host has joined a session
+    // (their handlers won't take sessionName as their second param like all the other ones do)
+    if ((event === HostSocket.Connect) || (event === HostSocket.AttemptSpectate)) {
+        runSafely("", () => handlers[event](socket, ...args), socket);
+        return;
+    }
 
-        const sessionName = (socket as any).sessionName;
-        handlers[event](socket, sessionName, ...args);
+    const sessionName = (socket as any).sessionName;
+
+    // players are connected to the same session, but that doesn't mean they get to control it
+    if (!getSession(sessionName)?.hosts[socket.id]) {
+        return;
     }
-    catch (e) {
-        emitServerError(e, socket);
-    }
+
+    runSafely(sessionName, () => handlers[event](socket, sessionName, ...args), socket);
 }

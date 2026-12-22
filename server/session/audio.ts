@@ -10,9 +10,8 @@ import {
     SessionAnnouncement, TOSSUP_REVEAL_CLUE_DECISION_VOICE_LINES, TriviaClueBonus, VoiceLineType, VoiceLineVariable, WELCOME_VOICE_LINES,
 } from "jparty-shared";
 
-import { getSession } from "./session-utils.js";
+import { emitToHosts, getSession } from "./session-utils.js";
 import { shouldStreamVoiceAudio } from "../api-requests/tts.js";
-import { io } from "../controller.js";
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 import { formatSpokenVoiceLine, getQuotedCategoryTexts } from "../misc/text-utils.js";
 
@@ -22,7 +21,7 @@ export function playAudio(sessionName: string, audioType: AudioType) {
         return;
     }
 
-    io.to(Object.keys(session.hosts)).emit(HostServerSocket.PlayAudio, audioType);
+    emitToHosts(sessionName, HostServerSocket.PlayAudio, audioType);
 }
 
 function joinQuotedCategoryTexts(quotedTexts: string[]) {
@@ -33,7 +32,7 @@ function joinQuotedCategoryTexts(quotedTexts: string[]) {
     return `${quotedTexts.slice(0, -1).join(", ")} and ${quotedTexts[quotedTexts.length - 1]}`;
 }
 
-export async function playVoiceLine(sessionName: string, type: VoiceLineType, delayMs: number = 0) {
+export function playVoiceLine(sessionName: string, type: VoiceLineType, delayMs: number = 0) {
     let session = getSession(sessionName);
     if (!session) {
         return;
@@ -192,47 +191,47 @@ export async function playVoiceLine(sessionName: string, type: VoiceLineType, de
         return;
     }
 
-    voiceLine = voiceLine.replace(VoiceLineVariable.RoundNumber, `${session.roundIndex + 1}`);
+    voiceLine = voiceLine.replaceAll(VoiceLineVariable.RoundNumber, () => `${session.roundIndex + 1}`);
 
     const readingCategoryName = session.getReadingCategory()?.name;
     if (readingCategoryName) {
-        voiceLine = voiceLine.replace(VoiceLineVariable.ReadingCategoryName, readingCategoryName);
+        voiceLine = voiceLine.replaceAll(VoiceLineVariable.ReadingCategoryName, () => readingCategoryName);
 
         const quotedTexts = getQuotedCategoryTexts(readingCategoryName);
         if (quotedTexts.length) {
-            voiceLine = voiceLine.replace(VoiceLineVariable.QuotedCategoryText, joinQuotedCategoryTexts(quotedTexts));
+            voiceLine = voiceLine.replaceAll(VoiceLineVariable.QuotedCategoryText, () => joinQuotedCategoryTexts(quotedTexts));
         }
     }
 
     const categoryName = session.getCurrentCategory()?.name;
     if (categoryName) {
-        voiceLine = voiceLine.replace(VoiceLineVariable.CategoryName, categoryName);
+        voiceLine = voiceLine.replaceAll(VoiceLineVariable.CategoryName, () => categoryName);
     }
 
     const clue = session.getCurrentClue();
     if (clue) {
-        voiceLine = voiceLine.replace(VoiceLineVariable.ClueValue, `${clue.value}`);
-        voiceLine = voiceLine.replace(VoiceLineVariable.ClueAnswer, clue.answer);
+        voiceLine = voiceLine.replaceAll(VoiceLineVariable.ClueValue, () => `${clue.value}`);
+        voiceLine = voiceLine.replaceAll(VoiceLineVariable.ClueAnswer, () => clue.answer);
     }
 
     const clueSelector = session.players[session.clueSelectorID];
     if (clueSelector) {
-        voiceLine = voiceLine.replace(VoiceLineVariable.ClueSelectorName, clueSelector.name);
+        voiceLine = voiceLine.replaceAll(VoiceLineVariable.ClueSelectorName, () => clueSelector.name);
     }
 
     const spotlightResponder = session.players[session.spotlightResponderID];
     if (spotlightResponder) {
-        voiceLine = voiceLine.replace(VoiceLineVariable.SpotlightResponderName, spotlightResponder.name);
+        voiceLine = voiceLine.replaceAll(VoiceLineVariable.SpotlightResponderName, () => spotlightResponder.name);
     }
 
     const leader = session.getCurrentLeader();
     if (leader) {
-        voiceLine = voiceLine.replace(VoiceLineVariable.LeaderName, leader.name);
-        voiceLine = voiceLine.replace(VoiceLineVariable.LeaderScore, `${leader.score} dollars`);
+        voiceLine = voiceLine.replaceAll(VoiceLineVariable.LeaderName, () => leader.name);
+        voiceLine = voiceLine.replaceAll(VoiceLineVariable.LeaderScore, () => `${leader.score} dollars`);
 
         const claimedSpot = leader.claimedLeaderboardSpot;
         if (claimedSpot) {
-            voiceLine = voiceLine.replace(VoiceLineVariable.ClaimedLeaderboardSpot, `the ${getOrdinalString(claimedSpot.spot)} spot on the ${LEADERBOARD_TYPE_DISPLAY_NAMES[claimedSpot.type]} leaderboard`);
+            voiceLine = voiceLine.replaceAll(VoiceLineVariable.ClaimedLeaderboardSpot, () => `the ${getOrdinalString(claimedSpot.spot)} spot on the ${LEADERBOARD_TYPE_DISPLAY_NAMES[claimedSpot.type]} leaderboard`);
         }
     }
 
@@ -250,7 +249,7 @@ export async function playVoiceLine(sessionName: string, type: VoiceLineType, de
             return;
         }
 
-        io.to(Object.keys(session.hosts)).emit(HostServerSocket.PlayVoice, session.voiceType, voiceLine, streamAudio, session.voiceSpeed);
+        emitToHosts(sessionName, HostServerSocket.PlayVoice, session.voiceType, voiceLine, streamAudio, session.voiceSpeed);
     }
 
     if (delayMs > 0) {

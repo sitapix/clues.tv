@@ -1,14 +1,15 @@
 
 import { ExternalLinkIcon, RepeatIcon } from "@chakra-ui/icons";
-import { Box, Button, Divider, Heading, Input, Link, ListItem, Select, Stack, Text, Tooltip, UnorderedList } from "@chakra-ui/react";
+import { Box, Button, Center, Heading, Input, Link, ListItem, Select, Stack, Tab, TabList, TabPanel, TabPanels, Tabs, Text, UnorderedList } from "@chakra-ui/react";
 import {
     getClueYearOptions, getPresetGameSettings, getSortedSessionPlayerIDs, HostSocket, LeaderboardPlayers, LeaderboardPlayerSchema,
     LeaderboardStatsSchema, LeaderboardType, Player, SocketID, TriviaGameSettingsPreset
 } from "jparty-shared";
 import { QRCodeSVG } from "qrcode.react";
-import { useContext, useRef, useState } from "react";
+import { FormEvent, useContext, useEffect, useState } from "react";
 
 import { LayoutContext } from "../common/Layout";
+import Signature from "../common/Signature";
 import { emitLeaveSession } from "../common/MenuPanel_Settings";
 import { formatDollarValueString, getClientID } from "../../misc/client-utils";
 import { socket } from "../../misc/socket";
@@ -17,6 +18,7 @@ import { LocalStorageKey, PATCH_NOTES_LINK } from "../../misc/ui-constants";
 import "../../style/components/HostLobby.css";
 
 const CLUE_YEAR_OPTIONS = getClueYearOptions();
+const START_GAME_TIMEOUT_MS = 30000;
 
 function JoinedPlayerBox(player: Player) {
     let nameFontSize = "2em";
@@ -31,9 +33,9 @@ function JoinedPlayerBox(player: Player) {
     }
 
     return (
-        <Stack key={player.clientID} direction={"row"} justifyContent={"center"} paddingTop={"1em"} gap={"1em"}>
+        <Stack key={player.clientID} direction={"row"} justifyContent={"center"} paddingTop={"1em"} gap={"1em"} opacity={player.connected ? 1 : 0.5}>
             <Box className={"child-box"} height={"4em"} minHeight={"4em"} width={"4em"} minWidth={"4em"}>
-                <img src={player.signatureImageBase64} />
+                <Signature player={player} />
             </Box>
 
             <Box className={"child-box"} height={"4em"} width={"8em"} overflow={"hidden"} display={"flex"} justifyContent={"center"} alignItems={"center"} padding={"0.5em"}>
@@ -65,10 +67,10 @@ function LeaderboardPlayerBox(leaderboardType: LeaderboardType, leaderboardPlaye
     );
 }
 
-function clueYearSelect(value: number, onSelect: (year: number) => void, id: string, isDisabled: boolean) {
+function clueYearSelect(value: number, onSelect: (year: number) => void, id: string, label: string, isDisabled: boolean) {
     return (
-        <Select id={id} value={value} onChange={(e) => onSelect(parseInt(e.target.value))} isDisabled={isDisabled}
-            size={"sm"} width={"5.5em"} borderRadius={"md"} textAlign={"center"} cursor={"pointer"}>
+        <Select id={id} aria-label={label} value={value} onChange={(e) => onSelect(parseInt(e.target.value))} isDisabled={isDisabled}
+            size={"sm"} width={"6.75em"} borderRadius={"md"} textAlign={"center"} cursor={"pointer"}>
 
             {CLUE_YEAR_OPTIONS.map(year => (
                 <option key={`${id}-${year}`} value={year}>{year}</option>
@@ -98,10 +100,24 @@ export default function HostLobby({ allTimeLeaderboardPlayers, monthlyLeaderboar
     allTimeLeaderboardStats, monthlyLeaderboardStats, weeklyLeaderboardStats,
     gameSettingsPreset, setGameSettingsPreset, minClueYear, setMinClueYear, maxClueYear, setMaxClueYear,
     gamePreviewCategoryNames, setGamePreviewCategoryNames }: HostLobbyProps) {
-    const joinedPlayersBoxRef = useRef(null);
-
     const context = useContext(LayoutContext);
+    const [isSpectateOpen, setIsSpectateOpen] = useState(false);
     const [spectateSessionName, setSpectateSessionName] = useState("");
+    const [isStarting, setIsStarting] = useState(false);
+
+    // "localhost" only means something to this computer. everyone else needs its address on the local network
+    const [joinOrigin, setJoinOrigin] = useState(window.location.origin);
+
+    useEffect(() => {
+        if (!["localhost", "127.0.0.1"].includes(window.location.hostname)) {
+            return;
+        }
+
+        fetch("/api/lan-address")
+            .then(response => response.json())
+            .then(({ address }) => address && setJoinOrigin(`${window.location.protocol}//${address}:${window.location.port}`))
+            .catch(() => { });
+    }, []);
     const [currentLeaderboardType, setCurrentLeaderboardType] = useState(LeaderboardType.AllTime);
 
     const [pendingGameSettingsPreset, setPendingGameSettingsPreset] = useState<TriviaGameSettingsPreset | undefined>();
@@ -148,21 +164,28 @@ export default function HostLobby({ allTimeLeaderboardPlayers, monthlyLeaderboar
         socket.emit(HostSocket.GenerateGamePreview);
     }
 
-    const emitAttemptSpectate = () => {
-        socket.emit(HostSocket.AttemptSpectate, spectateSessionName, getClientID());
+    const emitAttemptSpectate = (e: FormEvent) => {
+        e.preventDefault();
+
+        socket.emit(HostSocket.AttemptSpectate, spectateSessionName.trim(), getClientID());
         setSpectateSessionName("");
+        setIsSpectateOpen(false);
+    }
+
+    const emitStartGame = () => {
+        setIsStarting(true);
+        socket.timeout(START_GAME_TIMEOUT_MS).emit(HostSocket.StartGame, () => setIsStarting(false));
     }
 
     const switchToPlayer = () => {
-        context.setIsPlayer(true);
         localStorage.setItem(LocalStorageKey.IsPlayer, "true");
         emitLeaveSession(false);
     }
 
     const sortedSessionPlayerIDs = getSortedSessionPlayerIDs(context.sessionPlayers);
 
-    let leaderboardPlayers = undefined;
-    let currentLeaderboardStats = undefined;
+    let leaderboardPlayers: LeaderboardPlayers | undefined = undefined;
+    let currentLeaderboardStats: LeaderboardStatsSchema | undefined;
     switch (currentLeaderboardType) {
         case LeaderboardType.AllTime:
             {
@@ -183,181 +206,164 @@ export default function HostLobby({ allTimeLeaderboardPlayers, monthlyLeaderboar
             }
             break;
     }
-    
+
+    const numPlayers = Object.values(context.sessionPlayers).filter(player => player.connected).length;
+    const isCustomGame = gameSettingsPreset === TriviaGameSettingsPreset.Custom;
+
+    const ModeButton = (preset: TriviaGameSettingsPreset, name: string, description: string) => (
+        <Button isDisabled={context.isSpectator} onClick={() => handleSelectGameSettingsPreset(preset)} aria-pressed={gameSettingsPreset === preset}
+            colorScheme={"blue"} variant={gameSettingsPreset === preset ? "solid" : "outline"} height={"auto"} padding={"0.6em"} flex={1} flexDirection={"column"} whiteSpace={"normal"}>
+            <Text fontSize={"1.1em"}>{name}</Text>
+            <Text fontSize={"0.75em"} fontWeight={"normal"}>{description}</Text>
+        </Button>
+    );
+
+    const LeaderboardButton = (leaderboardType: LeaderboardType, name: string) => (
+        <Button onClick={() => setCurrentLeaderboardType(leaderboardType)} aria-pressed={currentLeaderboardType === leaderboardType} size={"sm"}
+            colorScheme={"blue"} variant={currentLeaderboardType === leaderboardType ? "solid" : "outline"}>
+            {name}
+        </Button>
+    );
+
     return (
-        <Stack direction={"row"}>
-            <Box ref={joinedPlayersBoxRef} id={"joined-players-box"} className={"box side-box"}>
-                {context.sessionName && (
-                    <Box className={"child-box"} width={"fit-content"} marginLeft={"auto"} marginRight={"auto"} padding={"0.5em"} display={"flex"}>
-                        <QRCodeSVG value={`${window.location.origin}/?join=${context.sessionName}`} marginSize={1} style={{ width: "12em", height: "12em" }} />
+        <Box id={"host-lobby"}>
+            <Box id={"lobby-header"}>
+                <Heading className={"logo-text"} fontSize={"4.5em"}>jparty!</Heading>
+                <Text className={"logo-text"} fontSize={"1.4em"}>a free couch co-op Jeopardy! game</Text>
+            </Box>
+
+            <Box id={"lobby-columns"}>
+                {/* how to join */}
+                <Box id={"join-box"} className={"box lobby-box"}>
+                    <Heading className={"logo-text"} fontSize={"2em"}>join on your phone</Heading>
+
+                    <Box className={"child-box"} id={"qr-code-box"}>
+                        <QRCodeSVG value={`${joinOrigin}/?join=${context.sessionName}`} marginSize={1} title={"scan to join this game"} />
                     </Box>
-                )}
-                <Box id={"joined-players-list-box"}>
-                    {sortedSessionPlayerIDs.map((playerID: SocketID) => {
-                        return JoinedPlayerBox(context.sessionPlayers[playerID]);
-                    })}
+
+                    <Text>scan this with your camera</Text>
+                    <Text marginTop={"0.75em"}>or go to <b>{joinOrigin.replace(/^https?:\/\//, "")}</b> and enter</Text>
+                    <Heading className={"logo-text"} fontSize={"3.5em"} lineHeight={"1.1"} userSelect={"text"}>{context.sessionName}</Heading>
+                </Box>
+
+                {/* who's here */}
+                <Box id={"joined-players-box"} className={"box lobby-box"}>
+                    <Heading className={"logo-text"} fontSize={"2em"}>{numPlayers ? `players (${numPlayers})` : "players"}</Heading>
+
+                    <Box id={"joined-players-list-box"}>
+                        {sortedSessionPlayerIDs.length ?
+                            sortedSessionPlayerIDs.map((playerID: SocketID) => JoinedPlayerBox(context.sessionPlayers[playerID])) :
+                            <Center height={"100%"}><Text fontSize={"1.2em"} opacity={0.7}>nobody's here yet.<br />players will show up as they join</Text></Center>}
+                    </Box>
+
+                    {context.isSpectator ?
+                        <Text>you're watching this game. it'll start when the host is ready</Text> :
+                        <Button onClick={emitStartGame} isDisabled={!numPlayers} isLoading={isStarting} loadingText={"starting"} colorScheme={"blue"} size={"lg"} width={"100%"} flexShrink={0}>
+                            {numPlayers ? "start game" : "waiting for players"}
+                        </Button>}
+                </Box>
+
+                {/* what we're playing */}
+                <Box id={"game-box"} className={"box lobby-box"}>
+                    <Tabs isFitted colorScheme={"blue"} display={"flex"} flexDirection={"column"} height={"100%"}>
+                        <TabList>
+                            <Tab className={"logo-text"} fontSize={"1.4em"}>game mode</Tab>
+                            <Tab className={"logo-text"} fontSize={"1.4em"}>leaderboard</Tab>
+                        </TabList>
+
+                        <TabPanels flexGrow={1} minHeight={0}>
+                            <TabPanel paddingX={0} paddingBottom={0}>
+                                <Stack direction={"row"} align={"stretch"}>
+                                    {ModeButton(TriviaGameSettingsPreset.Normal, "normal", "standard rules. counts for the leaderboard")}
+                                    {ModeButton(TriviaGameSettingsPreset.Party, "party", "shorter and easier, with more bonuses")}
+                                </Stack>
+
+                                {isCustomGame && <Text marginTop={"0.5em"}><b>playing with your custom settings</b></Text>}
+
+                                {pendingGameSettingsPreset !== undefined && (
+                                    <Box className={"child-box"} padding={"0.5em"} marginTop={"1em"}>
+                                        <Text>your custom game settings will be lost</Text>
+                                        <Stack direction={"row"} justifyContent={"center"} marginTop={"0.5em"}>
+                                            <Button onClick={() => applyGameSettingsPreset(pendingGameSettingsPreset)} size={"sm"} colorScheme={"red"}>switch anyway</Button>
+                                            <Button onClick={() => setPendingGameSettingsPreset(undefined)} size={"sm"}>cancel</Button>
+                                        </Stack>
+                                    </Box>
+                                )}
+
+                                <Text marginTop={"1em"}><b>clues aired between</b></Text>
+                                <Stack direction={"row"} justifyContent={"center"} alignItems={"center"} marginTop={"0.25em"}>
+                                    {clueYearSelect(minClueYear, selectMinClueYear, "min-clue-year", "earliest year", context.isSpectator)}
+                                    <Text>and</Text>
+                                    {clueYearSelect(maxClueYear, selectMaxClueYear, "max-clue-year", "latest year", context.isSpectator)}
+                                </Stack>
+
+                                <Text marginTop={"1em"}><b>first round categories</b></Text>
+                                <Center id={"game-preview-box"} aria-live={"polite"}>
+                                    {gamePreviewCategoryNames && !gamePreviewCategoryNames.length ? (
+                                        <Text><i>not enough clues between {minClueYear} and {maxClueYear}. try a wider range</i></Text>
+                                    ) : gamePreviewCategoryNames ? (
+                                        <UnorderedList listStyleType={"none"} margin={0} width={"100%"}>
+                                            {gamePreviewCategoryNames.map((categoryName, index) => (
+                                                <ListItem key={`game-preview-category-${index}`} noOfLines={1}>{categoryName}</ListItem>
+                                            ))}
+                                        </UnorderedList>
+                                    ) : isCustomGame ? (
+                                        <Text><i>custom game is ready to go</i></Text>
+                                    ) : (
+                                        <Text><i>picking categories...</i></Text>
+                                    )}
+                                </Center>
+
+                                {!context.isSpectator && !isCustomGame && (
+                                    <Button isDisabled={!gamePreviewCategoryNames} onClick={emitGenerateGamePreview} leftIcon={<RepeatIcon />}
+                                        variant={"outline"} colorScheme={"blue"} size={"sm"} marginTop={"0.5em"}>
+                                        shuffle categories
+                                    </Button>
+                                )}
+                            </TabPanel>
+
+                            <TabPanel paddingX={0} paddingBottom={0} height={"100%"} display={"flex"} flexDirection={"column"}>
+                                <Stack direction={"row"} justifyContent={"center"}>
+                                    {LeaderboardButton(LeaderboardType.AllTime, "all time")}
+                                    {LeaderboardButton(LeaderboardType.Monthly, "this month")}
+                                    {LeaderboardButton(LeaderboardType.Weekly, "this week")}
+                                </Stack>
+
+                                {currentLeaderboardStats && (
+                                    <Text marginTop={"0.5em"} fontSize={"0.9em"}>
+                                        <i>{currentLeaderboardStats.gamesPlayed} games played, {formatDollarValueString(currentLeaderboardStats.moneyEarned)} earned</i>
+                                    </Text>
+                                )}
+
+                                <Box id={"leaderboard-players-box"}>
+                                    {leaderboardPlayers?.length ?
+                                        leaderboardPlayers.map((leaderboardPlayer, index) => LeaderboardPlayerBox(currentLeaderboardType, leaderboardPlayer, index)) :
+                                        <Text marginTop={"2em"} opacity={0.7}>no scores yet. yours could be the first!</Text>}
+                                </Box>
+                            </TabPanel>
+                        </TabPanels>
+                    </Tabs>
                 </Box>
             </Box>
 
-            <Stack id={"lobby-center-column"} direction={"column"}>
-                <Box id={"logo-box"} className={"box"} padding={"2em"}>
-                    <Heading className={"logo-text"} fontSize={"4em"}>jparty!</Heading>
-                    <Heading className={"logo-text"} fontSize={"1.5em"}><i>a free couch co-op Jeopardy! game</i></Heading>
-                    {<Link href={PATCH_NOTES_LINK} isExternal>
-                        <i><u>version 1.1 patch notes</u></i> <ExternalLinkIcon mx={"2px"} />
-                    </Link>}
-
-                    <Divider marginTop={"0.5em"} marginBottom={"0.5em"} />
-
-                    <Box>
-                        join on your phone with session name:
-                        <Heading className={"logo-text"} fontSize={"3em"} marginBottom={"-0.1em"}>{context.sessionName}</Heading>
-                    </Box>
-
-                    <Divider marginTop={"0.5em"} marginBottom={"0.5em"} />
-
-                    <Box>
-                        or, spectate an existing session with name:
-                        <Stack direction={"row"} display={"flex"} justifyContent={"center"} marginTop={"0.5em"}>
-                            <Input id={"spectate-session-name"} value={spectateSessionName} onChange={(e) => setSpectateSessionName(e.target.value)} width={"10em"} />
-                            <Button onClick={emitAttemptSpectate} isDisabled={!spectateSessionName} colorScheme={"blue"}>spectate</Button>
+            {/* nobody needs any of this in order to play a normal game, so keep it out of the way */}
+            <Box id={"lobby-footer"}>
+                {isSpectateOpen ? (
+                    <form onSubmit={emitAttemptSpectate}>
+                        <Stack direction={"row"} alignItems={"center"}>
+                            <Input aria-label={"code of the game to watch"} placeholder={"game code"} value={spectateSessionName} onChange={(e) => setSpectateSessionName(e.target.value)}
+                                autoFocus autoComplete={"off"} spellCheck={false} size={"sm"} width={"10em"} backgroundColor={"white"} color={"black"} />
+                            <Button type={"submit"} isDisabled={!spectateSessionName.trim()} size={"sm"}>watch</Button>
+                            <Button onClick={() => setIsSpectateOpen(false)} size={"sm"} variant={"link"} color={"white"}>cancel</Button>
                         </Stack>
-                    </Box>
-
-                    <Divider marginTop={"0.5em"} marginBottom={"0.5em"} />
-
-                    <Box>
-                        or, use your computer to play instead:
-                        <Stack direction={"row"} display={"flex"} justifyContent={"center"} marginTop={"0.5em"}>
-                            <Button onClick={switchToPlayer} colorScheme={"blue"}>switch to player</Button>
-                        </Stack>
-                    </Box>
-                </Box>
-
-                <Box marginTop={"0.2em"} marginBottom={"0.2em"} />
-
-                <Box id={"game-settings-preset-box"} className={"box"} padding={"1.5em"}>
-                    <Heading size={"sm"} className={"logo-text"} fontSize={"2em"}>category preview</Heading>
-
-                    <Stack direction={"row"} justifyContent={"center"} marginTop={"0.5em"} marginBottom={"0.5em"}>
-                        <Tooltip label={"standard rules. counts for public leaderboard"} placement={"top"}>
-                            <Button
-                                isDisabled={context.isSpectator}
-                                onClick={() => handleSelectGameSettingsPreset(TriviaGameSettingsPreset.Normal)}
-                                size={"sm"} width={"8em"}
-                                colorScheme={"blue"} variant={gameSettingsPreset === TriviaGameSettingsPreset.Normal ? "solid" : "outline"}>
-                                normal mode
-                            </Button>
-                        </Tooltip>
-
-                        <Tooltip label={"shorter, easier game. more clue bonuses"} placement={"top"}>
-                            <Button
-                                isDisabled={context.isSpectator}
-                                onClick={() => handleSelectGameSettingsPreset(TriviaGameSettingsPreset.Party)}
-                                size={"sm"} width={"8em"}
-                                colorScheme={"blue"} variant={gameSettingsPreset === TriviaGameSettingsPreset.Party ? "solid" : "outline"}>
-                                party mode
-                            </Button>
-                        </Tooltip>
-                    </Stack>
-
-                     <Stack direction={"column"} alignItems={"center"} gap={"0.4em"} marginTop={"0.5em"} marginBottom={"1em"}>
-                        <Text><i>using Jeopardy! categories aired between</i></Text>
-
-                        <Stack direction={"row"} justifyContent={"center"} alignItems={"center"} gap={"0.4em"}>
-                            {clueYearSelect(minClueYear, selectMinClueYear, "min-clue-year", context.isSpectator)}
-
-                            <Text><i>and</i></Text>
-
-                            {clueYearSelect(maxClueYear, selectMaxClueYear, "max-clue-year", context.isSpectator)}
-                        </Stack>
-                    </Stack>
-
-                    {pendingGameSettingsPreset !== undefined && (
-                        <Box className={"child-box"} width={"fit-content"} marginLeft={"auto"} marginRight={"auto"} padding={"0.5em"} marginBottom={"0.5em"}>
-                            <Text>are you sure? your custom game settings will be lost</Text>
-                            <Stack direction={"row"} justifyContent={"center"}>
-                                <Button onClick={() => applyGameSettingsPreset(pendingGameSettingsPreset)} size={"sm"} margin={"0.5em"} colorScheme={"red"}>
-                                    yes, switch mode
-                                </Button>
-                                <Button onClick={() => setPendingGameSettingsPreset(undefined)} size={"sm"} margin={"0.5em"}>cancel</Button>
-                            </Stack>
-                        </Box>
-                    )}
-
-                    <Box width={"21em"} height={"4.5em"} marginLeft={"auto"} marginRight={"auto"} marginTop={"0.5em"} marginBottom={"0.5em"}
-                        display={"flex"} justifyContent={"center"} alignItems={"center"}>
-                        {gamePreviewCategoryNames && !gamePreviewCategoryNames.length ? (
-                            <Text><i>not enough clues between {minClueYear} and {maxClueYear}. try a wider range</i></Text>
-                        ) : gamePreviewCategoryNames ? (
-                            <Stack direction={"row"} justifyContent={"center"} alignItems={"center"} gap={"1em"}>
-                                <UnorderedList justifyContent={"center"} listStyleType={"none"} margin={0} width={"10em"}>
-                                    {gamePreviewCategoryNames.slice(0, 3).map((categoryName, index) => (
-                                        <ListItem key={`game-preview-category-${index}`} noOfLines={1}>{categoryName}</ListItem>
-                                    ))}
-                                </UnorderedList>
-
-                                <Divider orientation={"vertical"} height={"4em"} />
-
-                                <UnorderedList justifyContent={"center"} listStyleType={"none"} margin={0} width={"10em"}>
-                                    {gamePreviewCategoryNames.slice(3).map((categoryName, index) => (
-                                        <ListItem key={`game-preview-category-${index}`} noOfLines={1}>{categoryName}</ListItem>
-                                    ))}
-                                </UnorderedList>
-                            </Stack>
-                        ) : (
-                            <Text><i>randomizing categories...</i></Text>
-                        )}
-                    </Box>
-
-                    <Button
-                        isDisabled={context.isSpectator || !gamePreviewCategoryNames}
-                        onClick={emitGenerateGamePreview}
-                        leftIcon={<RepeatIcon />} colorScheme={"blue"} size={"sm"} marginTop={"0.5em"}>
-                        re-roll
-                    </Button>
-                </Box>
-            </Stack>
-
-            <Box id={"leaderboard-box"} className={"box side-box"}>
-                <Tooltip placement={"top"}>
-                    <Heading size={"sm"} className={"logo-text"} fontSize={"2em"}>leaderboard</Heading>
-                </Tooltip>
-
-                <Stack direction={"row"} justifyContent={"center"} marginTop={"0.75em"}>
-                    <Button
-                        paddingLeft={"0.5em"} paddingRight={"0.5em"}
-                        onClick={() => setCurrentLeaderboardType(LeaderboardType.AllTime)}
-                        colorScheme={"blue"} variant={currentLeaderboardType === LeaderboardType.AllTime ? "solid" : "outline"}>
-                        all time
-                    </Button>
-
-                    <Button
-                        paddingLeft={"0.5em"} paddingRight={"0.5em"}
-                        onClick={() => setCurrentLeaderboardType(LeaderboardType.Monthly)}
-                        colorScheme={"blue"} variant={currentLeaderboardType === LeaderboardType.Monthly ? "solid" : "outline"}>
-                        monthly
-                    </Button>
-
-                    <Button
-                        paddingLeft={"0.5em"} paddingRight={"0.5em"}
-                        onClick={() => setCurrentLeaderboardType(LeaderboardType.Weekly)}
-                        colorScheme={"blue"} variant={currentLeaderboardType === LeaderboardType.Weekly ? "solid" : "outline"}>
-                        weekly
-                    </Button>
-                </Stack>
-
-                {currentLeaderboardStats && (
-                    <Box marginTop={"0.5em"}>
-                        <Text><i>{currentLeaderboardStats.gamesPlayed} games played</i></Text>
-                        <Text><i>{formatDollarValueString(currentLeaderboardStats.moneyEarned)} total earnings</i></Text>
-                    </Box>
+                    </form>
+                ) : (
+                    <Button onClick={() => setIsSpectateOpen(true)} variant={"link"} color={"white"}>watch another game</Button>
                 )}
 
-                <Box id={"leaderboard-players-box"}>
-                    {leaderboardPlayers?.map((leaderboardPlayer, index) => LeaderboardPlayerBox(currentLeaderboardType, leaderboardPlayer, index))}
-                </Box>
+                <Button onClick={switchToPlayer} variant={"link"} color={"white"}>use this computer as a player</Button>
+                <Link href={PATCH_NOTES_LINK} isExternal fontWeight={"semibold"}>patch notes <ExternalLinkIcon marginX={"2px"} /></Link>
             </Box>
-        </Stack>
+        </Box>
     );
 }

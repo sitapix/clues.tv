@@ -1,6 +1,6 @@
 
 import { Box, Button, Heading, Stack, Text } from "@chakra-ui/react";
-import { PlayerSocket, SessionState } from "jparty-shared";
+import { getSortedSessionPlayerIDs, Player, PlayerSocket, PlayerState, SessionState } from "jparty-shared";
 import { useContext, useEffect, useState } from "react";
 
 import { buzzerUnmountTimeMs } from "./PlayerBuzzer";
@@ -9,15 +9,16 @@ import { LayoutContext } from "../common/Layout";
 import { socket } from "../../misc/socket";
 
 interface PlayerIdleProps {
+    player: Player,
     setIsEditingSignature: Function,
     promptStartGame?: boolean
 }
 
-export default function PlayerIdle({ setIsEditingSignature, promptStartGame }: PlayerIdleProps) {
+export default function PlayerIdle({ player, setIsEditingSignature, promptStartGame }: PlayerIdleProps) {
     const context = useContext(LayoutContext);
     const [isLoading, setIsLoading] = useState(false);
 
-    const [isConfirmingStartGame, setIsConfirmingStartGame] = useState(false);
+    const isLobby = context.sessionState === SessionState.Lobby;
 
     const handleEditSignature = () => {
         // prevent an accidental tap if a player was spamming the buzzer and gets switched to the idle screen
@@ -30,13 +31,10 @@ export default function PlayerIdle({ setIsEditingSignature, promptStartGame }: P
 
     useEffect(() => {
         // turn off the loading animation on state change in case the callback in emitStartGame doesn't work for some reason
-        if (isLoading && context.sessionState > SessionState.Lobby) {
-            setIsLoading(false);
-        }
+        setIsLoading(false);
     }, [context.sessionState]);
 
     const emitStartGame = () => {
-        setIsConfirmingStartGame(false);
         setIsLoading(true);
 
         socket.emit(PlayerSocket.StartGame, () => {
@@ -44,25 +42,86 @@ export default function PlayerIdle({ setIsEditingSignature, promptStartGame }: P
         });
     }
 
+    // a player who isn't being asked to do anything should still be able to tell what's going on
+    const getStatus = () => {
+        const players = Object.values(context.sessionPlayers);
+        const spotlightResponder = context.sessionPlayers[context.spotlightResponderID];
+        const isSpotlight = context.spotlightResponderID === socket.id;
+
+        switch (context.sessionState) {
+            case SessionState.Lobby:
+                return promptStartGame ? "everyone here? you can start whenever you're ready" : "you're in! waiting for the game to start";
+            case SessionState.ReadingCategoryNames:
+                return "watch the big screen! here come the categories";
+            case SessionState.PromptClueSelection:
+                {
+                    const clueSelector = players.find(player => player.state === PlayerState.PromptClueSelection);
+
+                    if (player.state === PlayerState.PromptClueSelection) {
+                        return "it's your turn to pick a clue";
+                    }
+
+                    return clueSelector ? `${clueSelector.name} is picking the next clue` : "the next clue is being picked";
+                }
+            case SessionState.ReadingClueSelection:
+            case SessionState.ReadingClue:
+                return "read the clue on the big screen";
+            case SessionState.ClueTossup:
+                {
+                    if (player.state === PlayerState.PromptBuzz) {
+                        return "the buzzers are open!";
+                    }
+
+                    // everyone's buzzer closes for a moment while the server figures out who was first
+                    const currentClue = context.triviaRound?.categories[context.categoryIndex]?.clues[context.clueIndex];
+                    const alreadyResponded = !!currentClue && (player.clueDecisionInfo?.clue.id === currentClue.id);
+
+                    return alreadyResponded ? "you already had your chance at this one" : "who was first?";
+                }
+            case SessionState.WagerResponse:
+            case SessionState.ClueResponse:
+                {
+                    const verb = (context.sessionState === SessionState.WagerResponse) ? "wagering" : "answering";
+
+                    if ((player.state === PlayerState.PromptClueResponse) || (player.state === PlayerState.PromptWager)) {
+                        return "the clock is ticking!";
+                    }
+
+                    if (player.submitted) {
+                        return "got it! waiting for everyone else";
+                    }
+
+                    return (spotlightResponder && !isSpotlight) ? `${spotlightResponder.name} is ${verb}` : `waiting for others to finish ${verb}`;
+                }
+            case SessionState.WaitingForClueDecision:
+                return "checking the answer...";
+            case SessionState.ReadingClueDecision:
+                return "check the big screen for the verdict";
+            case SessionState.GameOver:
+                {
+                    const place = getSortedSessionPlayerIDs(context.sessionPlayers).indexOf(socket.id || "") + 1;
+                    return (place === 1) ? "game over. you won!" : `game over! you finished #${place} of ${players.length}`;
+                }
+            default:
+                return "";
+        }
+    }
+
     return (
         <Box className={"mobile-box"} padding={"1em"} marginLeft={"auto"} marginRight={"auto"}>
             <Heading fontSize={"3em"} className={"logo-text"}>jparty!</Heading>
 
-            {(context.sessionState === SessionState.Lobby) && <>
-                <Button onClick={handleEditSignature} size={"sm"} margin={"0.5em"}>edit signature</Button><br/>
-            </>}
+            <Text role={"status"} fontSize={"1.1em"} fontWeight={"bold"} lineHeight={"1.3"}>{getStatus()}</Text>
 
-            {promptStartGame && !isConfirmingStartGame &&
-                <Button onClick={() => setIsConfirmingStartGame(true)} isLoading={isLoading} margin={"0.5em"} colorScheme={"blue"}>start game</Button>}
+            {isLobby && (
+                <Stack direction={"column"} marginTop={"1em"} marginBottom={"1em"} gap={"0.5em"}>
+                    {promptStartGame &&
+                        <Button onClick={emitStartGame} isLoading={isLoading} loadingText={"starting"} colorScheme={"blue"} size={"lg"}>start game</Button>}
 
-            {promptStartGame && isConfirmingStartGame && (
-                <Box className={"child-box"} padding={"0.5em"} margin={"0.5em"}>
-                    <Text>are you sure? make sure everyone has joined and that your host computer is unmuted</Text>
-                    <Stack direction={"row"} justifyContent={"center"}>
-                        <Button onClick={emitStartGame} size={"sm"} margin={"0.5em"} colorScheme={"blue"}>yes, start game</Button>
-                        <Button onClick={() => setIsConfirmingStartGame(false)} size={"sm"} margin={"0.5em"}>not yet</Button>
-                    </Stack>
-                </Box>
+                    <Button onClick={handleEditSignature} variant={"outline"} colorScheme={"blue"}>
+                        {player.signatureImageBase64 ? "edit your signature" : "draw your signature"}
+                    </Button>
+                </Stack>
             )}
 
             <PlayerScoreboard />

@@ -11,11 +11,16 @@ A tool for debugging a client that isn't connected to a real web socket. Simulat
 
 import { HostServerSocket, PlayerSocket, ServerSocket } from "jparty-shared";
 
+import { isOffline } from "./env";
+
 // there's one hard-coded div in our index.html with this ID that we use to do all of the mock socket routing
 const MOCK_SOCKET_ELEMENT_ID = "mock-socket";
 
+// remember which listener belongs to which handler, because we need the exact same listener in order to remove it later
+const mockSocketListeners = new Map<Function, EventListener>();
+
 export function addMockSocketEventHandler(event: ServerSocket | HostServerSocket | PlayerSocket, handler: Function) {
-    if (!process.env.REACT_APP_OFFLINE) {
+    if (!isOffline) {
         return;
     }
 
@@ -24,11 +29,13 @@ export function addMockSocketEventHandler(event: ServerSocket | HostServerSocket
         return;
     }
 
-    mockSocket.addEventListener(event, ((event: CustomEvent) => handler(...event.detail.params)) as EventListener);
+    const listener = ((event: CustomEvent) => handler(...event.detail.params)) as EventListener;
+    mockSocketListeners.set(handler, listener);
+    mockSocket.addEventListener(event, listener);
 }
 
 export function removeMockSocketEventHandler(event: ServerSocket | HostServerSocket | PlayerSocket, handler: Function) {
-    if (!process.env.REACT_APP_OFFLINE) {
+    if (!isOffline) {
         return;
     }
     
@@ -37,7 +44,11 @@ export function removeMockSocketEventHandler(event: ServerSocket | HostServerSoc
         return;
     }
 
-    mockSocket.removeEventListener(event, ((event: CustomEvent) => handler(...event.detail.params)) as EventListener);
+    const listener = mockSocketListeners.get(handler);
+    if (listener) {
+        mockSocket.removeEventListener(event, listener);
+        mockSocketListeners.delete(handler);
+    }
 }
 
 export function emitMockSocketEvent(event: ServerSocket | HostServerSocket, ...args: any[]) {

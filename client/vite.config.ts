@@ -1,0 +1,27 @@
+import react from "@vitejs/plugin-react";
+import { defineConfig, loadEnv } from "vite";
+
+export default defineConfig(({ mode }) => {
+    const env = loadEnv(mode, import.meta.dirname, "");
+    const serverURL = `http://localhost:${env.SERVER_PORT || 3000}`;
+
+    return {
+        plugins: [react()],
+        build: {
+            outDir: "build"
+        },
+        server: {
+            host: true,
+            port: parseInt(env.PORT || "5000"),
+
+            // everything the client needs from the game server is proxied, so the dev client works the same way as the production one
+            proxy: {
+                "/api": { target: serverURL },
+                "/socket.io": { target: serverURL, ws: true }
+            },
+
+            // the shared package lives next to the client rather than inside of it
+            fs: { allow: [".."] }
+        }
+    };
+});

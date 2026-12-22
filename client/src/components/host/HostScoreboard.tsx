@@ -1,10 +1,11 @@
 
-import { Box, Stack, Text } from "@chakra-ui/react";
+import { Box, SimpleGrid, Stack, Text } from "@chakra-ui/react";
 import { getSortedSessionPlayerIDs, LeaderboardType, SessionState, SocketID } from "jparty-shared";
 import { useContext, useRef } from "react";
 import { PiCrownSimpleFill } from "react-icons/pi";
 
 import { LayoutContext } from "../common/Layout";
+import Signature from "../common/Signature";
 import { formatDollarValueString, getScoreFontSize } from "../../misc/client-utils";
 
 const LEADERBOARD_SPOT_LABELS: Record<LeaderboardType, string> = {
@@ -12,6 +13,8 @@ const LEADERBOARD_SPOT_LABELS: Record<LeaderboardType, string> = {
     [LeaderboardType.Monthly]: "on the monthly leaderboard",
     [LeaderboardType.Weekly]: "on the weekly leaderboard"
 };
+
+const NUM_PODIUM_PLAYERS = 3;
 
 export default function HostScoreboard() {
     const context = useContext(LayoutContext);
@@ -23,21 +26,20 @@ export default function HostScoreboard() {
 
     const sessionPlayers = frozenSessionPlayersRef.current;
 
+    const sortedPlayerIDs = getSortedSessionPlayerIDs(sessionPlayers);
+    const remainingPlayerIDs = sortedPlayerIDs.slice(NUM_PODIUM_PLAYERS);
+
     return (
         <Stack direction={"column"} gap={"1em"} width={"fit-content"} marginLeft={"auto"} marginRight={"auto"}>
-            {getSortedSessionPlayerIDs(sessionPlayers).map((playerID: SocketID, index: number) => {
+            {sortedPlayerIDs.slice(0, NUM_PODIUM_PLAYERS).map((playerID: SocketID, index: number) => {
                 const player = sessionPlayers[playerID];
                 const isEvenPlayerIndex = index % 2 == 0;
-
-                if (index > 2) {
-                    return;
-                }
 
                 return (
                     <Stack key={player.clientID} className={`scoreboard-player-box ${isEvenPlayerIndex ? "even" : "odd"}`} direction={"row"}>
                         {/* signature */}
                         <Box className={"child-box"} marginRight={"0.5em"} height={"7em"} width={"7em"} display={"flex"} justifyContent={"center"} alignItems={"center"}>
-                            <img src={player.signatureImageBase64} />
+                            <Signature player={player} />
                         </Box>
 
                         {/* name and score */}
@@ -67,6 +69,17 @@ export default function HostScoreboard() {
                     </Stack>
                 );
             })}
+
+            {/* everyone gets to see how they did, even if they didn't make the podium */}
+            {(remainingPlayerIDs.length > 0) && (
+                <SimpleGrid columns={2} spacingX={"2em"} textAlign={"left"}>
+                    {remainingPlayerIDs.map((playerID: SocketID, index: number) => (
+                        <Text key={sessionPlayers[playerID].clientID}>
+                            {NUM_PODIUM_PLAYERS + index + 1}. <b>{sessionPlayers[playerID].name}</b> <i>{formatDollarValueString(sessionPlayers[playerID].score)}</i>
+                        </Text>
+                    ))}
+                </SimpleGrid>
+            )}
         </Stack>
     );
 }

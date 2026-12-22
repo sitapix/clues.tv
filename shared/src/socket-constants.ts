@@ -1,6 +1,5 @@
 
 import { AttemptReconnectResult } from "./session-constants";
-import { TriviaCategory } from "./trivia-game";
 
 // events whose names are specifically reserved by socket.io or built-in JS
 export enum ReservedEvent {
@@ -22,6 +21,7 @@ export enum ServerSocket {
     UpdateSessionName = "server_update_session_name",
     UpdateSessionState = "server_update_session_state",
     UpdateSessionPlayers = "server_update_session_players",
+    UpdatePlayerSignatures = "server_update_player_signatures",
     UpdateTriviaRound = "server_update_trivia_round",
     SelectClue = "server_select_clue",
     UpdateSpotlightResponderID = "server_update_spotlight_responder_id",
@@ -36,6 +36,7 @@ export enum ClientSocket {
 }
 
 export type ClientSocketCallback = {
+    [ClientSocket.SubmitFeedback]: (success: boolean) => any;
     [ClientSocket.AttemptReconnect]: (result: AttemptReconnectResult) => any;
     [ClientSocket.SyncClock]: (serverTimeMs: number) => any;
 }
@@ -51,11 +52,14 @@ export enum HostSocket {
     LeaveSession = "host_leave_session",
     GenerateCustomGame = "host_generate_custom_game",
     GenerateGamePreview = "host_generate_game_preview",
+    StartGame = "host_start_game",
     PlayAgain = "host_play_again"
 }
 
 export type HostSocketCallback = {
     [HostSocket.GenerateCustomGame]: (success: boolean) => any;
+    [HostSocket.StartGame]: (success: boolean) => any;
+    [HostSocket.LeaveSession]: () => any;
 }
 
 export enum HostServerSocket {
@@ -91,6 +95,7 @@ export enum PlayerSocket {
 export type PlayerSocketCallback = {
     [PlayerSocket.Connect]: (resetSessionName: boolean, resetPlayerName: boolean) => any;
     [PlayerSocket.StartGame]: (success: boolean) => any;
+    [PlayerSocket.LeaveSession]: () => any;
 }
 
 export class ServerSocketMessage {
@@ -121,6 +126,5 @@ export enum FeedbackType {
 
 export interface Feedback {
     type: FeedbackType,
-    message: string,
-    category?: TriviaCategory
+    message: string
 }

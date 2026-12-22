@@ -5,7 +5,7 @@ import { Socket } from "socket.io";
 import { playVoiceLine } from "./audio.js";
 import { attemptForceSelectFinalClue, recursiveReadCategoryName } from "./handle-player-event.js";
 import { Session } from "./session.js";
-import { emitServerError, emitStateUpdate, emitTriviaRoundUpdate, getSession, restartTimeout, showAnnouncement, startPositionChangeAnimation } from "./session-utils.js";
+import { emitServerError, emitStateUpdate, emitToHosts, emitTriviaRoundUpdate, getSession, restartTimeout, showAnnouncement, startPositionChangeAnimation } from "./session-utils.js";
 import { io } from "../controller.js";
 
 const CHEAT_MONEY_INCREMENT = 100;
@@ -71,7 +71,7 @@ function handleSkipToRound(socket: Socket, sessionName: string, targetRoundIndex
     session.resetClueSelection();
     session.resetPlayerSubmissions();
 
-    io.to(Object.keys(session.hosts)).emit(HostServerSocket.UpdateReadingCategoryIndex, -1);
+    emitToHosts(sessionName, HostServerSocket.UpdateReadingCategoryIndex, -1);
     emitStateUpdate(sessionName);
 
     const announcement = session.isFinalRound() ? SessionAnnouncement.StartFinalRound : SessionAnnouncement.StartRound;
@@ -133,7 +133,7 @@ function handleSkipToEndOfRound(socket: Socket, sessionName: string, targetRound
     session.resetClueSelection();
     session.resetPlayerSubmissions();
 
-    io.to(Object.keys(session.hosts)).emit(HostServerSocket.UpdateReadingCategoryIndex, -1);
+    emitToHosts(sessionName, HostServerSocket.UpdateReadingCategoryIndex, -1);
     emitTriviaRoundUpdate(sessionName);
 
     const didForceSelectFinalClue = attemptForceSelectFinalClue(sessionName);

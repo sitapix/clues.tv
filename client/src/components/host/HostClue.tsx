@@ -23,11 +23,8 @@ function getQuestionFontSize(question: string) {
     else if (question.length < 400) {
         return "1.75em";
     }
-    else if (question.length > 400) {
-        return "1.5em";
-    }
 
-    return "2.5em";
+    return "1.5em";
 }
 
 interface HostClueProps {

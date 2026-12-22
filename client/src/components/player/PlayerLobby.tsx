@@ -1,21 +1,35 @@
 
-import { Box, Button, Heading, Input } from "@chakra-ui/react";
-import { HostSocket, PlayerSocket } from "jparty-shared";
-import { useContext, useEffect, useRef, useState } from "react";
+import { Box, Button, FormControl, FormErrorMessage, FormLabel, Heading, Input, Stack, Text } from "@chakra-ui/react";
+import { PlayerSocket } from "jparty-shared";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { isMobile } from "react-device-detect";
 
-import { LayoutContext } from "../common/Layout";
 import { emitLeaveSession } from "../common/MenuPanel_Settings";
 import { getClientID, joinSessionName } from "../../misc/client-utils";
 import { isQAPlayer, qaPlayerName, qaSessionName } from "../../misc/qa-dashboard";
 import { socket } from "../../misc/socket";
 import { LocalStorageKey } from "../../misc/ui-constants";
 
+const MAX_PLAYER_NAME_LENGTH = 20;
+const CONNECT_TIMEOUT_MS = 8000;
+
+enum LobbyError {
+    SessionName,
+    PlayerName,
+    Timeout
+}
+
 export default function PlayerLobby() {
-    const context = useContext(LayoutContext);
     const [sessionName, setSessionName] = useState(joinSessionName);
-    const [playerName, setPlayerName] = useState("");
+    const [playerName, setPlayerName] = useState<string>(localStorage[LocalStorageKey.PlayerName] || "");
+    const [isLoading, setIsLoading] = useState(false);
+    const [error, setError] = useState<LobbyError | undefined>();
     const didQAAutoJoinRef = useRef(false);
+
+    // anyone who scanned the QR code already told us which game they want to join
+    const [showSessionName, setShowSessionName] = useState(!joinSessionName);
+
+    const canSubmit = !!sessionName.trim() && !!playerName.trim();
 
     useEffect(() => {
         if (!isQAPlayer || !qaSessionName || !qaPlayerName || didQAAutoJoinRef.current || localStorage[LocalStorageKey.SessionName]) {
@@ -27,47 +41,75 @@ export default function PlayerLobby() {
         socket.emit(PlayerSocket.Connect, qaSessionName, getClientID(), qaPlayerName, () => {});
     }, []);
 
-    const emitConnect = () => {
-        socket.emit(PlayerSocket.Connect, sessionName, getClientID(), playerName, (resetSessionName: boolean, resetPlayerName: boolean) => {
-            if (resetSessionName) {
-                setSessionName("");
-            }
+    const emitConnect = (e: FormEvent) => {
+        e.preventDefault();
 
-            if (resetPlayerName) {
-                setPlayerName("");
-            }
-        });
+        if (!canSubmit || isLoading) {
+            return;
+        }
+
+        setIsLoading(true);
+        setError(undefined);
+
+        socket.timeout(CONNECT_TIMEOUT_MS).emit(PlayerSocket.Connect, sessionName.trim(), getClientID(), playerName.trim(),
+            (timeoutError: Error | null, resetSessionName: boolean, resetPlayerName: boolean) => {
+                setIsLoading(false);
+
+                if (timeoutError) {
+                    setError(LobbyError.Timeout);
+                }
+                else if (resetSessionName && resetPlayerName) {
+                    // success! remember their name for next time
+                    localStorage.setItem(LocalStorageKey.PlayerName, playerName.trim());
+                }
+                else if (resetSessionName) {
+                    setShowSessionName(true);
+                    setError(LobbyError.SessionName);
+                }
+                else if (resetPlayerName) {
+                    setError(LobbyError.PlayerName);
+                }
+            });
     }
 
     const switchToHost = () => {
-        context.setIsPlayer(false);
         localStorage.removeItem(LocalStorageKey.IsPlayer);
         emitLeaveSession(true);
-        socket.emit(HostSocket.Connect, getClientID());
     }
 
     return (
-        <Box className={"mobile-box"} padding={"1em"}>
+        <Box className={"mobile-box"} padding={"1.5em"}>
             <Heading fontSize={"3em"} className={"logo-text"}>jparty!</Heading>
-            {isMobile && "host a session by going to jparty.io on your computer"}
+            <Text>{showSessionName ? "enter the game code from the host's screen" : <>joining game <b>{sessionName}</b></>}</Text>
 
-            <Box margin={"0.5em"} />
+            <form onSubmit={emitConnect}>
+                <Stack direction={"column"} gap={"1em"} marginTop={"1em"}>
+                    {showSessionName && (
+                        <FormControl isInvalid={error === LobbyError.SessionName}>
+                            <FormLabel>game code</FormLabel>
+                            <Input value={sessionName} onChange={(e) => setSessionName(e.target.value)} size={"lg"} autoFocus={!sessionName}
+                                autoCapitalize={"none"} autoComplete={"off"} autoCorrect={"off"} spellCheck={false} enterKeyHint={"next"} />
+                            <FormErrorMessage>no game has that code. check the host's screen</FormErrorMessage>
+                        </FormControl>
+                    )}
 
-            <Input placeholder={"session name"} value={sessionName} onChange={(e) => setSessionName(e.target.value)} />
-            <Input placeholder={"your name"} value={playerName} onChange={(e) => setPlayerName(e.target.value)} />
+                    <FormControl isInvalid={error === LobbyError.PlayerName}>
+                        <FormLabel>your name</FormLabel>
+                        <Input value={playerName} onChange={(e) => setPlayerName(e.target.value)} size={"lg"} maxLength={MAX_PLAYER_NAME_LENGTH}
+                            autoFocus={!showSessionName && !playerName} autoCapitalize={"none"} autoComplete={"off"} autoCorrect={"off"} spellCheck={false} enterKeyHint={"go"} />
+                        <FormErrorMessage>that name can't be used here. try another one</FormErrorMessage>
+                    </FormControl>
 
-            <Box margin={"1em"} />
-            <Button isDisabled={!sessionName || !playerName} colorScheme={"blue"} onClick={emitConnect}>join session</Button>
-            <Box margin={"0.5em"} />
+                    <Button type={"submit"} isDisabled={!canSubmit} isLoading={isLoading} loadingText={"joining"} colorScheme={"blue"} size={"lg"}>join game</Button>
+                    {(error === LobbyError.Timeout) && <Text role={"alert"} color={"red.600"}>couldn't reach the server. try again in a moment</Text>}
+                </Stack>
+            </form>
 
-            {
-                !isMobile && (
-                    <Box>
-                        or, use your computer to host instead:<br />
-                        <Button onClick={switchToHost} colorScheme={"blue"} marginTop={"0.25em"}>switch to host</Button>
-                    </Box>
-                )
-            }
+            <Box marginTop={"1.5em"} fontSize={"0.9em"}>
+                {isMobile ?
+                    <Text>no game yet? open <b>{window.location.host}</b> on a computer or TV to host one</Text> :
+                    <Button onClick={switchToHost} variant={"link"} colorScheme={"blue"}>host a game on this computer instead</Button>}
+            </Box>
         </Box>
     );
 }

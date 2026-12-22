@@ -24,3 +24,55 @@ body {
     display: inline-block;
     font-size: 0.75em;
 }
+.box,
+.mobile-box,
+.child-box {
+    color: black;
+}
+
+.empty-signature {
+    font-family: "logo";
+    font-size: 2em;
+    line-height: 1;
+    color: #0d47a1;
+}
+
+img {
+    max-height: 100%;
+}
+
+.child-box:focus-visible,
+.buzzer:focus-visible {
+    outline: 3px solid #4299e1;
+    outline-offset: 2px;
+}
+
+.background-square {
+    position: absolute;
+    height: 180px;
+    width: 180px;
+    opacity: 0.4;
+    animation: drift 30s linear infinite alternate;
+}
+
+@keyframes drift {
+    from {
+        transform: translate(-30vw, -20vh) scale(0.8);
+    }
+
+    to {
+        transform: translate(30vw, 20vh) scale(1.2);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-delay: 0s !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        transition-delay: 0s !important;
+    }
+}

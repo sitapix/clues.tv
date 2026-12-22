@@ -77,7 +77,7 @@ Environment variables are set by a .env file at the roots of the server and clie
 - Test #5: `trivia question: "This is the capital of Finland". correct answer: "helsinki". response: "hellsinky"` should be `correct`
 
 ## _Debug Mode_
-- An offline client (not connected to a web socket) will always start up in debug mode. In order to run both the server and client in debug mode, the DEBUG_MODE environment variable must be set on the server (it will be set when using the "npm run debug" script on server)
+- An offline client (not connected to a web socket) will always start up in debug mode. In order to run both the server and client in debug mode, the DEBUG_MODE environment variable must be set on the server (it will be set when using the "npm run dev" or "npm run debug" scripts on server)
 - Debug mode enables a few tools and shortcuts for ease of testing, including these on client:
   - Debug panel in settings menu allowing you to use debug commands
   - Click clues on HostBoard to select them

@@ -4,7 +4,7 @@ import { getEnumKeys } from "./utils";
 
 export class TriviaGameSettings {
     static MIN_CLUE_YEAR = 1983;
-    static MAX_CLUE_YEAR = 2026;
+    static MAX_CLUE_YEAR = Math.max(2026, new Date().getFullYear());
 
     static MIN_BUZZ_WINDOW_DURATION_SEC = 1;
     static MAX_BUZZ_WINDOW_DURATION_SEC = 10;
@@ -50,7 +50,7 @@ export class TriviaGameSettings {
         const estimatedDuration = this.getTotalNumClues() * TriviaGameSettings.ESTIMATED_MINUTES_PER_CLUE;
 
         // round to the nearest 5 minutes
-        return Math.max(Math.floor(estimatedDuration / 5) * 5, 5);
+        return Math.max(Math.round(estimatedDuration / 5) * 5, 5);
     }
 
     getRating(): TriviaGameRating {
@@ -131,6 +131,16 @@ export class TriviaGameSettings {
     }
 
     isInvalid() {
+        // these settings may have come from an untrusted client. NaN, strings, etc. would slip through all of the range checks below
+        const values = [this.minClueYear, this.maxClueYear, this.difficulty, this.buzzWindowDurationSec, this.responseDurationSec, this.revealDecisionDurationSec];
+        if (values.some(value => !Number.isInteger(value)) || (TriviaGameDifficulty[this.difficulty] === undefined)) {
+            return true;
+        }
+
+        if ((this.roundSettings.length < TriviaGameSettings.MIN_NUM_ROUNDS) || (this.roundSettings.length > TriviaGameSettings.MAX_NUM_ROUNDS)) {
+            return true;
+        }
+
         if (this.isMinClueYearInvalid() ||
             this.isMaxClueYearInvalid() ||
             this.isBuzzWindowDurationInvalid() ||
@@ -231,6 +241,11 @@ export class TriviaRoundSettings {
     }
 
     isInvalid() {
+        const values = [this.numCategories, this.numClues, this.clueValueStep, ...Object.values(this.clueBonusCounts)];
+        if (values.some(value => !Number.isInteger(value) || (value < 0))) {
+            return true;
+        }
+
         return (this.isNumCategoriesInvalid() ||
             this.isNumCluesInvalid() ||
             this.isClueValueStepInvalid() ||

@@ -10,7 +10,7 @@ export enum LocalStorageKey {
     BackgroundParticles = "backgroundParticles",
     UIScale = "uiScale",
     ClassicVoiceURI = "classicVoiceURI",
-
+    PlayerName = "playerName"
 }
 
 // z-index values for UI components
@@ -23,9 +23,9 @@ export enum Layer {
 }
 
 export const JARCHIVE_LINK = "https://j-archive.com";
-export const SOURCE_CODE_LINK = "https://github.com/iRedlon/jparty";
-export const PATCH_NOTES_LINK = "https://github.com/iRedlon/jparty/blob/main/documentation/patch-notes.md";
-export const KNOWN_ISSUES_LINK = "https://github.com/iRedlon/jparty/blob/main/documentation/known-issues.md";
+export const SOURCE_CODE_LINK = "https://github.com/sitapix/jparty";
+export const PATCH_NOTES_LINK = "https://github.com/sitapix/jparty/blob/main/documentation/patch-notes.md";
+export const KNOWN_ISSUES_LINK = "https://github.com/sitapix/jparty/blob/main/documentation/known-issues.md";
 
 export const TRIVIA_ROUND_TYPE_DISPLAY_NAMES: Record<TriviaRoundType, string> = {
     [TriviaRoundType.Standard]: "Standard"
@@ -56,7 +56,7 @@ export const SESSION_ANNOUNCEMENT_MESSAGES: Record<SessionAnnouncement, string> 
     [SessionAnnouncement.ClueBonusAllPlay]: "all play!",
     [SessionAnnouncement.FinalClue]: "final clue for the round!",
     [SessionAnnouncement.StartRound]: "double jparty!",
-    [SessionAnnouncement.StartFinalRound]: "",
+    [SessionAnnouncement.StartFinalRound]: "final round!",
     [SessionAnnouncement.GameOver]: "game over!"
 }
 

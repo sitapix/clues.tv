@@ -1,5 +1,5 @@
 
-import { Box, Button, Center, Flex } from "@chakra-ui/react";
+import { Box, Button, Center, Flex, Spinner } from "@chakra-ui/react";
 import { PlayerResponseType, PlayerState, SessionState } from "jparty-shared";
 import { useContext, useEffect, useRef, useState } from "react";
 import { isMobile } from "react-device-detect";
@@ -17,6 +17,8 @@ import ServerMessageAlert from "../common/ServerMessage";
 import Timer from "../common/Timer";
 import { socket } from "../../misc/socket";
 import { Layer, LocalStorageKey } from "../../misc/ui-constants";
+
+import "../../style/components/PlayerLayout.css";
 
 // each state represents the component currently being displayed
 // importantly: multiple session states may render the same component
@@ -80,26 +82,26 @@ export default function PlayerLayout() {
             return;
         }
 
-        let returnText = "Go back";
+        let returnText = "go back";
         switch (player.state) {
             case PlayerState.PromptClueSelection:
                 {
-                    returnText = "Select a clue";
+                    returnText = "pick a clue";
                 }
                 break;
             case PlayerState.PromptBuzz:
                 {
-                    returnText = "Buzz in";
+                    returnText = "buzz in";
                 }
                 break;
             case PlayerState.PromptClueResponse:
                 {
-                    returnText = "Enter your response";
+                    returnText = "enter your response";
                 }
                 break;
             case PlayerState.PromptWager:
                 {
-                    returnText = "Make your wager";
+                    returnText = "make your wager";
                 }
                 break;
         }
@@ -115,9 +117,8 @@ export default function PlayerLayout() {
         }
 
         return (
-            <Button colorScheme={"gray"}
-                onClick={handleClick}>
-                {(forceIdle || isEditingSignature) ? returnText : "Check scoreboard"}
+            <Button onClick={handleClick} pointerEvents={"auto"}>
+                {(forceIdle || isEditingSignature) ? returnText : "scoreboard"}
             </Button>
         );
     }
@@ -129,7 +130,7 @@ export default function PlayerLayout() {
                 return [<PlayerLobby />, PlayerComponentState.Lobby];
             }
             else {
-                return [null, PlayerComponentState.None];
+                return [<Box className={"mobile-box"} padding={"1em"}><Spinner size={"sm"} /> getting you back in the game...</Box>, PlayerComponentState.None];
             }
         }
 
@@ -137,7 +138,7 @@ export default function PlayerLayout() {
             return [<PlayerSignature player={player} setIsEditingSignature={setIsEditingSignature} />, PlayerComponentState.Signature];
         }
         else if (isIdle || forceIdle) {
-            return [<PlayerIdle setIsEditingSignature={setIsEditingSignature} promptStartGame={player.state === PlayerState.PromptStartGame} />, PlayerComponentState.Idle];
+            return [<PlayerIdle player={player} setIsEditingSignature={setIsEditingSignature} promptStartGame={player.state === PlayerState.PromptStartGame} />, PlayerComponentState.Idle];
         }
 
         // players are idle by default unless there's a specific combination of session and player state that indicates they're
@@ -173,25 +174,29 @@ export default function PlayerLayout() {
                 break;
         }
 
-        return [<PlayerIdle setIsEditingSignature={setIsEditingSignature} />, PlayerComponentState.Idle];
+        return [<PlayerIdle player={player} setIsEditingSignature={setIsEditingSignature} />, PlayerComponentState.Idle];
     }
 
     const [PlayerComponent, componentState] = getPlayerComponent();
 
     return (
         <>
-            <Timer />
+            <Timer small />
             <ServerMessageAlert />
-            <PlayerMenu />
-            <Box position={"fixed"} bottom={"4em"} right={"1em"} zIndex={Layer.Middle}>{ForceIdleButton()}</Box>
 
-            <Flex height={"100vh"} width={"100vw"} justifyContent={"center"} alignItems={"flex-start"} overflow={"auto"} sx={{ scrollbarGutter: "stable both-edges" }}>
-                <Center id={"foo"} margin={"2em"} zIndex={Layer.Bottom}>
+            {/* everything that's always on screen lives in the same bar, so that it can never cover up what the player is trying to do */}
+            <Flex id={"player-top-bar"} zIndex={Layer.Middle}>
+                {ForceIdleButton()}
+                <PlayerMenu />
+            </Flex>
+
+            <Flex className={"player-screen"}>
+                <Center zIndex={Layer.Bottom} margin={"auto"} marginTop={0}>
                     <SwitchTransition>
                         <CSSTransition key={componentState as PlayerComponentState} nodeRef={sessionStateRef} timeout={0} classNames={"session-state"}
                             appear mountOnEnter unmountOnExit>
 
-                            <Box ref={sessionStateRef} width={isMobile ? "70vw" : "15vw"} minWidth={"18em"}>
+                            <Box ref={sessionStateRef} width={isMobile ? "88vw" : "22em"} maxWidth={"26em"}>
                                 {PlayerComponent}
                             </Box>
                         </CSSTransition>

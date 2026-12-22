@@ -6,8 +6,9 @@ import { PiCrownSimpleFill } from "react-icons/pi";
 
 import ClueDecisionInfo from "./ClueDecisionInfo";
 import { LayoutContext } from "../common/Layout";
-import { formatDollarValueString, getClientID, getScoreFontSize } from "../../misc/client-utils";
-import { Layer } from "../../misc/ui-constants";
+import Signature from "../common/Signature";
+import { formatDollarValueString, getScoreFontSize } from "../../misc/client-utils";
+import { socket } from "../../misc/socket";
 
 import "../../style/components/PlayerScoreboard.css";
 
@@ -17,7 +18,7 @@ export default function PlayerScoreboard() {
     const sortedSessionPlayerIDs = getSortedSessionPlayerIDs(context.sessionPlayers);
     const numPlayers = sortedSessionPlayerIDs.length;
 
-    const clueDecisionInfoArray = getSortedSessionPlayerIDs(context.sessionPlayers).map((playerID: SocketID) => {
+    const clueDecisionInfoArray = sortedSessionPlayerIDs.map((playerID: SocketID) => {
         const player = context.sessionPlayers[playerID];
         if (!player || !player.clueDecisionInfo || player.clueDecisionInfo.decision === TriviaClueDecision.NeedsMoreDetail) {
             return;
@@ -39,27 +40,27 @@ export default function PlayerScoreboard() {
                     const heightChange = `${player.positionChange * height}em`;
 
                     // as the player scoreboard boxes animate, players with a higher score are rendered above those with a lower score
-                    const zIndex = Layer.Bottom + (numPlayers - index);
+                    const zIndex = numPlayers - index;
 
-                    const isViewingPlayer = player.clientID === getClientID();
+                    const isViewingPlayer = playerID === socket.id;
 
                     return (
                         <Box key={`${player.clientID}-${player.positionChange}`}
                             className={"player-scoreboard-box"} style={{ "--height-change": heightChange } as React.CSSProperties}
-                            height={heightEm} zIndex={zIndex}>
+                            height={heightEm} zIndex={zIndex} opacity={player.connected ? 1 : 0.5}>
 
                             <Stack direction={"row"} justifyContent={"center"}>
                                 <Box className={"child-box"} height={heightEm} minHeight={heightEm} width={heightEm} minWidth={heightEm}>
-                                    <img src={player.signatureImageBase64} />
+                                    <Signature player={player} />
                                 </Box>
 
-                                <Stack className={"child-box"} direction={"column"} gap={0} height={heightEm} width={"10em"} paddingLeft={"0.25em"} overflow={"hidden"}>
+                                <Stack className={"child-box"} direction={"column"} gap={0} height={heightEm} width={"13em"} paddingLeft={"0.25em"} overflow={"hidden"}>
                                     <Box textAlign={"left"} whiteSpace={"nowrap"}>
                                         <Stack direction={"row"} gap={"0.2em"} fontSize={"0.8em"}>
                                             <Box position={"relative"} top={"0.35em"}>
                                                 {(index === 0 && player.score > 0) && <PiCrownSimpleFill />}
                                             </Box>
-                                            <b>{isViewingPlayer ? `you (${player.name})` : player.name}</b>
+                                            <b>{isViewingPlayer ? `you (${player.name})` : player.name}{!player.connected && " (away)"}</b>
                                         </Stack>
                                     </Box>
 

@@ -76,13 +76,21 @@ function sliderPositionToVoiceSpeed(sliderPosition: number) {
 }
 
 export function emitLeaveSession(isPlayer: boolean) {
-  if (localStorage[LocalStorageKey.SessionName]) {
-    socket.emit(isPlayer ? PlayerSocket.LeaveSession : HostSocket.LeaveSession);
+  const reload = () => {
     localStorage.removeItem(LocalStorageKey.SessionName);
+    leaveQASession();
+    location.reload();
+  };
+
+  if (!localStorage[LocalStorageKey.SessionName]) {
+    reload();
+    return;
   }
 
-  leaveQASession();
-  location.reload();
+  // reloading right away could cut this message off before it's sent, so wait for the server to confirm that it heard us
+  socket
+    .timeout(1000)
+    .emit(isPlayer ? PlayerSocket.LeaveSession : HostSocket.LeaveSession, reload);
 }
 
 interface MenuPanel_SettingsProps {
@@ -346,7 +354,11 @@ export default function MenuPanel_Settings({
 
                   {isConfirmingLeaveSession && (
                     <>
-                      <Text>Are you sure?</Text>
+                      <Text>
+                        {context.isPlayer || context.isSpectator
+                          ? "Are you sure?"
+                          : "Are you sure? This will end the game for everyone"}
+                      </Text>
                       <Stack direction="row">
                         <Button
                           onClick={() => emitLeaveSession(context.isPlayer)}
@@ -389,6 +401,7 @@ export default function MenuPanel_Settings({
 
               <Box px={{ base: 4, md: 5 }} py={{ base: 4, md: 5 }}>
                 <Slider
+                  aria-label="UI scale"
                   value={uiScale}
                   min={MIN_UI_SCALE}
                   max={MAX_UI_SCALE}
@@ -425,6 +438,7 @@ export default function MenuPanel_Settings({
                         Master
                       </Heading>
                       <Slider
+                        aria-label="Master volume"
                         value={masterVolume}
                         onChange={(v) =>
                           updateVolumeState(VolumeType.Master, v)
@@ -442,6 +456,7 @@ export default function MenuPanel_Settings({
                         Music
                       </Heading>
                       <Slider
+                        aria-label="Music volume"
                         value={musicVolume}
                         onChange={(v) => updateVolumeState(VolumeType.Music, v)}
                       >
@@ -457,6 +472,7 @@ export default function MenuPanel_Settings({
                         Sound FX
                       </Heading>
                       <Slider
+                        aria-label="Sound FX volume"
                         value={soundEffectsVolume}
                         onChange={(v) =>
                           updateVolumeState(VolumeType.SoundEffects, v)
@@ -494,6 +510,7 @@ export default function MenuPanel_Settings({
                         Voice
                       </Heading>
                       <Select
+                        aria-label="Host voice"
                         isDisabled={context.isSpectator}
                         value={hostVoiceValue}
                         onChange={(e) => selectHostVoice(e.target.value)}
@@ -517,9 +534,8 @@ export default function MenuPanel_Settings({
                       {modernVoicesDisabled && (
                         <Text mt={2} fontSize="sm" color={muted}>
                           <i>
-                            OpenAI voices are currently disabled due to API
-                            limits. Use Google Chrome for the best voice
-                            experience
+                            Using your browser&apos;s built-in voices. Google
+                            Chrome has the best ones
                           </i>
                         </Text>
                       )}
@@ -528,6 +544,7 @@ export default function MenuPanel_Settings({
                     <Box>
                       <Heading size="sm" mb={1}>Speed</Heading>
                       <Slider
+                        aria-label="Voice speed"
                         isDisabled={context.isSpectator}
                         value={voiceSpeedPosition}
                         min={0}
@@ -548,6 +565,7 @@ export default function MenuPanel_Settings({
                         Volume
                       </Heading>
                       <Slider
+                        aria-label="Voice volume"
                         value={voiceVolume}
                         onChange={(v) => updateVolumeState(VolumeType.Voice, v)}
                       >
@@ -583,6 +601,8 @@ export default function MenuPanel_Settings({
                       <Stack spacing={2} align="center">
                         <Box
                           as="button"
+                          aria-label={`${BACKGROUND_THEME_DISPLAY_NAMES[themeOption]} background`}
+                          aria-pressed={backgroundTheme === themeOption}
                           onClick={() => selectBackgroundTheme(themeOption)}
                           height="4.5em"
                           width="4.5em"

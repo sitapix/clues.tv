@@ -117,8 +117,7 @@ export class TriviaCategory {
     }
 
     static clone(source: TriviaCategory) {
-        source.clues = source.clues.map(clue => TriviaClue.clone(clue));
-        return Object.assign(new TriviaCategory(), source);
+        return Object.assign(new TriviaCategory(), source, { clues: source.clues.map(clue => TriviaClue.clone(clue)) });
     }
 
     setClueCompleted(clueIndex: number) {
@@ -242,15 +241,10 @@ export class TriviaClue {
     }
 
     updateClueDecision(responder: Player) {
-        if (!this.correctClientIDs) {
-            this.correctClientIDs = [];
-        }
+        this.correctClientIDs = (this.correctClientIDs || []).filter(correctClientID => correctClientID !== responder.clientID);
 
         if (responder.clueDecisionInfo?.decision === TriviaClueDecision.Correct) {
             this.correctClientIDs.push(responder.clientID);
-        }
-        else {
-            this.correctClientIDs = this.correctClientIDs.filter(correctClientID => correctClientID !== responder.clientID);
         }
     }
 }

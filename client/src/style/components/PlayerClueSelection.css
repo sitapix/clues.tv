@@ -10,12 +10,20 @@
     line-height: 1em;
 }
 
-.arrow-box {
-    display: flex;
-    justify-content: center;
-    align-items: center;
+.category-dot {
+    height: 0.6em;
+    width: 0.6em;
+    border: 2px solid black;
+    border-radius: 50%;
+}
 
-    height: 3.5em;
-    width: 2em;
-    cursor: pointer;
+.clue-value-button {
+    font-size: 2em;
+    padding: 0.15em;
+    touch-action: manipulation;
+}
+
+.clue-value-button:active {
+    transform: translate(3px, 3px);
+    box-shadow: 1px 1px black;
 }

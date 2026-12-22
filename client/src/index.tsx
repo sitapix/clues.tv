@@ -6,6 +6,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 
 import Background from "./components/common/Background";
+import ErrorBoundary from "./components/common/ErrorBoundary";
 import Layout from "./components/common/Layout";
 import { applyUIScale } from "./misc/ui-scale";
 
@@ -21,7 +22,9 @@ root.render(
     <React.StrictMode>
         <ChakraProvider>
             <Background />
-            <Layout />
+            <ErrorBoundary>
+                <Layout />
+            </ErrorBoundary>
         </ChakraProvider>
     </React.StrictMode>
 );

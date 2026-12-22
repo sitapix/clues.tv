@@ -74,20 +74,17 @@ export default function PlayerMenu() {
     <>
       <Button
         onClick={onOpen}
-        position={"fixed"}
-        bottom={"1em"}
-        right={"1em"}
         zIndex={zIndex}
       >
-        Menu
+        menu
       </Button>
 
       <Modal motionPreset={"none"} isOpen={isOpen} onClose={onClose}>
         <ModalOverlay />
         <ModalContent
           overflowY={"scroll"}
-          height={"80vh"}
-          width={"80vw"}
+          height={"85dvh"}
+          width={"92vw"}
           marginTop={"auto"}
           marginBottom={"auto"}
         >

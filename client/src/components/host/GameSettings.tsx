@@ -35,6 +35,9 @@ import { socket } from "../../misc/socket";
 import { LayoutContext } from "../common/Layout";
 import RoundSettings, { numberInputForm } from "./RoundSettings";
 
+// this form disappears whenever the menu is closed. don't make the host start over if they want to change something
+let lastSavedGameSettings = NORMAL_GAME_SETTINGS;
+
 export interface GameSettingsProps {
   onCloseHostMenu: Function;
 }
@@ -43,7 +46,7 @@ export default function GameSettings({ onCloseHostMenu }: GameSettingsProps) {
   const context = useContext(LayoutContext);
 
   const [gameSettings, setGameSettings] = useState(
-    TriviaGameSettings.clone(NORMAL_GAME_SETTINGS)
+    TriviaGameSettings.clone(lastSavedGameSettings)
   );
   const [selectedRoundIndex, setSelectedRoundIndex] = useState(-1);
   const [rating, setRating] = useState<TriviaGameRating>();
@@ -64,6 +67,7 @@ export default function GameSettings({ onCloseHostMenu }: GameSettingsProps) {
       gameSettings,
       (success: boolean) => {
         if (success) {
+          lastSavedGameSettings = gameSettings;
           onCloseHostMenu();
         }
         setIsLoading(false);

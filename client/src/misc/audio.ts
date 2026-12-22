@@ -1,6 +1,8 @@
 
 import { AudioType, DEFAULT_VOICE_SPEED, HostSocket, VoiceType, VolumeType } from "jparty-shared";
 
+import { isMobile } from "react-device-detect";
+
 import { socket } from "./socket";
 import { LocalStorageKey } from "./ui-constants";
 
@@ -22,12 +24,21 @@ import ClueSelectedMP3 from "../assets/clue-selected.mp3";
 import FoundWagerBonusMP3 from "../assets/found-wager-bonus.mp3";
 import AllWagerCategoryRevealedMP3 from "../assets/all-wager-category-revealed.mp3";
 
+// phones never play any of these, so don't make them download it all
+function createAudio(src: string) {
+    const audio = new Audio();
+    audio.preload = isMobile ? "none" : "auto";
+    audio.src = src;
+
+    return audio;
+}
+
 const musicAudios: { [key in AudioType]?: HTMLAudioElement } = {
-    [AudioType.LobbyMusic]: new Audio(LobbyMusicMP3),
-    [AudioType.GameMusic]: new Audio(GameMusic1MP3),
-    [AudioType.GameMusic2]: new Audio(GameMusic2MP3),
-    [AudioType.GameMusic3]: new Audio(GameMusic3MP3),
-    [AudioType.ThinkingMusic]: new Audio(ThinkingMusicMP3)
+    [AudioType.LobbyMusic]: createAudio(LobbyMusicMP3),
+    [AudioType.GameMusic]: createAudio(GameMusic1MP3),
+    [AudioType.GameMusic2]: createAudio(GameMusic2MP3),
+    [AudioType.GameMusic3]: createAudio(GameMusic3MP3),
+    [AudioType.ThinkingMusic]: createAudio(ThinkingMusicMP3)
 };
 
 const GAME_MUSIC_ROTATION = [AudioType.GameMusic, AudioType.GameMusic2, AudioType.GameMusic3];
@@ -46,7 +57,7 @@ const musicFadeLevels: { [key in AudioType]?: number } = {
 };
 
 let currentMusicAudioType: AudioType | undefined;
-let musicFadeInterval: NodeJS.Timeout | undefined;
+let musicFadeInterval: ReturnType<typeof setTimeout> | undefined;
 
 let pendingMusicAudioType: AudioType | undefined;
 
@@ -60,7 +71,7 @@ export function setMusicEndingAfterCurrentTrack(ending: boolean) {
 }
 
 const MUSIC_SILENCE_GRACE_MS = 500;
-let musicSilenceTimeout: NodeJS.Timeout | undefined;
+let musicSilenceTimeout: ReturnType<typeof setTimeout> | undefined;
 
 function isAnyMusicPlaying() {
     return Object.values(musicAudios).some((audio) => !!audio && !audio.paused);
@@ -150,17 +161,17 @@ export function subscribeToMuteState(listener: (muted: boolean) => void) {
 
 // sound FX
 const soundEffectAudios: { [key in AudioType]?: HTMLAudioElement } = {
-    [AudioType.BuzzWindowTimeout]: new Audio(BuzzWindowTimeoutMP3),
-    [AudioType.Applause]: new Audio(ApplauseMP3),
-    [AudioType.LongApplause]: new Audio(LongApplauseMP3),
-    [AudioType.Buzz]: new Audio(BuzzMP3),
-    [AudioType.ClueResponseSubmitted]: new Audio(ClueResponseSubmittedMP3),
-    [AudioType.WagerResponseSubmitted]: new Audio(WagerResponseSubmittedMP3),
-    [AudioType.CorrectDecision]: new Audio(CorrectDecisionMP3),
-    //[AudioType.IncorrectDecision]: new Audio(IncorrectDecisionMP3),
-    [AudioType.ClueSelected]: new Audio(ClueSelectedMP3),
-    [AudioType.FoundWagerBonus]: new Audio(FoundWagerBonusMP3),
-    [AudioType.AllWagerCategoryRevealed]: new Audio(AllWagerCategoryRevealedMP3),
+    [AudioType.BuzzWindowTimeout]: createAudio(BuzzWindowTimeoutMP3),
+    [AudioType.Applause]: createAudio(ApplauseMP3),
+    [AudioType.LongApplause]: createAudio(LongApplauseMP3),
+    [AudioType.Buzz]: createAudio(BuzzMP3),
+    [AudioType.ClueResponseSubmitted]: createAudio(ClueResponseSubmittedMP3),
+    [AudioType.WagerResponseSubmitted]: createAudio(WagerResponseSubmittedMP3),
+    [AudioType.CorrectDecision]: createAudio(CorrectDecisionMP3),
+    //[AudioType.IncorrectDecision]: createAudio(IncorrectDecisionMP3),
+    [AudioType.ClueSelected]: createAudio(ClueSelectedMP3),
+    [AudioType.FoundWagerBonus]: createAudio(FoundWagerBonusMP3),
+    [AudioType.AllWagerCategoryRevealed]: createAudio(AllWagerCategoryRevealedMP3),
 };
 
 const NEUTRAL_VOLUME = 0.5;
@@ -345,7 +356,9 @@ export function playAudio(audioType: AudioType) {
         }
 
         soundEffectAudio.currentTime = 0;
-        soundEffectAudio.play();
+
+        // browsers won't play anything until the user interacts with the page. that's what the mute icon is for
+        soundEffectAudio.play().catch(() => { });
     }
 }
 
@@ -476,9 +489,15 @@ function getSpeechSynthesisVoice(voiceType: VoiceType) {
 
 const SPEECH_SYNTHESIS_START_DELAY_MS = 1000;
 
-let speechSynthesisStartTimeout: NodeJS.Timeout | undefined;
+let speechSynthesisStartTimeout: ReturnType<typeof setTimeout> | undefined;
+
+// each voice line gets its own token. anything that finishes late can use it to check whether it's still the current one
+let currentVoiceToken = 0;
 
 function stopVoiceInProgress() {
+    currentVoiceToken++;
+    clearInterval(utteranceStartedInterval);
+
     if (speechSynthesisStartTimeout) {
         clearTimeout(speechSynthesisStartTimeout);
         speechSynthesisStartTimeout = undefined;
@@ -492,7 +511,7 @@ function stopVoiceInProgress() {
         currentVoiceAudio = undefined;
     }
 
-    window.speechSynthesis.cancel();
+    window.speechSynthesis?.cancel();
 }
 
 const modernVoiceAudio = new Audio();
@@ -519,6 +538,7 @@ export function unlockVoiceAudio() {
 export function playOpenAIVoice(voiceType: VoiceType, voiceLine: string, voiceSpeed: number = DEFAULT_VOICE_SPEED) {
     stopVoiceInProgress();
 
+    const voiceToken = currentVoiceToken;
     const audio = modernVoiceAudio;
 
     audio.onended = () => {
@@ -541,11 +561,16 @@ export function playOpenAIVoice(voiceType: VoiceType, voiceLine: string, voiceSp
     applyVoiceVolume();
 
     // if playback was blocked for some reason: fall back to the built-in voice
-    audio.play().catch(() => playSpeechSynthesisVoice(voiceType, voiceLine, voiceSpeed));
+    // (being interrupted by the next voice line counts as a failure too, and we definitely don't want to talk over that)
+    audio.play().catch(() => {
+        if (voiceToken === currentVoiceToken) {
+            playSpeechSynthesisVoice(voiceType, voiceLine, voiceSpeed);
+        }
+    });
 }
 
 let utteranceStarted = false;
-let utteranceStartedInterval: NodeJS.Timeout;
+let utteranceStartedInterval: ReturnType<typeof setTimeout> | undefined;
 
 const MAX_UTTERANCE_RETRIES = 3;
 
@@ -555,14 +580,11 @@ export function playSpeechSynthesisVoice(voiceType: VoiceType, voiceLine: string
 }
 
 function playSpeechSynthesisVoiceInternal(voiceType: VoiceType, voiceLine: string, voiceSpeed: number, retryCount: number = 0) {
-    const voice = getSpeechSynthesisVoice(voiceType);
-    if (!voice) {
-        return;
-    }
+    stopVoiceInProgress();
 
-    if (retryCount >= MAX_UTTERANCE_RETRIES) {
-        clearInterval(utteranceStartedInterval);
-        socket.emit(HostSocket.UpdateVoiceDuration, voiceLine, 0);
+    // if we can't speak, don't tell the server that we're done. it'll wait for about as long as it takes to read this line instead
+    const voice = getSpeechSynthesisVoice(voiceType);
+    if (!voice || (retryCount >= MAX_UTTERANCE_RETRIES)) {
         return;
     }
 
@@ -583,7 +605,6 @@ function playSpeechSynthesisVoiceInternal(voiceType: VoiceType, voiceLine: strin
         console.log(e);
     }
 
-    clearInterval(utteranceStartedInterval);
     utteranceStartedInterval = setInterval(() => {
         if (!utteranceStarted) {
             // utterances randomly fail to start once in a while... not much I can do about an external API so just manually solving this
@@ -593,6 +614,5 @@ function playSpeechSynthesisVoiceInternal(voiceType: VoiceType, voiceLine: strin
     }, 500);
 
     utteranceStarted = false;
-    stopVoiceInProgress();
     window.speechSynthesis.speak(utterance);
 }

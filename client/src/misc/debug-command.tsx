@@ -6,6 +6,7 @@ import {
     TriviaClueDecision, TriviaClueDecisionInfo, TriviaRound, VoiceType
 } from "jparty-shared";
 
+import { isOffline } from "./env";
 import { emitMockSocketEvent } from "./mock-socket";
 
 export enum DebugCommand {
@@ -50,7 +51,7 @@ function getPlaceholderSessionPlayers(triviaCategory?: TriviaCategory, triviaClu
 }
 
 export function handleDebugCommand(command: DebugCommand, ...args: any[]) {
-    if (!process.env.REACT_APP_OFFLINE) {
+    if (!isOffline) {
         return;
     }
 

@@ -9,7 +9,7 @@ import { debugLog, LogCategory, LogVerbosity } from "../misc/log";
 const MONGO_LEADERBOARD_DB_NAME = "leaderboard";
 const MONGO_LEADERBOARD_STATS_COLLECTION_NAME = "stats";
 
-dotenv.config();
+dotenv.config({ quiet: true });
 
 const client: MongoClient | undefined = process.env.MONGO_CONNECTION_STRING ? new MongoClient(process.env.MONGO_CONNECTION_STRING) : undefined;
 const useFakeLeaderboard = !!process.env.DEBUG_MODE || !client;
@@ -30,6 +30,34 @@ const fakeLeaderboardStats: Record<LeaderboardType, LeaderboardStatsSchema> = {
     [LeaderboardType.Weekly]: { gamesPlayed: 23, moneyEarned: 10 }
 };
 
+// weekly and monthly leaderboards start over at the beginning of each week (on monday) and month. all times are in UTC
+export function getLeaderboardPeriodStartMs(type: LeaderboardType, nowMs: number = Date.now()) {
+    const now = new Date(nowMs);
+
+    switch (type) {
+        case LeaderboardType.Weekly:
+            {
+                const daysSinceMonday = (now.getUTCDay() + 6) % 7;
+                return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - daysSinceMonday);
+            }
+        case LeaderboardType.Monthly:
+            return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
+        default:
+            return 0;
+    }
+}
+
+// the all time leaderboard doesn't have a period, so it also includes players that were recorded without a timestamp
+function getPlayerFilter(type: LeaderboardType) {
+    const periodStartMs = getLeaderboardPeriodStartMs(type);
+    return periodStartMs ? { timestampMs: { $gte: periodStartMs } } : {};
+}
+
+function getStatsFilter(type: LeaderboardType) {
+    const periodStartMs = getLeaderboardPeriodStartMs(type);
+    return periodStartMs ? { type: type, periodStartMs: periodStartMs } : { type: type };
+}
+
 export async function getLeaderboardPlayers(type: LeaderboardType) {
     if (useFakeLeaderboard) {
         return [...fakeLeaderboards[type]].sort((a, b) => b.score - a.score);
@@ -39,7 +67,7 @@ export async function getLeaderboardPlayers(type: LeaderboardType) {
         const db = client.db(MONGO_LEADERBOARD_DB_NAME);
         const leaderboard = db.collection(type);
 
-        return await leaderboard.find().sort({ score: -1 }).toArray();
+        return await leaderboard.find(getPlayerFilter(type)).sort({ score: -1 }).limit(NUM_LEADERBOARD_SPOTS).toArray();
     } catch (e) {
         console.error(e);
     }
@@ -54,7 +82,7 @@ export async function getLeaderboardStats(type: LeaderboardType): Promise<Leader
         const db = client.db(MONGO_LEADERBOARD_DB_NAME);
         const stats = db.collection(MONGO_LEADERBOARD_STATS_COLLECTION_NAME);
 
-        const statsSchema = await stats.findOne({ type: type });
+        const statsSchema = await stats.findOne(getStatsFilter(type));
 
         return { gamesPlayed: statsSchema?.gamesPlayed || 0, moneyEarned: statsSchema?.moneyEarned || 0 };
     } catch (e) {
@@ -78,7 +106,7 @@ export async function recordLeaderboardGameStats(moneyEarned: number) {
             const db = client.db(MONGO_LEADERBOARD_DB_NAME);
             const stats = db.collection(MONGO_LEADERBOARD_STATS_COLLECTION_NAME);
 
-            await stats.updateOne({ type: type }, { $inc: { gamesPlayed: 1, moneyEarned: moneyEarned } }, { upsert: true });
+            await stats.updateOne(getStatsFilter(type), { $inc: { gamesPlayed: 1, moneyEarned: moneyEarned } }, { upsert: true });
         } catch (e) {
             console.error(e);
         }
@@ -125,9 +153,10 @@ async function updateLeaderboard(type: LeaderboardType, newLeaderboardPlayer: Le
         const leaderboard = db.collection(type);
 
         // add the new player to the leaderboard optimistically
-        const insertResult = await leaderboard.insertOne(newLeaderboardPlayer);
+        // (insert a copy, because mongo adds an _id to whatever we give it and this player may be on their way to multiple leaderboards)
+        const insertResult = await leaderboard.insertOne({ ...newLeaderboardPlayer });
 
-        const leaderboardPlayerSchemas = await leaderboard.find().sort({ score: 1 }).toArray();
+        const leaderboardPlayerSchemas = await leaderboard.find(getPlayerFilter(type)).sort({ score: 1 }).toArray();
 
         if (!leaderboardPlayerSchemas.length) {
             debugLog(LogCategory.Leaderboard, `didn't find any leaderboard players for leaderboard type: ${type}`, LogVerbosity.Normal);
@@ -180,7 +209,7 @@ async function clearLeaderboard(type: LeaderboardType) {
         await leaderboard.deleteMany();
 
         const stats = db.collection(MONGO_LEADERBOARD_STATS_COLLECTION_NAME);
-        await stats.updateOne({ type: type }, { $set: { gamesPlayed: 0, moneyEarned: 0 } }, { upsert: true });
+        await stats.updateOne(getStatsFilter(type), { $set: { gamesPlayed: 0, moneyEarned: 0 } }, { upsert: true });
     } catch (e) {
         console.error(e);
     }
@@ -191,7 +220,9 @@ export async function resetLeaderboard() {
     await clearLeaderboard(LeaderboardType.Monthly);
     await clearLeaderboard(LeaderboardType.Weekly);
 
-    for (const placeholderLeaderboardPlayer of PLACEHOLDER_LEADERBOARD_PLAYERS) {
+    for (const schema of PLACEHOLDER_LEADERBOARD_PLAYERS) {
+        const placeholderLeaderboardPlayer = { ...schema, timestampMs: Date.now() };
+
         await updateLeaderboard(LeaderboardType.AllTime, placeholderLeaderboardPlayer);
         await updateLeaderboard(LeaderboardType.Monthly, placeholderLeaderboardPlayer);
         await updateLeaderboard(LeaderboardType.Weekly, placeholderLeaderboardPlayer);

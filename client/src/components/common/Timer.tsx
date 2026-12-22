@@ -6,13 +6,19 @@ import { isMobile } from "react-device-detect";
 import { CSSTransition } from "react-transition-group";
 
 import { addMockSocketEventHandler, removeMockSocketEventHandler } from "../../misc/mock-socket";
-import { getClientID } from "../../misc/client-utils";
 import { estimateClientTimeMs, socket } from "../../misc/socket";
 import { Layer } from "../../misc/ui-constants";
 
 import "../../style/components/Timer.css";
 
-export default function Timer() {
+const LOW_TIME_REMAINING_SEC = 5;
+
+interface TimerProps {
+    // the small timer fits next to the buttons at the top of a player's screen
+    small?: boolean;
+}
+
+export default function Timer({ small = isMobile }: TimerProps) {
     const timerRef = useRef(null);
 
     const [currentTimeoutType, setCurrentTimeoutType] = useState<SessionTimeoutType | undefined>();
@@ -22,7 +28,7 @@ export default function Timer() {
     const [timeMs, setTimeMs] = useState(Date.now());
 
     useEffect(() => {
-        const interval = setInterval(() => setTimeMs(Date.now()), 500);
+        const interval = setInterval(() => setTimeMs(Date.now()), 250);
 
         socket.on(ServerSocket.StartTimeout, handleStartTimeout);
         socket.on(ServerSocket.StopTimeout, handleStopTimeout);
@@ -46,8 +52,7 @@ export default function Timer() {
 
     const handleStopTimeout = () => {
         setCurrentTimeoutType(undefined);
-        setCurrentTimeoutOpenTimeMs(0);
-        setCurrentTimeoutEndTimeMs(0);
+        // hold on to the end time, so that the timer doesn't flash "0" on its way out
     }
 
     // don't show the timer until the window is actually open
@@ -69,25 +74,20 @@ export default function Timer() {
         return () => clearTimeout(timeout);
     }, [currentTimeoutType, currentTimeoutOpenTimeMs]);
 
-    const getTimeRemainingSec = () => {
-        let timeRemainingSec = Math.round((currentTimeoutEndTimeMs - timeMs) / 1000);
+    const timeRemainingSec = Math.max(Math.round((currentTimeoutEndTimeMs - Math.max(timeMs, currentTimeoutOpenTimeMs)) / 1000), 0);
+    const isLowOnTime = timeRemainingSec <= LOW_TIME_REMAINING_SEC;
 
-        // no need to wait for a "stop timeout" message from the server if we know the timer expired
-        if ((currentTimeoutType !== undefined) && timeRemainingSec <= 0) {
-            setCurrentTimeoutType(undefined);
-        }
-
-        return Math.max(timeRemainingSec, 0);
-    }
+    // no need to wait for a "stop timeout" message from the server if we know the timer expired
+    const isExpired = timeMs >= currentTimeoutEndTimeMs;
 
     return (
-        <CSSTransition nodeRef={timerRef} in={windowOpen} timeout={500} classNames={"timer"}
+        <CSSTransition nodeRef={timerRef} in={windowOpen && !isExpired} timeout={500} classNames={"timer"}
             appear mountOnEnter unmountOnExit>
 
             <Box ref={timerRef}>
-                <Box id={isMobile ? "mobile-timer-wrapper" : "desktop-timer-wrapper"} className={`timer-wrapper ${isMobile ? "mobile-box" : "box"}`} zIndex={Layer.Top}>
+                <Box id={small ? "mobile-timer-wrapper" : "desktop-timer-wrapper"} className={`timer-wrapper ${small ? "mobile-box" : "box"}`} zIndex={Layer.Top} role={"timer"} aria-label={"time remaining"}>
                     <Box id={"timer"}>
-                        <Text className={"logo-text"} fontSize={isMobile ? "2em" : "4em"}>{getTimeRemainingSec()}</Text>
+                        <Text className={"logo-text"} fontSize={small ? "2em" : "4em"} color={isLowOnTime ? "red.600" : undefined}>{timeRemainingSec}</Text>
                     </Box>
                 </Box>
             </Box>

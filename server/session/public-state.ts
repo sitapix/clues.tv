@@ -1,0 +1,99 @@
+
+import { createHash } from "crypto";
+import { PlayerResponseType, PlayerState, SessionPlayers, SessionState, SocketID, TriviaClueBonus, TriviaRound } from "jparty-shared";
+
+import { Session } from "./session.js";
+
+// clients only need part of what the server knows, and anything that we send to a client can be seen by whoever is using it.
+// this is where we decide what they're allowed to see
+
+const publicClientIDs = new Map<string, string>();
+
+// a client ID is how a client proves who they are when they reconnect, so nobody else should ever see it. a hash still works as a unique label
+function getPublicClientID(clientID: string) {
+    let publicClientID = publicClientIDs.get(clientID);
+
+    if (!publicClientID) {
+        // these are cheap to recreate, just don't let them pile up forever
+        if (publicClientIDs.size > 10000) {
+            publicClientIDs.clear();
+        }
+
+        publicClientID = createHash("sha256").update(clientID).digest("hex").slice(0, 16);
+        publicClientIDs.set(clientID, publicClientID);
+    }
+
+    return publicClientID;
+}
+
+// when everyone is responding at once, their responses are a secret until the decisions are revealed
+export function shouldHideResponses(session: Session) {
+    return !!session.getCurrentClue()?.isAllPlayClue() && (session.state < SessionState.ReadingClueDecision);
+}
+
+// optionally specify a viewer, who's allowed to see their own response
+export function getPublicPlayers(session: Session, viewerID?: SocketID) {
+    const publicPlayers: SessionPlayers = {};
+
+    const hideResponses = shouldHideResponses(session);
+
+    for (const playerID in session.players) {
+        const player = session.players[playerID];
+        const hideResponse = hideResponses && (playerID !== viewerID);
+
+        publicPlayers[playerID] = {
+            ...player,
+            clientID: getPublicClientID(player.clientID),
+            signatureImageBase64: "",
+            signatureCanvasPath: [],
+            responses: hideResponse ? { [PlayerResponseType.Clue]: "", [PlayerResponseType.Wager]: 0 } : player.responses,
+
+            // this player already responded, but there might be other players who haven't yet
+            clueDecisionInfo: player.clueDecisionInfo && { ...player.clueDecisionInfo, clue: { ...player.clueDecisionInfo.clue, answer: "" } },
+
+            // wager limits are only relevant to the player who's wagering
+            maxWager: (player.state === PlayerState.PromptWager) ? player.maxWager : 0
+        } as unknown as SessionPlayers[SocketID];
+    }
+
+    return publicPlayers;
+}
+
+// the only clue that anyone needs the details of is the one that's being played right now. for a wager, that's not until the wagers are in
+function areClueDetailsVisible(state: SessionState) {
+    return (state >= SessionState.ReadingClue) && (state !== SessionState.WagerResponse) && (state !== SessionState.GameOver);
+}
+
+export function getPublicRound(session: Session, isHost: boolean) {
+    const round = session.getCurrentRound();
+    if (!round) {
+        return;
+    }
+
+    const publicRound = TriviaRound.clone(round);
+    const currentClueID = session.getCurrentClue()?.id;
+
+    for (const category of publicRound.categories) {
+        for (const clue of category.clues) {
+            const isCurrentClue = clue.completed && (clue.id === currentClueID);
+            const showDetails = isCurrentClue && areClueDetailsVisible(session.state);
+
+            delete clue.correctClientIDs;
+
+            if (!clue.completed) {
+                clue.bonus = TriviaClueBonus.None;
+            }
+
+            if (!showDetails) {
+                clue.question = "";
+            }
+
+            // the host displays the correct answer. players never need it
+            if (!showDetails || !isHost) {
+                clue.answer = "";
+            }
+        }
+    }
+
+    return publicRound;
+}
