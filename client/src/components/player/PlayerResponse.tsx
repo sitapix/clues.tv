@@ -3,6 +3,7 @@ import { Box, Button, Heading, Input, Stack, Text } from "@chakra-ui/react";
 import { Player, PlayerResponseType, PlayerSocket, ServerSocket, SessionState, SessionTimeoutType } from "jparty-shared";
 import { FormEvent, useContext, useEffect, useRef, useState } from "react";
 
+import PlayerClue from "./PlayerClue";
 import { LayoutContext } from "../common/Layout";
 import { formatDollarValueString } from "../../misc/client-utils";
 import { estimateClientTimeMs, socket } from "../../misc/socket";
@@ -97,38 +98,41 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
     ];
 
     return (
-        <Box className={"mobile-box"} padding={"1.5em"}>
-            <Heading size={"lg"} className={"title-text"}>{isWager ? "Make your wager" : "Enter your response"}</Heading>
-            <Text>
-                {isWager ?
-                    `Anything from ${formatDollarValueString(player.minWager)} to ${formatDollarValueString(player.maxWager)}` :
-                    "No need to say \"what is\". Spelling doesn't have to be perfect"}
-            </Text>
+        <Box>
+            {/* the keyboard takes up half of the screen, so everything has to fit in what's left */}
+            <PlayerClue />
 
-            <form onSubmit={emitSubmitResponse}>
-                <Input ref={inputRef} aria-label={isWager ? "Your wager" : "Your response"} size={"lg"} marginTop={"1em"}
-                    value={response} onChange={(e) => emitUpdateResponse(e.target.value)} isInvalid={isWagerInvalid} isDisabled={!windowOpen}
-                    inputMode={isWager ? "numeric" : "text"} maxLength={isWager ? 9 : 200} enterKeyHint={"send"}
-                    autoCapitalize={"none"} autoComplete={"off"} autoCorrect={"off"} spellCheck={false} />
+            <Box marginTop={"1.25em"}>
+                <Heading size={"md"} className={"title-text"}>{isWager ? "Make your wager" : "What's your answer?"}</Heading>
+                {isWager && <Text className={"muted-text"}>Anything from {formatDollarValueString(player.minWager)} to {formatDollarValueString(player.maxWager)}</Text>}
 
-                {isWager && (
-                    <Stack direction={"row"} justifyContent={"center"} marginTop={"0.75em"}>
-                        {wagerOptions.map(option => (
-                            <Button key={option.label} onClick={() => emitUpdateResponse(`${option.value}`)} isDisabled={!windowOpen} variant={"outline"} flexGrow={1}>
-                                {option.label}
-                            </Button>
-                        ))}
-                    </Stack>
-                )}
+                <form onSubmit={emitSubmitResponse}>
+                    <Input ref={inputRef} aria-label={isWager ? "Your wager" : "Your response"} size={"lg"} marginTop={"0.5em"} placeholder={isWager ? undefined : "No need for \"what is\""}
+                        value={response} onChange={(e) => emitUpdateResponse(e.target.value)} isInvalid={isWagerInvalid} isDisabled={!windowOpen}
+                        inputMode={isWager ? "numeric" : "text"} maxLength={isWager ? 9 : 200} enterKeyHint={"send"}
+                        autoCapitalize={"none"} autoComplete={"off"} autoCorrect={"off"} spellCheck={false} />
 
-                {isWagerInvalid && (
-                    <Text role={"alert"} marginTop={"0.5em"} color={"red.600"}>
-                        This will count as {formatDollarValueString(Math.min(Math.max(wager, player.minWager), player.maxWager))}
-                    </Text>
-                )}
+                    {isWager && (
+                        <Stack direction={"row"} justifyContent={"center"} marginTop={"0.75em"}>
+                            {wagerOptions.map(option => (
+                                <Button key={option.label} onClick={() => emitUpdateResponse(`${option.value}`)} isDisabled={!windowOpen} className={"secondary-button"} flexGrow={1}>
+                                    {option.label}
+                                </Button>
+                            ))}
+                        </Stack>
+                    )}
 
-                <Button type={"submit"} isDisabled={!windowOpen || !response.trim()} colorScheme={"blue"} size={"lg"} width={"100%"} marginTop={"1em"}>Submit</Button>
-            </form>
+                    {isWagerInvalid && (
+                        <Text role={"alert"} marginTop={"0.5em"} className={"error-text"}>
+                            This will count as {formatDollarValueString(Math.min(Math.max(wager, player.minWager), player.maxWager))}
+                        </Text>
+                    )}
+
+                    <Button type={"submit"} isDisabled={!windowOpen || !response.trim()} className={"primary-button"} size={"lg"} width={"100%"} marginTop={"0.75em"}>Submit</Button>
+
+                    {!isWager && <Text className={"muted-text"} marginTop={"0.5em"} fontSize={"0.9em"}>Spelling doesn't have to be perfect</Text>}
+                </form>
+            </Box>
         </Box>
     );
 }

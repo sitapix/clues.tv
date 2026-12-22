@@ -12,8 +12,14 @@
 }
 
 #mobile-timer-wrapper {
+    top: max(1em, env(safe-area-inset-top));
+    left: max(1em, env(safe-area-inset-left));
     height: 3em;
-    width: 3em;
+    /* exactly covers up the player's signature */
+    width: 4.5em;
+    border-radius: 0.6em;
+    box-shadow: none;
+    text-shadow: none;
 }
 
 #timer {

@@ -5,7 +5,6 @@ export enum LocalStorageKey {
     ClientID = "clientID",
     IsPlayer = "isPlayer",
     SessionName = "sessionName",
-    CategoryIndex = "categoryIndex",
     BackgroundTheme = "backgroundTheme",
     BackgroundParticles = "backgroundParticles",
     UIScale = "uiScale",

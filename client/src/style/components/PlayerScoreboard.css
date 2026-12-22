@@ -8,8 +8,61 @@
     }
 }
 
+/* rows pass over each other when players trade places, so they can't be see-through */
 .player-scoreboard-box {
-    animation-name: change-scoreboard-position;
-    animation-duration: 2s;
-    animation-timing-function: linear;
+    position: relative;
+    align-items: center;
+    gap: 0.75em;
+    padding: 0 0.9em 0 0.4em;
+    background-color: var(--phone-surface);
+    border-radius: var(--phone-radius);
+    animation: change-scoreboard-position 0.9s cubic-bezier(0.3, 0, 0.1, 1);
+}
+
+.player-scoreboard-box.you {
+    background-color: var(--phone-surface-bright);
+}
+
+.player-scoreboard-box svg {
+    color: var(--jeopardy-yellow);
+}
+
+.player-scoreboard-signature {
+    flex-shrink: 0;
+    height: 2em;
+    width: 3em;
+    border-radius: 0.35em;
+}
+
+.player-scoreboard-signature .empty-signature {
+    font-size: 1.1em;
+}
+
+#player-header-signature .empty-signature {
+    font-size: 1.5em;
+}
+
+.player-scoreboard-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-align: left;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.player-scoreboard-box.you .player-scoreboard-name {
+    font-weight: bold;
+}
+
+.score-change {
+    animation: fade-in 0.3s ease-out both;
+}
+
+.score-change.correct {
+    color: var(--phone-correct);
+}
+
+.score-change.incorrect {
+    color: var(--phone-incorrect);
 }

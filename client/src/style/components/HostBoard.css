@@ -33,3 +33,11 @@
         opacity: 1;
     }
 }
+
+#board-footer {
+    flex-direction: column;
+    gap: 0.2em;
+    padding: 0 7em;
+    color: white;
+    text-shadow: 2px 2px black;
+}

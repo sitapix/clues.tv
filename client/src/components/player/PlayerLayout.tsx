@@ -1,22 +1,25 @@
 
-import { Box, Button, Center, Flex, Spinner } from "@chakra-ui/react";
-import { PlayerResponseType, PlayerState, SessionState } from "jparty-shared";
+import { Box, Center, Flex, Spinner } from "@chakra-ui/react";
+import { HostServerSocket, PlayerResponseType, PlayerState, SessionAnnouncement, SessionState, TriviaClueBonus } from "jparty-shared";
 import { useContext, useEffect, useRef, useState } from "react";
 import { isMobile } from "react-device-detect";
 import { CSSTransition, SwitchTransition } from "react-transition-group";
 
 import PlayerBuzzer from "./PlayerBuzzer";
+import { useCurrentClue } from "./PlayerClue";
 import PlayerClueSelection from "./PlayerClueSelection";
+import PlayerHeader from "./PlayerHeader";
 import PlayerIdle from "./PlayerIdle";
 import PlayerLobby from "./PlayerLobby";
 import PlayerMenu from "./PlayerMenu";
 import PlayerResponse from "./PlayerResponse";
+import PlayerScoreStrip from "./PlayerScoreStrip";
 import PlayerSignature from "./PlayerSignature";
 import { LayoutContext } from "../common/Layout";
 import ServerMessageAlert from "../common/ServerMessage";
 import Timer from "../common/Timer";
 import { socket } from "../../misc/socket";
-import { Layer, LocalStorageKey } from "../../misc/ui-constants";
+import { Layer } from "../../misc/ui-constants";
 
 import "../../style/components/PlayerLayout.css";
 
@@ -37,18 +40,21 @@ export default function PlayerLayout() {
 
     const context = useContext(LayoutContext);
 
-    // "force idle" is a state where the player isn't idle (i.e. responding to a clue) but has "switched tabs" to check the scoreboard
-    // anytime a player isn't idle, they see a button that allows them to switch between the scoreboard and whatever their normal state component is
-    const [forceIdle, setForceIdle] = useState(false);
     const [isEditingSignature, setIsEditingSignature] = useState(false);
+    const [announcement, setAnnouncement] = useState<SessionAnnouncement | undefined>();
 
     useEffect(() => {
-        setForceIdle(false);
+        const handleShowAnnouncement = (announcement: SessionAnnouncement) => setAnnouncement(announcement);
+        const handleHideAnnouncement = () => setAnnouncement(undefined);
 
-        if (context.sessionState === SessionState.ReadingCategoryNames) {
-            localStorage.removeItem(LocalStorageKey.CategoryIndex);
+        socket.on(HostServerSocket.ShowAnnouncement, handleShowAnnouncement);
+        socket.on(HostServerSocket.HideAnnouncement, handleHideAnnouncement);
+
+        return () => {
+            socket.off(HostServerSocket.ShowAnnouncement, handleShowAnnouncement);
+            socket.off(HostServerSocket.HideAnnouncement, handleHideAnnouncement);
         }
-    }, [context.sessionState]);
+    }, []);
 
     const getPlayer = () => {
         if (socket.id) {
@@ -72,56 +78,18 @@ export default function PlayerLayout() {
     useEffect(() => {
         if (hasActivePrompt) {
             setIsEditingSignature(false);
-            setForceIdle(false);
+
+            // the buzzer isn't always about to open, but anything else means that everyone's waiting on us
+            if (player?.state !== PlayerState.PromptBuzz) {
+                navigator.vibrate?.(200);
+            }
         }
     }, [hasActivePrompt]);
 
-    const ForceIdleButton = () => {
-        // no need to force yourself to be idle if you already are!
-        if (!player || isIdle || !hasActivePrompt) {
-            return;
-        }
-
-        let returnText = "Go back";
-        switch (player.state) {
-            case PlayerState.PromptClueSelection:
-                {
-                    returnText = "Pick a clue";
-                }
-                break;
-            case PlayerState.PromptBuzz:
-                {
-                    returnText = "Buzz in";
-                }
-                break;
-            case PlayerState.PromptClueResponse:
-                {
-                    returnText = "Enter your response";
-                }
-                break;
-            case PlayerState.PromptWager:
-                {
-                    returnText = "Make your wager";
-                }
-                break;
-        }
-
-        const handleClick = () => {
-            if (isEditingSignature) {
-                setIsEditingSignature(false);
-                setForceIdle(false);
-            }
-            else {
-                setForceIdle(!forceIdle);
-            }
-        }
-
-        return (
-            <Button onClick={handleClick} pointerEvents={"auto"}>
-                {(forceIdle || isEditingSignature) ? returnText : "Scoreboard"}
-            </Button>
-        );
-    }
+    // the buzzer shows up while a clue is still being read, so that nobody has to scramble to find it
+    const { triviaClue } = useCurrentClue();
+    const isBuzzerLocked = (context.sessionState === SessionState.ReadingClue) && (triviaClue?.bonus === TriviaClueBonus.None);
+    const isInGame = (context.sessionState !== SessionState.Lobby) && (context.sessionState !== SessionState.GameOver);
 
     // returns both the JSX component and a state representing the specific component that was returned
     const getPlayerComponent = () => {
@@ -130,15 +98,18 @@ export default function PlayerLayout() {
                 return [<PlayerLobby />, PlayerComponentState.Lobby];
             }
             else {
-                return [<Box className={"mobile-box"} padding={"1em"}><Spinner size={"sm"} /> Getting you back in the game...</Box>, PlayerComponentState.None];
+                return [<Box><Spinner size={"sm"} /> Getting you back in the game...</Box>, PlayerComponentState.None];
             }
         }
 
         if (isEditingSignature) {
             return [<PlayerSignature player={player} setIsEditingSignature={setIsEditingSignature} />, PlayerComponentState.Signature];
         }
-        else if (isIdle || forceIdle) {
-            return [<PlayerIdle player={player} setIsEditingSignature={setIsEditingSignature} promptStartGame={player.state === PlayerState.PromptStartGame} />, PlayerComponentState.Idle];
+        else if (isBuzzerLocked) {
+            return [<PlayerBuzzer locked={true} />, PlayerComponentState.Buzzer];
+        }
+        else if (isIdle) {
+            return [<PlayerIdle player={player} announcement={announcement} setIsEditingSignature={setIsEditingSignature} promptStartGame={player.state === PlayerState.PromptStartGame} />, PlayerComponentState.Idle];
         }
 
         // players are idle by default unless there's a specific combination of session and player state that indicates they're
@@ -154,7 +125,7 @@ export default function PlayerLayout() {
             case SessionState.ClueTossup:
                 {
                     if (player.state === PlayerState.PromptBuzz) {
-                        return [<PlayerBuzzer />, PlayerComponentState.Buzzer];
+                        return [<PlayerBuzzer locked={false} />, PlayerComponentState.Buzzer];
                     }
                 }
                 break;
@@ -174,10 +145,13 @@ export default function PlayerLayout() {
                 break;
         }
 
-        return [<PlayerIdle player={player} setIsEditingSignature={setIsEditingSignature} />, PlayerComponentState.Idle];
+        return [<PlayerIdle player={player} announcement={announcement} setIsEditingSignature={setIsEditingSignature} />, PlayerComponentState.Idle];
     }
 
     const [PlayerComponent, componentState] = getPlayerComponent();
+
+    // the idle screen already has a full scoreboard
+    const showScoreStrip = [PlayerComponentState.ClueSelection, PlayerComponentState.Buzzer, PlayerComponentState.Response].includes(componentState as PlayerComponentState);
 
     return (
         <>
@@ -186,9 +160,10 @@ export default function PlayerLayout() {
 
             {/* everything that's always on screen lives in the same bar, so that it can never cover up what the player is trying to do */}
             <Flex id={"player-top-bar"} zIndex={Layer.Middle}>
-                {ForceIdleButton()}
                 <PlayerMenu />
             </Flex>
+
+            {isInGame && player && <PlayerHeader player={player} />}
 
             <Flex className={"player-screen"}>
                 <Center zIndex={Layer.Bottom} margin={"auto"} marginTop={0}>
@@ -198,6 +173,7 @@ export default function PlayerLayout() {
 
                             <Box ref={sessionStateRef} width={isMobile ? "88vw" : "22em"} maxWidth={"26em"}>
                                 {PlayerComponent}
+                                {showScoreStrip && <PlayerScoreStrip />}
                             </Box>
                         </CSSTransition>
                     </SwitchTransition>

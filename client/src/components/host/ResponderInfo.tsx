@@ -122,7 +122,7 @@ export default function ResponderInfo({ triviaClue, responder, responseType, sho
                             appear mountOnEnter unmountOnExit>
 
                             <Box id={"signature-box"} className={"box"} padding={showClueDecision ? "1em" : "0em"}>
-                                <Box ref={clueDecisionRef}>
+                                <Box ref={clueDecisionRef} height={showClueDecision ? undefined : "100%"} width={"100%"}>
                                     {(showClueDecision && clueDecisionInfo) ?
                                         <>
                                             <Text><b>{clueDecisionInfo.decision.toUpperCase()}</b></Text>

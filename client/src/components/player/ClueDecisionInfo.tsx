@@ -65,13 +65,13 @@ export default function ClueDecisionInfo({ playerID }: ClueDecisionInfoProps) {
     }
 
     return (
-        <Box key={player.clientID} className={"child-box"} padding={"0.5em"} margin={"0.5em"}>
+        <Box key={player.clientID} className={"clue-decision"}>
             <Text overflowWrap={"anywhere"}>
                 <b>{formatPlayerName(player.name)}</b> said {info.response ? <>"<i>{info.response}</i>"</> : "nothing"}. {rulingString} <b>{info.decision}</b>{clueValueString}
             </Text>
 
             {canVoteToReverseDecision && !isConfirmingVote &&
-                <Button onClick={handleVoteClick} size={"sm"} margin={"0.5em"}>Wrong call? Vote to reverse it</Button>}
+                <Button onClick={handleVoteClick} variant={"link"} className={"link-button"}>Wrong call? Vote to reverse it</Button>}
 
             {canVoteToReverseDecision && isConfirmingVote && (
                 <>
@@ -80,8 +80,8 @@ export default function ClueDecisionInfo({ playerID }: ClueDecisionInfoProps) {
                         They will be disqualified from the leaderboard if this decision is reversed
                     </Text>
                     <Stack direction={"row"} justifyContent={"center"}>
-                        <Button onClick={emitVoteToReverseDecision} size={"sm"} margin={"0.5em"} colorScheme={"red"}>Yes, vote to reverse</Button>
-                        <Button onClick={() => setIsConfirmingVote(false)} size={"sm"} margin={"0.5em"}>Cancel</Button>
+                        <Button onClick={emitVoteToReverseDecision} margin={"0.5em"} className={"primary-button"}>Yes, vote to reverse</Button>
+                        <Button onClick={() => setIsConfirmingVote(false)} className={"secondary-button"} margin={"0.5em"}>Cancel</Button>
                     </Stack>
                 </>
             )}

@@ -1,30 +1,34 @@
+/* a long clue takes space from above the buzzer, so that it's always within reach of a thumb */
+.buzzer-screen {
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: calc(100dvh - 12em);
+}
 
+/* the size doesn't depend on the font size, so that the buzzer doesn't move when it's armed */
 .buzzer {
-    height: min(18em, 80vw, 60dvh);
-    width: min(18em, 80vw, 60dvh);
-    margin: 2em auto;
+    --buzzer-size: min(18rem, 80vw, 42dvh);
+    height: var(--buzzer-size);
+    width: var(--buzzer-size);
+    margin: 1rem auto;
     border-radius: 50%;
-    border: 4px solid black;
-    background-color: #6b7280;
-    box-shadow: 0 1em black;
-    color: white;
+    background-color: var(--phone-surface);
+    color: var(--phone-muted);
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
-    font-weight: bold;
+    transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
 }
 
 .buzzer.armed {
     background-color: #d32020;
+    box-shadow: 0 0.6rem 0 #8a1010;
+    color: white;
     cursor: pointer;
-    font-size: 2.5em;
-    height: min(7.2em, 80vw, 60dvh);
-    width: min(7.2em, 80vw, 60dvh);
-    margin: 0.8em auto;
-    box-shadow: 0 0.4em black;
+    font-size: 2.75em;
 }
 
 .buzzer.armed:active,
 .buzzer.buzzed {
-    transform: translateY(0.3em);
-    box-shadow: 0 0.1em black;
+    transform: translateY(0.45rem);
+    box-shadow: 0 0.15rem 0 #8a1010;
 }

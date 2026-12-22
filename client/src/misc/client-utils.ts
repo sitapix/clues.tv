@@ -19,6 +19,18 @@ export function formatPlayerName(name: string) {
     return name.replace(/(^|[\s-])(\S)/g, (_, separator: string, letter: string) => separator + letter.toUpperCase());
 }
 
+// e.g. 1st, 2nd, 3rd, 11th
+export function formatOrdinal(value: number) {
+    const lastTwoDigits = value % 100;
+    const suffix = ((lastTwoDigits >= 11) && (lastTwoDigits <= 13)) ? "th" : (["th", "st", "nd", "rd"][value % 10] || "th");
+    return `${value}${suffix}`;
+}
+
+// players who are tied share the same place
+export function getPlace(score: number, allScores: number[]) {
+    return allScores.filter(otherScore => otherScore > score).length + 1;
+}
+
 const MAX_FULL_SIZE_SCORE_LENGTH = 7;
 
 export function getScoreFontSize(score: number, baseFontSizeEm: number) {
