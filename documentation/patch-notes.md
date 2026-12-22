@@ -50,6 +50,13 @@
 - The host voice no longer repeats an old line after being interrupted
 - "Play again" can't start a new game by itself
 - Weekly and monthly leaderboards reset without deleting any scores
+- Overturning a ruling while it's still being revealed no longer freezes the game
+- Overturning a ruling always undoes exactly what it cost (or won), even if the next clue has already started
+- The last clue's answer no longer lingers when a new clue comes up
+- Players who leave in the middle of a clue are gone by the next one
+- Settings can't change while a game is starting
+- Custom games say that they don't count for the leaderboard
+- Players' private IDs are never sent to other players
 
 ---
 

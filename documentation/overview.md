@@ -1,6 +1,6 @@
 
 # Overview
-A high level description of this codebase. Linked files/folders lead to relevant code locations for each concept
+A high level description of this codebase. Linked files/folders lead to relevant code locations for each concept. See the [glossary](../GLOSSARY.md) for what each of our words means
 
 ## _File Structure_
 - The node project at the root of the jparty directory is the "server project" (jparty-server); written in typescript express
@@ -13,7 +13,19 @@ Environment variables are set by a .env file at the roots of the server and clie
 ## _[Sessions](../server/session/session.ts)_
 - A "session" is an object that stores all of the relevant data for a particular game session. This includes client info for hosts and players, its current trivia game, and most importantly: its state
 - Session state is ultimately how the client knows what to display. The behavior of most server code can be boiled down to: respond to a client event by updating session state, then send the results of that state changes back to the client
-- All of the sessions that are active on the server are stored within an object called "sessions" mapping the session name to the corresponding session object
+- All of the sessions that are active on the server are stored in [sessions](../server/session/sessions.ts), which also deletes the ones that everyone left
+
+## _[Game Flow](../server/session/game-flow.ts)_
+- GameFlow decides what happens next in a game: which round it is, who picks the next clue, and when it's over. Each session has one
+- [ClueFlow](../server/session/clue-flow.ts) plays a single clue, from when it's selected until everyone's seen its answer. Buzzing in, responding, and revealing decisions all happen here. When it's done with a clue it says so, and GameFlow takes it from there
+- [Stage](../server/session/stage.ts) runs the timers, sounds, voice lines and announcements for both of them
+- A clue is written in the order that it happens, so [ClueFlow](../server/session/clue-flow.ts) reads like the rules of the game. It uses `await` for anything that takes time
+- Always wait using Stage (`wait`, `sleep`, `until`, or `announce`). If the game gets interrupted because someone skipped ahead, something went wrong, or everyone left, then whatever was waiting never continues. Waiting any other way would let an old clue interrupt a new one
+- Each of these only knows about the ones below it: GameFlow uses ClueFlow and Stage, ClueFlow uses Stage, and Stage doesn't know about either
+- The session only reads and writes its own state. It never talks to clients, and it never waits for anything
+- Everything sent to clients goes through [Broadcast](../server/session/broadcast.ts), which knows who's allowed to see what (see [public-state](../server/session/public-state.ts)) and which order it has to arrive in
+- Some rules have a home of their own: [rulings](../server/session/rulings.ts) (scoring and reversals), [game-preparation](../server/session/game-preparation.ts) (the lobby), [action-window](../server/session/action-window.ts), [pacing](../server/session/pacing.ts), [voice-lines](../server/session/voice-lines.ts), and [host-reactions](../server/session/host-reactions.ts) (what the host has to say about how the game is going)
+- All of this can be tested without a server, a network, or waiting for real timers. See [session.test.ts](../tests/session.test.ts)
 
 ## _Clients_
 - A "client" refers to any device running the client app whether as a host or player
@@ -24,8 +36,9 @@ Environment variables are set by a .env file at the roots of the server and clie
 
 ## _React Context_
 - Clients don't store the entire session object as state, but they do all store quite a bit of session data as state
-- The highest level component in the react app is [Layout](../client/src/components/common/Layout.tsx) which is responsible for listening to all socket events from the server, and updating its state accordingly. This state is passed down to all components (for both hosts and players) in the form of LayoutContext
-- [Host](../client/src/components/host/HostLayout.tsx) and [player](../client/src/components/player/PlayerLayout.tsx) each has their own layout where they store their own custom state that the other doesn't need to be knowledgable of
+- The [session store](../client/src/session/session-store.ts) listens to the server and keeps a [snapshot](../client/src/session/session-snapshot.ts) of everything this client knows. [Layout](../client/src/components/common/Layout.tsx) passes it down to all components (for both hosts and players), and they read it with `useSession`
+- Anything about the current clue comes from the [clue view](../client/src/session/clue-view.ts), and anything about buzzing or responding on time comes from the client's [action window](../client/src/session/action-window.ts)
+- All events from the server come in through [server-events](../client/src/session/server-events.ts). An offline client gets them from its debug commands instead
 
 ## _Client Animations_
 - Client animations are mostly built with an external tool. That is CSSTransitions of React Transition Group
@@ -36,8 +49,8 @@ Environment variables are set by a .env file at the roots of the server and clie
 - All server <-> client networking flows through socket.io. As a style rule: all socket events must be stored as an enum value, where the enum is labelled by its sender
 - Within a session, hosts and players are associated with their socket ID, which is ultimately how we send messages to specific clients. IMPORTANT: socket IDs are transient, they're likely to change often and unpredictably. This codebase is actively concerned with handling that possibility
 - Clients store a unique "client ID" so they can be remembered if they attempt to reconnect after disconnecting. This will always stay the same for a particular client, even as their socket ID changes
-- Client events are handled seperately depending on if they were emitted by a [host](../server/session/handle-host-event.ts) or [player](../server/session/handle-player-event.ts). As a style rule: event handlers are responsible for communicating back with clients, while the session object is only responsible for reading and writing its own state
-- Any event handlers or session utilities that are shared between host and player clients are stored in [session-utils](../server/session/session-utils.ts)
+- Client events are handled seperately depending on if they were emitted by a [host](../server/session/handle-host-event.ts) or [player](../server/session/handle-player-event.ts). As a style rule: event handlers only check that a message makes sense. What to do about it is up to GameFlow (or ClueFlow, for anything that players do during a clue)
+- Joining, disconnecting and reconnecting works the same way for hosts and players, so it's shared in [client-connections](../server/session/client-connections.ts)
 
 ## _Scheduled Action Windows_
 - Time-sensitive player actions (buzzing, responding) are governed by "action windows" scheduled in real-world clock time, rather than timers that start whenever each client happens to hear about them
@@ -90,15 +103,16 @@ Environment variables are set by a .env file at the roots of the server and clie
   - Forced clue decisions by responding with the desired response. A response may be "correct", "incorrect", or "detail"
   - Serves the QA dashboard at /qa: a tool that runs a host screen and any number of auto-joined players together in a single tab (see [client/qa-dashboard.html](../client/qa-dashboard.html) and [qa-dashboard](../client/src/misc/qa-dashboard.ts)). It comes with a few useful cheats e.g. add/subtract money, skip to a certain round
 
-## _[Host Voice](../client/src/misc/audio.ts)_
+## _[Host Voice](../client/src/audio/voice.ts)_
 - Voice lines are spoken aloud by the host computer throughout the game. Most importantly, this voice reads out the clues but also filler lines like "correct" or "that's a bonus, you get to wager, etc."
 - There are three TTS systems in use in jparty: the first is API-requested OpenAI TTS with a very realistic sounding voice. This service costs money per request and is enabled/disabled with an environment variable
 - OpenAI TTS audio is streamed to the host through the server (see [tts.ts](../server/api-requests/tts.ts)), so playback can begin before the whole file is generated
 - The second is the built-in browser screen reader. This TTS is actually pretty good in terms of pronunciation, but is still very robotic. We support it because it's free and not API requested so if the API needs to be disabled or is otherwise not working for any reason: we can easily fall back on the screen reader
 - The third is a small neural voice (mesm-tts Heart v3, Apache 2.0) that runs on the host's own device in a web worker (see [local-voice.ts](../client/src/misc/local-voice.ts)). It's free and nothing is sent to an API. Its files live in [client/public/voices/heart](../client/public/voices/heart) and are only downloaded when a host uses this voice. It's the default when OpenAI TTS is disabled, and falls back to the browser voice if it can't load. Text gets [spelled out](../client/src/misc/local-voice-text.ts) first because it mispronounces things like roman numerals
 - Many timers in the game rely on the TTS system (i.e. when reading out the clue, we need to trigger the next state change once it's done being read aloud) but for various reasons, it's difficult to tell exactly how long a voice line will take to say out loud
-- To solve this, we start the timer with an educated estimate that's intentionally generous. Then, once we have more info about exactly how long it will take to be spoken, we update the timer by cancelling it and restarting it with our new duration. These timers are always hidden from players so the mid-timer duration update isn't noticeable
+- To solve this, we start the timer with an educated estimate that's intentionally generous. The host lets the server know as soon as it's done speaking, and the server ends the timer early. These timers are always hidden from players, so nobody notices
 
 ## _Pausing_
 - The game pauses by itself when the host's screen disconnects, and resumes once it's back. The host can also pause it from the menu
 - Every timer stops, and then picks up where it left off. A voice line that got cut off starts over
+- All of this happens in [Stage](../server/session/stage.ts). Anything that waits using Stage also waits for the game to continue, so nothing else needs to know that it was paused
