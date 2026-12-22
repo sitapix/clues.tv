@@ -165,6 +165,13 @@ export default function ResponderInfo({ triviaClue, responder, responseType, sho
                 decisionModifier = -1;
             }
 
+            // the same colors that this player is seeing on their phone
+            let verdictClassName = "";
+            if (showClueDecision && clueDecisionInfo) {
+                verdictClassName = (clueDecisionInfo.decision === TriviaClueDecision.Correct) ? "correct" :
+                    (clueDecisionInfo.decision === TriviaClueDecision.Incorrect) ? "incorrect" : "";
+            }
+
             // label our current state with responder client ID so we're forced to animate between each responder
             responderInfoState = responder.clientID;
             responderInfoBox = (
@@ -173,7 +180,7 @@ export default function ResponderInfo({ triviaClue, responder, responseType, sho
                         <CSSTransition key={showClueDecision ? "show-clue-decision" : "show-signature"} nodeRef={clueDecisionRef} timeout={200} classNames={"clue-decision"}
                             appear mountOnEnter unmountOnExit>
 
-                            <Box id={"signature-box"} className={"box"} padding={showClueDecision ? "1em" : "0em"}>
+                            <Box id={"signature-box"} className={`box screen ${verdictClassName}`} padding={showClueDecision ? "1em" : "0em"}>
                                 <Box ref={clueDecisionRef} height={showClueDecision ? undefined : "100%"} width={"100%"}>
                                     {(showClueDecision && clueDecisionInfo) ?
                                         <>

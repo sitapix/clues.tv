@@ -8,6 +8,14 @@
     overflow: hidden;
 }
 
+.clue-card #signature-box.correct {
+    background-color: #1b7a2f;
+}
+
+.clue-card #signature-box.incorrect {
+    background-color: #b91c1c;
+}
+
 .submitted-responders-box {
     margin-left: auto;
     margin-right: auto;
