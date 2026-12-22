@@ -24,85 +24,97 @@ export function clampVoiceSpeed(voiceSpeed: unknown) {
     return Math.min(Math.max(voiceSpeed, MIN_VOICE_SPEED), MAX_VOICE_SPEED);
 }
 
-export enum VolumeType {
-    Master = "master_volume",
-    Music = "music_volume",
-    Voice = "voice_volume",
-    SoundEffects = "sound_effects_volume"
-}
+export const VolumeType = {
+    Master: "master_volume",
+    Music: "music_volume",
+    Voice: "voice_volume",
+    SoundEffects: "sound_effects_volume"
+} as const;
 
-export enum AudioType {
-    LobbyMusic,
-    GameMusic,
-    GameMusic2,
-    GameMusic3,
-    ThinkingMusic,
-    BuzzWindowTimeout,
-    Applause,
-    LongApplause,
-    Buzz,
-    ClueResponseSubmitted,
-    WagerResponseSubmitted,
-    CorrectDecision,
-    IncorrectDecision,
-    ClueSelected,
-    FoundWagerBonus,
-    AllWagerCategoryRevealed,
-}
+export type VolumeType = typeof VolumeType[keyof typeof VolumeType];
 
-export enum VoiceType {
-    ModernMasculine = "modern_masculine",
-    ModernFeminine = "modern_feminine",
-    ClassicMasculine = "classic_masculine",
-    ClassicFeminine = "classic_feminine",
-    LocalFeminine = "local_feminine"
-}
+export const AudioType = {
+    LobbyMusic: 0,
+    GameMusic: 1,
+    GameMusic2: 2,
+    GameMusic3: 3,
+    ThinkingMusic: 4,
+    BuzzWindowTimeout: 5,
+    Applause: 6,
+    LongApplause: 7,
+    Buzz: 8,
+    ClueResponseSubmitted: 9,
+    WagerResponseSubmitted: 10,
+    CorrectDecision: 11,
+    IncorrectDecision: 12,
+    ClueSelected: 13,
+    FoundWagerBonus: 14,
+    AllWagerCategoryRevealed: 15,
+} as const;
 
-export enum VoiceLineType {
-    ReadCategoryName,
-    Announcement,
-    PromptClueSelection,
-    ReadClueSelection,
-    ReadClue,
-    RevealClueDecision,
-    ShowCorrectAnswer,
-    RevealAllWagerCategory,
-    IntroduceAllWagerClue,
-    RevealFinalWager,
-    ShowCorrectAnswerAfterMiss,
-    NobodyBuzzed,
-    CheckingResponse,
-    ClueSelectionNudge,
-    RulingReversed,
-    PlayedAlongCorrectly
-}
+export type AudioType = typeof AudioType[keyof typeof AudioType];
+
+export const VoiceType = {
+    ModernMasculine: "modern_masculine",
+    ModernFeminine: "modern_feminine",
+    ClassicMasculine: "classic_masculine",
+    ClassicFeminine: "classic_feminine",
+    LocalFeminine: "local_feminine"
+} as const;
+
+export type VoiceType = typeof VoiceType[keyof typeof VoiceType];
+
+export const VoiceLineType = {
+    ReadCategoryName: 0,
+    Announcement: 1,
+    PromptClueSelection: 2,
+    ReadClueSelection: 3,
+    ReadClue: 4,
+    RevealClueDecision: 5,
+    ShowCorrectAnswer: 6,
+    RevealAllWagerCategory: 7,
+    IntroduceAllWagerClue: 8,
+    RevealFinalWager: 9,
+    ShowCorrectAnswerAfterMiss: 10,
+    NobodyBuzzed: 11,
+    CheckingResponse: 12,
+    ClueSelectionNudge: 13,
+    RulingReversed: 14,
+    PlayedAlongCorrectly: 15
+} as const;
+
+export type VoiceLineType = typeof VoiceLineType[keyof typeof VoiceLineType];
 
 // "voice line variables" are used to inject live game data into voice lines without needing to construct voice line strings during runtime
 // voice line randomization and variable data injection happens on the server in voice-lines::chooseVoiceLine
-export enum VoiceLineVariable {
-    RoundNumber = "{roundNumber}",
-    ReadingCategoryName = "{readingCategoryName}",
-    QuotedCategoryText = "{quotedCategoryText}",
-    CategoryName = "{categoryName}",
-    ClueValue = "{clueValue}",
-    ClueAnswer = "{clueAnswer}",
-    ClueSelectorName = "{clueSelectorName}",
-    SpotlightResponderName = "{spotlightResponderName}",
-    LeaderName = "{leaderName}",
-    LeaderScore = "{leaderScore}",
-    ClaimedLeaderboardSpot = "{claimedLeaderboardSpot}",
-    ReactionName = "{reactionName}",
-    ReactionAmount = "{reactionAmount}"
-}
+export const VoiceLineVariable = {
+    RoundNumber: "{roundNumber}",
+    ReadingCategoryName: "{readingCategoryName}",
+    QuotedCategoryText: "{quotedCategoryText}",
+    CategoryName: "{categoryName}",
+    ClueValue: "{clueValue}",
+    ClueAnswer: "{clueAnswer}",
+    ClueSelectorName: "{clueSelectorName}",
+    SpotlightResponderName: "{spotlightResponderName}",
+    LeaderName: "{leaderName}",
+    LeaderScore: "{leaderScore}",
+    ClaimedLeaderboardSpot: "{claimedLeaderboardSpot}",
+    ReactionName: "{reactionName}",
+    ReactionAmount: "{reactionAmount}"
+} as const;
+
+export type VoiceLineVariable = typeof VoiceLineVariable[keyof typeof VoiceLineVariable];
 
 // things that are worth pointing out in between clues, from most to least interesting
-export enum HostReaction {
-    BigWagerMiss,
-    LeadChange,
-    BackInTheBlack,
-    LongStreak,
-    Streak
-}
+export const HostReaction = {
+    BigWagerMiss: 0,
+    LeadChange: 1,
+    BackInTheBlack: 2,
+    LongStreak: 3,
+    Streak: 4
+} as const;
+
+export type HostReaction = typeof HostReaction[keyof typeof HostReaction];
 
 export const WELCOME_VOICE_LINES = [
     "Welcome to j-party! Let's begin.",

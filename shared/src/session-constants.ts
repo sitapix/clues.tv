@@ -3,48 +3,56 @@ import { type ClaimedLeaderboardSpot, MAX_EARNED_REVERSAL_SCORE_FOR_LEADERBOARD 
 import { TriviaClueDecisionInfo } from "./trivia-game";
 import type { Serialized } from "./utils";
 
-export enum SessionState {
-    Lobby,
-    ReadingCategoryNames,
-    PromptClueSelection,
-    ReadingClueSelection,
-    ReadingClue,
-    ClueTossup,
-    ClueResponse,
-    WagerResponse,
-    WaitingForClueDecision,
-    ReadingClueDecision,
-    GameOver
-}
+export const SessionState = {
+    Lobby: 0,
+    ReadingCategoryNames: 1,
+    PromptClueSelection: 2,
+    ReadingClueSelection: 3,
+    ReadingClue: 4,
+    ClueTossup: 5,
+    ClueResponse: 6,
+    WagerResponse: 7,
+    WaitingForClueDecision: 8,
+    ReadingClueDecision: 9,
+    GameOver: 10
+} as const;
 
-export enum SessionTimeoutType {
-    ReadingCategoryName,
-    Announcement,
-    ReadingClueSelection,
-    ReadingClue,
-    BuzzWindow,
-    TossupWindow,
-    ResponseWindow,
-    ReadingClueDecision,
-    ClueSelectionNudge
-}
+export type SessionState = typeof SessionState[keyof typeof SessionState];
 
-export enum SessionAnnouncement {
-    StartGame,
-    ClueBonusWager,
-    ClueBonusAllWager,
-    ClueBonusAllPlay,
-    FinalClue,
-    StartRound,
-    StartFinalRound,
-    GameOver
-}
+export const SessionTimeoutType = {
+    ReadingCategoryName: 0,
+    Announcement: 1,
+    ReadingClueSelection: 2,
+    ReadingClue: 3,
+    BuzzWindow: 4,
+    TossupWindow: 5,
+    ResponseWindow: 6,
+    ReadingClueDecision: 7,
+    ClueSelectionNudge: 8
+} as const;
+
+export type SessionTimeoutType = typeof SessionTimeoutType[keyof typeof SessionTimeoutType];
+
+export const SessionAnnouncement = {
+    StartGame: 0,
+    ClueBonusWager: 1,
+    ClueBonusAllWager: 2,
+    ClueBonusAllPlay: 3,
+    FinalClue: 4,
+    StartRound: 5,
+    StartFinalRound: 6,
+    GameOver: 7
+} as const;
+
+export type SessionAnnouncement = typeof SessionAnnouncement[keyof typeof SessionAnnouncement];
 
 // a game can be paused for more than one reason at a time, and it only resumes once none of them are left
-export enum PauseReason {
-    HostDisconnected = "host_disconnected",
-    Manual = "manual"
-}
+export const PauseReason = {
+    HostDisconnected: "host_disconnected",
+    Manual: "manual"
+} as const;
+
+export type PauseReason = typeof PauseReason[keyof typeof PauseReason];
 
 // a decision that players are voting to overturn, as it's shown on the big screen
 export interface ClueAppeal {
@@ -57,34 +65,42 @@ export interface ClueAppeal {
     numVotesNeeded: number;
 }
 
-export enum AttemptReconnectResult {
-    StaleSession, // cached session no longer exists
-    InvalidClientID, // cached session exists but there's no data for this client ID
-    AlreadyConnected,
-    HostSuccess,
-    PlayerSuccess
-}
+export const AttemptReconnectResult = {
+    StaleSession: 0, // cached session no longer exists
+    InvalidClientID: 1, // cached session exists but there's no data for this client ID
+    AlreadyConnected: 2,
+    HostSuccess: 3,
+    PlayerSuccess: 4
+} as const;
 
-export enum PlayerState {
-    Idle,
-    PromptStartGame,
-    PromptClueSelection,
-    PromptBuzz,
-    PromptClueResponse,
-    PromptWager
-}
+export type AttemptReconnectResult = typeof AttemptReconnectResult[keyof typeof AttemptReconnectResult];
 
-export enum PlayerResponseType {
-    Clue,
-    Wager
-}
+export const PlayerState = {
+    Idle: 0,
+    PromptStartGame: 1,
+    PromptClueSelection: 2,
+    PromptBuzz: 3,
+    PromptClueResponse: 4,
+    PromptWager: 5
+} as const;
+
+export type PlayerState = typeof PlayerState[keyof typeof PlayerState];
+
+export const PlayerResponseType = {
+    Clue: 0,
+    Wager: 1
+} as const;
+
+export type PlayerResponseType = typeof PlayerResponseType[keyof typeof PlayerResponseType];
 
 // how much of a player's final response everyone else has seen so far. their decision comes after all of this
-export enum FinalRevealStage {
-    Hidden,
-    Wager,
-    Response
-}
+export const FinalRevealStage = {
+    Hidden: 0,
+    Wager: 1,
+    Response: 2
+} as const;
+
+export type FinalRevealStage = typeof FinalRevealStage[keyof typeof FinalRevealStage];
 
 export interface PlayerResponses {
     [PlayerResponseType.Clue]: string,
@@ -112,7 +128,7 @@ export class Player {
     signatureImageBase64 = "";
     signatureCanvasPath: SignaturePath[] = [];
     connected = true;
-    state = PlayerState.Idle;
+    state: PlayerState = PlayerState.Idle;
     score = 0;
     earnedReversalScore = 0;
     isLeaderboardGame?: boolean; // only filled in for clients
@@ -123,7 +139,7 @@ export class Player {
     responses = createEmptyResponses();
     submitted = false;
     decided = false;
-    finalRevealStage = FinalRevealStage.Hidden;
+    finalRevealStage: FinalRevealStage = FinalRevealStage.Hidden;
     clueDecisionInfo: TriviaClueDecisionInfo | undefined;
     queuedForDeletion = false;
     // the host removed this player. their score stays on the board until the game is over

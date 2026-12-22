@@ -3,11 +3,13 @@ export const MAX_EARNED_REVERSAL_SCORE_FOR_LEADERBOARD = 2000;
 export const NUM_LEADERBOARD_SPOTS = 10;
 
 // DO NOT TOUCH: leaderboard database relies on these enum values
-export enum LeaderboardType {
-    AllTime = "all-time",
-    Monthly = "monthly",
-    Weekly = "weekly"
-}
+export const LeaderboardType = {
+    AllTime: "all-time",
+    Monthly: "monthly",
+    Weekly: "weekly"
+} as const;
+
+export type LeaderboardType = typeof LeaderboardType[keyof typeof LeaderboardType];
 
 export const LEADERBOARD_TYPE_DISPLAY_NAMES: Record<LeaderboardType, string> = {
     [LeaderboardType.AllTime]: "all time",

@@ -1,9 +1,11 @@
 import { useState } from "react";
 
 // nobody reads a tutorial, so each of these shows up at the moment it matters instead, and goes away for good once a player has done it themselves
-export enum Hint {
-    PickClue = "pickClue"
-}
+export const Hint = {
+    PickClue: "pickClue"
+} as const;
+
+export type Hint = typeof Hint[keyof typeof Hint];
 
 const getHintKey = (hint: Hint) => `learned-${hint}`;
 

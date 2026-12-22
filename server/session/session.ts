@@ -29,7 +29,7 @@ export class Session {
     // this game can be spectated by any number of hosts simultaneously, but only the creator of the session (see creatorSocketID) has certain privileges
     hosts: SessionHosts = {};
 
-    state = SessionState.Lobby;
+    state: SessionState = SessionState.Lobby;
 
     // the next game is prepared while we're still in the lobby. there's only a trivia game once it's being played
     preparation = new GamePreparation();
@@ -51,7 +51,7 @@ export class Session {
     buzzReactionTimesMs: Record<SocketID, number> = {};
     actionWindow = new ActionWindow();
     displayingCorrectAnswer = false;
-    voiceType = VoiceType.ModernMasculine;
+    voiceType: VoiceType = VoiceType.ModernMasculine;
     voiceSpeed = DEFAULT_VOICE_SPEED;
     currentVoiceLine = "";
     currentVoiceLineFinished = true;

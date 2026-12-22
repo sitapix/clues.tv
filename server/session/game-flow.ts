@@ -1,7 +1,7 @@
 
 import {
-    AttemptReconnectResult, AudioType, countsForLeaderboard, getSortedSessionPlayerIDs, HostServerSocket, PauseReason, SessionAnnouncement, SessionState,
-    SessionTimeoutType, type SocketID, TriviaClueBonus, VoiceLineType
+    AttemptReconnectResult, AudioType, countsForLeaderboard, getEnumName, getSortedSessionPlayerIDs, HostServerSocket, PauseReason, SessionAnnouncement,
+    SessionState, SessionTimeoutType, type SocketID, TriviaClueBonus, VoiceLineType
 } from "jparty-shared";
 
 import type { Audience } from "./audience.js";
@@ -129,7 +129,7 @@ export class GameFlow {
         }
 
         if (process.env.NODE_ENV === "production") {
-            console.log(formatDebugLog(`error was caught in session: ${session.name} (state: ${SessionState[session.state]})`));
+            console.log(formatDebugLog(`error was caught in session: ${session.name} (state: ${getEnumName(SessionState, session.state)})`));
         }
 
         new Set([...Object.keys(session.hosts), ...(clientID ? [clientID] : [])]).forEach(id => this.broadcast.message(id, message, true));

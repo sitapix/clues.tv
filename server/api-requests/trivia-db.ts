@@ -1,6 +1,6 @@
 
 import dotenv from "dotenv";
-import { getRandomChoice, type TriviaCategorySchema, TriviaClueDifficulty, type TriviaFinalClueSchema } from "jparty-shared";
+import { getEnumValues, getRandomChoice, type TriviaCategorySchema, TriviaClueDifficulty, type TriviaFinalClueSchema } from "jparty-shared";
 import { type Document, MongoClient, ObjectId } from "mongodb";
 
 import { getTestCategorySchema, getTestFinalClueSchema } from "./test-trivia-data";
@@ -49,7 +49,7 @@ function getCandidateCategoryIDs(client: MongoClient, minYear: number, maxYear: 
 
     // build a filter to remove the clues from each difficulty that fall outside of the year range
     let clueYearFilter: Document = {};
-    for (let difficulty = TriviaClueDifficulty.Easiest; difficulty <= TriviaClueDifficulty.Hardest; difficulty++) {
+    for (const difficulty of getEnumValues(TriviaClueDifficulty)) {
         clueYearFilter[`clues.${difficulty}`] = {
             $filter: {
                 input: `$clues.${difficulty}`,
@@ -67,7 +67,7 @@ function getCandidateCategoryIDs(client: MongoClient, minYear: number, maxYear: 
     // build a filter to find categories that have enough clues at each difficulty to meet the specifications
     let minRequiredCluesMatch: Document = {};
 
-    for (let difficulty = TriviaClueDifficulty.Easiest; difficulty <= TriviaClueDifficulty.Hardest; difficulty++) {
+    for (const difficulty of getEnumValues(TriviaClueDifficulty)) {
         // i.e. a difficulty level is sure to have at least 3 clues in it if there's an element in its 2nd array position
         minRequiredCluesMatch[`clues.${difficulty}.${minRequiredCluesPerDifficulty - 1}`] = { $exists: true }
     }
@@ -106,7 +106,7 @@ export async function getRandomCategorySchema(minYear: number, maxYear: number, 
 
         let hasEnoughClues = true;
 
-        for (let difficulty = TriviaClueDifficulty.Easiest; difficulty <= TriviaClueDifficulty.Hardest; difficulty++) {
+        for (const difficulty of getEnumValues(TriviaClueDifficulty)) {
             const filteredClues = (categorySchema.clues[difficulty] || []).filter(clue => (clue.year >= minYear) && (clue.year <= maxYear));
             categorySchema.clues[difficulty] = filteredClues;
 

@@ -1,14 +1,16 @@
 
 import { debugLog, LogCategory, LogVerbosity } from "./log.js";
 
-export enum TelemetryEvent {
-    GameStarted = "game_started",
-    GameFinished = "game_finished",
-    PlayerJoined = "player_joined",
-    PlayerLeft = "player_left",
-    ClueDecision = "clue_decision",
-    LeaderboardChange = "leaderboard_change"
-}
+export const TelemetryEvent = {
+    GameStarted: "game_started",
+    GameFinished: "game_finished",
+    PlayerJoined: "player_joined",
+    PlayerLeft: "player_left",
+    ClueDecision: "clue_decision",
+    LeaderboardChange: "leaderboard_change"
+} as const;
+
+export type TelemetryEvent = typeof TelemetryEvent[keyof typeof TelemetryEvent];
 
 const GA_ENDPOINT = "https://www.google-analytics.com/mp/collect";
 

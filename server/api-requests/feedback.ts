@@ -23,7 +23,7 @@ const FEEDBACK_COOLDOWN_MS = 30 * 1000;
 // signatures are huge, and client IDs are private
 const SESSION_DUMP_IGNORED_KEYS = ["signatureImageBase64", "signatureCanvasPath", "clientID", "correctClientIDs", "reversalVoterIDs"];
 
-export function handleSubmitFeedback(socket: GameSocket, ...[feedback, untrustedCallback]: UntrustedEventArgs<ClientSocket.SubmitFeedback>) {
+export function handleSubmitFeedback(socket: GameSocket, ...[feedback, untrustedCallback]: UntrustedEventArgs<typeof ClientSocket.SubmitFeedback>) {
     const callback = (typeof untrustedCallback === "function") ? untrustedCallback : () => { };
 
     if (!feedback || (typeof feedback !== "object") || !("message" in feedback) || (typeof feedback.message !== "string") || !feedback.message.trim()) {

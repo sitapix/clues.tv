@@ -1,7 +1,7 @@
 
 import {
-    AudioType, FinalRevealStage, HostServerSocket, Player, PlayerResponseType, ServerSocket, SessionAnnouncement, SessionState, SessionTimeoutType,
-    type SocketID, TriviaClue, TriviaClueBonus, TriviaClueDecision, VoiceLineType
+    AudioType, FinalRevealStage, getEnumName, HostServerSocket, Player, PlayerResponseType, ServerSocket, SessionAnnouncement, SessionState,
+    SessionTimeoutType, type SocketID, TriviaClue, TriviaClueBonus, TriviaClueDecision, VoiceLineType
 } from "jparty-shared";
 
 import { Broadcast } from "./broadcast.js";
@@ -359,7 +359,7 @@ export class ClueFlow {
     }
 
     // nobody responded to this clue, so we have to say it ourselves
-    private async revealUnclaimedAnswer(voiceLineType = VoiceLineType.ShowCorrectAnswer) {
+    private async revealUnclaimedAnswer(voiceLineType: VoiceLineType = VoiceLineType.ShowCorrectAnswer) {
         this.session.finishBuzzWindow();
         this.broadcast.state();
 
@@ -586,7 +586,7 @@ export class ClueFlow {
         }
 
         if (actionWindow.accelerate(playerID => !!players[playerID]?.connected)) {
-            debugLog(LogCategory.Timeout, `every potential responder confirmed ${SessionTimeoutType[actionWindow.type]}. accelerating its open time`, LogVerbosity.VeryVerbose);
+            debugLog(LogCategory.Timeout, `every potential responder confirmed ${getEnumName(SessionTimeoutType, actionWindow.type)}. accelerating its open time`, LogVerbosity.VeryVerbose);
             this.stage.restartTimer(actionWindow.type, actionWindow.remainingMs);
         }
     }

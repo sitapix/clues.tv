@@ -1,6 +1,6 @@
 
 import {
-    AttemptReconnectResult, ClientSocket, HostServerSocket, LeaderboardType, ServerSocket, ServerSocketMessage, type UntrustedEventArgs
+    AttemptReconnectResult, ClientSocket, getEnumName, HostServerSocket, LeaderboardType, ServerSocket, ServerSocketMessage, type UntrustedEventArgs
 } from "jparty-shared";
 
 import { GameFlow } from "./game-flow.js";
@@ -88,12 +88,12 @@ export function handleDisconnect(socket: GameSocket) {
     });
 }
 
-export function handleAttemptReconnect(socket: GameSocket, ...[sessionName, clientID, callback]: UntrustedEventArgs<ClientSocket.AttemptReconnect>) {
+export function handleAttemptReconnect(socket: GameSocket, ...[sessionName, clientID, callback]: UntrustedEventArgs<typeof ClientSocket.AttemptReconnect>) {
     debugLog(LogCategory.ClientConnection, `socket ID (${socket.id}), client ID (${clientID}), attempting to reconnect to session: ${sessionName}`, LogVerbosity.VeryVerbose);
 
     runSafely(socket, () => {
         const result = attemptReconnect(socket, sessionName, clientID);
-        debugLog(LogCategory.ClientConnection, `finished reconnection attempt with result: ${AttemptReconnectResult[result]}`, LogVerbosity.VeryVerbose);
+        debugLog(LogCategory.ClientConnection, `finished reconnection attempt with result: ${getEnumName(AttemptReconnectResult, result)}`, LogVerbosity.VeryVerbose);
 
         if (typeof callback === "function") {
             callback(result);

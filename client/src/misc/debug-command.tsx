@@ -9,16 +9,18 @@ import {
 import { isOffline } from "./env";
 import { emitMockSocketEvent } from "./mock-socket";
 
-export enum DebugCommand {
-    PopulatePlaceholderData,
-    UpdateSessionState,
-    UpdatePlayerState,
-    SelectClue,
-    StartTimeout,
-    ShowAnnouncement,
-    HideAnnouncement,
-    UpdateReadingCategoryIndex
-}
+export const DebugCommand = {
+    PopulatePlaceholderData: 0,
+    UpdateSessionState: 1,
+    UpdatePlayerState: 2,
+    SelectClue: 3,
+    StartTimeout: 4,
+    ShowAnnouncement: 5,
+    HideAnnouncement: 6,
+    UpdateReadingCategoryIndex: 7
+} as const;
+
+export type DebugCommand = typeof DebugCommand[keyof typeof DebugCommand];
 
 interface DebugCommandArgs {
     [DebugCommand.PopulatePlaceholderData]: [];

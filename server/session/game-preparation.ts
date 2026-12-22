@@ -10,7 +10,7 @@ type GenerateGame = (settings: TriviaGameSettings) => Promise<TriviaGame>;
 // so nobody else ever has to worry about it
 export class GamePreparation {
     settings = getPresetGameSettings(TriviaGameSettingsPreset.Normal);
-    preset = TriviaGameSettingsPreset.Normal;
+    preset: TriviaGameSettingsPreset = TriviaGameSettingsPreset.Normal;
 
     private game: TriviaGame | undefined;
     private rollFailed = false;

@@ -53,7 +53,7 @@ function getMinRevealDurationMs(session: Session) {
 }
 
 // these wait for the host to finish talking
-export const VOICE_TIMER_TYPES = [
+export const VOICE_TIMER_TYPES: SessionTimeoutType[] = [
     SessionTimeoutType.Announcement, SessionTimeoutType.ReadingCategoryName, SessionTimeoutType.ReadingClueSelection, SessionTimeoutType.ReadingClue,
     SessionTimeoutType.ReadingClueDecision
 ];

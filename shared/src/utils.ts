@@ -64,13 +64,16 @@ export function getWeightedRandomKey(distribution: Readonly<Record<string, numbe
     return lastEntry[0];
 }
 
-// numeric enums also map each value back to its name, so leave those out
-export function getEnumValues<Value extends number>(e: Readonly<Record<string, Value | string>>): Value[] {
-    return Object.values(e).filter((value): value is Value => typeof value === "number");
+// our enums are plain objects: { Name: value } as const
+type Enum = Readonly<Record<string, string | number>>;
+
+export function getEnumValues<E extends Enum>(e: E): E[keyof E][] {
+    return Object.values(e) as E[keyof E][];
 }
 
-export function getEnumSize(e: Readonly<Record<string, number | string>>) {
-    return getEnumValues(e).length;
+// what a value is called in our code, for anything that a person is going to read
+export function getEnumName<E extends Enum>(e: E, value: E[keyof E]): string {
+    return Object.keys(e).find(name => e[name] === value) ?? `${value}`;
 }
 
 function pad(n: number, length: number = 2) {
@@ -78,10 +81,8 @@ function pad(n: number, length: number = 2) {
 }
 
 // for anything that says it's one of an enum's values, but can't be trusted
-export function isEnumValue<Enum extends Readonly<Record<string, string | number>>>(e: Enum, value: unknown): value is Enum[keyof Enum] {
-    // a numeric enum also has all of its own names in here. it's the only kind that has a number for each of them
-    const isName = (typeof value === "string") && (typeof e[value] === "number");
-    return !isName && Object.values<unknown>(e).includes(value);
+export function isEnumValue<E extends Enum>(e: E, value: unknown): value is E[keyof E] {
+    return Object.values<unknown>(e).includes(value);
 }
 
 export function getDateStamp() {

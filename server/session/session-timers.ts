@@ -1,5 +1,5 @@
 
-import { SessionTimeoutType } from "jparty-shared";
+import { getEnumName, SessionTimeoutType } from "jparty-shared";
 
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 
@@ -85,7 +85,7 @@ export class SessionTimers {
     private schedule(type: SessionTimeoutType, durationMs: number, callback: () => void, startTimeMs: number) {
         this.stop(type);
 
-        debugLog(LogCategory.Timeout, `${SessionTimeoutType[type]} will finish in ${durationMs}ms`, LogVerbosity.VeryVerbose);
+        debugLog(LogCategory.Timeout, `${getEnumName(SessionTimeoutType, type)} will finish in ${durationMs}ms`, LogVerbosity.VeryVerbose);
 
         const timer: Timer = { callback, startTimeMs, endTimeMs: this.nowMs + durationMs };
         this.timers.set(type, timer);

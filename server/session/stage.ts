@@ -149,7 +149,7 @@ export class Stage {
 
         const { actionWindow } = this.session;
         const { openTimeMs, closeTimeMs } = actionWindow.times;
-        const args: ServerEventArgs<ServerSocket.StartTimeout> = [type, openTimeMs, closeTimeMs, actionWindow.id];
+        const args: ServerEventArgs<typeof ServerSocket.StartTimeout> = [type, openTimeMs, closeTimeMs, actionWindow.id];
 
         if (clientID) {
             this.broadcast.toClient(clientID, ServerSocket.StartTimeout, ...args);

@@ -24,15 +24,20 @@ import "../../style/components/PlayerLayout.css";
 
 // each state represents the component currently being displayed
 // importantly: multiple session states may render the same component
-enum PlayerComponentState {
-    None,
-    Lobby,
-    Idle,
-    Signature,
-    ClueSelection,
-    Buzzer,
-    Response
-}
+const PlayerComponentState = {
+    None: 0,
+    Lobby: 1,
+    Idle: 2,
+    Signature: 3,
+    ClueSelection: 4,
+    Buzzer: 5,
+    Response: 6
+} as const;
+
+type PlayerComponentState = typeof PlayerComponentState[keyof typeof PlayerComponentState];
+
+// the idle screen already has a full scoreboard
+const SCORE_STRIP_STATES: PlayerComponentState[] = [PlayerComponentState.ClueSelection, PlayerComponentState.Buzzer, PlayerComponentState.Response];
 
 export default function PlayerLayout() {
     const sessionStateRef = useRef(null);
@@ -118,8 +123,7 @@ export default function PlayerLayout() {
 
     const [PlayerComponent, componentState] = getPlayerComponent();
 
-    // the idle screen already has a full scoreboard
-    const showScoreStrip = [PlayerComponentState.ClueSelection, PlayerComponentState.Buzzer, PlayerComponentState.Response].includes(componentState) &&
+    const showScoreStrip = SCORE_STRIP_STATES.includes(componentState) &&
         // the board needs all the space it can get
         !((componentState === PlayerComponentState.ClueSelection) && (Object.keys(context.sessionPlayers).length > MAX_COMPACT_SCOREBOARD_PLAYERS));
 

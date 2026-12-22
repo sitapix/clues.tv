@@ -126,7 +126,7 @@ export interface TriviaClueSchema {
     category_id: number,
     question: string,
     answer: string,
-    difficulty: number,
+    difficulty: TriviaClueDifficulty,
     year: number
 }
 

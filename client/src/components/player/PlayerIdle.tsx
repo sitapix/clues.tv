@@ -76,7 +76,7 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
 
         // same rule as the show: nobody can wager money that they don't have
         const isFinalClueLive = (triviaClue?.bonus === TriviaClueBonus.AllWager) &&
-            [SessionState.ReadingClue, SessionState.WagerResponse].includes(context.sessionState);
+            ((context.sessionState === SessionState.ReadingClue) || (context.sessionState === SessionState.WagerResponse));
 
         if (isFinalClueLive && (player.score <= 0)) {
             return { title: "No wager this time", detail: "Play along for pride" };

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 
 import {
-    AttemptReconnectResult, CheatSocket, ClientSocket, type ClueAppeal, HostServerSocket, HostSocket, PauseReason, Player, type PlayerSignature,
+    AttemptReconnectResult, CheatSocket, ClientSocket, type ClueAppeal, getEnumName, HostServerSocket, HostSocket, PauseReason, Player, type PlayerSignature,
     type PlayerSignatures, PlayerSocket, PlayerState, ServerSocket, type SessionPlayers, SessionState, SessionTimeoutType, TriviaRound
 } from "jparty-shared";
 import { io as connect, Socket } from "socket.io-client";
@@ -112,7 +112,7 @@ async function skipUntil(host: Client, condition: () => any, description: string
 
     while (!condition()) {
         if (Date.now() > deadlineMs) {
-            throw new Error(`timed out skipping until: ${description} (state: ${SessionState[host.sessionState]})`);
+            throw new Error(`timed out skipping until: ${description} (state: ${getEnumName(SessionState, host.sessionState)})`);
         }
 
         host.socket.emit(CheatSocket.SkipTimeout);
@@ -237,7 +237,7 @@ test("the final clue is revealed one player at a time, from the lowest score up"
     });
 
     const respond = async (state: PlayerState, responses: string[]) => {
-        await skipUntil(host, () => players.every(player => player.me.state === state), PlayerState[state]);
+        await skipUntil(host, () => players.every(player => player.me.state === state), getEnumName(PlayerState, state));
         await until(() => players.every(player => Date.now() > player.windowOpenTimeMs + 20), "window is open");
         players.forEach((player, index) => {
             player.socket.emit(PlayerSocket.UpdateResponse, responses[index]);

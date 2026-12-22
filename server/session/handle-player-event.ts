@@ -1,6 +1,6 @@
 
 import {
-    HostServerSocket, isEnumValue, PlayerSocket, ServerSocket, ServerSocketMessage, SessionState, SessionTimeoutType, type SignaturePath,
+    getEnumName, HostServerSocket, isEnumValue, PlayerSocket, ServerSocket, ServerSocketMessage, SessionState, SessionTimeoutType, type SignaturePath,
     type UntrustedEventArgs
 } from "jparty-shared";
 
@@ -16,7 +16,7 @@ import { formatText, validatePlayerName } from "../misc/text-utils.js";
 const MAX_SIGNATURE_IMAGE_LENGTH = 300 * 1000;
 const MAX_SIGNATURE_PATHS = 1000;
 
-function handleConnect(socket: GameSocket, ...[untrustedSessionName, clientID, untrustedPlayerName, untrustedCallback]: UntrustedEventArgs<PlayerSocket.Connect>) {
+function handleConnect(socket: GameSocket, ...[untrustedSessionName, clientID, untrustedPlayerName, untrustedCallback]: UntrustedEventArgs<typeof PlayerSocket.Connect>) {
     const callback = (typeof untrustedCallback === "function") ? untrustedCallback : () => { };
 
     if (!clientID || (typeof clientID !== "string")) {
@@ -82,7 +82,7 @@ function leaveGame(socket: GameSocket, game: GameFlow) {
     }
 }
 
-function handleLeaveSession(socket: GameSocket, game: GameFlow, ...[callback]: UntrustedEventArgs<PlayerSocket.LeaveSession>) {
+function handleLeaveSession(socket: GameSocket, game: GameFlow, ...[callback]: UntrustedEventArgs<typeof PlayerSocket.LeaveSession>) {
     leaveGame(socket, game);
 
     if (typeof callback === "function") {
@@ -90,7 +90,7 @@ function handleLeaveSession(socket: GameSocket, game: GameFlow, ...[callback]: U
     }
 }
 
-function handleUpdateSignature(socket: GameSocket, game: GameFlow, ...[imageBase64, canvasPath]: UntrustedEventArgs<PlayerSocket.UpdateSignature>) {
+function handleUpdateSignature(socket: GameSocket, game: GameFlow, ...[imageBase64, canvasPath]: UntrustedEventArgs<typeof PlayerSocket.UpdateSignature>) {
     // an empty image means that this player erased their signature
     if ((typeof imageBase64 !== "string") || (imageBase64 && !imageBase64.startsWith("data:image/")) || (imageBase64.length > MAX_SIGNATURE_IMAGE_LENGTH) ||
         !Array.isArray(canvasPath) || (canvasPath.length > MAX_SIGNATURE_PATHS)) {
@@ -105,7 +105,7 @@ function handleUpdateSignature(socket: GameSocket, game: GameFlow, ...[imageBase
     game.broadcast.signatures([socket.id], socket.id);
 }
 
-async function handleStartGame(socket: GameSocket, game: GameFlow, ...[callback]: UntrustedEventArgs<PlayerSocket.StartGame>) {
+async function handleStartGame(socket: GameSocket, game: GameFlow, ...[callback]: UntrustedEventArgs<typeof PlayerSocket.StartGame>) {
     const success = (game.session.gameStarterID === socket.id) && await game.start(socket.id);
 
     if (typeof callback === "function") {
@@ -120,7 +120,7 @@ function handlePracticeBuzz(socket: GameSocket, game: GameFlow) {
     }
 }
 
-function handleBuzz(socket: GameSocket, game: GameFlow, ...[reactionTimeMs, callback]: UntrustedEventArgs<PlayerSocket.Buzz>) {
+function handleBuzz(socket: GameSocket, game: GameFlow, ...[reactionTimeMs, callback]: UntrustedEventArgs<typeof PlayerSocket.Buzz>) {
     const wasReceived = game.clue.buzz(socket.id, reactionTimeMs);
 
     if (typeof callback === "function") {
@@ -128,7 +128,7 @@ function handleBuzz(socket: GameSocket, game: GameFlow, ...[reactionTimeMs, call
     }
 }
 
-function handleResponseWindowArrived(socket: GameSocket, game: GameFlow, ...[timeoutType, windowID, untrustedSlackMs]: UntrustedEventArgs<PlayerSocket.ResponseWindowArrived>) {
+function handleResponseWindowArrived(socket: GameSocket, game: GameFlow, ...[timeoutType, windowID, untrustedSlackMs]: UntrustedEventArgs<typeof PlayerSocket.ResponseWindowArrived>) {
     if (!isEnumValue(SessionTimeoutType, timeoutType) || (typeof windowID !== "number") || (typeof untrustedSlackMs !== "number") ||
         !Number.isFinite(untrustedSlackMs)) {
         return;
@@ -137,22 +137,22 @@ function handleResponseWindowArrived(socket: GameSocket, game: GameFlow, ...[tim
     game.clue.confirmWindow(socket.id, windowID);
 
     const slackMs = Math.round(Math.min(Math.max(untrustedSlackMs, -60000), 60000));
-    debugLog(LogCategory.Timeout, `(${game.session.players[socket.id]?.name}) received ${SessionTimeoutType[timeoutType]} with ${slackMs}ms of slack time remaining`, LogVerbosity.VeryVerbose);
+    debugLog(LogCategory.Timeout, `(${game.session.players[socket.id]?.name}) received ${getEnumName(SessionTimeoutType, timeoutType)} with ${slackMs}ms of slack time remaining`, LogVerbosity.VeryVerbose);
 }
 
-function handleSelectClue(socket: GameSocket, game: GameFlow, ...[categoryIndex, clueIndex]: UntrustedEventArgs<PlayerSocket.SelectClue>) {
+function handleSelectClue(socket: GameSocket, game: GameFlow, ...[categoryIndex, clueIndex]: UntrustedEventArgs<typeof PlayerSocket.SelectClue>) {
     if ((typeof categoryIndex === "number") && (typeof clueIndex === "number")) {
         game.selectClue(socket.id, categoryIndex, clueIndex);
     }
 }
 
-function handleVoteToReverseDecision(socket: GameSocket, game: GameFlow, ...[responderID]: UntrustedEventArgs<PlayerSocket.VoteToReverseDecision>) {
+function handleVoteToReverseDecision(socket: GameSocket, game: GameFlow, ...[responderID]: UntrustedEventArgs<typeof PlayerSocket.VoteToReverseDecision>) {
     if (typeof responderID === "string") {
         game.voteToReverseDecision(socket.id, responderID);
     }
 }
 
-type GameEvent = Exclude<PlayerSocket, PlayerSocket.Connect>;
+type GameEvent = Exclude<PlayerSocket, typeof PlayerSocket.Connect>;
 
 const handlers: { [E in GameEvent]: (socket: GameSocket, game: GameFlow, ...args: UntrustedEventArgs<E>) => unknown } = {
     [PlayerSocket.LeaveSession]: handleLeaveSession,

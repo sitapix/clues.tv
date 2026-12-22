@@ -21,8 +21,8 @@ const musicAudios: { [key in AudioType]?: HTMLAudioElement } = {
 
 const MUSIC_AUDIO_TYPES = getEnumValues(AudioType).filter(audioType => musicAudios[audioType]);
 
-const GAME_MUSIC_ROTATION = [AudioType.GameMusic, AudioType.GameMusic2, AudioType.GameMusic3];
-let currentGameMusicAudioType = AudioType.GameMusic;
+const GAME_MUSIC_ROTATION: AudioType[] = [AudioType.GameMusic, AudioType.GameMusic2, AudioType.GameMusic3];
+let currentGameMusicAudioType: AudioType = AudioType.GameMusic;
 
 const MUSIC_FADE_IN_DURATION_MS = 800;
 const MUSIC_FADE_OUT_DURATION_MS = 800;
