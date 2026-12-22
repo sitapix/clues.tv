@@ -1,14 +1,14 @@
 
 import { Box, Center, Flex, Text } from "@chakra-ui/react";
 import { PlayerState, SessionState, TriviaRound } from "jparty-shared";
-import { useContext, useState } from "react";
+import { useState } from "react";
 
 import HostScoreStrip from "./HostScoreStrip";
 import FitText from "../common/FitText";
 import FormattedDollarValue from "../common/FormattedDollarValue";
-import { LayoutContext } from "../common/Layout";
 import { formatPlayerName } from "../../misc/client-utils";
 import { DebugCommand, handleDebugCommand } from "../../misc/debug-command";
+import { useSession } from "../../session/session-context";
 
 import "../../style/components/HostBoard.css";
 
@@ -30,7 +30,7 @@ interface HostBoardProps {
 }
 
 export default function HostBoard({ triviaRound, fill }: HostBoardProps) {
-    const context = useContext(LayoutContext);
+    const context = useSession();
 
     const [fillDelaysMs] = useState(() => {
         const numPanels = triviaRound.settings.numCategories * (triviaRound.settings.numClues + 1);

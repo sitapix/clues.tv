@@ -1,11 +1,10 @@
 
 import { Box, Flex, Spinner } from "@chakra-ui/react";
-import { HostServerSocket, PlayerResponseType, PlayerState, ServerSocket, SessionAnnouncement, SessionState, TriviaClueBonus, TriviaClueDecision } from "jparty-shared";
-import { useContext, useEffect, useRef, useState } from "react";
+import { Player, PlayerResponseType, PlayerState, SessionState } from "jparty-shared";
+import { useEffect, useRef, useState } from "react";
 import { CSSTransition, SwitchTransition } from "react-transition-group";
 
 import PlayerBuzzer from "./PlayerBuzzer";
-import { useClueDecision, useCurrentClue } from "./PlayerClue";
 import PlayerClueSelection from "./PlayerClueSelection";
 import PlayerHeader from "./PlayerHeader";
 import PlayerIdle from "./PlayerIdle";
@@ -16,11 +15,10 @@ import { MAX_COMPACT_SCOREBOARD_PLAYERS } from "./PlayerScoreboard";
 import PlayerScoreStrip from "./PlayerScoreStrip";
 import PlayerSignature from "./PlayerSignature";
 import FitScreen from "../common/FitScreen";
-import { LayoutContext } from "../common/Layout";
 import ServerMessageAlert from "../common/ServerMessage";
 import Timer from "../common/Timer";
-import { socket } from "../../misc/socket";
 import { Layer } from "../../misc/ui-constants";
+import { useClueView, useSession } from "../../session/session-context";
 
 import "../../style/components/PlayerLayout.css";
 
@@ -39,58 +37,11 @@ enum PlayerComponentState {
 export default function PlayerLayout() {
     const sessionStateRef = useRef(null);
 
-    const context = useContext(LayoutContext);
+    const context = useSession();
 
     const [isEditingSignature, setIsEditingSignature] = useState(false);
-    const [announcement, setAnnouncement] = useState<SessionAnnouncement | undefined>();
 
-    useEffect(() => {
-        // hold on to it until the next update from the server, otherwise we'd go back to whatever was here before the announcement for a moment
-        let queuedToHide = false;
-
-        const handleShowAnnouncement = (announcement: SessionAnnouncement) => {
-            queuedToHide = false;
-            setAnnouncement(announcement);
-        }
-
-        const handleHideAnnouncement = (forceHide: boolean) => {
-            if (forceHide) {
-                queuedToHide = false;
-                setAnnouncement(undefined);
-            }
-            else {
-                queuedToHide = true;
-            }
-        }
-
-        const handleUpdate = () => {
-            if (queuedToHide) {
-                queuedToHide = false;
-                setAnnouncement(undefined);
-            }
-        }
-
-        socket.on(HostServerSocket.ShowAnnouncement, handleShowAnnouncement);
-        socket.on(HostServerSocket.HideAnnouncement, handleHideAnnouncement);
-        socket.on(ServerSocket.UpdateSessionPlayers, handleUpdate);
-
-        return () => {
-            socket.off(HostServerSocket.ShowAnnouncement, handleShowAnnouncement);
-            socket.off(HostServerSocket.HideAnnouncement, handleHideAnnouncement);
-            socket.off(ServerSocket.UpdateSessionPlayers, handleUpdate);
-        }
-    }, []);
-
-    const getPlayer = () => {
-        if (socket.id) {
-            return context.sessionPlayers[socket.id];
-        }
-        else if (context.debugMode) {
-            return context.sessionPlayers["socket1"];
-        }
-    }
-
-    const player = getPlayer();
+    const player: Player | undefined = context.sessionPlayers[context.ownPlayerID];
     const isIdle = player ? ((player.state === PlayerState.Idle) || (player.state === PlayerState.PromptStartGame)) : false;
 
     const hasActivePrompt =
@@ -111,19 +62,7 @@ export default function PlayerLayout() {
         }
     }, [hasActivePrompt]);
 
-    // the buzzer shows up while a clue is still being read, and stays until this player has had their turn or the clue is over
-    const { triviaClue } = useCurrentClue();
-    const ownDecision = useClueDecision(socket.id);
-    const spotlightDecision = useClueDecision(context.spotlightResponderID);
-
-    const isClueLive =
-        ((context.sessionState >= SessionState.ReadingClue) && (context.sessionState <= SessionState.WaitingForClueDecision)) ||
-
-        // if this player can still answer, the buzzers will open again after an incorrect response. there's no spotlight if time ran out instead
-        ((context.sessionState === SessionState.ReadingClueDecision) && !!context.spotlightResponderID && (spotlightDecision?.decision !== TriviaClueDecision.Correct));
-
-    const canStillBuzz = isClueLive && (triviaClue?.bonus === TriviaClueBonus.None) && !ownDecision &&
-        (context.spotlightResponderID !== socket.id) && (player?.state !== PlayerState.PromptClueResponse);
+    const canStillBuzz = useClueView().canStillBuzz(context.ownPlayerID);
 
     const isInGame = (context.sessionState !== SessionState.Lobby) && (context.sessionState !== SessionState.GameOver);
 
@@ -145,7 +84,7 @@ export default function PlayerLayout() {
             return [<PlayerBuzzer />, PlayerComponentState.Buzzer];
         }
         else if (isIdle) {
-            return [<PlayerIdle player={player} announcement={announcement} setIsEditingSignature={setIsEditingSignature} promptStartGame={player.state === PlayerState.PromptStartGame} />, PlayerComponentState.Idle];
+            return [<PlayerIdle player={player} setIsEditingSignature={setIsEditingSignature} promptStartGame={player.state === PlayerState.PromptStartGame} />, PlayerComponentState.Idle];
         }
 
         // players are idle by default unless there's a specific combination of session and player state that indicates they're
@@ -174,7 +113,7 @@ export default function PlayerLayout() {
                 break;
         }
 
-        return [<PlayerIdle player={player} announcement={announcement} setIsEditingSignature={setIsEditingSignature} />, PlayerComponentState.Idle];
+        return [<PlayerIdle player={player} setIsEditingSignature={setIsEditingSignature} />, PlayerComponentState.Idle];
     }
 
     const [PlayerComponent, componentState] = getPlayerComponent();

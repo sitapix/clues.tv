@@ -1,0 +1,210 @@
+import { DEFAULT_VOICE_SPEED, HostSocket, VoiceType, VolumeType } from "jparty-shared";
+
+import { getSpeechSynthesisVoice } from "./classic-voices";
+import { getEffectiveVolume, onVolumeChange } from "./volume";
+import { loadLocalVoice, synthesizeLocalVoice } from "../misc/local-voice";
+import { socket } from "../misc/socket";
+import { LocalStorageKey } from "../misc/ui-constants";
+
+// the host's voice. only one line can be spoken at a time, so a new one always interrupts the last
+
+const BASE_VOICE_VOLUME = 0.75;
+
+let currentVoiceAudio: HTMLAudioElement | undefined;
+
+function getVoiceVolume() {
+    return getEffectiveVolume(VolumeType.Voice, BASE_VOICE_VOLUME);
+}
+
+function applyVoiceVolume() {
+    if (currentVoiceAudio) {
+        currentVoiceAudio.volume = getVoiceVolume();
+    }
+}
+
+onVolumeChange(applyVoiceVolume);
+
+// which engine speaks depends on the voice. modern voices are streamed from the server, as long as it's able to
+export function speak(voiceType: VoiceType, voiceLine: string, voiceSpeed: number = DEFAULT_VOICE_SPEED, streamAudio: boolean = false) {
+    if (streamAudio) {
+        playOpenAIVoice(voiceType, voiceLine, voiceSpeed);
+    }
+    else if (voiceType === VoiceType.LocalFeminine) {
+        playLocalVoice(voiceLine, voiceSpeed);
+    }
+    else {
+        playSpeechSynthesisVoice(voiceType, voiceLine, voiceSpeed);
+    }
+}
+
+// download the local voice ahead of time so that it's ready for its first line
+export async function prepareVoice(voiceType: VoiceType) {
+    if (voiceType === VoiceType.LocalFeminine) {
+        await loadLocalVoice();
+    }
+}
+
+const SPEECH_SYNTHESIS_START_DELAY_MS = 400;
+
+let speechSynthesisStartTimeout: ReturnType<typeof setTimeout> | undefined;
+
+// each voice line gets its own token. anything that finishes late can use it to check whether it's still the current one
+let currentVoiceToken = 0;
+
+export function stopVoice() {
+    currentVoiceToken++;
+    clearInterval(utteranceStartedInterval);
+
+    if (speechSynthesisStartTimeout) {
+        clearTimeout(speechSynthesisStartTimeout);
+        speechSynthesisStartTimeout = undefined;
+    }
+
+    if (currentVoiceAudio) {
+        // detach the handlers before pausing so that interrupting a stream doesn't trigger the fallback voice
+        currentVoiceAudio.onended = null;
+        currentVoiceAudio.onerror = null;
+        currentVoiceAudio.pause();
+        currentVoiceAudio = undefined;
+    }
+
+    window.speechSynthesis?.cancel();
+}
+
+const modernVoiceAudio = new Audio();
+let modernVoiceAudioUnlocked = false;
+
+// a tiny silent wav
+const SILENT_AUDIO_DATA_URI = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+
+export function unlockVoiceAudio() {
+    if (modernVoiceAudioUnlocked) {
+        return;
+    }
+
+    modernVoiceAudioUnlocked = true;
+
+    if (!modernVoiceAudio.paused) {
+        return;
+    }
+
+    modernVoiceAudio.src = SILENT_AUDIO_DATA_URI;
+    modernVoiceAudio.play().catch(() => {});
+}
+
+function playOpenAIVoice(voiceType: VoiceType, voiceLine: string, voiceSpeed: number) {
+    stopVoice();
+
+    // stream the audio straight from the server so playback can begin before the whole file is ready
+    const sessionName = localStorage[LocalStorageKey.SessionName] || "";
+    const src = `/api/voice?sessionName=${encodeURIComponent(sessionName)}&voiceType=${voiceType}&voiceLine=${encodeURIComponent(voiceLine)}`;
+
+    // if the API stream fails for some reason: fall back to the browser's built-in voice
+    playVoiceAudio(src, voiceLine, voiceSpeed, () => playSpeechSynthesisVoice(voiceType, voiceLine, voiceSpeed));
+}
+
+let localVoiceObjectURL: string | undefined;
+
+async function playLocalVoice(voiceLine: string, voiceSpeed: number) {
+    stopVoice();
+
+    const voiceToken = currentVoiceToken;
+    const playFallbackVoice = () => playSpeechSynthesisVoice(VoiceType.ClassicFeminine, voiceLine, voiceSpeed);
+
+    try {
+        const audioBlob = await synthesizeLocalVoice(voiceLine);
+
+        // another voice line started while this one was being generated
+        if (voiceToken !== currentVoiceToken) {
+            return;
+        }
+
+        if (localVoiceObjectURL) {
+            URL.revokeObjectURL(localVoiceObjectURL);
+        }
+
+        localVoiceObjectURL = URL.createObjectURL(audioBlob);
+        playVoiceAudio(localVoiceObjectURL, voiceLine, voiceSpeed, playFallbackVoice);
+    }
+    catch (e) {
+        if (voiceToken === currentVoiceToken) {
+            console.error(e);
+            playFallbackVoice();
+        }
+    }
+}
+
+function playVoiceAudio(src: string, voiceLine: string, voiceSpeed: number, playFallbackVoice: () => void) {
+    const voiceToken = currentVoiceToken;
+    const audio = modernVoiceAudio;
+
+    audio.onended = () => {
+        socket.emit(HostSocket.UpdateVoiceDuration, voiceLine, 0);
+    }
+
+    audio.onerror = playFallbackVoice;
+
+    audio.src = src;
+    audio.defaultPlaybackRate = voiceSpeed;
+    audio.playbackRate = voiceSpeed;
+
+    currentVoiceAudio = audio;
+
+    applyVoiceVolume();
+
+    // if playback was blocked for some reason: fall back to the built-in voice
+    // (being interrupted by the next voice line counts as a failure too, and we definitely don't want to talk over that)
+    audio.play().catch(() => {
+        if (voiceToken === currentVoiceToken) {
+            playFallbackVoice();
+        }
+    });
+}
+
+let utteranceStarted = false;
+let utteranceStartedInterval: ReturnType<typeof setTimeout> | undefined;
+
+const MAX_UTTERANCE_RETRIES = 3;
+
+function playSpeechSynthesisVoice(voiceType: VoiceType, voiceLine: string, voiceSpeed: number) {
+    stopVoice();
+    speechSynthesisStartTimeout = setTimeout(() => playSpeechSynthesisVoiceInternal(voiceType, voiceLine, voiceSpeed), SPEECH_SYNTHESIS_START_DELAY_MS);
+}
+
+function playSpeechSynthesisVoiceInternal(voiceType: VoiceType, voiceLine: string, voiceSpeed: number, retryCount: number = 0) {
+    stopVoice();
+
+    // if we can't speak, don't tell the server that we're done. it'll wait for about as long as it takes to read this line instead
+    const voice = getSpeechSynthesisVoice(voiceType);
+    if (!voice || (retryCount >= MAX_UTTERANCE_RETRIES)) {
+        return;
+    }
+
+    const utterance = new SpeechSynthesisUtterance(voiceLine);
+
+    utterance.volume = getVoiceVolume();
+    utterance.voice = voice;
+    utterance.rate = voiceSpeed;
+    utterance.onstart = () => {
+        utteranceStarted = true;
+        clearInterval(utteranceStartedInterval);
+    }
+    utterance.onend = () => {
+        // this utterance has ended so our new duration should be... nothing cause we're done!
+        socket.emit(HostSocket.UpdateVoiceDuration, voiceLine, 0);
+    }
+    utterance.onerror = (e) => {
+        console.log(e);
+    }
+
+    utteranceStartedInterval = setInterval(() => {
+        if (!utteranceStarted) {
+            // utterances randomly fail to start once in a while... not much I can do about an external API so just manually solving this
+            // by recursing in order to retry the failed voice line
+            playSpeechSynthesisVoiceInternal(voiceType, voiceLine, voiceSpeed, retryCount + 1);
+        }
+    }, 500);
+
+    utteranceStarted = false;
+    window.speechSynthesis.speak(utterance);
+}

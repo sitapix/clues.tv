@@ -1,13 +1,11 @@
 import { Box, Button, Heading, useDisclosure } from "@chakra-ui/react";
 import { getSortedSessionPlayerIDs, SessionState, TriviaClueBonus, TriviaClueDecision } from "jparty-shared";
-import { useContext } from "react";
 
 import ClueDecisionInfo from "./ClueDecisionInfo";
 import PlayerSheet from "./PlayerSheet";
 import FitScreen from "../common/FitScreen";
-import { LayoutContext } from "../common/Layout";
 import { formatPlayerName } from "../../misc/client-utils";
-import { socket } from "../../misc/socket";
+import { useSession } from "../../session/session-context";
 
 // any more than this wouldn't fit without making everything else tiny
 const MAX_INLINE_DECISIONS = 2;
@@ -19,7 +17,7 @@ interface PlayerDecisionsProps {
 
 // how everyone's responses to the last clue were ruled, and the only chance to do something about it
 export default function PlayerDecisions({ collapsed }: PlayerDecisionsProps) {
-    const context = useContext(LayoutContext);
+    const context = useSession();
     const { isOpen, onOpen, onClose } = useDisclosure();
 
     // the big screen gets to reveal it first
@@ -50,7 +48,7 @@ export default function PlayerDecisions({ collapsed }: PlayerDecisionsProps) {
     return (
         <Box marginTop={"1em"}>
             <Button onClick={onOpen} className={"secondary-button"} width={"100%"}>
-                {(decidedPlayerIDs.length === 1) ? `See ${(decidedPlayerIDs[0] === socket.id) ? "your" : `${formatPlayerName(context.sessionPlayers[decidedPlayerIDs[0]].name)}'s`} answer` : `See all ${decidedPlayerIDs.length} answers`}
+                {(decidedPlayerIDs.length === 1) ? `See ${(decidedPlayerIDs[0] === context.ownPlayerID) ? "your" : `${formatPlayerName(context.sessionPlayers[decidedPlayerIDs[0]].name)}'s`} answer` : `See all ${decidedPlayerIDs.length} answers`}
             </Button>
 
             <PlayerSheet label={"Answers"} isOpen={isOpen} onClose={onClose} header={<Heading as={"h2"} className={"title-text"} fontSize={"1.4em"}>Answers</Heading>}>

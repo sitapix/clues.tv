@@ -1,23 +1,13 @@
 
 import { Box, Button, Heading, Input, Stack, Text } from "@chakra-ui/react";
-import { Player, PlayerResponseType, PlayerSocket, ServerSocket, SessionState, SessionTimeoutType } from "jparty-shared";
-import { FormEvent, useContext, useEffect, useRef, useState } from "react";
+import { Player, PlayerResponseType, PlayerSocket, SessionState, SessionTimeoutType } from "jparty-shared";
+import { FormEvent, useEffect, useRef, useState } from "react";
 
 import PlayerClue from "./PlayerClue";
-import { LayoutContext } from "../common/Layout";
 import { formatDollarValueString } from "../../misc/client-utils";
-import { estimateClientTimeMs, socket } from "../../misc/socket";
-
-let responseWindowOpenClientTimeMs = 0;
-
-socket.on(ServerSocket.StartTimeout, (timeoutType: SessionTimeoutType, openTimeMs: number, _closeTimeMs: number, windowID: number) => {
-    if (timeoutType === SessionTimeoutType.ResponseWindow) {
-        responseWindowOpenClientTimeMs = estimateClientTimeMs(openTimeMs);
-
-        const responseWindowArrivalSlackMs = Math.round(responseWindowOpenClientTimeMs - Date.now());
-        socket.emit(PlayerSocket.ResponseWindowArrived, timeoutType, windowID, responseWindowArrivalSlackMs);
-    }
-});
+import { socket } from "../../misc/socket";
+import { isActionWindowOpen, useIsActionWindowOpen } from "../../session/action-window";
+import { useSession } from "../../session/session-context";
 
 interface PlayerResponseProps {
     player: Player,
@@ -25,9 +15,9 @@ interface PlayerResponseProps {
 }
 
 export default function PlayerResponse({ player, responseType }: PlayerResponseProps) {
-    const context = useContext(LayoutContext);
+    const context = useSession();
     const [response, setResponse] = useState("");
-    const [windowOpen, setWindowOpen] = useState(Date.now() >= responseWindowOpenClientTimeMs);
+    const windowOpen = useIsActionWindowOpen(SessionTimeoutType.ResponseWindow);
     const inputRef = useRef<HTMLInputElement>(null);
 
     // if we re-connect, this will restore whatever our response was
@@ -50,22 +40,13 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
     useEffect(() => {
         if (windowOpen) {
             inputRef.current?.focus();
-            return;
         }
-
-        const interval = setInterval(() => {
-            if (Date.now() >= responseWindowOpenClientTimeMs) {
-                setWindowOpen(true);
-            }
-        }, 50);
-
-        return () => clearInterval(interval);
     }, [windowOpen]);
 
     const isWager = responseType === PlayerResponseType.Wager;
 
     const emitUpdateResponse = (response: string) => {
-        if (Date.now() < responseWindowOpenClientTimeMs) {
+        if (!isActionWindowOpen(SessionTimeoutType.ResponseWindow)) {
             return;
         }
 
@@ -81,7 +62,7 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
     const emitSubmitResponse = (e: FormEvent) => {
         e.preventDefault();
 
-        if (!response.trim() || (Date.now() < responseWindowOpenClientTimeMs)) {
+        if (!response.trim() || !isActionWindowOpen(SessionTimeoutType.ResponseWindow)) {
             return;
         }
 
@@ -90,7 +71,7 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
 
     // it costs the same as a wrong answer, but nobody has to sit around and wait for it
     const emitPass = () => {
-        if (Date.now() < responseWindowOpenClientTimeMs) {
+        if (!isActionWindowOpen(SessionTimeoutType.ResponseWindow)) {
             return;
         }
 

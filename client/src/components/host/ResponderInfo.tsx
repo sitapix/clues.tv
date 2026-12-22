@@ -1,12 +1,12 @@
 
 import { Box, Heading, Stack, Text } from "@chakra-ui/react";
 import { FinalRevealStage, getSortedSessionPlayerIDs, Player, PlayerResponseType, SessionState, TriviaClue, TriviaClueBonus, TriviaClueDecision } from "jparty-shared";
-import { useContext, useRef } from "react";
+import { useRef } from "react";
 import { CSSTransition, SwitchTransition } from "react-transition-group";
 
-import { LayoutContext } from "../common/Layout";
 import Signature from "../common/Signature";
 import { formatDollarValueString, formatPlayerName } from "../../misc/client-utils";
+import { useClueView, useSession } from "../../session/session-context";
 
 import "../../style/components/ResponderInfo.css";
 
@@ -46,7 +46,8 @@ export default function ResponderInfo({ triviaClue, responder, responseType, sho
     const responderInfoRef = useRef(null);
     const clueDecisionRef = useRef(null);
 
-    const context = useContext(LayoutContext);
+    const context = useSession();
+    const { getDecision } = useClueView();
 
     const showResponderInfo = (context.sessionState !== SessionState.ReadingClue) && (context.sessionState !== SessionState.ClueTossup);
     const isWagerResponse = context.sessionState === SessionState.WagerResponse;
@@ -60,7 +61,7 @@ export default function ResponderInfo({ triviaClue, responder, responseType, sho
     const isFinalClue = triviaClue.bonus === TriviaClueBonus.AllWager;
     const playAlongNames = Object.values(context.sessionPlayers).filter(player => player.playedAlongCorrectly).map(player => formatPlayerName(player.name));
     const isPlayAlongReveal = showAllPlayResults && isFinalClue && (playAlongNames.length > 0);
-    const didAnyoneWager = Object.values(context.sessionPlayers).some(player => player.clueDecisionInfo?.clue.id === triviaClue.id);
+    const didAnyoneWager = Object.values(context.sessionPlayers).some(getDecision);
 
     let responderInfoState: any = "none";
     let responderInfoBox = <></>;
@@ -109,9 +110,7 @@ export default function ResponderInfo({ triviaClue, responder, responseType, sho
         else if (showAllPlayResults) {
             const correctResponderNames = getSortedSessionPlayerIDs(context.sessionPlayers)
                 .map(playerID => context.sessionPlayers[playerID])
-                .filter(player => player && player.clueDecisionInfo &&
-                    (player.clueDecisionInfo.clue.id === triviaClue.id) &&
-                    (player.clueDecisionInfo.decision === TriviaClueDecision.Correct))
+                .filter(player => getDecision(player)?.decision === TriviaClueDecision.Correct)
                 .map(player => player.name.toUpperCase());
 
             const numCorrectResponders = correctResponderNames.length;
@@ -145,7 +144,10 @@ export default function ResponderInfo({ triviaClue, responder, responseType, sho
                 const hasRevealedResponse = responder.finalRevealStage >= FinalRevealStage.Response;
 
                 response = hasRevealedResponse ? (responder.responses[PlayerResponseType.Clue] || "No answer") : `Wagered ${formatDollarValueString(wager)}`;
-                details = showClueDecision ? `now has ${formatDollarValueString(responder.score)}` : `${formatDollarValueString(responder.score + wager)} if right`;
+
+                // this is still on screen for a moment after the game ends, so don't go back to talking about what might happen
+                details = (context.sessionState === SessionState.WaitingForClueDecision) ?
+                    `${formatDollarValueString(responder.score + wager)} if right` : `now has ${formatDollarValueString(responder.score)}`;
             }
             else if (responseType === PlayerResponseType.Wager) {
                 response = formatDollarValueString(responder.responses[responseType]);

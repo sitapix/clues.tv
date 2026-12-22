@@ -1,9 +1,9 @@
 import { Box } from "@chakra-ui/react";
 import { getSortedSessionPlayerIDs, Player, SessionState } from "jparty-shared";
-import { useContext, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
-import { LayoutContext } from "../common/Layout";
 import { formatDollarValueString, formatPlayerName } from "../../misc/client-utils";
+import { useSession } from "../../session/session-context";
 
 import "../../style/components/HostScoreStrip.css";
 
@@ -18,7 +18,7 @@ type Scores = Record<string, number>;
 
 // everyone's score, always on screen, in the same order as every other scoreboard
 export default function HostScoreStrip() {
-    const context = useContext(LayoutContext);
+    const context = useSession();
 
     const players: Player[] = getSortedSessionPlayerIDs(context.sessionPlayers).map(playerID => context.sessionPlayers[playerID]);
     const spotlightClientID = context.sessionPlayers[context.spotlightResponderID]?.clientID;

@@ -1,12 +1,11 @@
 
 import { Box, Text } from "@chakra-ui/react";
 import { PlayerResponseType, TriviaCategory, TriviaClue } from "jparty-shared";
-import { useContext } from "react";
 
 import HostScoreStrip from "./HostScoreStrip";
 import ResponderInfo from "./ResponderInfo";
 import FitText from "../common/FitText";
-import { LayoutContext } from "../common/Layout";
+import { useClueView } from "../../session/session-context";
 
 import "../../style/components/HostWager.css";
 
@@ -18,9 +17,7 @@ interface HostWagerProps {
 }
 
 export default function HostWager({ triviaCategory, triviaClue, numSubmittedResponders, numResponders }: HostWagerProps) {
-    const context = useContext(LayoutContext);
-
-    const spotlightResponder = context.spotlightResponderID ? context.sessionPlayers[context.spotlightResponderID] : undefined;
+    const { spotlightResponder } = useClueView();
 
     return (
         <Box id={"wager"}>

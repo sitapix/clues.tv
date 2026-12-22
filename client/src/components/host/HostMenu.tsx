@@ -1,21 +1,20 @@
 import { Box, Button, Flex, Heading, Modal, ModalContent, ModalOverlay, Tab, TabList, TabPanel, TabPanels, Tabs, Text } from "@chakra-ui/react";
-import { DEFAULT_VOICE_SPEED, HostServerSocket, HostSocket, SessionState, VoiceType } from "jparty-shared";
-import { useContext, useEffect, useState } from "react";
+import { HostSocket, SessionState } from "jparty-shared";
+import { useState } from "react";
 import { GoGear, GoScreenFull, GoX } from "react-icons/go";
 
 import GameSettings from "./GameSettings";
 import HostDisplaySettings from "./HostDisplaySettings";
 import HostPlayers from "./HostPlayers";
 import HostSoundSettings from "./HostSoundSettings";
-import { LayoutContext } from "../common/Layout";
 import MenuPanel_Credits from "../common/MenuPanel_Credits";
 import MenuPanel_Debug from "../common/MenuPanel_Debug";
 import MenuPanel_Feedback from "../common/MenuPanel_Feedback";
 import { useFullscreen } from "../../misc/fullscreen";
 import { emitLeaveSession } from "../../misc/leave-session";
-import { loadLocalVoice } from "../../misc/local-voice";
 import { socket } from "../../misc/socket";
 import { Layer } from "../../misc/ui-constants";
+import { useSession } from "../../session/session-context";
 
 import "../../style/components/HostMenu.css";
 
@@ -37,33 +36,9 @@ interface HostMenuProps {
 }
 
 export default function HostMenu({ section, setSection }: HostMenuProps) {
-    const context = useContext(LayoutContext);
-    const [voiceType, setVoiceType] = useState(VoiceType.ModernMasculine);
-    const [voiceSpeed, setVoiceSpeed] = useState(DEFAULT_VOICE_SPEED);
-    const [modernVoicesDisabled, setModernVoicesDisabled] = useState(true);
+    const context = useSession();
     const { canUseFullscreen, isFullscreen, toggleFullscreen } = useFullscreen();
     const [isConfirmingLeave, setIsConfirmingLeave] = useState(false);
-
-    useEffect(() => {
-        socket.on(HostServerSocket.UpdateVoiceType, handleUpdateVoiceType);
-        socket.on(HostServerSocket.UpdateVoiceSpeed, setVoiceSpeed);
-
-        return () => {
-            socket.off(HostServerSocket.UpdateVoiceType, handleUpdateVoiceType);
-            socket.off(HostServerSocket.UpdateVoiceSpeed, setVoiceSpeed);
-        };
-    }, []);
-
-    const handleUpdateVoiceType = (voiceType: VoiceType, modernVoicesDisabled: boolean) => {
-        setVoiceType(voiceType);
-
-        // download the local voice ahead of time so that it's ready for its first line
-        if (voiceType === VoiceType.LocalFeminine) {
-            loadLocalVoice().catch(console.error);
-        }
-
-        setModernVoicesDisabled(modernVoicesDisabled);
-    }
 
     const handleClose = () => {
         setSection(undefined);
@@ -131,7 +106,7 @@ export default function HostMenu({ section, setSection }: HostMenuProps) {
 
                         <TabPanels>
                             <TabPanel><HostPlayers /></TabPanel>
-                            <TabPanel><HostSoundSettings voiceType={voiceType} voiceSpeed={voiceSpeed} modernVoicesDisabled={modernVoicesDisabled} /></TabPanel>
+                            <TabPanel><HostSoundSettings /></TabPanel>
                             <TabPanel><HostDisplaySettings /></TabPanel>
                             <TabPanel><GameSettings onCloseHostMenu={handleClose} /></TabPanel>
                             <TabPanel><Flex className={"setting-group"}><MenuPanel_Feedback /></Flex></TabPanel>

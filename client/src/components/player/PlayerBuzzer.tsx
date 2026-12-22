@@ -1,12 +1,13 @@
 
 import { Flex } from "@chakra-ui/react";
-import { PlayerSocket, ServerSocket, SessionState, SessionTimeoutType, TriviaClueDecision } from "jparty-shared";
-import { useContext, useEffect, useRef, useState } from "react";
+import { PlayerSocket, SessionState, SessionTimeoutType, TriviaClueDecision } from "jparty-shared";
+import { useEffect, useRef, useState } from "react";
 
-import PlayerClue, { useClueDecision } from "./PlayerClue";
-import { LayoutContext } from "../common/Layout";
+import PlayerClue from "./PlayerClue";
 import { formatPlayerName } from "../../misc/client-utils";
-import { estimateClientTimeMs, socket } from "../../misc/socket";
+import { socket } from "../../misc/socket";
+import { getActionWindowElapsedMs, isActionWindowOpen, useIsActionWindowOpen } from "../../session/action-window";
+import { useClueView, useSession } from "../../session/session-context";
 
 import "../../style/components/PlayerBuzzer.css";
 
@@ -16,32 +17,23 @@ const TOO_SOON_DURATION_MS = 800;
 const TOO_SOON_LOCKOUT_MS = 250;
 
 const BUZZ_CONFIRMATION_TIMEOUT_MS = 1200;
-const OPEN_CHECK_INTERVAL_MS = 15;
 
-let buzzerOpenClientTimeMs = 0;
 export let buzzerUnmountTimeMs = 0;
 
 // did this player try to buzz in the last time they had the chance? if so, they'll want to know who got it instead
 export let didBuzzLast = false;
 
-socket.on(ServerSocket.StartTimeout, (timeoutType: SessionTimeoutType, openTimeMs: number, _closeTimeMs: number, windowID: number) => {
-    if (timeoutType === SessionTimeoutType.BuzzWindow) {
-        buzzerOpenClientTimeMs = estimateClientTimeMs(openTimeMs);
-
-        const responseWindowArrivalSlackMs = Math.round(buzzerOpenClientTimeMs - Date.now());
-        socket.emit(PlayerSocket.ResponseWindowArrived, timeoutType, windowID, responseWindowArrivalSlackMs);
-    }
-});
-
 // this stays on screen for as long as a player might still get to buzz in, even while someone else is answering.
 // the only thing that changes is what it says, so nobody ever has to go looking for it
 export default function PlayerBuzzer() {
-    const context = useContext(LayoutContext);
-    const spotlightDecision = useClueDecision(context.spotlightResponderID);
+    const context = useSession();
+    const { spotlightResponder, spotlightDecision } = useClueView();
 
     const locked = context.sessionState !== SessionState.ClueTossup;
 
-    const [armed, setArmed] = useState(!locked && (Date.now() >= buzzerOpenClientTimeMs));
+    const [lockedOut, setLockedOut] = useState(false);
+    const armed = useIsActionWindowOpen(SessionTimeoutType.BuzzWindow) && !locked && !lockedOut;
+
     const [buzzed, setBuzzed] = useState(false);
     const [failed, setFailed] = useState(false);
     const [tooSoon, setTooSoon] = useState(false);
@@ -53,9 +45,10 @@ export default function PlayerBuzzer() {
     isReadingClueRef.current = context.sessionState === SessionState.ReadingClue;
     const lockedOutUntilTimeMsRef = useRef(0);
     const buzzCountRef = useRef(0);
+    const lockoutTimeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
     const tooSoonTimeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
-    const canBuzz = () => !lockedRef.current && (Date.now() >= Math.max(buzzerOpenClientTimeMs, lockedOutUntilTimeMsRef.current));
+    const canBuzz = () => !lockedRef.current && isActionWindowOpen(SessionTimeoutType.BuzzWindow) && (Date.now() >= lockedOutUntilTimeMsRef.current);
 
     const attemptBuzz = () => {
         if (canBuzz()) {
@@ -64,9 +57,13 @@ export default function PlayerBuzzer() {
         }
 
         // it shouldn't feel like the buzzer is broken
-        const isTooSoon = lockedRef.current ? isReadingClueRef.current : (Date.now() < buzzerOpenClientTimeMs);
+        const isTooSoon = lockedRef.current ? isReadingClueRef.current : !isActionWindowOpen(SessionTimeoutType.BuzzWindow);
         if (isTooSoon) {
             lockedOutUntilTimeMsRef.current = Date.now() + TOO_SOON_LOCKOUT_MS;
+            setLockedOut(true);
+            clearTimeout(lockoutTimeoutRef.current);
+            lockoutTimeoutRef.current = setTimeout(() => setLockedOut(false), TOO_SOON_LOCKOUT_MS);
+
             setTooSoon(true);
             clearTimeout(tooSoonTimeoutRef.current);
             tooSoonTimeoutRef.current = setTimeout(() => setTooSoon(false), TOO_SOON_DURATION_MS);
@@ -97,7 +94,7 @@ export default function PlayerBuzzer() {
         }
 
         // the fastest reaction wins, so how long it takes for this to reach the server doesn't make a difference
-        const reactionTimeMs = Math.round(Date.now() - buzzerOpenClientTimeMs);
+        const reactionTimeMs = getActionWindowElapsedMs(SessionTimeoutType.BuzzWindow);
 
         socket.timeout(BUZZ_CONFIRMATION_TIMEOUT_MS).emit(PlayerSocket.Buzz, reactionTimeMs, (timeoutError: Error | null, wasReceived: boolean) =>
             handleResult(!timeoutError && wasReceived));
@@ -118,6 +115,7 @@ export default function PlayerBuzzer() {
 
         return () => {
             window.removeEventListener("keydown", handleKeyDown);
+            clearTimeout(lockoutTimeoutRef.current);
             clearTimeout(tooSoonTimeoutRef.current);
             buzzerUnmountTimeMs = Date.now();
         };
@@ -126,7 +124,6 @@ export default function PlayerBuzzer() {
     // the same buzzer might be used more than once for each clue
     useEffect(() => {
         if (locked) {
-            setArmed(false);
             setBuzzed(false);
             setFailed(false);
         }
@@ -135,23 +132,7 @@ export default function PlayerBuzzer() {
         }
     }, [locked]);
 
-    useEffect(() => {
-        if (armed || locked) {
-            return;
-        }
-
-        const interval = setInterval(() => {
-            if (canBuzz()) {
-                setArmed(true);
-            }
-        }, OPEN_CHECK_INTERVAL_MS);
-
-        return () => clearInterval(interval);
-    }, [armed, locked]);
-
     const getLabel = () => {
-        const spotlightResponder = context.sessionPlayers[context.spotlightResponderID];
-
         if (!locked) {
             return buzzed ? "Buzzed!" : failed ? "Didn't go through. Tap again" : armed ? "Buzz" : tooSoon ? "Too soon!" : "Get ready…";
         }
@@ -161,7 +142,7 @@ export default function PlayerBuzzer() {
         }
 
         // these are only here for a moment, while the buzzer is on its way out
-        if (context.spotlightResponderID === socket.id) {
+        if (context.spotlightResponderID === context.ownPlayerID) {
             return "Buzzed!";
         }
 
@@ -187,7 +168,7 @@ export default function PlayerBuzzer() {
         <Flex className={"buzzer-screen"}>
             <PlayerClue />
 
-            <button className={`buzzer board-text ${(armed && !locked) ? "armed" : ""} ${(buzzed && !locked) ? "buzzed" : ""} ${(failed && !locked) ? "failed" : ""}`} aria-disabled={!armed || locked} onPointerDown={attemptBuzz}>
+            <button className={`buzzer board-text ${armed ? "armed" : ""} ${(buzzed && !locked) ? "buzzed" : ""} ${(failed && !locked) ? "failed" : ""}`} aria-disabled={!armed} onPointerDown={attemptBuzz}>
                 <span role={"status"}>{getLabel()}</span>
             </button>
         </Flex>

@@ -1,13 +1,13 @@
 import { Box, Button, Flex, Slider, SliderFilledTrack, SliderThumb, SliderTrack, Text } from "@chakra-ui/react";
-import { useContext, useState } from "react";
+import { useState } from "react";
 
 import BackgroundSettings from "../common/BackgroundSettings";
-import { LayoutContext } from "../common/Layout";
 import { emitLeaveSession } from "../../misc/leave-session";
 import { getUIScale, MAX_UI_SCALE, MIN_UI_SCALE, updateUIScale } from "../../misc/ui-scale";
+import { useSession } from "../../session/session-context";
 
 export default function PlayerSettings() {
-    const context = useContext(LayoutContext);
+    const context = useSession();
 
     const [isConfirmingLeave, setIsConfirmingLeave] = useState(false);
     const [uiScale, setUIScale] = useState(getUIScale());

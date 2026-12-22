@@ -2,19 +2,20 @@
 import { ExternalLinkIcon, RepeatIcon } from "@chakra-ui/icons";
 import { Box, Button, Center, Flex, Heading, Input, Link, Stack, Tab, TabList, TabPanel, TabPanels, Tabs, Text } from "@chakra-ui/react";
 import {
-    getPresetGameSettings, getSortedSessionPlayerIDs, HostServerSocket, HostSocket, LeaderboardPlayers, LeaderboardPlayerSchema,
-    LeaderboardStatsSchema, LeaderboardType, Player, SocketID, TriviaGameSettingsPreset
+    getSortedSessionPlayerIDs, HostServerSocket, HostSocket, LeaderboardPlayerSchema, LeaderboardType, Player, SocketID, TriviaGameSettingsPreset
 } from "jparty-shared";
 import { QRCodeSVG } from "qrcode.react";
-import { FormEvent, useContext, useEffect, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 
 import { ChoiceButton, ClueYearSlider } from "./HostControls";
-import { LayoutContext } from "../common/Layout";
 import Signature from "../common/Signature";
 import { formatDollarValueString, formatPlayerName, getClientID } from "../../misc/client-utils";
 import { emitLeaveSession } from "../../misc/leave-session";
 import { socket } from "../../misc/socket";
 import { LocalStorageKey, PATCH_NOTES_LINK } from "../../misc/ui-constants";
+import { onServerEvent } from "../../session/server-events";
+import { useSession } from "../../session/session-context";
+import { selectClueYearRange, selectGameSettingsPreset, shuffleGamePreview } from "../../session/session-store";
 
 import "../../style/components/HostLobby.css";
 
@@ -45,28 +46,12 @@ function LeaderboardPlayerBox(leaderboardType: LeaderboardType, leaderboardPlaye
 }
 
 interface HostLobbyProps {
-    allTimeLeaderboardPlayers: LeaderboardPlayers | undefined;
-    monthlyLeaderboardPlayers: LeaderboardPlayers | undefined;
-    weeklyLeaderboardPlayers: LeaderboardPlayers | undefined;
-    allTimeLeaderboardStats: LeaderboardStatsSchema | undefined;
-    monthlyLeaderboardStats: LeaderboardStatsSchema | undefined;
-    weeklyLeaderboardStats: LeaderboardStatsSchema | undefined;
-    gameSettingsPreset: TriviaGameSettingsPreset;
-    setGameSettingsPreset: Function;
-    minClueYear: number;
-    setMinClueYear: Function;
-    maxClueYear: number;
-    setMaxClueYear: Function;
-    gamePreviewCategoryNames: string[] | undefined;
-    setGamePreviewCategoryNames: Function;
     openCustomGameMenu: () => void;
 }
 
-export default function HostLobby({ allTimeLeaderboardPlayers, monthlyLeaderboardPlayers, weeklyLeaderboardPlayers,
-    allTimeLeaderboardStats, monthlyLeaderboardStats, weeklyLeaderboardStats,
-    gameSettingsPreset, setGameSettingsPreset, minClueYear, setMinClueYear, maxClueYear, setMaxClueYear,
-    gamePreviewCategoryNames, setGamePreviewCategoryNames, openCustomGameMenu }: HostLobbyProps) {
-    const context = useContext(LayoutContext);
+export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
+    const context = useSession();
+    const { gameSettingsPreset, minClueYear, maxClueYear, gamePreviewCategoryNames } = context;
     const [isSpectateOpen, setIsSpectateOpen] = useState(false);
     const [spectateSessionName, setSpectateSessionName] = useState("");
     const [isStarting, setIsStarting] = useState(false);
@@ -77,8 +62,7 @@ export default function HostLobby({ allTimeLeaderboardPlayers, monthlyLeaderboar
             setNumPracticeBuzzes(current => ({ ...current, [playerID]: (current[playerID] || 0) + 1 }));
         }
 
-        socket.on(HostServerSocket.PracticeBuzz, handlePracticeBuzz);
-        return () => { socket.off(HostServerSocket.PracticeBuzz, handlePracticeBuzz); };
+        return onServerEvent(HostServerSocket.PracticeBuzz, handlePracticeBuzz);
     }, []);
 
     // "localhost" only means something to this computer. everyone else needs its address on the local network
@@ -95,34 +79,6 @@ export default function HostLobby({ allTimeLeaderboardPlayers, monthlyLeaderboar
             .catch(() => { });
     }, []);
     const [currentLeaderboardType, setCurrentLeaderboardType] = useState(LeaderboardType.AllTime);
-
-    const applyGameSettingsPreset = (preset: TriviaGameSettingsPreset) => {
-        socket.emit(HostSocket.UpdateGameSettingsPreset, preset);
-        setGameSettingsPreset(preset);
-
-        // each preset comes with its own default clue year range
-        const presetGameSettings = getPresetGameSettings(preset);
-        setMinClueYear(presetGameSettings.minClueYear);
-        setMaxClueYear(presetGameSettings.maxClueYear);
-
-        setGamePreviewCategoryNames(undefined);
-    }
-
-    const emitUpdateClueYearRange = (newMinClueYear: number, newMaxClueYear: number) => {
-        if (context.isSpectator || ((newMinClueYear === minClueYear) && (newMaxClueYear === maxClueYear))) {
-            return;
-        }
-
-        socket.emit(HostSocket.UpdateClueYearRange, newMinClueYear, newMaxClueYear);
-        setMinClueYear(newMinClueYear);
-        setMaxClueYear(newMaxClueYear);
-        setGamePreviewCategoryNames(undefined);
-    }
-
-    const emitGenerateGamePreview = () => {
-        setGamePreviewCategoryNames(undefined);
-        socket.emit(HostSocket.GenerateGamePreview);
-    }
 
     const emitAttemptSpectate = (e: FormEvent) => {
         e.preventDefault();
@@ -144,28 +100,8 @@ export default function HostLobby({ allTimeLeaderboardPlayers, monthlyLeaderboar
 
     const sortedSessionPlayerIDs = getSortedSessionPlayerIDs(context.sessionPlayers);
 
-    let leaderboardPlayers: LeaderboardPlayers | undefined = undefined;
-    let currentLeaderboardStats: LeaderboardStatsSchema | undefined;
-    switch (currentLeaderboardType) {
-        case LeaderboardType.AllTime:
-            {
-                leaderboardPlayers = allTimeLeaderboardPlayers;
-                currentLeaderboardStats = allTimeLeaderboardStats;
-            }
-            break;
-        case LeaderboardType.Monthly:
-            {
-                leaderboardPlayers = monthlyLeaderboardPlayers;
-                currentLeaderboardStats = monthlyLeaderboardStats;
-            }
-            break;
-        case LeaderboardType.Weekly:
-            {
-                leaderboardPlayers = weeklyLeaderboardPlayers;
-                currentLeaderboardStats = weeklyLeaderboardStats;
-            }
-            break;
-    }
+    const leaderboardPlayers = context.leaderboardPlayers[currentLeaderboardType];
+    const currentLeaderboardStats = context.leaderboardStats[currentLeaderboardType];
 
     const numPlayers = Object.values(context.sessionPlayers).filter(player => player.connected).length;
     const isCustomGame = gameSettingsPreset === TriviaGameSettingsPreset.Custom;
@@ -178,7 +114,7 @@ export default function HostLobby({ allTimeLeaderboardPlayers, monthlyLeaderboar
     );
 
     const PresetButton = (preset: TriviaGameSettingsPreset, name: string, description: string) =>
-        ModeButton(name, description, gameSettingsPreset === preset, () => applyGameSettingsPreset(preset));
+        ModeButton(name, description, gameSettingsPreset === preset, () => selectGameSettingsPreset(preset));
 
     const LeaderboardButton = (leaderboardType: LeaderboardType, name: string) => (
         <ChoiceButton isSelected={currentLeaderboardType === leaderboardType} onClick={() => setCurrentLeaderboardType(leaderboardType)}>{name}</ChoiceButton>
@@ -247,12 +183,12 @@ export default function HostLobby({ allTimeLeaderboardPlayers, monthlyLeaderboar
                                     </Center>
                                 ) : (
                                     <>
-                                        <ClueYearSlider minClueYear={minClueYear} maxClueYear={maxClueYear} isDisabled={context.isSpectator} onChangeEnd={emitUpdateClueYearRange} />
+                                        <ClueYearSlider minClueYear={minClueYear} maxClueYear={maxClueYear} isDisabled={context.isSpectator} onChangeEnd={selectClueYearRange} />
 
                                         <Flex className={"setting-row"} alignItems={"center"} marginBottom={"0.5em"}>
                                             <Text className={"setting-name"}>First categories</Text>
                                             {!context.isSpectator && (
-                                                <Button isDisabled={!gamePreviewCategoryNames} onClick={emitGenerateGamePreview} leftIcon={<RepeatIcon />} className={"quiet-button"} size={"sm"}>Shuffle</Button>
+                                                <Button isDisabled={!gamePreviewCategoryNames} onClick={shuffleGamePreview} leftIcon={<RepeatIcon />} className={"quiet-button"} size={"sm"}>Shuffle</Button>
                                             )}
                                         </Flex>
 

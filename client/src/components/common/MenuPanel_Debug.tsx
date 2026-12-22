@@ -13,12 +13,11 @@ import {
   useColorModeValue,
 } from "@chakra-ui/react";
 import { getEnumKeys, SessionState } from "jparty-shared";
-import { useContext } from "react";
 
-import { LayoutContext } from "./Layout";
 import { getClientID } from "../../misc/client-utils";
 import { DebugCommand, handleDebugCommand } from "../../misc/debug-command";
 import { socket } from "../../misc/socket";
+import { useSession } from "../../session/session-context";
 
 export function DebugSessionStateSelect(sessionState: SessionState) {
   const inputBg = useColorModeValue("gray.50", "whiteAlpha.100");
@@ -59,7 +58,7 @@ interface MenuPanel_DebugProps {
 export default function MenuPanel_Debug({
   customDebugElement,
 }: MenuPanel_DebugProps) {
-  const context = useContext(LayoutContext);
+  const context = useSession();
 
   const cardBg = useColorModeValue("white", "gray.900");
   const headerBg = useColorModeValue("gray.50", "whiteAlpha.50");
