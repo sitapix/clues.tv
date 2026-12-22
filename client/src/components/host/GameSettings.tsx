@@ -1,7 +1,14 @@
 import { Box, Button, Flex, Text } from "@chakra-ui/react";
 import {
-    HostSocket, NORMAL_GAME_SETTINGS, NORMAL_SINGLE_ROUND_SETTINGS, PARTY_GAME_SETTINGS, SessionState, TEST_GAME_SETTINGS, TriviaGameDifficulty,
-    TriviaGameSettings, TriviaRoundSettings
+    HostSocket,
+    NORMAL_GAME_SETTINGS,
+    NORMAL_SINGLE_ROUND_SETTINGS,
+    PARTY_GAME_SETTINGS,
+    SessionState,
+    TEST_GAME_SETTINGS,
+    TriviaGameDifficulty,
+    TriviaGameSettings,
+    TriviaRoundSettings
 } from "jparty-shared";
 import { useState } from "react";
 
@@ -37,30 +44,31 @@ export default function GameSettings({ onCloseHostMenu }: GameSettingsProps) {
 
         lastGameSettings = newGameSettings;
         setGameSettings(newGameSettings);
-    }
+    };
 
-    const updateRoundSettings = (update: (roundSettings: TriviaRoundSettings) => void) => updateGameSettings(({ roundSettings }) => {
-        const newRoundSettings = roundSettings[selectedRoundIndex];
-        if (newRoundSettings) {
-            update(newRoundSettings);
-        }
-    });
+    const updateRoundSettings = (update: (roundSettings: TriviaRoundSettings) => void) =>
+        updateGameSettings(({ roundSettings }) => {
+            const newRoundSettings = roundSettings[selectedRoundIndex];
+            if (newRoundSettings) {
+                update(newRoundSettings);
+            }
+        });
 
     const applyPreset = (preset: TriviaGameSettings) => {
         lastGameSettings = preset;
         setGameSettings(TriviaGameSettings.clone(preset));
         setSelectedRoundIndex(0);
-    }
+    };
 
     const addRound = () => {
         updateGameSettings(settings => settings.roundSettings.push(TriviaRoundSettings.clone(NORMAL_SINGLE_ROUND_SETTINGS)));
         setSelectedRoundIndex(gameSettings.roundSettings.length);
-    }
+    };
 
     const deleteRound = () => {
         updateGameSettings(settings => settings.roundSettings.splice(selectedRoundIndex, 1));
         setSelectedRoundIndex(Math.max(selectedRoundIndex - 1, 0));
-    }
+    };
 
     const emitGenerateCustomGame = () => {
         setIsLoading(true);
@@ -72,29 +80,52 @@ export default function GameSettings({ onCloseHostMenu }: GameSettingsProps) {
                 onCloseHostMenu();
             }
         });
-    }
+    };
 
     const difficultyButton = (difficulty: TriviaGameDifficulty, name: string) => (
-        <ChoiceButton isSelected={gameSettings.difficulty === difficulty} isDisabled={isDisabled} onClick={() => updateGameSettings(settings => settings.difficulty = difficulty)}>
+        <ChoiceButton
+            isSelected={gameSettings.difficulty === difficulty}
+            isDisabled={isDisabled}
+            onClick={() => updateGameSettings(settings => (settings.difficulty = difficulty))}
+        >
             {name}
         </ChoiceButton>
     );
 
     const durationSlider = (label: string, key: "buzzWindowDurationSec" | "responseDurationSec" | "revealDecisionDurationSec", min: number, max: number) => (
-        <SettingSlider label={label} value={gameSettings[key]} displayValue={`${gameSettings[key]} ${(gameSettings[key] === 1) ? "second" : "seconds"}`} min={min} max={max}
-            isDisabled={isDisabled} onChange={value => updateGameSettings(settings => settings[key] = value)} />
+        <SettingSlider
+            label={label}
+            value={gameSettings[key]}
+            displayValue={`${gameSettings[key]} ${gameSettings[key] === 1 ? "second" : "seconds"}`}
+            min={min}
+            max={max}
+            isDisabled={isDisabled}
+            onChange={value => updateGameSettings(settings => (settings[key] = value))}
+        />
     );
 
     return (
         <Flex id={"game-settings"}>
             {isDisabled ? (
-                <Text className={"setting-notice"}>{isLobby ? "Only the host can change these" : "This game has already started. You can change these before the next one"}</Text>
+                <Text className={"setting-notice"}>
+                    {isLobby ? "Only the host can change these" : "This game has already started. You can change these before the next one"}
+                </Text>
             ) : (
                 <Flex alignItems={"center"} gap={"0.5em"}>
-                    <Text className={"muted-text"} marginRight={"0.5em"}>Start from</Text>
-                    <Button className={"secondary-button"} size={"sm"} onClick={() => applyPreset(NORMAL_GAME_SETTINGS)}>Normal</Button>
-                    <Button className={"secondary-button"} size={"sm"} onClick={() => applyPreset(PARTY_GAME_SETTINGS)}>Party</Button>
-                    {context.debugMode && <Button className={"secondary-button"} size={"sm"} onClick={() => applyPreset(TEST_GAME_SETTINGS)}>Test</Button>}
+                    <Text className={"muted-text"} marginRight={"0.5em"}>
+                        Start from
+                    </Text>
+                    <Button className={"secondary-button"} size={"sm"} onClick={() => applyPreset(NORMAL_GAME_SETTINGS)}>
+                        Normal
+                    </Button>
+                    <Button className={"secondary-button"} size={"sm"} onClick={() => applyPreset(PARTY_GAME_SETTINGS)}>
+                        Party
+                    </Button>
+                    {context.debugMode && (
+                        <Button className={"secondary-button"} size={"sm"} onClick={() => applyPreset(TEST_GAME_SETTINGS)}>
+                            Test
+                        </Button>
+                    )}
                 </Flex>
             )}
 
@@ -103,7 +134,9 @@ export default function GameSettings({ onCloseHostMenu }: GameSettingsProps) {
                     <Text className={"setting-group-name"}>Clues</Text>
 
                     <Box className={"setting"}>
-                        <Text className={"setting-name"} marginBottom={"0.5em"}>Difficulty</Text>
+                        <Text className={"setting-name"} marginBottom={"0.5em"}>
+                            Difficulty
+                        </Text>
                         <Flex className={"choices"}>
                             {difficultyButton(TriviaGameDifficulty.Easy, "Easy")}
                             {difficultyButton(TriviaGameDifficulty.Normal, "Normal")}
@@ -111,16 +144,39 @@ export default function GameSettings({ onCloseHostMenu }: GameSettingsProps) {
                         </Flex>
                     </Box>
 
-                    <ClueYearSlider minClueYear={gameSettings.minClueYear} maxClueYear={gameSettings.maxClueYear} isDisabled={isDisabled}
-                        onChangeEnd={(minClueYear, maxClueYear) => updateGameSettings(settings => {
-                            settings.minClueYear = minClueYear;
-                            settings.maxClueYear = maxClueYear;
-                        })} />
+                    <ClueYearSlider
+                        minClueYear={gameSettings.minClueYear}
+                        maxClueYear={gameSettings.maxClueYear}
+                        isDisabled={isDisabled}
+                        onChangeEnd={(minClueYear, maxClueYear) =>
+                            updateGameSettings(settings => {
+                                settings.minClueYear = minClueYear;
+                                settings.maxClueYear = maxClueYear;
+                            })
+                        }
+                    />
 
-                    <Text className={"setting-group-name"} marginTop={"1.5em"}>Timers</Text>
-                    {durationSlider("Buzzing in", "buzzWindowDurationSec", TriviaGameSettings.MIN_BUZZ_WINDOW_DURATION_SEC, TriviaGameSettings.MAX_BUZZ_WINDOW_DURATION_SEC)}
-                    {durationSlider("Answering", "responseDurationSec", TriviaGameSettings.MIN_RESPONSE_DURATION_SEC, TriviaGameSettings.MAX_RESPONSE_DURATION_SEC)}
-                    {durationSlider("Seeing the result", "revealDecisionDurationSec", TriviaGameSettings.MIN_REVEAL_DECISION_DURATION_SEC, TriviaGameSettings.MAX_REVEAL_DECISION_DURATION_SEC)}
+                    <Text className={"setting-group-name"} marginTop={"1.5em"}>
+                        Timers
+                    </Text>
+                    {durationSlider(
+                        "Buzzing in",
+                        "buzzWindowDurationSec",
+                        TriviaGameSettings.MIN_BUZZ_WINDOW_DURATION_SEC,
+                        TriviaGameSettings.MAX_BUZZ_WINDOW_DURATION_SEC
+                    )}
+                    {durationSlider(
+                        "Answering",
+                        "responseDurationSec",
+                        TriviaGameSettings.MIN_RESPONSE_DURATION_SEC,
+                        TriviaGameSettings.MAX_RESPONSE_DURATION_SEC
+                    )}
+                    {durationSlider(
+                        "Seeing the result",
+                        "revealDecisionDurationSec",
+                        TriviaGameSettings.MIN_REVEAL_DECISION_DURATION_SEC,
+                        TriviaGameSettings.MAX_REVEAL_DECISION_DURATION_SEC
+                    )}
                 </Box>
 
                 <Box className={"setting-group"}>
@@ -129,30 +185,42 @@ export default function GameSettings({ onCloseHostMenu }: GameSettingsProps) {
                     <Flex className={"choices round-choices"}>
                         {gameSettings.roundSettings.map((_, roundIndex) => (
                             <ChoiceButton key={roundIndex} isSelected={roundIndex === selectedRoundIndex} onClick={() => setSelectedRoundIndex(roundIndex)}>
-                                <span className={"visually-hidden"}>Round </span>{roundIndex + 1}
+                                <span className={"visually-hidden"}>Round </span>
+                                {roundIndex + 1}
                             </ChoiceButton>
                         ))}
                         {!isDisabled && gameSettings.canAddRound() && <ChoiceButton onClick={addRound}>+ Add</ChoiceButton>}
                     </Flex>
 
                     {selectedRoundSettings && (
-                        <RoundSettings key={selectedRoundIndex} roundSettings={selectedRoundSettings} isDisabled={isDisabled}
+                        <RoundSettings
+                            key={selectedRoundIndex}
+                            roundSettings={selectedRoundSettings}
+                            isDisabled={isDisabled}
                             updateRoundSettings={updateRoundSettings}
-                            deleteRound={gameSettings.canDeleteRound() ? deleteRound : undefined} />
+                            deleteRound={gameSettings.canDeleteRound() ? deleteRound : undefined}
+                        />
                     )}
                 </Box>
             </Box>
 
             <Flex id={"game-settings-footer"}>
                 <Box textAlign={"left"}>
-                    <Text><b>{gameSettings.getTotalNumClues()} clues</b>, about {gameSettings.getEstimatedGameDuration()} minutes</Text>
-                    <Text className={"setting-description"}>
-                        Custom games don't count for the leaderboard
+                    <Text>
+                        <b>{gameSettings.getTotalNumClues()} clues</b>, about {gameSettings.getEstimatedGameDuration()} minutes
                     </Text>
+                    <Text className={"setting-description"}>Custom games don't count for the leaderboard</Text>
                 </Box>
 
                 {!isDisabled && (
-                    <Button onClick={emitGenerateCustomGame} isDisabled={gameSettings.isInvalid()} isLoading={isLoading} className={"primary-button"} size={"lg"} flexShrink={0}>
+                    <Button
+                        onClick={emitGenerateCustomGame}
+                        isDisabled={gameSettings.isInvalid()}
+                        isLoading={isLoading}
+                        className={"primary-button"}
+                        size={"lg"}
+                        flexShrink={0}
+                    >
                         Use these settings
                     </Button>
                 )}

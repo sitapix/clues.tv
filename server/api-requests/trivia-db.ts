@@ -1,4 +1,3 @@
-
 import dotenv from "dotenv";
 import { getEnumValues, getRandomChoice, type TriviaCategorySchema, TriviaClueDifficulty, type TriviaFinalClueSchema } from "jparty-shared";
 import { type Document, MongoClient, ObjectId } from "mongodb";
@@ -33,14 +32,14 @@ function getMinRequiredCluesPerDifficulty(clueDifficultyOrder: TriviaClueDifficu
 
 const CATEGORY_ID_CACHE_DURATION_MS = 10 * 60 * 1000;
 
-type CategoryIDCacheEntry = { idsPromise: Promise<ObjectId[]>, expirationTimeMs: number };
+type CategoryIDCacheEntry = { idsPromise: Promise<ObjectId[]>; expirationTimeMs: number };
 const categoryIDCache = new Map<string, CategoryIDCacheEntry>();
 
 function getCandidateCategoryIDs(client: MongoClient, minYear: number, maxYear: number, minRequiredCluesPerDifficulty: number) {
     const cacheKey = `${minYear}:${maxYear}:${minRequiredCluesPerDifficulty}`;
 
     const cachedEntry = categoryIDCache.get(cacheKey);
-    if (cachedEntry && (Date.now() < cachedEntry.expirationTimeMs)) {
+    if (cachedEntry && Date.now() < cachedEntry.expirationTimeMs) {
         return cachedEntry.idsPromise;
     }
 
@@ -55,13 +54,10 @@ function getCandidateCategoryIDs(client: MongoClient, minYear: number, maxYear: 
                 input: `$clues.${difficulty}`,
                 as: "clue",
                 cond: {
-                    $and: [
-                        { $gte: ["$$clue.year", minYear] },
-                        { $lte: ["$$clue.year", maxYear] }
-                    ]
+                    $and: [{ $gte: ["$$clue.year", minYear] }, { $lte: ["$$clue.year", maxYear] }]
                 }
             }
-        }
+        };
     }
 
     // build a filter to find categories that have enough clues at each difficulty to meet the specifications
@@ -69,14 +65,13 @@ function getCandidateCategoryIDs(client: MongoClient, minYear: number, maxYear: 
 
     for (const difficulty of getEnumValues(TriviaClueDifficulty)) {
         // i.e. a difficulty level is sure to have at least 3 clues in it if there's an element in its 2nd array position
-        minRequiredCluesMatch[`clues.${difficulty}.${minRequiredCluesPerDifficulty - 1}`] = { $exists: true }
+        minRequiredCluesMatch[`clues.${difficulty}.${minRequiredCluesPerDifficulty - 1}`] = { $exists: true };
     }
 
-    const idsPromise = categoryCollection.aggregate<{ _id: ObjectId }>([
-        { $set: clueYearFilter },
-        { $match: minRequiredCluesMatch },
-        { $project: { _id: 1 } }
-    ]).toArray().then(docs => docs.map(doc => doc._id));
+    const idsPromise = categoryCollection
+        .aggregate<{ _id: ObjectId }>([{ $set: clueYearFilter }, { $match: minRequiredCluesMatch }, { $project: { _id: 1 } }])
+        .toArray()
+        .then(docs => docs.map(doc => doc._id));
 
     idsPromise.catch(() => categoryIDCache.delete(cacheKey));
     categoryIDCache.set(cacheKey, { idsPromise: idsPromise, expirationTimeMs: Date.now() + CATEGORY_ID_CACHE_DURATION_MS });
@@ -97,7 +92,7 @@ export async function getRandomCategorySchema(minYear: number, maxYear: number, 
 
     const candidateIDs = await getCandidateCategoryIDs(client, minYear, maxYear, minRequiredCluesPerDifficulty);
 
-    for (let attempt = 0; (attempt < 3) && candidateIDs.length; attempt++) {
+    for (let attempt = 0; attempt < 3 && candidateIDs.length; attempt++) {
         const categoryID = getRandomChoice(candidateIDs);
         const categorySchema = await categoryCollection.findOne({ _id: categoryID });
         if (!categorySchema) {
@@ -107,7 +102,7 @@ export async function getRandomCategorySchema(minYear: number, maxYear: number, 
         let hasEnoughClues = true;
 
         for (const difficulty of getEnumValues(TriviaClueDifficulty)) {
-            const filteredClues = (categorySchema.clues[difficulty] || []).filter(clue => (clue.year >= minYear) && (clue.year <= maxYear));
+            const filteredClues = (categorySchema.clues[difficulty] || []).filter(clue => clue.year >= minYear && clue.year <= maxYear);
             categorySchema.clues[difficulty] = filteredClues;
 
             if (filteredClues.length < minRequiredCluesPerDifficulty) {
@@ -131,10 +126,9 @@ export async function getRandomFinalClueSchema(minYear: number, maxYear: number)
     const db = client.db(TRIVIA_DB_NAME);
     const finalClueCollection = db.collection<TriviaFinalClueSchema>(FINAL_CLUE_COLLECTION_NAME);
 
-    const [finalClueSchema] = await finalClueCollection.aggregate<TriviaFinalClueSchema>([
-        { $match: { year: { $gte: minYear, $lte: maxYear } } },
-        { $sample: { size: 1 } }
-    ]).toArray();
+    const [finalClueSchema] = await finalClueCollection
+        .aggregate<TriviaFinalClueSchema>([{ $match: { year: { $gte: minYear, $lte: maxYear } } }, { $sample: { size: 1 } }])
+        .toArray();
 
     if (!finalClueSchema) {
         debugLog(LogCategory.TriviaDatabase, `no final clues available between years: ${minYear} and ${maxYear}`, LogVerbosity.Verbose);

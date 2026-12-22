@@ -28,8 +28,11 @@ function startServerAudio() {
     return onServerEvents({
         [ServerSocket.UpdatePaused]: handleUpdatePaused,
         [HostServerSocket.PlayAudio]: (audioType: AudioType) => playSoundEffect(audioType),
-        [HostServerSocket.PlayVoice]: (voiceType: VoiceType, voiceLine: string, streamAudio?: boolean, voiceSpeed?: number) => speak(voiceType, voiceLine, voiceSpeed, streamAudio),
-        [HostServerSocket.UpdateVoiceType]: (voiceType: VoiceType) => { prepareVoice(voiceType).catch(console.error); }
+        [HostServerSocket.PlayVoice]: (voiceType: VoiceType, voiceLine: string, streamAudio?: boolean, voiceSpeed?: number) =>
+            speak(voiceType, voiceLine, voiceSpeed, streamAudio),
+        [HostServerSocket.UpdateVoiceType]: (voiceType: VoiceType) => {
+            prepareVoice(voiceType).catch(console.error);
+        }
     });
 }
 
@@ -38,7 +41,7 @@ function getMusic(sessionState: SessionState, clueBonus: TriviaClueBonus | undef
         return AudioType.LobbyMusic;
     }
 
-    const isThinking = isResponseWindowOpen && (sessionState === SessionState.ClueResponse) && (clueBonus === TriviaClueBonus.AllWager);
+    const isThinking = isResponseWindowOpen && sessionState === SessionState.ClueResponse && clueBonus === TriviaClueBonus.AllWager;
     return isThinking ? AudioType.ThinkingMusic : AudioType.GameMusic;
 }
 
@@ -65,13 +68,15 @@ export function useHostAudio(sessionState: SessionState, clueBonus: TriviaClueBo
     const unlockAudio = () => {
         playMusic(music);
         unlockVoiceAudio();
-    }
+    };
 
     return { isMuted, unlockAudio };
 }
 
 export function previewVoice(voiceType: VoiceType, voiceSpeed: number) {
-    prepareVoice(voiceType).then(() => speak(voiceType, VOICE_PREVIEW_LINE, voiceSpeed)).catch(console.error);
+    prepareVoice(voiceType)
+        .then(() => speak(voiceType, VOICE_PREVIEW_LINE, voiceSpeed))
+        .catch(console.error);
 }
 
 export function previewSoundEffects() {

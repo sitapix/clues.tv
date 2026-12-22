@@ -1,4 +1,3 @@
-
 import { LocalStorageKey } from "./ui-constants";
 
 export const DEFAULT_UI_SCALE = 100;
@@ -16,12 +15,12 @@ export function setIsBigScreen(isBig: boolean) {
     applyUIScale();
 }
 
-const getStorageKey = () => isBigScreen ? LocalStorageKey.BigScreenUIScale : LocalStorageKey.UIScale;
+const getStorageKey = () => (isBigScreen ? LocalStorageKey.BigScreenUIScale : LocalStorageKey.UIScale);
 
 export function getUIScale(): number {
     const storedScale = parseInt(localStorage[getStorageKey()]);
 
-    if (!isNaN(storedScale) && (storedScale >= MIN_UI_SCALE) && (storedScale <= MAX_UI_SCALE)) {
+    if (!isNaN(storedScale) && storedScale >= MIN_UI_SCALE && storedScale <= MAX_UI_SCALE) {
         return storedScale;
     }
 
@@ -42,5 +41,5 @@ export function applyUIScale() {
         return;
     }
 
-    document.documentElement.style.fontSize = (scale === DEFAULT_UI_SCALE) ? "" : `${scale}%`;
+    document.documentElement.style.fontSize = scale === DEFAULT_UI_SCALE ? "" : `${scale}%`;
 }

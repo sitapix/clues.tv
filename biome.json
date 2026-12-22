@@ -1,0 +1,51 @@
+{
+    "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+    "vcs": {
+        "enabled": true,
+        "clientKind": "git",
+        "useIgnoreFile": true,
+        "defaultBranch": "main"
+    },
+    "files": {
+        "includes": ["**", "!**/package-lock.json", "!**/*.md", "!client/public/favicon.svg", "!client/public/voices"]
+    },
+    "formatter": {
+        "indentStyle": "space",
+        "indentWidth": 4,
+        "lineWidth": 160
+    },
+    "javascript": {
+        "formatter": {
+            "quoteStyle": "double",
+            "arrowParentheses": "asNeeded",
+            "trailingCommas": "none"
+        }
+    },
+    "linter": {
+        "enabled": true,
+        "rules": {
+            "preset": "recommended",
+            "a11y": {
+                "useButtonType": "warn",
+                "useGenericFontNames": "warn",
+                "useIframeTitle": "warn"
+            },
+            "correctness": {
+                "useExhaustiveDependencies": "warn",
+                "useHookAtTopLevel": "warn",
+                "useJsxKeyInIterable": "warn"
+            },
+            "suspicious": {
+                "noArrayIndexKey": "warn",
+                "noAssignInExpressions": "warn",
+                "noDoubleEquals": "warn",
+                "noDuplicateProperties": "warn",
+                "noImplicitAnyLet": "warn",
+                "useIterableCallbackReturn": "warn"
+            }
+        }
+    },
+    "assist": {
+        "enabled": false
+    }
+}

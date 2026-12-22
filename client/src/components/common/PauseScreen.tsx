@@ -16,7 +16,7 @@ export default function PauseScreen() {
     const [isVisible, setIsVisible] = useState(false);
 
     const { pauseReason, isPlayer, isSpectator } = context;
-    const isInGame = (context.sessionState !== SessionState.Lobby) && (context.sessionState !== SessionState.GameOver);
+    const isInGame = context.sessionState !== SessionState.Lobby && context.sessionState !== SessionState.GameOver;
 
     useEffect(() => {
         if (!pauseReason) {
@@ -29,9 +29,9 @@ export default function PauseScreen() {
 
             // put away the keyboard
             (document.activeElement as HTMLElement | null)?.blur();
-        }
+        };
 
-        const timeout = setTimeout(show, (pauseReason === PauseReason.HostDisconnected) ? SHOW_DISCONNECTED_DELAY_MS : 0);
+        const timeout = setTimeout(show, pauseReason === PauseReason.HostDisconnected ? SHOW_DISCONNECTED_DELAY_MS : 0);
         return () => clearTimeout(timeout);
     }, [pauseReason]);
 
@@ -46,17 +46,22 @@ export default function PauseScreen() {
             return "The game will pick up right where it left off";
         }
 
-        return (isPlayer || isSpectator) ? "The host can resume it from the TV" : "Take your time. The clock is stopped";
-    }
+        return isPlayer || isSpectator ? "The host can resume it from the TV" : "Take your time. The clock is stopped";
+    };
 
     return (
         // a player's menu should always be within reach
         <Flex id={"pause-screen"} className={isPlayer ? "player-screen" : "monitor screen"} zIndex={isPlayer ? Layer.Bottom : Layer.Top} role={"status"}>
-            <Text className={"title-text"} fontSize={isPlayer ? "1.75em" : "4.5em"} lineHeight={1.2}>{isHostDisconnected ? "TV disconnected. Hang tight" : "Game paused"}</Text>
+            <Text className={"title-text"} fontSize={isPlayer ? "1.75em" : "4.5em"} lineHeight={1.2}>
+                {isHostDisconnected ? "TV disconnected. Hang tight" : "Game paused"}
+            </Text>
             <Text fontSize={isPlayer ? "1em" : "1.5em"}>{getDetail()}</Text>
 
-            {!isHostDisconnected && !isPlayer && !isSpectator &&
-                <Button onClick={() => socket.emit(HostSocket.UpdatePaused, false)} className={"resume-button"} size={"lg"} autoFocus>Resume</Button>}
+            {!isHostDisconnected && !isPlayer && !isSpectator && (
+                <Button onClick={() => socket.emit(HostSocket.UpdatePaused, false)} className={"resume-button"} size={"lg"} autoFocus>
+                    Resume
+                </Button>
+            )}
         </Flex>
     );
 }

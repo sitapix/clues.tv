@@ -1,4 +1,3 @@
-
 import { SessionTimeoutType, type SocketID } from "jparty-shared";
 
 // a short period of time where players may buzz in or respond. it's scheduled a little ahead of time, so that it opens on every screen at once.
@@ -50,7 +49,7 @@ export class ActionWindow {
 
     // buzzing in is a race, so it's normal for someone to be right on time
     get isOpenForBuzzing() {
-        return Date.now() >= (this.openTimeMs - ActionWindow.EARLY_TOLERANCE_MS);
+        return Date.now() >= this.openTimeMs - ActionWindow.EARLY_TOLERANCE_MS;
     }
 
     get times() {
@@ -59,11 +58,11 @@ export class ActionWindow {
 
     // how long to wait before we stop accepting actions. includes some extra time for the last ones to reach us
     get remainingMs() {
-        return (this.times.closeTimeMs - Date.now()) + ActionWindow.CLOSE_SLACK_MS;
+        return this.times.closeTimeMs - Date.now() + ActionWindow.CLOSE_SLACK_MS;
     }
 
     confirm(playerID: SocketID, windowID: number) {
-        if ((windowID !== this.id) || !this.unconfirmedPlayerIDs?.includes(playerID)) {
+        if (windowID !== this.id || !this.unconfirmedPlayerIDs?.includes(playerID)) {
             return;
         }
 
@@ -80,7 +79,7 @@ export class ActionWindow {
         this.unconfirmedPlayerIDs = undefined;
 
         const slowestConfirmationMs = Math.max(0, ...this.confirmationTimesMs.values());
-        const openDelayMs = Math.max(ActionWindow.MIN_OPEN_DELAY_MS, (slowestConfirmationMs / 2) + ActionWindow.OPEN_SLACK_MS);
+        const openDelayMs = Math.max(ActionWindow.MIN_OPEN_DELAY_MS, slowestConfirmationMs / 2 + ActionWindow.OPEN_SLACK_MS);
         const newOpenTimeMs = Date.now() + openDelayMs;
 
         if (newOpenTimeMs >= this.openTimeMs) {
@@ -96,7 +95,7 @@ export class ActionWindow {
     getReactionTimeMs(playerID: SocketID, claimedReactionTimeMs: unknown) {
         const latestReactionTimeMs = Math.max(Date.now() - this.openTimeMs, 0);
 
-        if ((typeof claimedReactionTimeMs !== "number") || !Number.isFinite(claimedReactionTimeMs)) {
+        if (typeof claimedReactionTimeMs !== "number" || !Number.isFinite(claimedReactionTimeMs)) {
             return latestReactionTimeMs;
         }
 
@@ -114,7 +113,7 @@ export class ActionWindow {
     }
 
     updatePlayerSocketID(oldPlayerID: SocketID, newPlayerID: SocketID) {
-        this.unconfirmedPlayerIDs = this.unconfirmedPlayerIDs?.map(playerID => (playerID === oldPlayerID) ? newPlayerID : playerID);
+        this.unconfirmedPlayerIDs = this.unconfirmedPlayerIDs?.map(playerID => (playerID === oldPlayerID ? newPlayerID : playerID));
 
         const confirmationTimeMs = this.confirmationTimesMs.get(oldPlayerID);
         if (confirmationTimeMs !== undefined) {

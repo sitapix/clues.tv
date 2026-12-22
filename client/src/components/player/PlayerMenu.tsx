@@ -1,13 +1,4 @@
-import {
-  Button,
-  Select,
-  Tabs,
-  TabList,
-  TabPanel,
-  TabPanels,
-  Tab,
-  useDisclosure,
-} from "@chakra-ui/react";
+import { Button, Select, Tabs, TabList, TabPanel, TabPanels, Tab, useDisclosure } from "@chakra-ui/react";
 import { getEnumName, getEnumValues, isEnumValue, PlayerState } from "jparty-shared";
 import { useState } from "react";
 
@@ -22,79 +13,71 @@ import { Layer } from "../../misc/ui-constants";
 import { useSession } from "../../session/session-context";
 
 export default function PlayerMenu() {
-  const context = useSession();
-  const { isOpen, onOpen, onClose } = useDisclosure();
-  const [tabIndex, setTabIndex] = useState(0);
+    const context = useSession();
+    const { isOpen, onOpen, onClose } = useDisclosure();
+    const [tabIndex, setTabIndex] = useState(0);
 
-  const debugPlayerStateSelect = (
-    <Select
-      value={context.sessionPlayers["socket1"]?.state}
-      _hover={{ opacity: 1 }}
-      onChange={(e) => {
-        const state = parseInt(e.target.value);
-        if (isEnumValue(PlayerState, state)) {
-          handleDebugCommand(DebugCommand.UpdatePlayerState, state);
-        }
-      }}
-    >
-      {getEnumValues(PlayerState).map((state) => (
-        <option key={state} value={state}>
-          {getEnumName(PlayerState, state)}
-        </option>
-      ))}
-    </Select>
-  );
-
-  const zIndex = context.debugMode ? Layer.Fixed : Layer.Middle;
-
-  return (
-    <>
-      <Button
-        onClick={onOpen}
-        zIndex={zIndex}
-        className={"menu-button"}
-      >
-        Menu
-      </Button>
-
-      <Tabs index={tabIndex} onChange={setTabIndex} variant={"unstyled"} isLazy>
-        <PlayerSheet
-          label={"Menu"}
-          isOpen={isOpen}
-          onClose={onClose}
-          header={
-            <TabList className={"player-sheet-tabs"}>
-              <Tab>Settings</Tab>
-              <Tab>Feedback</Tab>
-              <Tab>Credits</Tab>
-              {context.debugMode && <Tab>Debug</Tab>}
-            </TabList>
-          }
+    const debugPlayerStateSelect = (
+        <Select
+            value={context.sessionPlayers["socket1"]?.state}
+            _hover={{ opacity: 1 }}
+            onChange={e => {
+                const state = parseInt(e.target.value);
+                if (isEnumValue(PlayerState, state)) {
+                    handleDebugCommand(DebugCommand.UpdatePlayerState, state);
+                }
+            }}
         >
-          <TabPanels className={"player-sheet-body"}>
-            {[<PlayerSettings />, <MenuPanel_Feedback />, <MenuPanel_Credits />].map(
-              (panel, index) => (
-                <TabPanel key={index}>
-                  <FitScreen>{panel}</FitScreen>
-                </TabPanel>
-              )
-            )}
+            {getEnumValues(PlayerState).map(state => (
+                <option key={state} value={state}>
+                    {getEnumName(PlayerState, state)}
+                </option>
+            ))}
+        </Select>
+    );
 
-            {/* no player will ever see this one, so it's allowed to scroll */}
-            {context.debugMode && (
-              <TabPanel className={"debug-panel"}>
-                <Tabs>
-                  <TabPanels>
-                    <MenuPanel_Debug
-                      customDebugElement={debugPlayerStateSelect}
-                    />
-                  </TabPanels>
-                </Tabs>
-              </TabPanel>
-            )}
-          </TabPanels>
-        </PlayerSheet>
-      </Tabs>
-    </>
-  );
+    const zIndex = context.debugMode ? Layer.Fixed : Layer.Middle;
+
+    return (
+        <>
+            <Button onClick={onOpen} zIndex={zIndex} className={"menu-button"}>
+                Menu
+            </Button>
+
+            <Tabs index={tabIndex} onChange={setTabIndex} variant={"unstyled"} isLazy>
+                <PlayerSheet
+                    label={"Menu"}
+                    isOpen={isOpen}
+                    onClose={onClose}
+                    header={
+                        <TabList className={"player-sheet-tabs"}>
+                            <Tab>Settings</Tab>
+                            <Tab>Feedback</Tab>
+                            <Tab>Credits</Tab>
+                            {context.debugMode && <Tab>Debug</Tab>}
+                        </TabList>
+                    }
+                >
+                    <TabPanels className={"player-sheet-body"}>
+                        {[<PlayerSettings />, <MenuPanel_Feedback />, <MenuPanel_Credits />].map((panel, index) => (
+                            <TabPanel key={index}>
+                                <FitScreen>{panel}</FitScreen>
+                            </TabPanel>
+                        ))}
+
+                        {/* no player will ever see this one, so it's allowed to scroll */}
+                        {context.debugMode && (
+                            <TabPanel className={"debug-panel"}>
+                                <Tabs>
+                                    <TabPanels>
+                                        <MenuPanel_Debug customDebugElement={debugPlayerStateSelect} />
+                                    </TabPanels>
+                                </Tabs>
+                            </TabPanel>
+                        )}
+                    </TabPanels>
+                </PlayerSheet>
+            </Tabs>
+        </>
+    );
 }

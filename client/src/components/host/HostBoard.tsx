@@ -1,4 +1,3 @@
-
 import { Box, Center, Flex, Text } from "@chakra-ui/react";
 import { PlayerState, SessionState, TriviaRound } from "jparty-shared";
 import { useState } from "react";
@@ -24,9 +23,9 @@ export function getBoardPanelID(categoryIndex: number, clueIndex: number) {
 }
 
 interface HostBoardProps {
-    triviaRound: TriviaRound,
+    triviaRound: TriviaRound;
     // dollar values appear a few at a time at the start of a round
-    fill: boolean
+    fill: boolean;
 }
 
 export default function HostBoard({ triviaRound, fill }: HostBoardProps) {
@@ -51,14 +50,20 @@ export default function HostBoard({ triviaRound, fill }: HostBoardProps) {
     const BoardPanel = (content: string | number, categoryIndex: number, panelIndex: number) => {
         return (
             <Box
-                key={`category-${categoryIndex}-${panelIndex}`} id={getBoardPanelID(categoryIndex, panelIndex - 1)} className={"board-panel-wrapper"}
-                height={boardPanelHeight} width={boardPanelWidth}>
-
+                key={`category-${categoryIndex}-${panelIndex}`}
+                id={getBoardPanelID(categoryIndex, panelIndex - 1)}
+                className={"board-panel-wrapper"}
+                height={boardPanelHeight}
+                width={boardPanelWidth}
+            >
                 <Box onClick={() => handleDebugCommand(DebugCommand.SelectClue, categoryIndex, panelIndex - 1)} className={"board-panel screen"}>
-                    {(typeof content === "number") ? (
-                        <Box className={fill ? "board-value-fill" : undefined} height={"100%"} width={"100%"}
-                            style={{ animationDelay: `${fillDelaysMs[(categoryIndex * numPanels) + panelIndex]}ms` }}>
-
+                    {typeof content === "number" ? (
+                        <Box
+                            className={fill ? "board-value-fill" : undefined}
+                            height={"100%"}
+                            width={"100%"}
+                            style={{ animationDelay: `${fillDelaysMs[(categoryIndex * numPanels) + panelIndex]}ms` }}
+                        >
                             <FitText text={`${content}`} maxFontSizeEm={5} minFontSizeEm={1}>
                                 <FormattedDollarValue value={content} />
                             </FitText>
@@ -68,8 +73,8 @@ export default function HostBoard({ triviaRound, fill }: HostBoardProps) {
                     )}
                 </Box>
             </Box>
-        )
-    }
+        );
+    };
 
     return (
         <>
@@ -83,12 +88,16 @@ export default function HostBoard({ triviaRound, fill }: HostBoardProps) {
                                 // the first panel is the top of this category's column, which displays the category name
                                 if (panelIndex === 0) {
                                     // (which stays blank until every category has been introduced)
-                                    return BoardPanel((!triviaCategory || triviaCategory.completed || readingCategoryNames) ? "" : triviaCategory.name, categoryIndex, panelIndex);
+                                    return BoardPanel(
+                                        !triviaCategory || triviaCategory.completed || readingCategoryNames ? "" : triviaCategory.name,
+                                        categoryIndex,
+                                        panelIndex
+                                    );
                                 }
 
                                 const triviaClue = triviaCategory?.clues[panelIndex - 1];
 
-                                return BoardPanel((!triviaClue || triviaClue.completed) ? "" : triviaClue.value, categoryIndex, panelIndex);
+                                return BoardPanel(!triviaClue || triviaClue.completed ? "" : triviaClue.value, categoryIndex, panelIndex);
                             })}
                         </Box>
                     );

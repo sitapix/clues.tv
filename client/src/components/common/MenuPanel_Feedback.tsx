@@ -12,25 +12,19 @@ function useFeedback() {
     const emitSubmitFeedback = () => {
         const feedback: Feedback = {
             type: FeedbackType.Suggestion,
-            message: feedbackMessage,
+            message: feedbackMessage
         };
 
         setIsLoading(true);
 
-        socket
-            .timeout(15000)
-            .emit(
-                ClientSocket.SubmitFeedback,
-                feedback,
-                (error: Error | null, success: boolean) => {
-                    setIsLoading(false);
+        socket.timeout(15000).emit(ClientSocket.SubmitFeedback, feedback, (error: Error | null, success: boolean) => {
+            setIsLoading(false);
 
-                    // if it didn't work, let them try again without having to retype it
-                    if (!error && success) {
-                        setFeedbackMessage("");
-                    }
-                }
-            );
+            // if it didn't work, let them try again without having to retype it
+            if (!error && success) {
+                setFeedbackMessage("");
+            }
+        });
     };
 
     return { feedbackMessage, setFeedbackMessage, isLoading, emitSubmitFeedback };
@@ -42,10 +36,28 @@ export default function MenuPanel_Feedback() {
     return (
         <>
             <Text className={"setting-name"}>Found a bug? Have an idea?</Text>
-            <Textarea aria-label={"Your feedback"} maxLength={2000} value={feedbackMessage} onChange={(e) => setFeedbackMessage(e.target.value)}
-                marginTop={"0.6em"} minHeight={"8em"} resize={"none"} />
-            <Button onClick={emitSubmitFeedback} isDisabled={!feedbackMessage.trim()} isLoading={isLoading} className={"primary-button"} size={"lg"} marginTop={"0.75em"}>Send</Button>
-            <Link href={KNOWN_ISSUES_LINK} isExternal className={"muted-text"} textDecoration={"underline"} padding={"0.75em"} marginTop={"0.5em"}>See known issues</Link>
+            <Textarea
+                aria-label={"Your feedback"}
+                maxLength={2000}
+                value={feedbackMessage}
+                onChange={e => setFeedbackMessage(e.target.value)}
+                marginTop={"0.6em"}
+                minHeight={"8em"}
+                resize={"none"}
+            />
+            <Button
+                onClick={emitSubmitFeedback}
+                isDisabled={!feedbackMessage.trim()}
+                isLoading={isLoading}
+                className={"primary-button"}
+                size={"lg"}
+                marginTop={"0.75em"}
+            >
+                Send
+            </Button>
+            <Link href={KNOWN_ISSUES_LINK} isExternal className={"muted-text"} textDecoration={"underline"} padding={"0.75em"} marginTop={"0.5em"}>
+                See known issues
+            </Link>
         </>
     );
 }

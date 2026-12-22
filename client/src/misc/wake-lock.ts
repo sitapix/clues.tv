@@ -24,15 +24,13 @@ export function useWakeLock(isEnabled: boolean) {
 
                 if (isMounted) {
                     wakeLock = newWakeLock;
-                }
-                else {
+                } else {
                     newWakeLock.release();
                 }
-            }
-            catch (e) {
+            } catch (e) {
                 // low power mode doesn't allow it. there's nothing that we can do about that
             }
-        }
+        };
 
         requestWakeLock();
         document.addEventListener("visibilitychange", requestWakeLock);
@@ -41,6 +39,6 @@ export function useWakeLock(isEnabled: boolean) {
             isMounted = false;
             document.removeEventListener("visibilitychange", requestWakeLock);
             wakeLock?.release();
-        }
+        };
     }, [isEnabled]);
 }

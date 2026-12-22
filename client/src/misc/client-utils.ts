@@ -13,7 +13,7 @@ export function formatPlayerName(name: string) {
 // e.g. 1st, 2nd, 3rd, 11th
 export function formatOrdinal(value: number) {
     const lastTwoDigits = value % 100;
-    const suffix = ((lastTwoDigits >= 11) && (lastTwoDigits <= 13)) ? "th" : (["th", "st", "nd", "rd"][value % 10] || "th");
+    const suffix = lastTwoDigits >= 11 && lastTwoDigits <= 13 ? "th" : ["th", "st", "nd", "rd"][value % 10] || "th";
     return `${value}${suffix}`;
 }
 

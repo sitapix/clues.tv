@@ -1,4 +1,3 @@
-
 import { MAX_EARNED_REVERSAL_SCORE_FOR_LEADERBOARD } from "./leaderboard-constants";
 import { Player } from "./session-constants";
 import { TriviaClueDecisionInfo } from "./trivia-game";
@@ -14,7 +13,7 @@ export function getNumRequiredReversalVotes(numConnectedPlayers: number) {
 
 // a decision may only be reversed once, and final wagers stand
 export function canReverseDecision(info: TriviaClueDecisionInfo) {
-    return !info.isReversal && (info.decision !== TriviaClueDecision.NeedsMoreDetail) && (info.clue.bonus !== TriviaClueBonus.AllWager);
+    return !info.isReversal && info.decision !== TriviaClueDecision.NeedsMoreDetail && info.clue.bonus !== TriviaClueBonus.AllWager;
 }
 
 // only the normal preset plays by the same rules as everyone else on the leaderboard
@@ -26,10 +25,12 @@ export function countsForLeaderboard(preset: TriviaGameSettingsPreset) {
 export function wouldReversalDisqualify(player: Player) {
     const info = player.clueDecisionInfo;
 
-    if (!player.isLeaderboardGame || !info || (info.decision !== TriviaClueDecision.Incorrect)) {
+    if (!player.isLeaderboardGame || !info || info.decision !== TriviaClueDecision.Incorrect) {
         return false;
     }
 
-    return (player.earnedReversalScore <= MAX_EARNED_REVERSAL_SCORE_FOR_LEADERBOARD) &&
-        ((player.earnedReversalScore + info.clueValue) > MAX_EARNED_REVERSAL_SCORE_FOR_LEADERBOARD);
+    return (
+        player.earnedReversalScore <= MAX_EARNED_REVERSAL_SCORE_FOR_LEADERBOARD &&
+        player.earnedReversalScore + info.clueValue > MAX_EARNED_REVERSAL_SCORE_FOR_LEADERBOARD
+    );
 }

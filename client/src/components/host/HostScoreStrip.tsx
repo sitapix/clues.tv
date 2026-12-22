@@ -39,7 +39,7 @@ export default function HostScoreStrip() {
 
         for (const { clientID, score } of players) {
             const previousScore = scoresRef.current[clientID];
-            if ((previousScore !== undefined) && (previousScore !== score)) {
+            if (previousScore !== undefined && previousScore !== score) {
                 newChanges[clientID] = score - previousScore;
             }
         }
@@ -74,18 +74,24 @@ export default function HostScoreStrip() {
                 const index = visibleOrder.indexOf(player.clientID);
                 const score = scores[player.clientID] ?? player.score;
                 const change = changes[player.clientID];
-                const isSpotlight = (player.clientID === spotlightClientID) && (context.sessionState !== SessionState.PromptClueSelection);
+                const isSpotlight = player.clientID === spotlightClientID && context.sessionState !== SessionState.PromptClueSelection;
 
                 return (
-                    <Box key={player.clientID} className={`host-score ${isSpotlight ? "spotlight" : ""}`} opacity={player.connected ? 1 : 0.5}
-                        style={{ width: cellWidth, left: `calc(50% + ${index - (players.length / 2)} * ${cellWidth})` }}>
-
+                    <Box
+                        key={player.clientID}
+                        className={`host-score ${isSpotlight ? "spotlight" : ""}`}
+                        opacity={player.connected ? 1 : 0.5}
+                        style={{ width: cellWidth, left: `calc(50% + ${index - players.length / 2} * ${cellWidth})` }}
+                    >
                         <span className={"host-score-name"}>{formatPlayerName(player.name)}</span>
-                        <span key={score} className={`host-score-value score-text ${(score < 0) ? "negative" : ""} ${change ? "changed" : ""}`}>{formatDollarValueString(score)}</span>
+                        <span key={score} className={`host-score-value score-text ${score < 0 ? "negative" : ""} ${change ? "changed" : ""}`}>
+                            {formatDollarValueString(score)}
+                        </span>
 
                         {!!change && (
-                            <span className={`host-score-change score-text ${(change > 0) ? "correct" : "incorrect"}`}>
-                                {(change > 0) ? "+" : ""}{formatDollarValueString(change)}
+                            <span className={`host-score-change score-text ${change > 0 ? "correct" : "incorrect"}`}>
+                                {change > 0 ? "+" : ""}
+                                {formatDollarValueString(change)}
                             </span>
                         )}
                     </Box>

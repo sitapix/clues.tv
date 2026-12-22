@@ -1,4 +1,3 @@
-
 import { ServerSocket, type SocketID, VoiceType } from "jparty-shared";
 
 import type { Audience } from "./audience.js";
@@ -16,7 +15,7 @@ const games = new Map<string, GameFlow>();
 // every once in a while, check our sessions and delete any stale ones
 setInterval(() => {
     for (const [sessionName, { session, broadcast }] of games) {
-        if ((Date.now() - session.lastUpdatedTimeMs) <= SESSION_EXPIRATION_PERIOD_MS) {
+        if (Date.now() - session.lastUpdatedTimeMs <= SESSION_EXPIRATION_PERIOD_MS) {
             continue;
         }
 

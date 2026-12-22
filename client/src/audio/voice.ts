@@ -28,11 +28,9 @@ onVolumeChange(applyVoiceVolume);
 export function speak(voiceType: VoiceType, voiceLine: string, voiceSpeed: number = DEFAULT_VOICE_SPEED, streamAudio: boolean = false) {
     if (streamAudio) {
         playOpenAIVoice(voiceType, voiceLine, voiceSpeed);
-    }
-    else if (voiceType === VoiceType.LocalFeminine) {
+    } else if (voiceType === VoiceType.LocalFeminine) {
         playLocalVoice(voiceLine, voiceSpeed);
-    }
-    else {
+    } else {
         playSpeechSynthesisVoice(voiceType, voiceLine, voiceSpeed);
     }
 }
@@ -125,8 +123,7 @@ async function playLocalVoice(voiceLine: string, voiceSpeed: number) {
 
         localVoiceObjectURL = URL.createObjectURL(audioBlob);
         playVoiceAudio(localVoiceObjectURL, voiceLine, voiceSpeed, playFallbackVoice);
-    }
-    catch (e) {
+    } catch (e) {
         if (voiceToken === currentVoiceToken) {
             console.error(e);
             playFallbackVoice();
@@ -140,7 +137,7 @@ function playVoiceAudio(src: string, voiceLine: string, voiceSpeed: number, play
 
     audio.onended = () => {
         socket.emit(HostSocket.UpdateVoiceDuration, voiceLine, 0);
-    }
+    };
 
     audio.onerror = playFallbackVoice;
 
@@ -176,7 +173,7 @@ function playSpeechSynthesisVoiceInternal(voiceType: VoiceType, voiceLine: strin
 
     // if we can't speak, don't tell the server that we're done. it'll wait for about as long as it takes to read this line instead
     const voice = getSpeechSynthesisVoice(voiceType);
-    if (!voice || (retryCount >= MAX_UTTERANCE_RETRIES)) {
+    if (!voice || retryCount >= MAX_UTTERANCE_RETRIES) {
         return;
     }
 
@@ -188,14 +185,14 @@ function playSpeechSynthesisVoiceInternal(voiceType: VoiceType, voiceLine: strin
     utterance.onstart = () => {
         utteranceStarted = true;
         clearInterval(utteranceStartedInterval);
-    }
+    };
     utterance.onend = () => {
         // this utterance has ended so our new duration should be... nothing cause we're done!
         socket.emit(HostSocket.UpdateVoiceDuration, voiceLine, 0);
-    }
-    utterance.onerror = (e) => {
+    };
+    utterance.onerror = e => {
         console.log(e);
-    }
+    };
 
     utteranceStartedInterval = setInterval(() => {
         if (!utteranceStarted) {

@@ -14,6 +14,8 @@
         "debug": "cross-env DEBUG_MODE=true tsx server/controller.ts",
         "prod": "tsx server/controller.ts",
         "test": "tsx --test tests/*.test.ts",
+        "lint": "biome check .",
+        "format": "biome format --write .",
         "update-trivia-db": "tsx server/api-requests/trivia-db-utils.ts"
     },
     "dependencies": {
@@ -41,6 +43,7 @@
         "node": ">=22"
     },
     "devDependencies": {
+        "@biomejs/biome": "2.6.11",
         "socket.io-client": "^4.8.4"
     }
 }

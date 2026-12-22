@@ -20,7 +20,9 @@
     overflow-wrap: anywhere;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
-    transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
+    transition:
+        transform 0.08s ease-out,
+        box-shadow 0.08s ease-out;
 }
 
 .buzzer.armed {

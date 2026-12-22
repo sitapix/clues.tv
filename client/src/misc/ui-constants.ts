@@ -1,4 +1,3 @@
-
 import { FeedbackType, SessionAnnouncement, TriviaClueBonus, TriviaRoundType } from "jparty-shared";
 
 export const LocalStorageKey = {
@@ -13,7 +12,7 @@ export const LocalStorageKey = {
     PlayerName: "playerName"
 } as const;
 
-export type LocalStorageKey = typeof LocalStorageKey[keyof typeof LocalStorageKey];
+export type LocalStorageKey = (typeof LocalStorageKey)[keyof typeof LocalStorageKey];
 
 // z-index values for UI components
 export const Layer = {
@@ -24,7 +23,7 @@ export const Layer = {
     ServerMessageAlert: "99999"
 } as const;
 
-export type Layer = typeof Layer[keyof typeof Layer];
+export type Layer = (typeof Layer)[keyof typeof Layer];
 
 export const JARCHIVE_LINK = "https://j-archive.com";
 export const SOURCE_CODE_LINK = "https://github.com/sitapix/jparty";
@@ -33,21 +32,21 @@ export const KNOWN_ISSUES_LINK = "https://github.com/sitapix/jparty/blob/main/do
 
 export const TRIVIA_ROUND_TYPE_DISPLAY_NAMES: Record<TriviaRoundType, string> = {
     [TriviaRoundType.Standard]: "Standard"
-}
+};
 
 export const TRIVIA_CLUE_BONUS_DISPLAY_NAMES: Record<TriviaClueBonus, string> = {
     [TriviaClueBonus.None]: "None",
     [TriviaClueBonus.Wager]: "Daily Double",
     [TriviaClueBonus.AllWager]: "Final wager",
     [TriviaClueBonus.AllPlay]: "All play"
-}
+};
 
 export const TRIVIA_CLUE_BONUS_DESCRIPTIONS: Record<TriviaClueBonus, string> = {
     [TriviaClueBonus.None]: "A normal clue without any bonuses",
     [TriviaClueBonus.Wager]: "Whoever picks it wagers first",
     [TriviaClueBonus.AllWager]: "Everyone above $0 wagers first",
     [TriviaClueBonus.AllPlay]: "Everyone answers, and nobody loses money"
-}
+};
 
 export const SESSION_ANNOUNCEMENT_MESSAGES: Record<SessionAnnouncement, string> = {
     [SessionAnnouncement.StartGame]: "",
@@ -58,12 +57,12 @@ export const SESSION_ANNOUNCEMENT_MESSAGES: Record<SessionAnnouncement, string> 
     [SessionAnnouncement.StartRound]: "Double Jparty!",
     [SessionAnnouncement.StartFinalRound]: "Final round!",
     [SessionAnnouncement.GameOver]: "Game over!"
-}
+};
 
 export const FEEDBACK_TYPE_DISPLAY_NAMES: Record<FeedbackType, string> = {
     [FeedbackType.Bug]: "Report a bug",
     [FeedbackType.TriviaData]: "Report bad trivia data",
     [FeedbackType.Suggestion]: "Make a suggestion/comment"
-}
+};
 
 // todo: make the game settings presets use a list like this

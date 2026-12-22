@@ -1,6 +1,12 @@
-
 import {
-    AttemptReconnectResult, ClientSocket, getEnumName, HostServerSocket, LeaderboardType, ServerSocket, ServerSocketMessage, type UntrustedEventArgs
+    AttemptReconnectResult,
+    ClientSocket,
+    getEnumName,
+    HostServerSocket,
+    LeaderboardType,
+    ServerSocket,
+    ServerSocketMessage,
+    type UntrustedEventArgs
 } from "jparty-shared";
 
 import { GameFlow } from "./game-flow.js";
@@ -13,7 +19,7 @@ import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 
 export function getSocketGame(socket: GameSocket) {
     const { sessionName } = socket.data;
-    return (sessionName === undefined) ? undefined : getGame(sessionName);
+    return sessionName === undefined ? undefined : getGame(sessionName);
 }
 
 export function enterRoom(socket: GameSocket, sessionName: string) {
@@ -37,7 +43,7 @@ export function runSafely(socket: GameSocket, callback: () => unknown) {
     const handleError = (e: unknown) => {
         console.error(e);
         socket.emit(ServerSocket.Message, new ServerSocketMessage("Something went wrong. Please try again", true));
-    }
+    };
 
     try {
         const result = callback();
@@ -45,19 +51,20 @@ export function runSafely(socket: GameSocket, callback: () => unknown) {
         if (result instanceof Promise) {
             result.catch(handleError);
         }
-    }
-    catch (e) {
+    } catch (e) {
         handleError(e);
     }
 }
 
 export async function emitLeaderboardUpdate(socket: GameSocket) {
-    await Promise.all(Object.values(LeaderboardType).map(async (type) => {
-        const [players, stats] = await Promise.all([getLeaderboardPlayers(type), getLeaderboardStats(type)]);
+    await Promise.all(
+        Object.values(LeaderboardType).map(async type => {
+            const [players, stats] = await Promise.all([getLeaderboardPlayers(type), getLeaderboardStats(type)]);
 
-        socket.emit(HostServerSocket.UpdateLeaderboardPlayers, type, players);
-        socket.emit(HostServerSocket.UpdateLeaderboardStats, type, stats);
-    }));
+            socket.emit(HostServerSocket.UpdateLeaderboardPlayers, type, players);
+            socket.emit(HostServerSocket.UpdateLeaderboardStats, type, stats);
+        })
+    );
 }
 
 export function joinAsHost(socket: GameSocket, game: GameFlow) {
@@ -79,8 +86,7 @@ export function handleDisconnect(socket: GameSocket) {
     runSafely(socket, () => {
         if (game.session.players[socket.id]) {
             game.disconnectPlayer(socket.id);
-        }
-        else {
+        } else {
             game.disconnectHost(socket.id);
         }
 
@@ -89,11 +95,19 @@ export function handleDisconnect(socket: GameSocket) {
 }
 
 export function handleAttemptReconnect(socket: GameSocket, ...[sessionName, clientID, callback]: UntrustedEventArgs<typeof ClientSocket.AttemptReconnect>) {
-    debugLog(LogCategory.ClientConnection, `socket ID (${socket.id}), client ID (${clientID}), attempting to reconnect to session: ${sessionName}`, LogVerbosity.VeryVerbose);
+    debugLog(
+        LogCategory.ClientConnection,
+        `socket ID (${socket.id}), client ID (${clientID}), attempting to reconnect to session: ${sessionName}`,
+        LogVerbosity.VeryVerbose
+    );
 
     runSafely(socket, () => {
         const result = attemptReconnect(socket, sessionName, clientID);
-        debugLog(LogCategory.ClientConnection, `finished reconnection attempt with result: ${getEnumName(AttemptReconnectResult, result)}`, LogVerbosity.VeryVerbose);
+        debugLog(
+            LogCategory.ClientConnection,
+            `finished reconnection attempt with result: ${getEnumName(AttemptReconnectResult, result)}`,
+            LogVerbosity.VeryVerbose
+        );
 
         if (typeof callback === "function") {
             callback(result);
@@ -102,12 +116,12 @@ export function handleAttemptReconnect(socket: GameSocket, ...[sessionName, clie
 }
 
 function attemptReconnect(socket: GameSocket, sessionName: unknown, clientID: unknown) {
-    const game = (typeof sessionName === "string") ? getGame(sessionName) : undefined;
+    const game = typeof sessionName === "string" ? getGame(sessionName) : undefined;
     if (!game) {
         return AttemptReconnectResult.StaleSession;
     }
 
-    if ((typeof clientID !== "string") || !clientID) {
+    if (typeof clientID !== "string" || !clientID) {
         return AttemptReconnectResult.InvalidClientID;
     }
 
@@ -118,7 +132,7 @@ function attemptReconnect(socket: GameSocket, sessionName: unknown, clientID: un
     }
 
     // clients ask for a refresh anytime they suspect they might have missed something. if they're still connected: only they need to hear about it
-    if ((getSocketGame(socket) === game) && (session.hosts[socket.id]?.connected || session.players[socket.id]?.connected)) {
+    if (getSocketGame(socket) === game && (session.hosts[socket.id]?.connected || session.players[socket.id]?.connected)) {
         game.sync(socket.id);
         return AttemptReconnectResult.AlreadyConnected;
     }

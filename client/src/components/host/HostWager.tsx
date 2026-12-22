@@ -1,4 +1,3 @@
-
 import { Box, Text } from "@chakra-ui/react";
 import { PlayerResponseType, TriviaCategory, TriviaClue } from "jparty-shared";
 
@@ -10,10 +9,10 @@ import { useClueView } from "../../session/session-context";
 import "../../style/components/HostWager.css";
 
 interface HostWagerProps {
-    triviaCategory: TriviaCategory,
-    triviaClue: TriviaClue,
-    numSubmittedResponders?: number,
-    numResponders?: number
+    triviaCategory: TriviaCategory;
+    triviaClue: TriviaClue;
+    numSubmittedResponders?: number;
+    numResponders?: number;
 }
 
 export default function HostWager({ triviaCategory, triviaClue, numSubmittedResponders, numResponders }: HostWagerProps) {
@@ -21,15 +20,22 @@ export default function HostWager({ triviaCategory, triviaClue, numSubmittedResp
 
     return (
         <Box id={"wager"}>
-            <Text fontSize={"2em"} flexShrink={0}>The category is</Text>
+            <Text fontSize={"2em"} flexShrink={0}>
+                The category is
+            </Text>
 
             <Box id={"wager-category"}>
                 <FitText text={triviaCategory.name} maxFontSizeEm={10} minFontSizeEm={2} className={"category-text"} />
             </Box>
 
             <Box height={"7.5em"} flexShrink={0}>
-                <ResponderInfo triviaClue={triviaClue} responder={spotlightResponder} responseType={PlayerResponseType.Wager}
-                    numSubmittedResponders={numSubmittedResponders} numResponders={numResponders} />
+                <ResponderInfo
+                    triviaClue={triviaClue}
+                    responder={spotlightResponder}
+                    responseType={PlayerResponseType.Wager}
+                    numSubmittedResponders={numSubmittedResponders}
+                    numResponders={numResponders}
+                />
             </Box>
 
             <HostScoreStrip />

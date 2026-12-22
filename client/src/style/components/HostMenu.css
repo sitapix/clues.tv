@@ -57,7 +57,10 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
 
 .host-panel button,
 #host-buttons button {
-    transition: transform 0.12s ease-out, opacity 0.12s ease-out, background-color 0.12s ease-out;
+    transition:
+        transform 0.12s ease-out,
+        opacity 0.12s ease-out,
+        background-color 0.12s ease-out;
 }
 
 .host-panel button:active:not(:disabled):not([role="tab"]) {
@@ -473,4 +476,3 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
         min-height: 0;
     }
 }
-

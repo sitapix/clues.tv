@@ -1,6 +1,6 @@
 import { extendTheme } from "@chakra-ui/react";
 
-const FONT_FAMILY = "\"Merriweather Variable\", Georgia, serif";
+const FONT_FAMILY = '"Merriweather Variable", Georgia, serif';
 
 // the same blues that are used on the board (see the variables in index.css)
 export const theme = extendTheme({

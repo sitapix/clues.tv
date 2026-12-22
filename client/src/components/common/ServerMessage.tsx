@@ -1,4 +1,3 @@
-
 import { Alert, AlertIcon, AlertDescription, CloseButton } from "@chakra-ui/react";
 import { ServerSocket, ServerSocketMessage } from "jparty-shared";
 import { useEffect, useRef, useState } from "react";
@@ -24,18 +23,18 @@ export default function ServerMessage() {
         return () => {
             clearTimeout(hideServerMessageTimeoutRef.current);
             socket.off(ServerSocket.Message, handleServerMessage);
-        }
+        };
     }, []);
 
     const handleServerMessage = (serverMessage: ServerSocketMessage) => {
         setServerMessage(serverMessage);
         clearTimeout(hideServerMessageTimeoutRef.current);
         hideServerMessageTimeoutRef.current = setTimeout(hideServerMessage, SERVER_MESSAGE_LIFETIME_MS);
-    }
+    };
 
     const hideServerMessage = () => {
         setServerMessage(undefined);
-    }
+    };
 
     if (!serverMessage) {
         return null;

@@ -1,7 +1,17 @@
-
 import {
-    AttemptReconnectResult, AudioType, countsForLeaderboard, getEnumName, getSortedSessionPlayerIDs, HostServerSocket, PauseReason, SessionAnnouncement,
-    SessionState, SessionTimeoutType, type SocketID, TriviaClueBonus, VoiceLineType
+    AttemptReconnectResult,
+    AudioType,
+    countsForLeaderboard,
+    getEnumName,
+    getSortedSessionPlayerIDs,
+    HostServerSocket,
+    PauseReason,
+    SessionAnnouncement,
+    SessionState,
+    SessionTimeoutType,
+    type SocketID,
+    TriviaClueBonus,
+    VoiceLineType
 } from "jparty-shared";
 
 import type { Audience } from "./audience.js";
@@ -32,7 +42,11 @@ export class GameFlow {
 
     private stage: Stage;
 
-    constructor(readonly session: Session, audience: Audience, judgeResponse?: JudgeResponse) {
+    constructor(
+        readonly session: Session,
+        audience: Audience,
+        judgeResponse?: JudgeResponse
+    ) {
         this.broadcast = new Broadcast(session, audience);
         this.stage = new Stage(session, this.broadcast, (error, clientID) => this.handleError(error, clientID));
         this.clue = new ClueFlow(session, this.broadcast, this.stage, judgeResponse);
@@ -48,7 +62,7 @@ export class GameFlow {
         const { preparation } = session;
 
         // getting a game ready takes a moment, so make sure an impatient second tap doesn't start another one
-        if ((session.state !== SessionState.Lobby) || preparation.isLocked || !session.getConnectedPlayerIDs().length) {
+        if (session.state !== SessionState.Lobby || preparation.isLocked || !session.getConnectedPlayerIDs().length) {
             return false;
         }
 
@@ -56,14 +70,13 @@ export class GameFlow {
 
         try {
             triviaGame = await preparation.takeGame();
-        }
-        catch (e) {
+        } catch (e) {
             this.handleError(e, clientID, "Couldn't find enough clues for a game with those settings. Try a wider range of years");
             this.broadcast.gamePreview();
             return false;
         }
 
-        if (!triviaGame || this.stage.isClosed || (session.state !== SessionState.Lobby)) {
+        if (!triviaGame || this.stage.isClosed || session.state !== SessionState.Lobby) {
             return false;
         }
 
@@ -124,7 +137,7 @@ export class GameFlow {
 
         // internal errors don't mean anything to players, so only show them while debugging
         let message = userMessage || (isGameInProgress ? GAME_IN_PROGRESS_ERROR_MESSAGE : DEFAULT_ERROR_MESSAGE);
-        if (process.env.DEBUG_MODE && (error instanceof Error)) {
+        if (process.env.DEBUG_MODE && error instanceof Error) {
             message = error.message;
         }
 
@@ -167,8 +180,7 @@ export class GameFlow {
 
         if (shouldPause) {
             this.stage.pause(reason);
-        }
-        else {
+        } else {
             this.stage.resume(reason);
 
             // everyone may have confirmed the current window while we were paused
@@ -212,8 +224,7 @@ export class GameFlow {
 
         if (isNewPlayer) {
             session.connectPlayer(playerID, clientID, playerName);
-        }
-        else if (existingPlayer) {
+        } else if (existingPlayer) {
             existingPlayer.name = playerName;
         }
 
@@ -229,7 +240,7 @@ export class GameFlow {
         session.promptGameStarter();
 
         // if the session is waiting for a clue selection, and this newly joined player is the only one here... they need to select a clue
-        if (session.isWaitingForClueSelection && (session.getConnectedPlayerIDs().length === 1)) {
+        if (session.isWaitingForClueSelection && session.getConnectedPlayerIDs().length === 1) {
             session.resetClueSelection();
             session.promptClueSelection();
             this.startClueSelectionNudges();
@@ -297,7 +308,7 @@ export class GameFlow {
         const numCategories = session.getCurrentRound()?.settings.numCategories || 0;
 
         for (; session.readingCategoryIndex < numCategories; session.readingCategoryIndex++) {
-            const isFillingBoard = (session.readingCategoryIndex === 0) && (session.roundIndex > 0);
+            const isFillingBoard = session.readingCategoryIndex === 0 && session.roundIndex > 0;
 
             broadcast.toHosts(HostServerSocket.UpdateReadingCategoryIndex, session.readingCategoryIndex);
             stage.playVoiceLine(VoiceLineType.ReadCategoryName, isFillingBoard ? BOARD_FILL_VOICE_DELAY_MS : 0);
@@ -333,8 +344,7 @@ export class GameFlow {
 
         if (this.session.state === SessionState.GameOver) {
             await this.finishGame();
-        }
-        else {
+        } else {
             await this.startRound();
         }
     }
@@ -448,8 +458,7 @@ export class GameFlow {
     private async moveOnToNextClue() {
         if (this.lastCluePosition) {
             await this.playLastClue();
-        }
-        else {
+        } else {
             this.promptClueSelection();
         }
     }
@@ -516,27 +525,29 @@ export class GameFlow {
         const { session } = this;
         const round = session.getCurrentRound();
 
-        round?.categories.slice(1).forEach((category, index) => category.clues.forEach((clue, clueIndex) => {
-            if (clue.bonus === TriviaClueBonus.Wager) {
-                session.wagerBonusCount++;
-            }
+        round?.categories.slice(1).forEach((category, index) =>
+            category.clues.forEach((clue, clueIndex) => {
+                if (clue.bonus === TriviaClueBonus.Wager) {
+                    session.wagerBonusCount++;
+                }
 
-            round.setClueCompleted(index + 1, clueIndex);
-        }));
+                round.setClueCompleted(index + 1, clueIndex);
+            })
+        );
     }
 
     skipToRound(roundIndex: number, completeBoard: boolean = false) {
         const { session } = this;
 
         // only skip forward
-        if (!session.isGameInProgress || !session.triviaGame || (roundIndex <= session.roundIndex) || (roundIndex >= session.triviaGame.rounds.length)) {
+        if (!session.isGameInProgress || !session.triviaGame || roundIndex <= session.roundIndex || roundIndex >= session.triviaGame.rounds.length) {
             return;
         }
 
         this.stage.clear();
 
         session.roundIndex = roundIndex;
-        session.wagerBonusCount = (roundIndex === 1) ? 1 : 3;
+        session.wagerBonusCount = roundIndex === 1 ? 1 : 3;
 
         if (completeBoard) {
             this.completeMostOfRound();
@@ -549,7 +560,7 @@ export class GameFlow {
     skipToEndOfRound(roundIndex: number) {
         const { session, broadcast } = this;
 
-        if (!session.isGameInProgress || (roundIndex !== session.roundIndex)) {
+        if (!session.isGameInProgress || roundIndex !== session.roundIndex) {
             this.skipToRound(roundIndex, true /* completeBoard */);
             return;
         }

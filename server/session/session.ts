@@ -1,8 +1,25 @@
-
 import {
-    AttemptReconnectResult, DEFAULT_VOICE_SPEED, getRandomChoice, getSortedSessionPlayerIDs, getWeightedRandomKey, Host, PauseReason, Player,
-    PlayerResponseType, PlayerState, SessionAnnouncement, type SessionHosts, type SessionPlayers, SessionState, SessionTimeoutType, type SignaturePath,
-    type SocketID, TriviaClueBonus, TriviaClueDecision, TriviaGame, VoiceType
+    AttemptReconnectResult,
+    DEFAULT_VOICE_SPEED,
+    getRandomChoice,
+    getSortedSessionPlayerIDs,
+    getWeightedRandomKey,
+    Host,
+    PauseReason,
+    Player,
+    PlayerResponseType,
+    PlayerState,
+    SessionAnnouncement,
+    type SessionHosts,
+    type SessionPlayers,
+    SessionState,
+    SessionTimeoutType,
+    type SignaturePath,
+    type SocketID,
+    TriviaClueBonus,
+    TriviaClueDecision,
+    TriviaGame,
+    VoiceType
 } from "jparty-shared";
 
 import { ActionWindow } from "./action-window.js";
@@ -78,7 +95,11 @@ export class Session {
     reactions = new HostReactions();
     phaseTimer = new PhaseTimer();
 
-    constructor(readonly name: string, public creatorSocketID: SocketID, creatorClientID: string) {
+    constructor(
+        readonly name: string,
+        public creatorSocketID: SocketID,
+        creatorClientID: string
+    ) {
         this.connectHost(creatorSocketID, creatorClientID);
     }
 
@@ -121,7 +142,7 @@ export class Session {
 
     // the game itself, as opposed to waiting for one in the lobby
     get isGameInProgress() {
-        return (this.state !== SessionState.Lobby) && (this.state !== SessionState.GameOver);
+        return this.state !== SessionState.Lobby && this.state !== SessionState.GameOver;
     }
 
     get isPaused() {
@@ -180,7 +201,7 @@ export class Session {
     }
 
     updateHostSocketID(oldHostID: SocketID, newHostID: SocketID) {
-        this.creatorSocketID = (this.creatorSocketID === oldHostID) ? newHostID : this.creatorSocketID;
+        this.creatorSocketID = this.creatorSocketID === oldHostID ? newHostID : this.creatorSocketID;
     }
 
     get isCreatorConnected() {
@@ -191,7 +212,7 @@ export class Session {
     // player logistics
     // =================
     promptGameStarter() {
-        if (this.gameStarterID || (this.state !== SessionState.Lobby)) {
+        if (this.gameStarterID || this.state !== SessionState.Lobby) {
             return;
         }
 
@@ -213,7 +234,7 @@ export class Session {
         this.players[playerID] = player;
 
         // this player missed the start of the buzz window but should still be allowed to buzz in if they are eligible to do so
-        if ((this.state === SessionState.ClueTossup) && !this.previousResponderIDs.includes(playerID)) {
+        if (this.state === SessionState.ClueTossup && !this.previousResponderIDs.includes(playerID)) {
             player.state = PlayerState.PromptBuzz;
         }
 
@@ -242,7 +263,7 @@ export class Session {
         }
 
         // the session is waiting for a clue selection from this player so we need to pass that responsibility off to another player
-        if (this.isWaitingForClueSelection && (playerID === this.clueSelectorID)) {
+        if (this.isWaitingForClueSelection && playerID === this.clueSelectorID) {
             this.clueSelectorID = "";
             this.resetClueSelection();
             this.promptClueSelection();
@@ -283,7 +304,7 @@ export class Session {
     }
 
     updatePlayerSocketID(oldPlayerID: SocketID, newPlayerID: SocketID) {
-        this.buzzPlayerIDs = this.buzzPlayerIDs.map(playerID => (playerID === oldPlayerID) ? newPlayerID : playerID);
+        this.buzzPlayerIDs = this.buzzPlayerIDs.map(playerID => (playerID === oldPlayerID ? newPlayerID : playerID));
 
         const reactionTimeMs = this.buzzReactionTimesMs[oldPlayerID];
         if (reactionTimeMs !== undefined) {
@@ -291,18 +312,18 @@ export class Session {
             delete this.buzzReactionTimesMs[oldPlayerID];
         }
 
-        this.gameStarterID = (this.gameStarterID === oldPlayerID) ? newPlayerID : this.gameStarterID;
-        this.clueSelectorID = (this.clueSelectorID === oldPlayerID) ? newPlayerID : this.clueSelectorID;
-        this.spotlightResponderID = (this.spotlightResponderID === oldPlayerID) ? newPlayerID : this.spotlightResponderID;
+        this.gameStarterID = this.gameStarterID === oldPlayerID ? newPlayerID : this.gameStarterID;
+        this.clueSelectorID = this.clueSelectorID === oldPlayerID ? newPlayerID : this.clueSelectorID;
+        this.spotlightResponderID = this.spotlightResponderID === oldPlayerID ? newPlayerID : this.spotlightResponderID;
 
-        this.currentResponderIDs = this.currentResponderIDs.map(playerID => (playerID === oldPlayerID) ? newPlayerID : playerID);
-        this.previousResponderIDs = this.previousResponderIDs.map(playerID => (playerID === oldPlayerID) ? newPlayerID : playerID);
+        this.currentResponderIDs = this.currentResponderIDs.map(playerID => (playerID === oldPlayerID ? newPlayerID : playerID));
+        this.previousResponderIDs = this.previousResponderIDs.map(playerID => (playerID === oldPlayerID ? newPlayerID : playerID));
         this.actionWindow.updatePlayerSocketID(oldPlayerID, newPlayerID);
 
         // votes follow the player too, otherwise anyone could vote twice by refreshing their page
         for (const { clueDecisionInfo } of Object.values(this.players)) {
             if (clueDecisionInfo) {
-                clueDecisionInfo.reversalVoterIDs = clueDecisionInfo.reversalVoterIDs.map(voterID => (voterID === oldPlayerID) ? newPlayerID : voterID);
+                clueDecisionInfo.reversalVoterIDs = clueDecisionInfo.reversalVoterIDs.map(voterID => (voterID === oldPlayerID ? newPlayerID : voterID));
             }
         }
     }
@@ -314,7 +335,7 @@ export class Session {
         }
 
         // only delete a player if the session is in a stable state, as a precaution to avoid mutating data that's actively in-use
-        if ((this.state === SessionState.Lobby) || (this.state === SessionState.PromptClueSelection) || (this.state === SessionState.GameOver)) {
+        if (this.state === SessionState.Lobby || this.state === SessionState.PromptClueSelection || this.state === SessionState.GameOver) {
             delete this.players[playerID];
             return;
         }
@@ -343,8 +364,7 @@ export class Session {
         if (this.isGameInProgress) {
             player.removed = true;
             player.setIdle();
-        }
-        else {
+        } else {
             delete this.players[playerID];
         }
     }
@@ -367,7 +387,7 @@ export class Session {
     }
 
     getSolventPlayerIDs(): SocketID[] {
-        return this.findPlayerIDs(player => (player.score > 0) && !player.removed);
+        return this.findPlayerIDs(player => player.score > 0 && !player.removed);
     }
 
     // everyone who's still in this game, whether they're connected or not
@@ -376,7 +396,9 @@ export class Session {
     }
 
     private findPlayerIDs(condition: (player: Player) => boolean): SocketID[] {
-        return Object.entries(this.players).filter(([_, player]) => condition(player)).map(([playerID]) => playerID);
+        return Object.entries(this.players)
+            .filter(([_, player]) => condition(player))
+            .map(([playerID]) => playerID);
     }
 
     setPlayersIdle() {
@@ -408,7 +430,7 @@ export class Session {
 
         update();
 
-        if (!player || (player.score === prevScore)) {
+        if (!player || player.score === prevScore) {
             return;
         }
 
@@ -424,7 +446,7 @@ export class Session {
     adjustScore(playerID: SocketID, amount: number) {
         const player = this.players[playerID];
         if (player) {
-            this.updateScores(playerID, () => player.score += amount);
+            this.updateScores(playerID, () => (player.score += amount));
         }
     }
 
@@ -442,8 +464,7 @@ export class Session {
 
             if (prevPosition >= 0) {
                 player.positionChange = prevPosition - newPosition;
-            }
-            else {
+            } else {
                 player.positionChange = 0;
             }
         }
@@ -520,7 +541,7 @@ export class Session {
             return false;
         }
 
-        return this.roundIndex === (this.triviaGame.rounds.length - 1);
+        return this.roundIndex === this.triviaGame.rounds.length - 1;
     }
 
     advanceRound() {
@@ -535,8 +556,7 @@ export class Session {
 
         if (this.isFinalRound()) {
             this.endGame();
-        }
-        else {
+        } else {
             this.deleteQueuedPlayers();
             this.roundIndex++;
         }
@@ -544,7 +564,7 @@ export class Session {
 
     getCurrentLeader() {
         const [leaderID] = getSortedSessionPlayerIDs(this.players);
-        return (leaderID === undefined) ? undefined : this.players[leaderID];
+        return leaderID === undefined ? undefined : this.players[leaderID];
     }
 
     getLowestScorePlayerID(): SocketID {
@@ -657,7 +677,7 @@ export class Session {
     }
 
     get isWaitingForClueSelection() {
-        return (this.state === SessionState.PromptClueSelection) && (this.currentAnnouncement === undefined);
+        return this.state === SessionState.PromptClueSelection && this.currentAnnouncement === undefined;
     }
 
     // clue selections come straight from a client, so don't trust that it's the right player, at the right time, choosing a clue that's still available
@@ -666,7 +686,7 @@ export class Session {
             return false;
         }
 
-        if ((playerID !== this.clueSelectorID) || (this.players[playerID]?.state !== PlayerState.PromptClueSelection)) {
+        if (playerID !== this.clueSelectorID || this.players[playerID]?.state !== PlayerState.PromptClueSelection) {
             return false;
         }
 
@@ -739,12 +759,16 @@ export class Session {
     }
 
     canBuzz(playerID: SocketID) {
-        return !this.isPaused && (this.state === SessionState.ClueTossup) && this.actionWindow.isOpenForBuzzing &&
-            (this.players[playerID]?.state === PlayerState.PromptBuzz);
+        return (
+            !this.isPaused &&
+            this.state === SessionState.ClueTossup &&
+            this.actionWindow.isOpenForBuzzing &&
+            this.players[playerID]?.state === PlayerState.PromptBuzz
+        );
     }
 
     hasBuzzed(playerID: SocketID) {
-        return (this.state === SessionState.ClueTossup) && this.buzzPlayerIDs.includes(playerID);
+        return this.state === SessionState.ClueTossup && this.buzzPlayerIDs.includes(playerID);
     }
 
     buzz(playerID: SocketID, claimedReactionTimeMs?: unknown) {
@@ -775,9 +799,11 @@ export class Session {
 
         const getReactionTimeMs = (playerID: SocketID) => this.buzzReactionTimesMs[playerID] ?? Infinity;
         const fastestReactionTimeMs = Math.min(...this.buzzPlayerIDs.map(getReactionTimeMs));
-        const tiedPlayerIDs = this.buzzPlayerIDs.filter(playerID => (getReactionTimeMs(playerID) - fastestReactionTimeMs) <= BUZZ_TIE_MARGIN_MS);
+        const tiedPlayerIDs = this.buzzPlayerIDs.filter(playerID => getReactionTimeMs(playerID) - fastestReactionTimeMs <= BUZZ_TIE_MARGIN_MS);
 
-        const finalBuzzPlayerID = getWeightedRandomKey(Object.fromEntries(tiedPlayerIDs.map(playerID => [playerID, this.players[playerID]?.tossupWeight ?? 0])));
+        const finalBuzzPlayerID = getWeightedRandomKey(
+            Object.fromEntries(tiedPlayerIDs.map(playerID => [playerID, this.players[playerID]?.tossupWeight ?? 0]))
+        );
 
         debugLog(LogCategory.Buzz, `${this.players[finalBuzzPlayerID]?.name} was chosen to respond!`, LogVerbosity.Verbose);
 
@@ -792,7 +818,7 @@ export class Session {
                 // the chosen player will be half as likely to win the next tossup they're part of
                 // all of the non-chosen players are twice as likely to win the next tossup they're each a part of
 
-                const weightModifier = (buzzPlayerID === finalBuzzPlayerID) ? 0.5 : 2;
+                const weightModifier = buzzPlayerID === finalBuzzPlayerID ? 0.5 : 2;
                 buzzPlayer.tossupWeight *= weightModifier;
 
                 debugLog(LogCategory.Buzz, `${buzzPlayer.name} now has a tossup weight of: ${buzzPlayer.tossupWeight}`, LogVerbosity.VeryVerbose);
@@ -870,7 +896,7 @@ export class Session {
         }
 
         // anyone with nothing to wager can still answer the final clue for fun. they aren't responders, so none of this can affect the score
-        if ((responseType === PlayerResponseType.Clue) && (this.getCurrentClue()?.bonus === TriviaClueBonus.AllWager)) {
+        if (responseType === PlayerResponseType.Clue && this.getCurrentClue()?.bonus === TriviaClueBonus.AllWager) {
             for (const [playerID, player] of Object.entries(this.players)) {
                 if (player.connected && !this.currentResponderIDs.includes(playerID)) {
                     player.playingAlong = true;
@@ -922,8 +948,10 @@ export class Session {
     private isPromptedToRespond(responderID: SocketID) {
         const playerState = this.players[responderID]?.state;
 
-        return ((this.state === SessionState.ClueResponse) && (playerState === PlayerState.PromptClueResponse)) ||
-            ((this.state === SessionState.WagerResponse) && (playerState === PlayerState.PromptWager));
+        return (
+            (this.state === SessionState.ClueResponse && playerState === PlayerState.PromptClueResponse) ||
+            (this.state === SessionState.WagerResponse && playerState === PlayerState.PromptWager)
+        );
     }
 
     submitResponse(responderID: SocketID) {
@@ -958,7 +986,7 @@ export class Session {
 
     // everyone who was asked for a response, including anyone who's only playing along
     getPromptedPlayerIDs() {
-        const playAlongPlayerIDs = (this.state === SessionState.ClueResponse) ? this.findPlayerIDs(player => player.playingAlong) : [];
+        const playAlongPlayerIDs = this.state === SessionState.ClueResponse ? this.findPlayerIDs(player => player.playingAlong) : [];
         return [...this.currentResponderIDs, ...playAlongPlayerIDs];
     }
 
@@ -993,7 +1021,9 @@ export class Session {
 
     // the final clue is revealed from the lowest score to the highest. this has to be decided before any of the scores change
     sortRespondersForFinalReveal() {
-        this.currentResponderIDs = getSortedSessionPlayerIDs(this.players).reverse().filter(playerID => this.currentResponderIDs.includes(playerID));
+        this.currentResponderIDs = getSortedSessionPlayerIDs(this.players)
+            .reverse()
+            .filter(playerID => this.currentResponderIDs.includes(playerID));
     }
 
     // returns the final decision, because it might not be the one that was asked for
@@ -1003,7 +1033,7 @@ export class Session {
         const clue = this.getCurrentClue();
 
         if (responder && category && clue) {
-            this.updateScores(responderID, () => decision = rule(responder, category, clue, decision));
+            this.updateScores(responderID, () => (decision = rule(responder, category, clue, decision)));
         }
 
         return decision;
@@ -1016,7 +1046,7 @@ export class Session {
         }
 
         let didReverse = false;
-        this.updateScores(responderID, () => didReverse = voteToReverseRuling(this.players, voterID, responderID));
+        this.updateScores(responderID, () => (didReverse = voteToReverseRuling(this.players, voterID, responderID)));
 
         return didReverse;
     }
@@ -1024,7 +1054,7 @@ export class Session {
     // the decision that players are voting on, if there is one
     getAppeal() {
         // other players might still get to answer this clue, in which case the answer is a secret
-        const isClueLive = (this.state >= SessionState.ReadingClueSelection) && (this.state <= SessionState.ReadingClueDecision) && !this.displayingCorrectAnswer;
+        const isClueLive = this.state >= SessionState.ReadingClueSelection && this.state <= SessionState.ReadingClueDecision && !this.displayingCorrectAnswer;
 
         return this.appealingResponder && getAppeal(this.players, this.appealingResponder, isClueLive);
     }

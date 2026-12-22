@@ -1,8 +1,17 @@
-
 import { createHash } from "crypto";
 import {
-    countsForLeaderboard, FinalRevealStage, Player, type PlayerResponses, PlayerResponseType, PlayerState, type Serialized, SessionState, type SocketID,
-    TriviaClueBonus, TriviaClueDecisionInfo, TriviaRound
+    countsForLeaderboard,
+    FinalRevealStage,
+    Player,
+    type PlayerResponses,
+    PlayerResponseType,
+    PlayerState,
+    type Serialized,
+    SessionState,
+    type SocketID,
+    TriviaClueBonus,
+    TriviaClueDecisionInfo,
+    TriviaRound
 } from "jparty-shared";
 
 import { Session } from "./session.js";
@@ -36,13 +45,13 @@ export function shouldHideResponses(session: Session) {
         return session.state <= SessionState.ReadingClueDecision;
     }
 
-    return !!session.getCurrentClue()?.isAllPlayClue() && (session.state < SessionState.ReadingClueDecision);
+    return !!session.getCurrentClue()?.isAllPlayClue() && session.state < SessionState.ReadingClueDecision;
 }
 
 function getPublicResponses(player: Player): PlayerResponses {
     return {
-        [PlayerResponseType.Clue]: (player.finalRevealStage >= FinalRevealStage.Response) ? player.responses[PlayerResponseType.Clue] : "",
-        [PlayerResponseType.Wager]: (player.finalRevealStage >= FinalRevealStage.Wager) ? player.responses[PlayerResponseType.Wager] : 0
+        [PlayerResponseType.Clue]: player.finalRevealStage >= FinalRevealStage.Response ? player.responses[PlayerResponseType.Clue] : "",
+        [PlayerResponseType.Wager]: player.finalRevealStage >= FinalRevealStage.Wager ? player.responses[PlayerResponseType.Wager] : 0
     };
 }
 
@@ -60,7 +69,7 @@ export function getPublicPlayers(session: Session, viewerID?: SocketID) {
     const hideResponses = shouldHideResponses(session);
 
     for (const [playerID, player] of Object.entries(session.players)) {
-        const hideResponse = hideResponses && (playerID !== viewerID);
+        const hideResponse = hideResponses && playerID !== viewerID;
 
         publicPlayers[playerID] = {
             ...player,
@@ -72,7 +81,7 @@ export function getPublicPlayers(session: Session, viewerID?: SocketID) {
             isLeaderboardGame: countsForLeaderboard(session.preparation.preset),
 
             // wager limits are only relevant to the player who's wagering
-            maxWager: (player.state === PlayerState.PromptWager) ? player.maxWager : 0
+            maxWager: player.state === PlayerState.PromptWager ? player.maxWager : 0
         };
     }
 
@@ -81,7 +90,7 @@ export function getPublicPlayers(session: Session, viewerID?: SocketID) {
 
 // the only clue that anyone needs the details of is the one that's being played right now. for a wager, that's not until the wagers are in
 function areClueDetailsVisible(state: SessionState) {
-    return (state >= SessionState.ReadingClue) && (state !== SessionState.WagerResponse) && (state !== SessionState.GameOver);
+    return state >= SessionState.ReadingClue && state !== SessionState.WagerResponse && state !== SessionState.GameOver;
 }
 
 export function getPublicRound(session: Session, isHost: boolean) {
@@ -95,7 +104,7 @@ export function getPublicRound(session: Session, isHost: boolean) {
 
     for (const category of publicRound.categories) {
         for (const clue of category.clues) {
-            const isCurrentClue = clue.completed && (clue.id === currentClueID);
+            const isCurrentClue = clue.completed && clue.id === currentClueID;
             const showDetails = isCurrentClue && areClueDetailsVisible(session.state);
 
             delete clue.correctClientIDs;

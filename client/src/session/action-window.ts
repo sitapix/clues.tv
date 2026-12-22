@@ -8,12 +8,12 @@ import { estimateClientTimeMs, socket } from "../misc/socket";
 // the server schedules every window (buzzing in, responding) for a specific time on the clock, so that it opens on every screen at once.
 // this is where we find out about them. all of these times are on this client's clock
 export interface ActionWindow {
-    type: SessionTimeoutType,
-    openTimeMs: number,
-    closeTimeMs: number,
-    isOpen: boolean,
+    type: SessionTimeoutType;
+    openTimeMs: number;
+    closeTimeMs: number;
+    isOpen: boolean;
     // the clock is stopped, but this window isn't over. we'll hear about it again once the game continues
-    isOnHold: boolean
+    isOnHold: boolean;
 }
 
 let currentWindow: ActionWindow | undefined;
@@ -52,13 +52,15 @@ function handleStart(type: SessionTimeoutType, openServerTimeMs: number, closeSe
 
 function handleStop() {
     clearTimeout(openTimeout);
-    setCurrentWindow((isPaused && currentWindow) ? { ...currentWindow, isOnHold: true } : undefined);
+    setCurrentWindow(isPaused && currentWindow ? { ...currentWindow, isOnHold: true } : undefined);
 }
 
 // returns a function that stops listening
 export function startActionWindows() {
     return onServerEvents({
-        [ServerSocket.UpdatePaused]: pauseReason => { isPaused = !!pauseReason; },
+        [ServerSocket.UpdatePaused]: pauseReason => {
+            isPaused = !!pauseReason;
+        },
         [ServerSocket.StartTimeout]: handleStart,
         [ServerSocket.StopTimeout]: handleStop
     });
@@ -66,7 +68,9 @@ export function startActionWindows() {
 
 function subscribe(listener: () => void) {
     listeners.add(listener);
-    return () => { listeners.delete(listener); };
+    return () => {
+        listeners.delete(listener);
+    };
 }
 
 export function useActionWindow() {
@@ -75,13 +79,13 @@ export function useActionWindow() {
 
 // the server always tells us about a window before it prompts anyone. if we haven't heard of one, there's nothing to wait for
 export function isActionWindowOpen(type: SessionTimeoutType) {
-    return (currentWindow?.type !== type) || currentWindow.isOpen || (!currentWindow.isOnHold && (Date.now() >= currentWindow.openTimeMs));
+    return currentWindow?.type !== type || currentWindow.isOpen || (!currentWindow.isOnHold && Date.now() >= currentWindow.openTimeMs);
 }
 
 // how long it's been since the latest window of this type opened. undefined if there hasn't been one since we got here
 export function getActionWindowElapsedMs(type: SessionTimeoutType) {
     const openTimeMs = lastOpenTimesMs[type];
-    return (openTimeMs === undefined) ? undefined : Math.round(Date.now() - openTimeMs);
+    return openTimeMs === undefined ? undefined : Math.round(Date.now() - openTimeMs);
 }
 
 export function useIsActionWindowOpen(type: SessionTimeoutType) {

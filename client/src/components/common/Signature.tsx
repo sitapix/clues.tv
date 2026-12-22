@@ -6,9 +6,11 @@ import { Player } from "jparty-shared";
 export default function Signature({ player }: { player: Player }) {
     return (
         <Center height={"100%"} width={"100%"} className={"signature-screen"} aria-hidden={true}>
-            {player.signatureImageBase64 ?
-                <img src={player.signatureImageBase64} alt={""} draggable={false} /> :
-                <span className={"empty-signature"}>{player.name.charAt(0)}</span>}
+            {player.signatureImageBase64 ? (
+                <img src={player.signatureImageBase64} alt={""} draggable={false} />
+            ) : (
+                <span className={"empty-signature"}>{player.name.charAt(0)}</span>
+            )}
         </Center>
     );
 }

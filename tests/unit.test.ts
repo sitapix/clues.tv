@@ -2,8 +2,17 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
-    getEnumName, getPresetGameSettings, getWeightedRandomKey, LeaderboardType, SESSION_ANNOUNCEMENT_VOICE_LINES, SessionAnnouncement, TriviaClueBonus,
-    TriviaClueDecision, TriviaGameSettings, TriviaGameSettingsPreset, VoiceLineType
+    getEnumName,
+    getPresetGameSettings,
+    getWeightedRandomKey,
+    LeaderboardType,
+    SESSION_ANNOUNCEMENT_VOICE_LINES,
+    SessionAnnouncement,
+    TriviaClueBonus,
+    TriviaClueDecision,
+    TriviaGameSettings,
+    TriviaGameSettingsPreset,
+    VoiceLineType
 } from "jparty-shared";
 
 import "./no-services";
@@ -57,7 +66,7 @@ test("weekly and monthly leaderboards start over", () => {
 test("every announcement has something to say", () => {
     for (const announcement of Object.values(SessionAnnouncement)) {
         // wager bonuses choose from their own set of lines, and "start game" is covered by the welcome lines
-        if ((announcement !== SessionAnnouncement.ClueBonusWager) && (announcement !== SessionAnnouncement.StartGame)) {
+        if (announcement !== SessionAnnouncement.ClueBonusWager && announcement !== SessionAnnouncement.StartGame) {
             assert.ok(SESSION_ANNOUNCEMENT_VOICE_LINES[announcement].length, getEnumName(SessionAnnouncement, announcement));
         }
     }

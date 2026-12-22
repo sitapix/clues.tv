@@ -10,12 +10,14 @@ export default function PlayerPracticeBuzzer() {
     const emitPracticeBuzz = () => {
         socket.emit(PlayerSocket.PracticeBuzz);
         navigator.vibrate?.(50);
-    }
+    };
 
     return (
         <>
             {/* a click without any detail came from a keyboard. everything else was already handled as soon as it was touched */}
-            <button className={"buzzer practice armed board-text"} onPointerDown={emitPracticeBuzz} onClick={(e) => (e.detail === 0) && emitPracticeBuzz()}>Buzz</button>
+            <button className={"buzzer practice armed board-text"} onPointerDown={emitPracticeBuzz} onClick={e => e.detail === 0 && emitPracticeBuzz()}>
+                Buzz
+            </button>
             <Text className={"muted-text"}>Try your buzzer and watch the TV</Text>
         </>
     );

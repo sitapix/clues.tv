@@ -1,4 +1,3 @@
-
 import dotenv from "dotenv";
 import type { Request, Response } from "express";
 import { isEnumValue, VoiceType } from "jparty-shared";
@@ -19,12 +18,12 @@ const TTS_MODEL = "tts-1";
 // stream TTS audio straight from OpenAI to the client so playback can begin before the whole file is generated
 export async function streamVoiceAudio(req: Request, res: Response) {
     const { voiceType } = req.query;
-    const voiceLine = (typeof req.query.voiceLine === "string") ? req.query.voiceLine : "";
-    const sessionName = (typeof req.query.sessionName === "string") ? req.query.sessionName.toLowerCase() : "";
+    const voiceLine = typeof req.query.voiceLine === "string" ? req.query.voiceLine : "";
+    const sessionName = typeof req.query.sessionName === "string" ? req.query.sessionName.toLowerCase() : "";
 
     // only stream a voice line that this session is actually trying to speak right now
     const session = getSession(sessionName);
-    if (!session || !voiceLine || (voiceLine !== session.currentVoiceLine) || !isEnumValue(VoiceType, voiceType) || !shouldStreamVoiceAudio(voiceType)) {
+    if (!session || !voiceLine || voiceLine !== session.currentVoiceLine || !isEnumValue(VoiceType, voiceType) || !shouldStreamVoiceAudio(voiceType)) {
         res.sendStatus(204);
         return;
     }
@@ -37,12 +36,12 @@ export async function streamVoiceAudio(req: Request, res: Response) {
             method: "POST",
             signal: abortController.signal,
             headers: {
-                "Authorization": `Bearer ${process.env.OPENAI_SECRET_KEY}`,
+                Authorization: `Bearer ${process.env.OPENAI_SECRET_KEY}`,
                 "Content-Type": "application/json"
             },
             body: JSON.stringify({
                 model: TTS_MODEL,
-                voice: (voiceType === VoiceType.ModernFeminine) ? "nova" : "echo",
+                voice: voiceType === VoiceType.ModernFeminine ? "nova" : "echo",
                 input: voiceLine,
                 response_format: "mp3"
             })
@@ -59,13 +58,12 @@ export async function streamVoiceAudio(req: Request, res: Response) {
 
         const audioStream = Readable.fromWeb(response.body);
 
-        pipeline(audioStream, res, (e) => {
+        pipeline(audioStream, res, e => {
             if (e) {
                 debugLog(LogCategory.Voice, `TTS audio stream ended early: ${e.message}`, LogVerbosity.Normal);
             }
         });
-    }
-    catch (e) {
+    } catch (e) {
         console.error(e);
         res.sendStatus(502);
     }

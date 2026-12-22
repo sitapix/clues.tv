@@ -1,40 +1,56 @@
 import {
-    type ClueAppeal, cloneSessionPlayers, DEFAULT_VOICE_SPEED, HostServerSocket, type LeaderboardPlayers, type LeaderboardStatsSchema, LeaderboardType,
-    NORMAL_GAME_SETTINGS, PauseReason, type PlayerSignatures, type ServerEventHandlers, ServerSocket, SessionAnnouncement, type SessionPlayers, SessionState,
-    type SocketID, TriviaGameSettingsPreset, TriviaRound, VoiceType
+    type ClueAppeal,
+    cloneSessionPlayers,
+    DEFAULT_VOICE_SPEED,
+    HostServerSocket,
+    type LeaderboardPlayers,
+    type LeaderboardStatsSchema,
+    LeaderboardType,
+    NORMAL_GAME_SETTINGS,
+    PauseReason,
+    type PlayerSignatures,
+    type ServerEventHandlers,
+    ServerSocket,
+    SessionAnnouncement,
+    type SessionPlayers,
+    SessionState,
+    type SocketID,
+    TriviaGameSettingsPreset,
+    TriviaRound,
+    VoiceType
 } from "jparty-shared";
 
 // everything this client knows about its session. every screen is drawn from one of these
 export interface SessionSnapshot {
-    sessionName: string,
-    sessionState: SessionState,
-    sessionPlayers: SessionPlayers,
-    spotlightResponderID: SocketID,
-    triviaRound: TriviaRound | undefined,
-    categoryIndex: number,
-    clueIndex: number,
-    announcement: SessionAnnouncement | undefined,
+    sessionName: string;
+    sessionState: SessionState;
+    sessionPlayers: SessionPlayers;
+    spotlightResponderID: SocketID;
+    triviaRound: TriviaRound | undefined;
+    categoryIndex: number;
+    clueIndex: number;
+    announcement: SessionAnnouncement | undefined;
     // the game isn't paused when there isn't one
-    pauseReason: PauseReason | undefined,
+    pauseReason: PauseReason | undefined;
 
     // these are only ever sent to hosts
-    isSpectator: boolean,
-    showCorrectAnswer: boolean,
+    isSpectator: boolean;
+    showCorrectAnswer: boolean;
     // the decision that players are currently voting on
-    appeal: ClueAppeal | undefined,
-    readingCategoryIndex: number,
-    numSubmittedResponders: number,
-    numResponders: number,
-    leaderboardPlayers: { [key in LeaderboardType]?: LeaderboardPlayers | undefined },
-    leaderboardStats: { [key in LeaderboardType]?: LeaderboardStatsSchema | undefined },
-    gameSettingsPreset: TriviaGameSettingsPreset,
-    minClueYear: number,
-    maxClueYear: number,
+    appeal: ClueAppeal | undefined;
+    readingCategoryIndex: number;
+    numSubmittedResponders: number;
+    numResponders: number;
+    leaderboardPlayers: { [key in LeaderboardType]?: LeaderboardPlayers | undefined };
+    leaderboardStats: { [key in LeaderboardType]?: LeaderboardStatsSchema | undefined };
+    gameSettingsPreset: TriviaGameSettingsPreset;
+    minClueYear: number;
+    maxClueYear: number;
     // undefined while the server is still deciding, and empty if it couldn't find any
-    gamePreviewCategoryNames: string[] | undefined,
-    voiceType: VoiceType,
-    voiceSpeed: number,
-    modernVoicesDisabled: boolean
+    gamePreviewCategoryNames: string[] | undefined;
+    voiceType: VoiceType;
+    voiceSpeed: number;
+    modernVoicesDisabled: boolean;
 }
 
 export const INITIAL_SESSION_SNAPSHOT: SessionSnapshot = {
@@ -76,7 +92,7 @@ export class SessionSnapshotBuilder {
     private signatures: PlayerSignatures = {};
 
     // debug commands send one piece at a time, so there's nothing to wait for
-    constructor(private holdPartialUpdates: boolean = true) { }
+    constructor(private holdPartialUpdates: boolean = true) {}
 
     update(changes: Partial<SessionSnapshot>) {
         this.snapshot = { ...this.snapshot, ...changes };
@@ -85,8 +101,7 @@ export class SessionSnapshotBuilder {
     private hold(changes: Partial<SessionSnapshot>) {
         if (this.holdPartialUpdates) {
             this.held = { ...this.held, ...changes };
-        }
-        else {
+        } else {
             this.update(changes);
         }
     }
@@ -129,7 +144,7 @@ export class SessionSnapshotBuilder {
 
         [ServerSocket.UpdateTriviaRound]: triviaRound => this.update({ triviaRound: triviaRound ? TriviaRound.clone(triviaRound) : undefined }),
         [ServerSocket.SelectClue]: (categoryIndex, clueIndex) => {
-            const isNewClue = (categoryIndex !== this.snapshot.categoryIndex) || (clueIndex !== this.snapshot.clueIndex);
+            const isNewClue = categoryIndex !== this.snapshot.categoryIndex || clueIndex !== this.snapshot.clueIndex;
 
             // the last clue's answer was revealed, but this one's wasn't
             this.update({ categoryIndex, clueIndex, showCorrectAnswer: this.snapshot.showCorrectAnswer && !isNewClue });
@@ -145,8 +160,7 @@ export class SessionSnapshotBuilder {
 
             if (forceHide) {
                 this.update({ announcement: undefined });
-            }
-            else {
+            } else {
                 this.hold({ announcement: undefined });
             }
         },

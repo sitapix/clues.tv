@@ -1,4 +1,3 @@
-
 import { HostReaction, Player, type SessionPlayers, TriviaClue, TriviaClueBonus, TriviaClueDecision } from "jparty-shared";
 
 // who (and how much money) a voice line is about
@@ -44,7 +43,7 @@ export class HostReactions {
             return;
         }
 
-        const responders = Object.values(players).filter(player => !player.removed && (player.clueDecisionInfo?.clue.id === clue.id));
+        const responders = Object.values(players).filter(player => !player.removed && player.clueDecisionInfo?.clue.id === clue.id);
         const correctResponder = responders.find(player => player.clueDecisionInfo?.decision === TriviaClueDecision.Correct);
 
         // several players can be right about an all play, so it doesn't say much about a streak either way
@@ -52,11 +51,13 @@ export class HostReactions {
             this.updateStreak(correctResponder);
         }
 
-        const info = this.findBigWagerMiss(clue, responders, bigWager) || this.findLeadChange(clueStart, players) ||
+        const info =
+            this.findBigWagerMiss(clue, responders, bigWager) ||
+            this.findLeadChange(clueStart, players) ||
             this.findPersonalBest(clueStart, clue, correctResponder);
 
         // the host shouldn't have something to say about every single clue
-        const isWorthMentioning = !!info && (!this.didReactToPreviousClue || (info.reaction === HostReaction.BigWagerMiss));
+        const isWorthMentioning = !!info && (!this.didReactToPreviousClue || info.reaction === HostReaction.BigWagerMiss);
 
         this.didReactToPreviousClue = isWorthMentioning;
         this.pendingReaction = isWorthMentioning ? info : undefined;
@@ -72,7 +73,7 @@ export class HostReactions {
     private updateStreak(correctResponder: Player | undefined) {
         const isSameResponder = correctResponder?.clientID === this.streakClientID;
 
-        this.streakCount = !correctResponder ? 0 : isSameResponder ? (this.streakCount + 1) : 1;
+        this.streakCount = !correctResponder ? 0 : isSameResponder ? this.streakCount + 1 : 1;
         this.streakClientID = correctResponder?.clientID ?? "";
     }
 
@@ -80,7 +81,14 @@ export class HostReactions {
         const [responder] = responders;
         const info = responder?.clueDecisionInfo;
 
-        if (responder && (clue.bonus === TriviaClueBonus.Wager) && info && (info.decision === TriviaClueDecision.Incorrect) && (info.clueValue > 0) && (info.clueValue >= bigWager)) {
+        if (
+            responder &&
+            clue.bonus === TriviaClueBonus.Wager &&
+            info &&
+            info.decision === TriviaClueDecision.Incorrect &&
+            info.clueValue > 0 &&
+            info.clueValue >= bigWager
+        ) {
             return { reaction: HostReaction.BigWagerMiss, name: responder.name, amount: info.clueValue };
         }
 
@@ -90,7 +98,7 @@ export class HostReactions {
     private findLeadChange(clueStart: ClueStart, players: SessionPlayers): HostReactionInfo | undefined {
         const leader = getSoleLeader(players);
 
-        if (leader && clueStart.leaderClientID && (leader.clientID !== clueStart.leaderClientID)) {
+        if (leader && clueStart.leaderClientID && leader.clientID !== clueStart.leaderClientID) {
             return { reaction: HostReaction.LeadChange, name: leader.name, amount: leader.score };
         }
 
@@ -105,7 +113,7 @@ export class HostReactions {
 
         const { name, score, clientID } = correctResponder;
 
-        if (((clueStart.scores[clientID] ?? 0) < 0) && (score > 0)) {
+        if ((clueStart.scores[clientID] ?? 0) < 0 && score > 0) {
             return { reaction: HostReaction.BackInTheBlack, name, amount: score };
         }
 
@@ -127,5 +135,5 @@ function getSoleLeader(players: SessionPlayers) {
     const topScore = Math.max(...activePlayers.map(player => player.score));
     const leaders = activePlayers.filter(player => player.score === topScore);
 
-    return ((activePlayers.length > 1) && (leaders.length === 1) && (topScore > 0)) ? leaders[0] : undefined;
+    return activePlayers.length > 1 && leaders.length === 1 && topScore > 0 ? leaders[0] : undefined;
 }

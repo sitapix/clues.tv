@@ -5,16 +5,85 @@ import { LocalStorageKey } from "../misc/ui-constants";
 // the voices that are built in to this browser. which ones we get is different on every device
 
 const FEMININE_VOICE_NAME_HINTS = [
-    "female", "zira", "hazel", "susan", "heera", "catherine", "samantha", "victoria", "karen", "moira", "tessa",
-    "fiona", "kate", "serena", "allison", "ava", "nicky", "zoe", "aria", "jenny", "michelle", "libby", "sonia",
-    "natasha", "clara", "emma", "olivia", "amber", "ashley", "elizabeth", "emily", "jane", "molly", "sara",
-    "stephanie", "salli", "joanna", "kendra", "kimberly", "ivy", "anna", "flo", "sandy", "shelley", "martha"
+    "female",
+    "zira",
+    "hazel",
+    "susan",
+    "heera",
+    "catherine",
+    "samantha",
+    "victoria",
+    "karen",
+    "moira",
+    "tessa",
+    "fiona",
+    "kate",
+    "serena",
+    "allison",
+    "ava",
+    "nicky",
+    "zoe",
+    "aria",
+    "jenny",
+    "michelle",
+    "libby",
+    "sonia",
+    "natasha",
+    "clara",
+    "emma",
+    "olivia",
+    "amber",
+    "ashley",
+    "elizabeth",
+    "emily",
+    "jane",
+    "molly",
+    "sara",
+    "stephanie",
+    "salli",
+    "joanna",
+    "kendra",
+    "kimberly",
+    "ivy",
+    "anna",
+    "flo",
+    "sandy",
+    "shelley",
+    "martha"
 ];
 
 const MASCULINE_VOICE_NAME_HINTS = [
-    "male", "david", "mark", "george", "james", "richard", "ravi", "sean", "alex", "daniel", "fred", "aaron",
-    "arthur", "gordon", "rishi", "oliver", "liam", "ryan", "guy", "christopher", "eric", "brandon", "jacob",
-    "roger", "steffan", "thomas", "william", "matthew", "grandpa", "reed", "eddy"
+    "male",
+    "david",
+    "mark",
+    "george",
+    "james",
+    "richard",
+    "ravi",
+    "sean",
+    "alex",
+    "daniel",
+    "fred",
+    "aaron",
+    "arthur",
+    "gordon",
+    "rishi",
+    "oliver",
+    "liam",
+    "ryan",
+    "guy",
+    "christopher",
+    "eric",
+    "brandon",
+    "jacob",
+    "roger",
+    "steffan",
+    "thomas",
+    "william",
+    "matthew",
+    "grandpa",
+    "reed",
+    "eddy"
 ];
 
 export interface ClassicVoiceGroups {
@@ -29,8 +98,7 @@ export function getSpeechSynthesisVoices(): SpeechSynthesisVoice[] {
 
     try {
         return window.speechSynthesis.getVoices() || [];
-    }
-    catch (e) {
+    } catch (e) {
         return [];
     }
 }
@@ -52,8 +120,7 @@ export function getAvailableClassicVoices(): ClassicVoiceGroups {
         // check feminine hints first: "female" contains "male"
         if (FEMININE_VOICE_NAME_HINTS.some(hint => name.includes(hint))) {
             groups.feminine.push(voice);
-        }
-        else if (MASCULINE_VOICE_NAME_HINTS.some(hint => name.includes(hint))) {
+        } else if (MASCULINE_VOICE_NAME_HINTS.some(hint => name.includes(hint))) {
             groups.masculine.push(voice);
         }
     }
@@ -72,8 +139,7 @@ export function getClassicVoiceOverrideURI(): string {
 export function updateClassicVoiceOverrideURI(voiceURI: string) {
     if (voiceURI) {
         localStorage[LocalStorageKey.ClassicVoiceURI] = voiceURI;
-    }
-    else {
+    } else {
         localStorage.removeItem(LocalStorageKey.ClassicVoiceURI);
     }
 }
@@ -87,7 +153,7 @@ const PREFERRED_CLASSIC_VOICE_URIS: { [key in VoiceType]?: string } = {
 
 export function getAutomaticClassicVoice(voiceType: VoiceType) {
     const voiceGroups = getAvailableClassicVoices();
-    const voiceGroup = (voiceType === VoiceType.ClassicFeminine) ? voiceGroups.feminine : voiceGroups.masculine;
+    const voiceGroup = voiceType === VoiceType.ClassicFeminine ? voiceGroups.feminine : voiceGroups.masculine;
     const preferredVoiceURI = PREFERRED_CLASSIC_VOICE_URIS[voiceType];
 
     return voiceGroup.find(voice => voice.voiceURI === preferredVoiceURI) || voiceGroup[0];

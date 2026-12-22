@@ -1,4 +1,3 @@
-
 import { Box, Text } from "@chakra-ui/react";
 import { SessionAnnouncement } from "jparty-shared";
 
@@ -7,7 +6,7 @@ import { SESSION_ANNOUNCEMENT_MESSAGES } from "../../misc/ui-constants";
 import "../../style/components/HostAnnouncement.css";
 
 interface HostAnnouncementProps {
-    announcement: SessionAnnouncement
+    announcement: SessionAnnouncement;
 }
 
 export default function HostAnnouncement({ announcement }: HostAnnouncementProps) {
@@ -16,7 +15,9 @@ export default function HostAnnouncement({ announcement }: HostAnnouncementProps
 
     return (
         <Box className={"announcement monitor screen"}>
-            <Text className={`title-text announcement-text${isWagerBonus ? " spin" : ""}`} fontSize={"10em"} maxWidth={"7em"}>{message}</Text>
+            <Text className={`title-text announcement-text${isWagerBonus ? " spin" : ""}`} fontSize={"10em"} maxWidth={"7em"}>
+                {message}
+            </Text>
         </Box>
     );
 }

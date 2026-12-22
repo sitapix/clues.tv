@@ -1,7 +1,11 @@
-
 import dotenv from "dotenv";
 import {
-    type LeaderboardPlayers, type LeaderboardPlayerSchema, type LeaderboardStatsSchema, LeaderboardType, NUM_LEADERBOARD_SPOTS, PLACEHOLDER_LEADERBOARD_PLAYERS,
+    type LeaderboardPlayers,
+    type LeaderboardPlayerSchema,
+    type LeaderboardStatsSchema,
+    LeaderboardType,
+    NUM_LEADERBOARD_SPOTS,
+    PLACEHOLDER_LEADERBOARD_PLAYERS,
     Player
 } from "jparty-shared";
 import { MongoClient } from "mongodb";
@@ -44,11 +48,10 @@ export function getLeaderboardPeriodStartMs(type: LeaderboardType, nowMs: number
     const now = new Date(nowMs);
 
     switch (type) {
-        case LeaderboardType.Weekly:
-            {
-                const daysSinceMonday = (now.getUTCDay() + 6) % 7;
-                return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - daysSinceMonday);
-            }
+        case LeaderboardType.Weekly: {
+            const daysSinceMonday = (now.getUTCDay() + 6) % 7;
+            return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - daysSinceMonday);
+        }
         case LeaderboardType.Monthly:
             return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
         default:
@@ -137,11 +140,9 @@ export async function addNewLeaderboardPlayer(player: Player, sessionName?: stri
 
     if (allTimeSpot) {
         player.claimedLeaderboardSpot = { type: LeaderboardType.AllTime, spot: allTimeSpot };
-    }
-    else if (monthlySpot) {
+    } else if (monthlySpot) {
         player.claimedLeaderboardSpot = { type: LeaderboardType.Monthly, spot: monthlySpot };
-    }
-    else if (weeklySpot) {
+    } else if (weeklySpot) {
         player.claimedLeaderboardSpot = { type: LeaderboardType.Weekly, spot: weeklySpot };
     }
 }
@@ -156,7 +157,7 @@ async function updateLeaderboard(type: LeaderboardType, newLeaderboardPlayer: Le
         fakeLeaderboard.splice(NUM_LEADERBOARD_SPOTS);
 
         const spotIndex = fakeLeaderboard.indexOf(insertedPlayer);
-        return (spotIndex >= 0) ? (spotIndex + 1) : undefined;
+        return spotIndex >= 0 ? spotIndex + 1 : undefined;
     }
 
     try {

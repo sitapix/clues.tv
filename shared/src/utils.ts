@@ -1,9 +1,9 @@
 // what's left of a type once it's been sent as JSON: all of the data, but none of the methods
-export type Serialized<T> =
-    T extends (infer Item)[] ? Serialized<Item>[] :
-    T extends object ? { [K in keyof T as T[K] extends (...args: never[]) => unknown ? never : K]: Serialized<T[K]> } :
-    T;
-
+export type Serialized<T> = T extends (infer Item)[]
+    ? Serialized<Item>[]
+    : T extends object
+      ? { [K in keyof T as T[K] extends (...args: never[]) => unknown ? never : K]: Serialized<T[K]> }
+      : T;
 
 export function getRandomNum(maxValue: number) {
     return Math.floor(Math.random() * maxValue);
@@ -104,6 +104,6 @@ export function getOrdinalString(n: number) {
     if (ones === 1 && tens !== 11) return `${n}st`;
     if (ones === 2 && tens !== 12) return `${n}nd`;
     if (ones === 3 && tens !== 13) return `${n}rd`;
-    
+
     return `${n}th`;
 }

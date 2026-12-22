@@ -1,4 +1,3 @@
-
 import dotenv from "dotenv";
 import { getTimeStamp } from "jparty-shared";
 
@@ -19,7 +18,7 @@ export const LogCategory = {
     Timing: "timing"
 } as const;
 
-export type LogCategory = typeof LogCategory[keyof typeof LogCategory];
+export type LogCategory = (typeof LogCategory)[keyof typeof LogCategory];
 
 export const LogVerbosity = {
     Normal: 0,
@@ -27,11 +26,11 @@ export const LogVerbosity = {
     VeryVerbose: 2
 } as const;
 
-export type LogVerbosity = typeof LogVerbosity[keyof typeof LogVerbosity];
+export type LogVerbosity = (typeof LogVerbosity)[keyof typeof LogVerbosity];
 
 export function debugLog(category: LogCategory, message: unknown, verbosity: LogVerbosity) {
     let logLevel: number = process.env.LOG_LEVEL ? parseInt(process.env.LOG_LEVEL) : LogVerbosity.Normal;
-    if (process.env.DEBUG_MODE && (logLevel < LogVerbosity.Verbose)) {
+    if (process.env.DEBUG_MODE && logLevel < LogVerbosity.Verbose) {
         logLevel = LogVerbosity.Verbose;
     }
 
@@ -41,15 +40,14 @@ export function debugLog(category: LogCategory, message: unknown, verbosity: Log
 
     if (typeof message === "object") {
         console.dir(message, { depth: null });
-    }
-    else {
+    } else {
         console.log(formatDebugLog(`[${category}] ${message}`));
     }
 }
 
 export function formatDebugLog(message: string) {
     // don't log a timestamp in production, that environment logs a timestamp already
-    const timestamp = (process.env.NODE_ENV === "production") ? "" : `(${getTimeStamp()}) `;
+    const timestamp = process.env.NODE_ENV === "production" ? "" : `(${getTimeStamp()}) `;
 
     return `${timestamp}: ${message}`;
 }

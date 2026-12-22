@@ -1,4 +1,3 @@
-
 import { Box, Center, Flex, Spinner, Text } from "@chakra-ui/react";
 import { getEnumName, SessionAnnouncement, SessionState, SessionTimeoutType, TriviaClueBonus } from "jparty-shared";
 import { type ReactNode, useRef, useState } from "react";
@@ -23,7 +22,11 @@ import { useClueView, useSession } from "../../session/session-context";
 import "../../style/components/HostLayout.css";
 
 // these are found on the board, so they grow out of a panel like any other clue
-const CLUE_BONUS_ANNOUNCEMENTS: SessionAnnouncement[] = [SessionAnnouncement.ClueBonusWager, SessionAnnouncement.ClueBonusAllWager, SessionAnnouncement.ClueBonusAllPlay];
+const CLUE_BONUS_ANNOUNCEMENTS: SessionAnnouncement[] = [
+    SessionAnnouncement.ClueBonusWager,
+    SessionAnnouncement.ClueBonusAllWager,
+    SessionAnnouncement.ClueBonusAllPlay
+];
 
 const HostComponentState = {
     None: 0,
@@ -33,7 +36,7 @@ const HostComponentState = {
     GameOver: 4
 } as const;
 
-type HostComponentState = typeof HostComponentState[keyof typeof HostComponentState];
+type HostComponentState = (typeof HostComponentState)[keyof typeof HostComponentState];
 
 export default function HostLayout() {
     const sessionStateRef = useRef(null);
@@ -44,23 +47,23 @@ export default function HostLayout() {
     const { triviaCategory, triviaClue } = useClueView();
 
     // everyone's buzzer opens at the same time, and so does ours
-    const buzzersOpen = useIsActionWindowOpen(SessionTimeoutType.BuzzWindow) && (context.sessionState === SessionState.ClueTossup);
+    const buzzersOpen = useIsActionWindowOpen(SessionTimeoutType.BuzzWindow) && context.sessionState === SessionState.ClueTossup;
 
     const actionWindow = useActionWindow();
-    const isResponseWindowOpen = (actionWindow?.type === SessionTimeoutType.ResponseWindow) && actionWindow.isOpen;
+    const isResponseWindowOpen = actionWindow?.type === SessionTimeoutType.ResponseWindow && actionWindow.isOpen;
     const { isMuted, unlockAudio } = useHostAudio(context.sessionState, triviaClue?.bonus, isResponseWindowOpen);
 
     // returns both the JSX component and a state representing the specific component that was returned. each announcement has a state of its own
     const getHostComponent = (): [ReactNode, HostComponentState | string] => {
-        const isClueBonusAnnouncement = (announcement !== undefined) && CLUE_BONUS_ANNOUNCEMENTS.includes(announcement);
-        if ((announcement !== undefined) && !(isClueBonusAnnouncement && context.triviaRound)) {
+        const isClueBonusAnnouncement = announcement !== undefined && CLUE_BONUS_ANNOUNCEMENTS.includes(announcement);
+        if (announcement !== undefined && !(isClueBonusAnnouncement && context.triviaRound)) {
             return [<Announcement announcement={announcement} />, getEnumName(SessionAnnouncement, announcement)];
         }
 
         if (context.sessionState === SessionState.Lobby) {
-            return context.sessionName ?
-                [<HostLobby openCustomGameMenu={() => setMenuSection(HostMenuSection.CustomGame)} />, HostComponentState.Lobby] :
-                [<></>, HostComponentState.None];
+            return context.sessionName
+                ? [<HostLobby openCustomGameMenu={() => setMenuSection(HostMenuSection.CustomGame)} />, HostComponentState.Lobby]
+                : [<></>, HostComponentState.None];
         }
 
         if (!context.triviaRound) {
@@ -73,11 +76,15 @@ export default function HostLayout() {
         }
 
         return [
-            <HostRound triviaRound={context.triviaRound} readingCategoryIndex={readingCategoryIndex} card={getRoundCard()}
-                hideBoard={triviaClue?.bonus === TriviaClueBonus.AllWager} />,
+            <HostRound
+                triviaRound={context.triviaRound}
+                readingCategoryIndex={readingCategoryIndex}
+                card={getRoundCard()}
+                hideBoard={triviaClue?.bonus === TriviaClueBonus.AllWager}
+            />,
             HostComponentState.Round
         ];
-    }
+    };
 
     // whatever is covering the board right now
     const getRoundCard = () => {
@@ -95,21 +102,35 @@ export default function HostLayout() {
             case SessionState.ClueTossup:
                 return <HostClue triviaCategory={triviaCategory} triviaClue={triviaClue} buzzersOpen={buzzersOpen} />;
             case SessionState.ClueResponse:
-                return <HostClue triviaCategory={triviaCategory} triviaClue={triviaClue} numSubmittedResponders={numSubmittedResponders} numResponders={numResponders} />;
+                return (
+                    <HostClue
+                        triviaCategory={triviaCategory}
+                        triviaClue={triviaClue}
+                        numSubmittedResponders={numSubmittedResponders}
+                        numResponders={numResponders}
+                    />
+                );
             case SessionState.WagerResponse:
-                return <HostWager triviaCategory={triviaCategory} triviaClue={triviaClue} numSubmittedResponders={numSubmittedResponders} numResponders={numResponders} />;
+                return (
+                    <HostWager
+                        triviaCategory={triviaCategory}
+                        triviaClue={triviaClue}
+                        numSubmittedResponders={numSubmittedResponders}
+                        numResponders={numResponders}
+                    />
+                );
             case SessionState.WaitingForClueDecision:
             case SessionState.ReadingClueDecision:
                 return <HostClue triviaCategory={triviaCategory} triviaClue={triviaClue} showCorrectAnswer={showCorrectAnswer} />;
             default:
                 return undefined;
         }
-    }
+    };
 
     const [HostComponent, componentState] = getHostComponent();
 
     // the lobby and the final scores take their time sliding around. everything on the board is a lot snappier
-    const isSlowTransition = (componentState === HostComponentState.Lobby) || (componentState === HostComponentState.GameOver);
+    const isSlowTransition = componentState === HostComponentState.Lobby || componentState === HostComponentState.GameOver;
     const transitionTimeout = isSlowTransition ? { appear: 1050, enter: 1050, exit: 1000 } : { appear: 450, enter: 450, exit: 200 };
 
     return (
@@ -117,7 +138,9 @@ export default function HostLayout() {
             {isMuted && (
                 <button id={"mute-icon-box"}>
                     <GoMute size={"3em"} />
-                    <Text className={"title-text"} fontSize={"1.25em"}>Click anywhere to turn on sound</Text>
+                    <Text className={"title-text"} fontSize={"1.25em"}>
+                        Click anywhere to turn on sound
+                    </Text>
                 </button>
             )}
 
@@ -129,12 +152,16 @@ export default function HostLayout() {
             <Flex height={"100vh"} width={"100vw"} alignContent={"center"} justifyContent={"center"}>
                 <Center zIndex={Layer.Bottom}>
                     <SwitchTransition>
-                        <CSSTransition key={componentState} nodeRef={sessionStateRef} timeout={transitionTimeout} classNames={"session-state"}
-                            appear mountOnEnter unmountOnExit>
-
-                            <Box ref={sessionStateRef}>
-                                {HostComponent}
-                            </Box>
+                        <CSSTransition
+                            key={componentState}
+                            nodeRef={sessionStateRef}
+                            timeout={transitionTimeout}
+                            classNames={"session-state"}
+                            appear
+                            mountOnEnter
+                            unmountOnExit
+                        >
+                            <Box ref={sessionStateRef}>{HostComponent}</Box>
                         </CSSTransition>
                     </SwitchTransition>
                 </Center>

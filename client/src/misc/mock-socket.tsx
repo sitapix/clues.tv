@@ -1,4 +1,3 @@
-
 /*
 Mock socket:
 A tool for debugging a client that isn't connected to a real web socket
@@ -14,10 +13,12 @@ const mockSocketEventHandlers: { [E in ServerEvent]?: Set<ServerEventHandler<E>>
 
 export function onMockSocketEvent<E extends ServerEvent>(event: E, handler: ServerEventHandler<E>) {
     const allHandlers: { [Event in E]?: Set<ServerEventHandler<Event>> } = mockSocketEventHandlers;
-    const handlers = allHandlers[event] ??= new Set();
+    const handlers = (allHandlers[event] ??= new Set());
     handlers.add(handler);
 
-    return () => { handlers.delete(handler); };
+    return () => {
+        handlers.delete(handler);
+    };
 }
 
 export function emitMockSocketEvent<E extends ServerEvent>(event: E, ...args: ServerEventArgs<E>) {

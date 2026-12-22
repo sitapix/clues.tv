@@ -1,4 +1,3 @@
-
 import type { ServerEvent, ServerEventArgs, SocketID } from "jparty-shared";
 
 import type { GameNamespace } from "./sockets.js";
@@ -11,14 +10,20 @@ export interface Audience {
 }
 
 export class SocketAudience implements Audience {
-    constructor(private namespace: GameNamespace, private roomName: string) { }
+    constructor(
+        private namespace: GameNamespace,
+        private roomName: string
+    ) {}
 
     toEveryone<E extends ServerEvent>(event: E, ...args: ServerEventArgs<E>) {
         this.namespace.in(this.roomName).emit(event, ...args);
     }
 
     toEveryoneExcept<E extends ServerEvent>(clientIDs: SocketID[], event: E, ...args: ServerEventArgs<E>) {
-        this.namespace.in(this.roomName).except(clientIDs).emit(event, ...args);
+        this.namespace
+            .in(this.roomName)
+            .except(clientIDs)
+            .emit(event, ...args);
     }
 
     toClients<E extends ServerEvent>(clientIDs: SocketID[], event: E, ...args: ServerEventArgs<E>) {

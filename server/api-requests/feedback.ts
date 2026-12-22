@@ -1,4 +1,3 @@
-
 import { ClientSocket, getDateStamp, ServerSocket, ServerSocketMessage, type UntrustedEventArgs } from "jparty-shared";
 import nodemailer from "nodemailer";
 
@@ -9,13 +8,16 @@ import type { GameSocket } from "../session/sockets";
 const feedbackEmail = process.env.FEEDBACK_EMAIL;
 const feedbackEmailPassword = process.env.FEEDBACK_EMAIL_PASSWORD;
 
-const transporter = (feedbackEmail && feedbackEmailPassword) ? nodemailer.createTransport({
-    service: "gmail",
-    auth: {
-        user: feedbackEmail,
-        pass: feedbackEmailPassword
-    }
-}) : undefined;
+const transporter =
+    feedbackEmail && feedbackEmailPassword
+        ? nodemailer.createTransport({
+              service: "gmail",
+              auth: {
+                  user: feedbackEmail,
+                  pass: feedbackEmailPassword
+              }
+          })
+        : undefined;
 
 const MAX_FEEDBACK_MESSAGE_LENGTH = 2000;
 const FEEDBACK_COOLDOWN_MS = 30 * 1000;
@@ -24,9 +26,9 @@ const FEEDBACK_COOLDOWN_MS = 30 * 1000;
 const SESSION_DUMP_IGNORED_KEYS = ["signatureImageBase64", "signatureCanvasPath", "clientID", "correctClientIDs", "reversalVoterIDs"];
 
 export function handleSubmitFeedback(socket: GameSocket, ...[feedback, untrustedCallback]: UntrustedEventArgs<typeof ClientSocket.SubmitFeedback>) {
-    const callback = (typeof untrustedCallback === "function") ? untrustedCallback : () => { };
+    const callback = typeof untrustedCallback === "function" ? untrustedCallback : () => {};
 
-    if (!feedback || (typeof feedback !== "object") || !("message" in feedback) || (typeof feedback.message !== "string") || !feedback.message.trim()) {
+    if (!feedback || typeof feedback !== "object" || !("message" in feedback) || typeof feedback.message !== "string" || !feedback.message.trim()) {
         callback(false);
         return;
     }
@@ -38,7 +40,7 @@ export function handleSubmitFeedback(socket: GameSocket, ...[feedback, untrusted
     }
 
     const lastFeedbackTimeMs = socket.data.lastFeedbackTimeMs ?? 0;
-    if ((Date.now() - lastFeedbackTimeMs) < FEEDBACK_COOLDOWN_MS) {
+    if (Date.now() - lastFeedbackTimeMs < FEEDBACK_COOLDOWN_MS) {
         socket.emit(ServerSocket.Message, new ServerSocketMessage("Please wait a moment before submitting more feedback.", true));
         callback(false);
         return;
@@ -57,7 +59,7 @@ export function handleSubmitFeedback(socket: GameSocket, ...[feedback, untrusted
 
     const session = getSocketGame(socket)?.session;
     if (session) {
-        const sessionDump = JSON.stringify(session, (key, value) => SESSION_DUMP_IGNORED_KEYS.includes(key) ? undefined : value);
+        const sessionDump = JSON.stringify(session, (key, value) => (SESSION_DUMP_IGNORED_KEYS.includes(key) ? undefined : value));
         message += `<br><br><b>SESSION DUMP</b><br><br>${escapeHtml(sessionDump)}`;
     }
 
@@ -68,7 +70,7 @@ export function handleSubmitFeedback(socket: GameSocket, ...[feedback, untrusted
         html: message
     };
 
-    transporter.sendMail(mailOptions, (error) => {
+    transporter.sendMail(mailOptions, error => {
         if (error) {
             console.error(error);
 

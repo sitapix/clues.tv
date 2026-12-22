@@ -1,11 +1,33 @@
-
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, describe, mock, test } from "node:test";
 
 import {
-    canReverseDecision, getEnumName, getNumRequiredReversalVotes, getPresetGameSettings, HostReaction, HostServerSocket, NORMAL_GAME_SETTINGS, PauseReason,
-    Player, PlayerResponseType, PlayerState, type ServerEvent, ServerSocket, type SessionPlayers, SessionState, SessionTimeoutType, TriviaCategory, TriviaClue,
-    TriviaClueBonus, TriviaClueDecision, TriviaGame, TriviaGameSettings, TriviaGameSettingsPreset, TriviaRound, TriviaRoundSettings, TriviaRoundType,
+    canReverseDecision,
+    getEnumName,
+    getNumRequiredReversalVotes,
+    getPresetGameSettings,
+    HostReaction,
+    HostServerSocket,
+    NORMAL_GAME_SETTINGS,
+    PauseReason,
+    Player,
+    PlayerResponseType,
+    PlayerState,
+    type ServerEvent,
+    ServerSocket,
+    type SessionPlayers,
+    SessionState,
+    SessionTimeoutType,
+    TriviaCategory,
+    TriviaClue,
+    TriviaClueBonus,
+    TriviaClueDecision,
+    TriviaGame,
+    TriviaGameSettings,
+    TriviaGameSettingsPreset,
+    TriviaRound,
+    TriviaRoundSettings,
+    TriviaRoundType,
     wouldReversalDisqualify
 } from "jparty-shared";
 
@@ -22,7 +44,7 @@ import { Session } from "../server/session/session";
 import { SessionTimers } from "../server/session/session-timers";
 import { Stage } from "../server/session/stage";
 
-console.log = () => { };
+console.log = () => {};
 
 // ==================
 // helpers
@@ -53,7 +75,10 @@ function createPlayers(...names: string[]): SessionPlayers {
 // rulings
 // ==================
 describe("rulings", () => {
-    const reverse = (players: SessionPlayers, responderID: string) => Object.keys(players).map(voterID => voteToReverseRuling(players, voterID, responderID)).some(Boolean);
+    const reverse = (players: SessionPlayers, responderID: string) =>
+        Object.keys(players)
+            .map(voterID => voteToReverseRuling(players, voterID, responderID))
+            .some(Boolean);
 
     for (const { name, bonus, wager, correct, incorrect } of [
         { name: "a normal clue", bonus: TriviaClueBonus.None, wager: 0, correct: 200, incorrect: -200 },
@@ -62,7 +87,8 @@ describe("rulings", () => {
     ]) {
         test(`reversing a ruling on ${name} is the same as having made the other one to begin with`, () => {
             for (const [decision, score, reversedScore] of [
-                [TriviaClueDecision.Correct, correct, incorrect], [TriviaClueDecision.Incorrect, incorrect, correct]
+                [TriviaClueDecision.Correct, correct, incorrect],
+                [TriviaClueDecision.Incorrect, incorrect, correct]
             ] as const) {
                 const players = createPlayers("ann", "bob");
                 const clue = createClue(bonus);
@@ -73,7 +99,7 @@ describe("rulings", () => {
 
                 assert.ok(reverse(players, "ann"));
                 assert.equal(players.ann.score, reversedScore);
-                assert.equal(players.ann.earnedReversalScore, (reversedScore > 0) ? reversedScore : 0);
+                assert.equal(players.ann.earnedReversalScore, reversedScore > 0 ? reversedScore : 0);
                 assert.equal(clue.correctClientIDs?.includes("client-ann"), decision === TriviaClueDecision.Incorrect);
 
                 assert.ok(!reverse(players, "ann"), "only once");
@@ -165,17 +191,22 @@ test("the host notices streaks, comebacks and lead changes", () => {
 describe("game preparation", () => {
     // every generated game waits for us to finish it
     function createPreparation() {
-        const requests: { settings: TriviaGameSettings, finish: () => TriviaGame, fail: () => void }[] = [];
+        const requests: { settings: TriviaGameSettings; finish: () => TriviaGame; fail: () => void }[] = [];
 
-        const preparation = new GamePreparation(settings => new Promise((resolve, reject) => requests.push({
-            settings,
-            finish: () => {
-                const game = new TriviaGame(settings, [createRound(createCategory(createClue()))]);
-                resolve(game);
-                return game;
-            },
-            fail: () => reject(new Error("not enough clues"))
-        })));
+        const preparation = new GamePreparation(
+            settings =>
+                new Promise((resolve, reject) =>
+                    requests.push({
+                        settings,
+                        finish: () => {
+                            const game = new TriviaGame(settings, [createRound(createCategory(createClue()))]);
+                            resolve(game);
+                            return game;
+                        },
+                        fail: () => reject(new Error("not enough clues"))
+                    })
+                )
+        );
 
         return { preparation, requests };
     }
@@ -363,20 +394,32 @@ describe("time", () => {
 
     describe("game flow", () => {
         class FakeAudience implements Audience {
-            events: { event: ServerEvent, args: unknown[] }[] = [];
+            events: { event: ServerEvent; args: unknown[] }[] = [];
 
-            toEveryone(event: ServerEvent, ...args: unknown[]) { this.events.push({ event, args }); }
-            toEveryoneExcept(_: string[], event: ServerEvent, ...args: unknown[]) { this.events.push({ event, args }); }
-            toClients(_: string[], event: ServerEvent, ...args: unknown[]) { this.events.push({ event, args }); }
+            toEveryone(event: ServerEvent, ...args: unknown[]) {
+                this.events.push({ event, args });
+            }
+            toEveryoneExcept(_: string[], event: ServerEvent, ...args: unknown[]) {
+                this.events.push({ event, args });
+            }
+            toClients(_: string[], event: ServerEvent, ...args: unknown[]) {
+                this.events.push({ event, args });
+            }
 
-            last(event: ServerEvent) { return this.events.filter(sent => sent.event === event).at(-1)?.args; }
+            last(event: ServerEvent) {
+                return this.events.filter(sent => sent.event === event).at(-1)?.args;
+            }
         }
 
         // let anything that's waiting on a promise catch up
         const settle = () => new Promise(resolve => setImmediate(resolve));
 
         // two rounds. the first has a clue for each bonus that was asked for, plus one extra so that it isn't over yet
-        function createGame(bonus: TriviaClueBonus = TriviaClueBonus.None, playerNames = ["ann", "bob"], judgeResponse: JudgeResponse = async (_, response) => response as TriviaClueDecision) {
+        function createGame(
+            bonus: TriviaClueBonus = TriviaClueBonus.None,
+            playerNames = ["ann", "bob"],
+            judgeResponse: JudgeResponse = async (_, response) => response as TriviaClueDecision
+        ) {
             const session = new Session("test", "host", "client-host");
             const audience = new FakeAudience();
             const game = new GameFlow(session, audience, judgeResponse);
@@ -403,7 +446,7 @@ describe("time", () => {
             };
 
             const openWindow = async (state: PlayerState, playerID: string) => {
-                await skipUntil(() => (session.players[playerID].state === state) && session.actionWindow.isOpen);
+                await skipUntil(() => session.players[playerID].state === state && session.actionWindow.isOpen);
             };
 
             const respond = async (playerID: string, response: string) => {
@@ -541,7 +584,7 @@ describe("time", () => {
 
             const startTimeMs = Date.now();
             await skipUntil(() => session.state !== SessionState.WagerResponse);
-            assert.ok((Date.now() - startTimeMs) <= 4000);
+            assert.ok(Date.now() - startTimeMs <= 4000);
 
             // they can still answer it for fun
             await respond("ann", TriviaClueDecision.Correct);
@@ -616,8 +659,12 @@ describe("time", () => {
         });
 
         test("nothing happens while a game is paused, not even something that was already on its way", async () => {
-            let decide = (_: TriviaClueDecision) => { };
-            const { session, audience, game, selectClue, openWindow, skipUntil } = createGame(TriviaClueBonus.None, ["ann", "bob"], () => new Promise(resolve => decide = resolve));
+            let decide = (_: TriviaClueDecision) => {};
+            const { session, audience, game, selectClue, openWindow, skipUntil } = createGame(
+                TriviaClueBonus.None,
+                ["ann", "bob"],
+                () => new Promise(resolve => (decide = resolve))
+            );
             selectClue(0);
             await openWindow(PlayerState.PromptBuzz, "ann");
             game.clue.buzz("ann");
@@ -729,9 +776,15 @@ describe("time", () => {
         });
 
         test("the host only mentions a decision that's taking a while", async () => {
-            for (const [delayMs, isMentioned] of [[2000, false], [4000, true]] as const) {
-                const { session, audience, game, selectClue, openWindow, skipUntil } = createGame(TriviaClueBonus.None, ["ann", "bob"],
-                    () => new Promise(resolve => setTimeout(() => resolve(TriviaClueDecision.Correct), delayMs)));
+            for (const [delayMs, isMentioned] of [
+                [2000, false],
+                [4000, true]
+            ] as const) {
+                const { session, audience, game, selectClue, openWindow, skipUntil } = createGame(
+                    TriviaClueBonus.None,
+                    ["ann", "bob"],
+                    () => new Promise(resolve => setTimeout(() => resolve(TriviaClueDecision.Correct), delayMs))
+                );
 
                 selectClue(0);
                 await openWindow(PlayerState.PromptBuzz, "ann");
@@ -774,7 +827,9 @@ describe("time", () => {
         test("a clue can be played without the rest of the game", async () => {
             const session = new Session("test", "host", "client-host");
             const broadcast = new Broadcast(session, new FakeAudience());
-            const stage = new Stage(session, broadcast, e => { throw e; });
+            const stage = new Stage(session, broadcast, e => {
+                throw e;
+            });
 
             let numFinished = 0;
             const clue = new ClueFlow(session, broadcast, stage);
@@ -786,7 +841,7 @@ describe("time", () => {
             clue.play(0, 0).then(() => numFinished++);
 
             // nobody buzzes in
-            for (let i = 0; !numFinished && (i < 200); i++) {
+            for (let i = 0; !numFinished && i < 200; i++) {
                 mock.timers.tick(500);
                 await settle();
             }
@@ -802,8 +857,13 @@ describe("time", () => {
         });
 
         // anything that interrupts a clue has to end it for good, no matter what it was waiting for
-        for (const state of [SessionState.ReadingClue, SessionState.ClueTossup, SessionState.ClueResponse, SessionState.WaitingForClueDecision,
-            SessionState.ReadingClueDecision]) {
+        for (const state of [
+            SessionState.ReadingClue,
+            SessionState.ClueTossup,
+            SessionState.ClueResponse,
+            SessionState.WaitingForClueDecision,
+            SessionState.ReadingClueDecision
+        ]) {
             test(`skipping ahead ends a clue for good (${getEnumName(SessionState, state)})`, async () => {
                 const { session, game, selectClue, skipUntil, openWindow } = createGame();
                 selectClue(0);
@@ -840,8 +900,8 @@ describe("time", () => {
             const stage = new Stage(session, new Broadcast(session, audience), () => assert.fail("nobody should hear about this"));
 
             let isFinished = false;
-            let fail = (_: Error) => { };
-            stage.run(() => stage.until(new Promise((_, reject) => fail = reject)).finally(() => isFinished = true));
+            let fail = (_: Error) => {};
+            stage.run(() => stage.until(new Promise((_, reject) => (fail = reject))).finally(() => (isFinished = true)));
 
             stage.clear();
             fail(new Error("too late"));

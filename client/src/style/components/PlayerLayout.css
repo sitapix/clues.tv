@@ -161,7 +161,10 @@ one dark surface, one accent color, and nothing that's only there for decoration
 #player-top-bar button.menu-button,
 .clue-value-button {
     touch-action: manipulation;
-    transition: transform 0.12s ease-out, opacity 0.12s ease-out, background-color 0.12s ease-out;
+    transition:
+        transform 0.12s ease-out,
+        opacity 0.12s ease-out,
+        background-color 0.12s ease-out;
 }
 
 .player-screen button.primary-button:active:not(:disabled),

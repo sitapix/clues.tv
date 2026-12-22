@@ -1,4 +1,3 @@
-
 import { CheatSocket } from "jparty-shared";
 
 import { getSocketGame, runSafely } from "./client-connections.js";
@@ -22,7 +21,7 @@ const handlers: Record<CheatSocket, (socket: GameSocket, game: GameFlow) => void
     [CheatSocket.SkipToRound3]: (_, game) => game.skipToRound(2),
     [CheatSocket.SkipCategoryNames]: (_, game) => game.skipCategoryNames(),
     [CheatSocket.SkipTimeout]: (_, game) => game.skipTimer()
-}
+};
 
 export default function handleCheatEvent(socket: GameSocket, event: CheatSocket) {
     const game = getSocketGame(socket);

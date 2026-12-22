@@ -1,7 +1,15 @@
-
 import {
-    getEnumName, HostServerSocket, type PlayerSignature, type PlayerSignatures, type ServerEvent, type ServerEventArgs, ServerSocket, ServerSocketMessage,
-    SessionState, type SocketID, TriviaClueBonus
+    getEnumName,
+    HostServerSocket,
+    type PlayerSignature,
+    type PlayerSignatures,
+    type ServerEvent,
+    type ServerEventArgs,
+    ServerSocket,
+    ServerSocketMessage,
+    SessionState,
+    type SocketID,
+    TriviaClueBonus
 } from "jparty-shared";
 
 import type { Audience } from "./audience.js";
@@ -10,7 +18,10 @@ import { Session } from "./session.js";
 
 // tells clients about the current state of a session. every update knows who's allowed to see it, and which order its parts need to arrive in
 export class Broadcast {
-    constructor(private session: Session, private audience: Audience) { }
+    constructor(
+        private session: Session,
+        private audience: Audience
+    ) {}
 
     toEveryone<E extends ServerEvent>(event: E, ...args: ServerEventArgs<E>) {
         this.audience.toEveryone(event, ...args);
@@ -27,7 +38,7 @@ export class Broadcast {
     // clients wait for the players before they show any of this, so the players always need to go last
     state() {
         const { currentAnnouncement, state, phaseTimer, name } = this.session;
-        phaseTimer.update(name, (currentAnnouncement !== undefined) ? "Announcement" : getEnumName(SessionState, state));
+        phaseTimer.update(name, currentAnnouncement !== undefined ? "Announcement" : getEnumName(SessionState, state));
 
         // votes come and go along with the players who made them
         if (this.session.getAppeal()) {
@@ -82,15 +93,16 @@ export class Broadcast {
 
         if (clientID) {
             this.toClient(clientID, ServerSocket.UpdatePlayerSignatures, signatures);
-        }
-        else {
+        } else {
             this.toEveryone(ServerSocket.UpdatePlayerSignatures, signatures);
         }
     }
 
     // a host who just changed these already knows about it
     gameSettings(exceptHostID?: SocketID) {
-        Object.keys(this.session.hosts).filter(hostID => hostID !== exceptHostID).forEach(hostID => this.gameSettingsTo(hostID));
+        Object.keys(this.session.hosts)
+            .filter(hostID => hostID !== exceptHostID)
+            .forEach(hostID => this.gameSettingsTo(hostID));
     }
 
     gamePreview() {
@@ -113,15 +125,14 @@ export class Broadcast {
         this.toClient(clientID, ServerSocket.UpdateSessionName, session.name);
         this.toClient(clientID, ServerSocket.UpdatePaused, session.pauseReason);
 
-        if (session.getCurrentRound() && (session.state !== SessionState.Lobby)) {
+        if (session.getCurrentRound() && session.state !== SessionState.Lobby) {
             this.toClient(clientID, ServerSocket.UpdateTriviaRound, getPublicRound(session, isHost));
             this.toClient(clientID, ServerSocket.SelectClue, session.categoryIndex, session.clueIndex);
         }
 
         if (session.currentAnnouncement !== undefined) {
             this.toClient(clientID, HostServerSocket.ShowAnnouncement, session.currentAnnouncement, session.currentVoiceLine);
-        }
-        else {
+        } else {
             this.toClient(clientID, HostServerSocket.HideAnnouncement, true);
         }
 
@@ -152,7 +163,8 @@ export class Broadcast {
         }
 
         // the correct answer to an all play clue goes up before the decisions do
-        const isWaitingForAllPlayDecisions = (session.state === SessionState.WaitingForClueDecision) && (session.getCurrentClue()?.bonus === TriviaClueBonus.AllPlay);
+        const isWaitingForAllPlayDecisions =
+            session.state === SessionState.WaitingForClueDecision && session.getCurrentClue()?.bonus === TriviaClueBonus.AllPlay;
         this.toClient(hostID, HostServerSocket.RevealClueDecision, session.displayingCorrectAnswer || isWaitingForAllPlayDecisions);
         this.toClient(hostID, HostServerSocket.UpdateNumSubmittedResponders, session.getNumSubmittedResponders(), session.getNumActiveResponders());
         this.toClient(hostID, HostServerSocket.UpdateAppeal, session.getAppeal());

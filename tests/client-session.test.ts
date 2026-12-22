@@ -1,11 +1,26 @@
-
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
 import {
-    getEnumName, HostServerSocket, PLACEHOLDER_TRIVIA_ROUND, Player, PlayerState, type ServerEvent, type ServerEventArgs, type ServerEventHandler,
-    type ServerEventHandlers, ServerSocket, SessionAnnouncement, type SessionPlayers, SessionState, type SignaturePath, TriviaClueBonus, TriviaClueDecision,
-    TriviaClueDecisionInfo, TriviaGameSettingsPreset, TriviaRound
+    getEnumName,
+    HostServerSocket,
+    PLACEHOLDER_TRIVIA_ROUND,
+    Player,
+    PlayerState,
+    type ServerEvent,
+    type ServerEventArgs,
+    type ServerEventHandler,
+    type ServerEventHandlers,
+    ServerSocket,
+    SessionAnnouncement,
+    type SessionPlayers,
+    SessionState,
+    type SignaturePath,
+    TriviaClueBonus,
+    TriviaClueDecision,
+    TriviaClueDecisionInfo,
+    TriviaGameSettingsPreset,
+    TriviaRound
 } from "jparty-shared";
 
 import { getClueView } from "../client/src/session/clue-view";
@@ -109,7 +124,15 @@ describe("clue view", () => {
         const sessionPlayers: SessionPlayers = { ann: new Player("1", "ann"), bob: new Player("2", "bob") };
         const decide = (playerID: string, decision: TriviaClueDecision, clueIndex = 0) => {
             const category = triviaRound.categories[0];
-            sessionPlayers[playerID].clueDecisionInfo = new TriviaClueDecisionInfo(category.id, category.name, category.clues[clueIndex], "", decision, 200, false);
+            sessionPlayers[playerID].clueDecisionInfo = new TriviaClueDecisionInfo(
+                category.id,
+                category.name,
+                category.clues[clueIndex],
+                "",
+                decision,
+                200,
+                false
+            );
         };
 
         return { session: { sessionState, spotlightResponderID, sessionPlayers, triviaRound, categoryIndex: 0, clueIndex: 0 }, decide };
@@ -129,8 +152,11 @@ describe("clue view", () => {
 
     test("the buzzer stays for as long as there's a chance to use it", () => {
         for (const [state, canStillBuzz] of [
-            [SessionState.Lobby, false], [SessionState.PromptClueSelection, false], [SessionState.ReadingClueSelection, false],
-            [SessionState.ReadingClue, true], [SessionState.ClueTossup, true]
+            [SessionState.Lobby, false],
+            [SessionState.PromptClueSelection, false],
+            [SessionState.ReadingClueSelection, false],
+            [SessionState.ReadingClue, true],
+            [SessionState.ClueTossup, true]
         ] as const) {
             assert.equal(getClueView(createSession(state).session).canStillBuzz("bob"), canStillBuzz, getEnumName(SessionState, state));
         }
