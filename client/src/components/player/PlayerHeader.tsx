@@ -5,8 +5,13 @@ import Signature from "../common/Signature";
 import { formatDollarValueString, formatOrdinal, getPlace } from "../../misc/client-utils";
 import { useSession } from "../../session/session-context";
 
+interface PlayerHeaderProps {
+    player: Player;
+    hidePlace?: boolean;
+}
+
 // a player should never have to go looking for how they're doing
-export default function PlayerHeader({ player }: { player: Player }) {
+export default function PlayerHeader({ player, hidePlace }: PlayerHeaderProps) {
     const context = useSession();
 
     const scores = Object.values(context.sessionPlayers).map(sessionPlayer => sessionPlayer.score);
@@ -24,7 +29,7 @@ export default function PlayerHeader({ player }: { player: Player }) {
                 <Text className={"score-text"} fontSize={"1.6em"}>
                     {formatDollarValueString(player.score)}
                 </Text>
-                {scores.length > 1 && (
+                {!hidePlace && scores.length > 1 && (
                     <Text className={"muted-text"} fontSize={"0.85em"}>
                         {isTied ? "Tied for " : ""}
                         {formatOrdinal(place)} of {scores.length}

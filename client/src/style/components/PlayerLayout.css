@@ -110,7 +110,6 @@ one dark surface, one accent color, and nothing that's only there for decoration
 
 /* the keyboard is open */
 @media (max-height: 450px) {
-    .response-hint,
     #player-score-strip {
         display: none !important;
     }
@@ -206,6 +205,23 @@ one dark surface, one accent color, and nothing that's only there for decoration
 .player-screen input[aria-invalid="true"] {
     border-color: var(--phone-incorrect);
     box-shadow: none;
+}
+
+/* locking it in is the bigger one, and it's where a right thumb already is */
+.response-buttons {
+    gap: 0.75em;
+    margin-top: 0.75em;
+}
+
+.player-screen .response-buttons .chakra-button {
+    flex: 2;
+    height: 3em;
+    padding: 0 0.5em;
+    font-size: 1.1em;
+}
+
+.player-screen .response-buttons .primary-button {
+    flex: 3;
 }
 
 /* faded gold looks like mud, and anything filled in looks like another text box */

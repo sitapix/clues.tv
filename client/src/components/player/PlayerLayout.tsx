@@ -135,7 +135,11 @@ export default function PlayerLayout() {
     const { component, state: componentState } = getPlayerComponent();
     const { isCoolingDown, tapHandlers } = useTapCooldown(componentState === PlayerComponentState.Buzzer);
 
+    // the clock is running, and nobody else's score is going to help. a wager is different, because it depends on everyone's scores
+    const isAnswering = componentState === PlayerComponentState.Response && context.sessionState === SessionState.ClueResponse;
+
     const showScoreStrip =
+        !isAnswering &&
         SCORE_STRIP_STATES.includes(componentState) &&
         // the board needs all the space it can get
         !(componentState === PlayerComponentState.ClueSelection && Object.keys(context.sessionPlayers).length > MAX_COMPACT_SCOREBOARD_PLAYERS);
@@ -150,7 +154,7 @@ export default function PlayerLayout() {
                 <PlayerMenu />
             </Flex>
 
-            {isInGame && player && <PlayerHeader player={player} />}
+            {isInGame && player && <PlayerHeader player={player} hidePlace={isAnswering} />}
 
             <Flex className={`player-screen ${isCoolingDown ? "cooling-down" : ""}`} {...tapHandlers}>
                 <FitScreen>
