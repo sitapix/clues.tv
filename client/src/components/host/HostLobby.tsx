@@ -3,7 +3,6 @@ import { Box, Button, Center, Flex, Heading, IconButton, Stack, Text } from "@ch
 import {
     BotLevel,
     getEnumName,
-    getPresetGameSettings,
     getSortedSessionPlayers,
     HostServerSocket,
     HostSocket,
@@ -39,16 +38,14 @@ const BOT_LEVELS = [
 
 const START_GAME_TIMEOUT_MS = 30000;
 
-// any more than this and they'll need to sit side by side
-const MAX_SINGLE_COLUMN_PLAYERS = 5;
-
-// any more than this and there's only room for their names
-const MAX_CROWDED_PLAYERS = 10;
+// everyone's name is as large as it can be. these are the most players that fit before they have to get smaller
+const MAX_ROOMY_PLAYERS = 4;
+const MAX_CROWDED_PLAYERS = 9;
 
 const CHECK_SESSION_NAME_TIMEOUT_MS = 8000;
 
 function getListClassName(numPlayers: number) {
-    if (numPlayers <= MAX_SINGLE_COLUMN_PLAYERS) {
+    if (numPlayers <= MAX_ROOMY_PLAYERS) {
         return "";
     }
 
@@ -92,51 +89,19 @@ function JoinedPlayerBox(player: Player, numPracticeBuzzes = 0, onRemove?: () =>
     );
 }
 
-function BlankBoard({ preset }: { preset: TriviaGameSettingsPreset }) {
-    const round = getPresetGameSettings(preset).roundSettings[0];
-    if (!round) {
-        return null;
-    }
-
-    const { numCategories, numClues, clueValueStep } = round;
-
-    return (
-        <Box
-            id={"blank-board"}
-            role={"img"}
-            aria-label={`${numCategories} categories with ${numClues} clues each`}
-            style={{ gridTemplateColumns: `repeat(${numCategories}, minmax(0, 1fr))` }}
-        >
-            {Array.from({ length: numCategories * (numClues + 1) }, (_, index) => {
-                const row = Math.floor(index / numCategories);
-
-                return (
-                    // biome-ignore lint/suspicious/noArrayIndexKey: these never change order
-                    <Center key={index} className={"screen"}>
-                        {row > 0 && <span className={"dollar-value score-text"}>${row * clueValueStep}</span>}
-                    </Center>
-                );
-            })}
-        </Box>
-    );
-}
-
 const pluralize = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 
 function CustomGameSummary({ gameSettings }: { gameSettings: TriviaGameSettings }) {
-    const { roundSettings, difficulty, minClueYear, maxClueYear, buzzWindowDurationSec, responseDurationSec } = gameSettings;
+    const { roundSettings, difficulty, minClueYear, maxClueYear } = gameSettings;
 
     return (
         <Box id={"custom-game-summary"}>
             <Text>
                 <b>{pluralize(gameSettings.getTotalNumClues(), "clue")}</b>, about {gameSettings.getEstimatedGameDuration()} minutes
             </Text>
-            <Text>
-                {pluralize(roundSettings.length, "round")}, {getEnumName(TriviaGameDifficulty, difficulty).toLowerCase()} difficulty
-            </Text>
-            <Text>Clues from {minClueYear === maxClueYear ? minClueYear : `${minClueYear} to ${maxClueYear}`}</Text>
-            <Text>
-                {pluralize(buzzWindowDurationSec, "second")} to buzz, {responseDurationSec} to answer
+            <Text className={"muted-text"}>
+                {pluralize(roundSettings.length, "round")}, {getEnumName(TriviaGameDifficulty, difficulty).toLowerCase()},{" "}
+                {minClueYear === maxClueYear ? minClueYear : `${minClueYear} to ${maxClueYear}`}
             </Text>
         </Box>
     );
@@ -336,12 +301,32 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
                     <Text id={"lobby-game-code"}>{context.sessionName}</Text>
                 </Box>
 
-                {/* who's here */}
+                {/* who's here. this is what everyone is looking at while they wait */}
                 <Box id={"joined-players-box"} className={"lobby-box"}>
-                    <Heading className={"title-text"} fontSize={"1.75em"}>
-                        {numPlayers ? `Players (${numPlayers})` : "Players"}
-                    </Heading>
-                    {numPeople > 0 && <Text className={"muted-text"}>Tap your buzzer to light up your name</Text>}
+                    <Flex id={"joined-players-header"}>
+                        <Box textAlign={"left"}>
+                            <Heading className={"title-text"} fontSize={"2.25em"}>
+                                {numPlayers ? `Players (${numPlayers})` : "Players"}
+                            </Heading>
+                            {numPeople > 0 && <Text className={"muted-text"}>Tap your buzzer to light up your name</Text>}
+                        </Box>
+
+                        {!context.isSpectator && (
+                            <Flex id={"add-bot-box"} className={"choices"}>
+                                <Text className={"setting-name"}>{numBots < MAX_BOTS ? "Add a bot" : "No more bots"}</Text>
+                                {BOT_LEVELS.map(({ level, name, description }) => (
+                                    <ChoiceButton
+                                        key={level}
+                                        title={description}
+                                        isDisabled={numBots >= MAX_BOTS}
+                                        onClick={() => socket.emit(HostSocket.AddBot, level)}
+                                    >
+                                        {name}
+                                    </ChoiceButton>
+                                ))}
+                            </Flex>
+                        )}
+                    </Flex>
 
                     <Box id={"joined-players-list-box"} className={getListClassName(sortedSessionPlayers.length)}>
                         {sortedSessionPlayers.length ? (
@@ -353,9 +338,9 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
                                 )
                             )
                         ) : (
-                            <Center height={"100%"}>
-                                <Text className={"muted-text"} fontSize={"1.1em"}>
-                                    Nobody's here yet.
+                            <Center id={"no-players"}>
+                                <Text>
+                                    <b>Nobody's here yet</b>
                                     <br />
                                     Players will show up as they join
                                 </Text>
@@ -363,102 +348,72 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
                         )}
                     </Box>
 
-                    {!context.isSpectator && (
-                        <Box id={"add-bot-box"}>
-                            <Text className={"setting-name"}>{numBots < MAX_BOTS ? "Add a bot" : "That's as many bots as we have"}</Text>
-                            <Flex className={"choices"}>
-                                {BOT_LEVELS.map(({ level, name, description }) => (
-                                    <ChoiceButton
-                                        key={level}
-                                        isDisabled={numBots >= MAX_BOTS}
-                                        isSelected={false}
-                                        onClick={() => socket.emit(HostSocket.AddBot, level)}
-                                    >
-                                        <b>{name}</b>
-                                        <span className={"choice-description"}>{description}</span>
-                                    </ChoiceButton>
-                                ))}
+                    {/* what we're playing */}
+                    <Box id={"game-box"}>
+                        {context.isUsingTestClues && (
+                            <Text id={"test-clues-notice"} role={"status"}>
+                                <b>These aren't real clues.</b> This server isn't connected to a clue database, so it's only good for testing
+                            </Text>
+                        )}
+
+                        <Flex id={"game-choices"}>
+                            <Flex className={"choices"} role={"group"} aria-label={"Game"}>
+                                {PresetButton(TriviaGameSettingsPreset.Normal, "Normal", "Standard rules")}
+                                {PresetButton(TriviaGameSettingsPreset.Party, "Party", "Short and easy")}
+                                {ModeButton(
+                                    "Custom",
+                                    isCustomGame && !context.isSpectator ? "Change settings" : "Your own rules",
+                                    isCustomGame,
+                                    openCustomGameMenu
+                                )}
                             </Flex>
+
+                            {isCustomGame ? (
+                                context.customGameSettings && <CustomGameSummary gameSettings={context.customGameSettings} />
+                            ) : (
+                                <ClueYearSlider
+                                    minClueYear={minClueYear}
+                                    maxClueYear={maxClueYear}
+                                    isDisabled={context.isSpectator}
+                                    onChangeEnd={selectClueYearRange}
+                                />
+                            )}
+                        </Flex>
+
+                        <Box aria-live={"polite"}>
+                            {!isCustomGame && gamePreviewCategoryNames?.length === 0 && (
+                                <Flex id={"no-clues-notice"}>
+                                    <Text>Couldn't find enough clues. Try again, or use a wider range of years</Text>
+                                    {!context.isSpectator && (
+                                        <Button onClick={retryGamePreview} className={"secondary-button"} size={"sm"} flexShrink={0}>
+                                            Try again
+                                        </Button>
+                                    )}
+                                </Flex>
+                            )}
                         </Box>
-                    )}
+                    </Box>
 
                     {context.isSpectator ? (
                         <Text>You're watching this game. It'll start when the host is ready</Text>
                     ) : (
-                        <Button
-                            onClick={emitStartGame}
-                            isDisabled={!numPeople}
-                            isLoading={isStarting}
-                            loadingText={"Starting"}
-                            className={"primary-button"}
-                            size={"lg"}
-                            width={"100%"}
-                            flexShrink={0}
-                        >
-                            {numPeople ? "Start game" : numBots ? "Join on your phone to play" : "Waiting for players"}
-                        </Button>
-                    )}
-
-                    {!context.isSpectator && !numPeople && (
-                        <Button onClick={() => setSettingUpSolo(true)} className={"secondary-button"} width={"100%"} flexShrink={0} marginTop={"0.6em"}>
-                            Play solo on this computer
-                        </Button>
-                    )}
-                </Box>
-
-                {/* what we're playing */}
-                <Box id={"game-box"} className={"lobby-box"}>
-                    <Heading className={"title-text"} fontSize={"1.75em"} marginBottom={"0.75em"}>
-                        Game
-                    </Heading>
-
-                    {context.isUsingTestClues && (
-                        <Text id={"test-clues-notice"} role={"status"}>
-                            <b>These aren't real clues.</b> This server isn't connected to a clue database, so it's only good for testing
-                        </Text>
-                    )}
-
-                    <Flex className={"choices"}>
-                        {PresetButton(TriviaGameSettingsPreset.Normal, "Normal", "Standard rules")}
-                        {PresetButton(TriviaGameSettingsPreset.Party, "Party", "Short and easy")}
-                        {ModeButton("Custom", "Your own rules", isCustomGame, openCustomGameMenu)}
-                    </Flex>
-
-                    {isCustomGame ? (
-                        <Center flex={1} flexDirection={"column"} gap={"0.75em"}>
-                            <Text className={"muted-text"}>Your custom game is ready to go</Text>
-                            {context.customGameSettings && <CustomGameSummary gameSettings={context.customGameSettings} />}
-                            {!context.isSpectator && (
-                                <Button onClick={openCustomGameMenu} className={"secondary-button"}>
-                                    Change settings
+                        <Flex id={"start-buttons"}>
+                            <Button
+                                onClick={emitStartGame}
+                                isDisabled={!numPeople}
+                                isLoading={isStarting}
+                                loadingText={"Starting"}
+                                className={"primary-button"}
+                                size={"lg"}
+                            >
+                                {numPeople ? "Start game" : numBots ? "Join on your phone to play" : "Waiting for players"}
+                            </Button>
+                            {!numPeople && (
+                                <Button onClick={() => setSettingUpSolo(true)} className={"secondary-button"} size={"lg"}>
+                                    Play solo on this computer
                                 </Button>
                             )}
-                        </Center>
-                    ) : (
-                        <>
-                            <ClueYearSlider
-                                minClueYear={minClueYear}
-                                maxClueYear={maxClueYear}
-                                isDisabled={context.isSpectator}
-                                onChangeEnd={selectClueYearRange}
-                            />
-
-                            {/* the categories are a surprise, so this only shows how large the board is */}
-                            <Box id={"game-preview-box"} aria-live={"polite"}>
-                                {gamePreviewCategoryNames?.length === 0 ? (
-                                    <Center height={"100%"} flexDirection={"column"} gap={"0.75em"}>
-                                        <Text className={"muted-text"}>Couldn't find enough clues. Try again, or use a wider range of years</Text>
-                                        {!context.isSpectator && (
-                                            <Button onClick={retryGamePreview} className={"secondary-button"}>
-                                                Try again
-                                            </Button>
-                                        )}
-                                    </Center>
-                                ) : (
-                                    <BlankBoard preset={gameSettingsPreset} />
-                                )}
-                            </Box>
-                        </>
+                        </Flex>
                     )}
                 </Box>
             </Box>
