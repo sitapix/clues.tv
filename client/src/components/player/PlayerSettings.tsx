@@ -47,6 +47,8 @@ export default function PlayerSettings() {
                     <Text className={"muted-text"} marginBottom={"0.6em"}>
                         {isConfirmingLeave ? (
                             "Leave this game?"
+                        ) : context.isSolo ? (
+                            "You're playing solo"
                         ) : (
                             <>
                                 You're in game <b>{context.sessionName.toUpperCase()}</b>
@@ -59,7 +61,7 @@ export default function PlayerSettings() {
                             <Button onClick={() => setIsConfirmingLeave(false)} className={"secondary-button"} flex={1}>
                                 Stay
                             </Button>
-                            <Button onClick={() => emitLeaveSession(true)} className={"danger-button"} flex={1}>
+                            <Button onClick={() => emitLeaveSession(!context.isSolo)} className={"danger-button"} flex={1}>
                                 Leave
                             </Button>
                         </Flex>

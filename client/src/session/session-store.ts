@@ -31,6 +31,8 @@ export interface ClientSession extends SessionSnapshot {
     isPlayer: boolean;
     // which one of the session's players we are
     ownPlayerID: string;
+    // are we choosing who to play against? this might be on top of a game that's already over
+    isSettingUpSolo: boolean;
 }
 
 const builder = new SessionSnapshotBuilder(!isOffline);
@@ -39,16 +41,21 @@ const listeners = new Set<() => void>();
 let debugMode = import.meta.env.DEV;
 let isPlayer: boolean = isQAPlayer || isMobile || !!joinSessionName || !!localStorage[LocalStorageKey.IsPlayer];
 let didRequestHostSession = false;
+let isSettingUpSolo = false;
 
 function getOwnPlayerID() {
     return isOffline ? OFFLINE_PLAYER_ID : socket.id || "";
 }
 
-let session: ClientSession = { ...builder.snapshot, debugMode, isPlayer, ownPlayerID: getOwnPlayerID() };
+function createClientSession(): ClientSession {
+    return { ...builder.snapshot, debugMode, isPlayer, ownPlayerID: getOwnPlayerID(), isSettingUpSolo };
+}
+
+let session = createClientSession();
 let lastSnapshot = builder.snapshot;
 
 function notify() {
-    session = { ...builder.snapshot, debugMode, isPlayer, ownPlayerID: getOwnPlayerID() };
+    session = createClientSession();
     listeners.forEach(listener => listener());
 }
 
@@ -56,6 +63,12 @@ function notify() {
 function notifyIfChanged() {
     if (builder.snapshot !== lastSnapshot) {
         lastSnapshot = builder.snapshot;
+
+        // never hide a game that's already going. we might not have heard that ours started, or maybe a friend started the one we were hosting
+        if (lastSnapshot.sessionState !== SessionState.Lobby && lastSnapshot.sessionState !== SessionState.GameOver) {
+            isSettingUpSolo = false;
+        }
+
         notify();
     }
 }
@@ -65,6 +78,11 @@ function subscribe(listener: () => void) {
     return () => {
         listeners.delete(listener);
     };
+}
+
+export function setSettingUpSolo(newIsSettingUpSolo: boolean) {
+    isSettingUpSolo = newIsSettingUpSolo;
+    notify();
 }
 
 export function useSessionStore() {
@@ -79,7 +97,8 @@ export function useSessionStore() {
 // our approach to client reconnection is simply this: it doesn't hurt to get updated state from the server, so request such updates often; just in case we need them
 // "often" meaning: anytime we connect to the server, or anytime the user returns to this tab
 function handleConnect() {
-    if (isPlayer) {
+    // a computer that plays a solo game goes back to being a host afterwards
+    if (isPlayer && !builder.snapshot.isSolo) {
         localStorage.setItem(LocalStorageKey.IsPlayer, "true");
     }
 
@@ -109,6 +128,11 @@ function handleDisconnect() {
 
 async function handleVisibilityChange() {
     if (document.visibilityState !== "visible") {
+        // nobody else is waiting, so there's no reason to miss anything
+        if (builder.snapshot.isSolo && socket.connected) {
+            socket.emit(HostSocket.UpdatePaused, true);
+        }
+
         return;
     }
 

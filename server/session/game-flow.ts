@@ -213,6 +213,11 @@ export class GameFlow {
     disconnectHost(hostID: SocketID) {
         this.session.disconnectHost(hostID);
         this.updateHostDisconnectedPause();
+
+        // the game is paused until they're back, so there's nobody to pass anything on to
+        if (this.session.isSolo) {
+            this.session.disconnectPlayer(hostID);
+        }
     }
 
     // whether this host is new, or they reconnected with a different socket ID

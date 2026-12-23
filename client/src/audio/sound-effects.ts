@@ -66,6 +66,31 @@ export function playSoundEffect(audioType: AudioType) {
     soundEffectAudio.play().catch(() => {});
 }
 
+let soundEffectsUnlocked = false;
+
+// iphones only play what's been played by a tap before. call this from one, and every sound effect gets to play by itself from then on
+export function unlockSoundEffects() {
+    if (soundEffectsUnlocked) {
+        return;
+    }
+
+    soundEffectsUnlocked = true;
+
+    for (const soundEffectAudio of Object.values(soundEffectAudios)) {
+        if (!soundEffectAudio?.paused) {
+            continue;
+        }
+
+        const reset = () => {
+            soundEffectAudio.pause();
+            soundEffectAudio.muted = false;
+        };
+
+        soundEffectAudio.muted = true;
+        soundEffectAudio.play().then(reset, reset);
+    }
+}
+
 // this is done by pausing it. it'll always be restarted the next time it plays anyway
 export function stopSoundEffect(audioType: AudioType) {
     soundEffectAudios[audioType]?.pause();

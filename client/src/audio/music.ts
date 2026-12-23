@@ -222,6 +222,17 @@ onVolumeChange(() => {
     MUSIC_AUDIO_TYPES.forEach(applyMusicVolume);
 });
 
+// fades out whatever is playing right now
+export function stopMusic() {
+    currentMusicAudioType = undefined;
+    pendingMusicAudioType = undefined;
+    queuedMusicAudioType = undefined;
+
+    if (!musicFadeInterval) {
+        musicFadeInterval = setInterval(tickMusicFade, MUSIC_FADE_TICK_MS);
+    }
+}
+
 export function playMusic(audioType: AudioType) {
     if (audioType === AudioType.GameMusic) {
         audioType = currentGameMusicAudioType;

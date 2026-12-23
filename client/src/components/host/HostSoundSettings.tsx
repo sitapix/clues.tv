@@ -31,7 +31,7 @@ interface VolumeSliderProps {
     onChangeEnd?: (() => void) | undefined;
 }
 
-function VolumeSlider({ label, volumeType, onChangeEnd }: VolumeSliderProps) {
+export function VolumeSlider({ label, volumeType, onChangeEnd }: VolumeSliderProps) {
     // volumes are stored from 0 to 1
     const [volume, setVolume] = useState(Math.round(getVolume(volumeType) * 100));
     const unmutedVolumeRef = useRef(volume || DEFAULT_UNMUTED_VOLUME);

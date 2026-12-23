@@ -3,6 +3,13 @@
 
 ## _Unreleased_
 
+### Play solo
+- Play by yourself on a phone or a computer, without a big screen. Choose up to five bots, or none at all
+- The host's voice, the sounds, the bots' answers and the correct answers all come from the same screen that you're playing on
+- The game pauses by itself when you switch to something else, and waits for you to come back
+
+---
+
 ### Bots
 - Not enough people? Add up to five bots in the lobby and play by yourself, or fill up a small game
 - They come in easy, medium, and hard. A hard bot is about as good as a real contestant

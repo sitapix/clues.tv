@@ -43,6 +43,9 @@ export class Session {
     // this game can be spectated by any number of hosts simultaneously, but only the creator of the session (see creatorSocketID) has certain privileges
     hosts: SessionHosts = {};
 
+    // in a solo game, the creator is also the only person who's playing. they have the same socket ID and client ID as a host and as a player
+    isSolo = false;
+
     state: SessionState = SessionState.Lobby;
 
     // the next game is prepared while we're still in the lobby. there's only a trivia game once it's being played

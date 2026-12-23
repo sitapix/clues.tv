@@ -60,7 +60,7 @@ export function handleDisconnect(socket: GameSocket) {
     }
 
     runSafely(socket, () => {
-        if (game.session.players[socket.id]) {
+        if (game.session.players[socket.id] && !game.session.isSolo) {
             game.disconnectPlayer(socket.id);
         } else {
             game.disconnectHost(socket.id);
@@ -117,7 +117,16 @@ function attemptReconnect(socket: GameSocket, sessionName: unknown, clientID: un
     const hostResult = session.attemptReconnectHost(socket.id, clientID);
 
     if (hostResult !== AttemptReconnectResult.InvalidClientID) {
+        if (session.isSolo) {
+            session.attemptReconnectPlayer(socket.id, clientID);
+        }
+
         joinAsHost(socket, game);
+
+        if (session.isSolo) {
+            game.welcomePlayer(socket.id);
+        }
+
         return hostResult;
     }
 

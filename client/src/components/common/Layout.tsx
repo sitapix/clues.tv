@@ -14,7 +14,8 @@ import { startSession, useSessionStore } from "../../session/session-store";
 
 export default function Layout() {
     const session = useSessionStore();
-    const { isPlayer, sessionName, sessionState } = session;
+    const { sessionName, sessionState } = session;
+    const isPlayer = session.isPlayer || session.isSettingUpSolo;
 
     useEffect(() => {
         const stopActionWindows = startActionWindows();

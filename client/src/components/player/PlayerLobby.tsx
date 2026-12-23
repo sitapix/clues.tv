@@ -8,8 +8,9 @@ import { emitLeaveSession } from "../../misc/leave-session";
 import { isQAPlayer, qaPlayerName, qaSessionName } from "../../misc/qa-dashboard";
 import { socket } from "../../misc/socket";
 import { LocalStorageKey } from "../../misc/ui-constants";
+import { setSettingUpSolo } from "../../session/session-store";
 
-const MAX_PLAYER_NAME_LENGTH = 20;
+export const MAX_PLAYER_NAME_LENGTH = 20;
 const CONNECT_TIMEOUT_MS = 8000;
 
 const LobbyError = {
@@ -146,10 +147,22 @@ export default function PlayerLobby() {
                 </Stack>
             </form>
 
+            {/* anyone who scanned a QR code already knows what they're here for */}
+            {!joinSessionName && (
+                <Box marginTop={"2em"}>
+                    <Text className={"muted-text"} marginBottom={"0.6em"}>
+                        Nobody around? You don't need a big screen for this
+                    </Text>
+                    <Button onClick={() => setSettingUpSolo(true)} className={"secondary-button"} width={"100%"}>
+                        Play solo
+                    </Button>
+                </Box>
+            )}
+
             <Box className={"muted-text"} marginTop={"1.5em"} fontSize={"0.9em"}>
                 {isMobile ? (
                     <Text>
-                        No game yet? Open <b>{window.location.host}</b> on a computer or TV to host one
+                        Playing with friends? Open <b>{window.location.host}</b> on a computer or TV to host a game
                     </Text>
                 ) : (
                     <Button onClick={switchToHost} variant={"link"} className={"link-button"}>
