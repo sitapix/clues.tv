@@ -54,6 +54,7 @@ export const HostSocket = {
     StartGame: "host_start_game",
     PlayAgain: "host_play_again",
     UpdatePaused: "host_update_paused",
+    UpdateReviewingAnswer: "host_update_reviewing_answer",
     AddBot: "host_add_bot",
     RemovePlayer: "host_remove_player",
     OverturnRuling: "host_overturn_ruling",

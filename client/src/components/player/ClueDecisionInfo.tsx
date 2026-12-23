@@ -18,9 +18,11 @@ import { useSession } from "../../session/session-context";
 
 interface ClueDecisionInfoProps {
     playerID: SocketID;
+    // the score tiles aren't on screen
+    alwaysShowChange?: boolean;
 }
 
-export default function ClueDecisionInfo({ playerID }: ClueDecisionInfoProps) {
+export default function ClueDecisionInfo({ playerID, alwaysShowChange }: ClueDecisionInfoProps) {
     const context = useSession();
 
     const player = context.sessionPlayers[playerID];
@@ -40,7 +42,8 @@ export default function ClueDecisionInfo({ playerID }: ClueDecisionInfoProps) {
 
     // everyone's score is already right underneath this, except for when there are too many of them. final wagers are only there for a moment
     const showChange =
-        info.clueValue !== 0 && (Object.keys(context.sessionPlayers).length > MAX_SCORE_TILES + 1 || info.clue.bonus === TriviaClueBonus.AllWager);
+        info.clueValue !== 0 &&
+        (alwaysShowChange || Object.keys(context.sessionPlayers).length > MAX_SCORE_TILES + 1 || info.clue.bonus === TriviaClueBonus.AllWager);
 
     // voting info
     const numCurrentVoters = info.reversalVoterIDs.filter(voterID => context.sessionPlayers[voterID]?.connected).length;

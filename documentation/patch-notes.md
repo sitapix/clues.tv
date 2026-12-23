@@ -6,6 +6,9 @@
 ### Everything has its place on your phone
 - Your score is always at the top, what's going on is right under it, and everyone else's scores are always along the bottom, in the same order for the whole game
 - The last clue and its answer stay on screen while the next one is being picked. When it's your pick, they're behind the "Last answer" button
+- Solo games show the board while a bot is picking, and light up the clue that was picked. The last clue is behind the "Last answer" button there too, and bots wait for you to close it
+- Solo games leave the correct answer up for at least five seconds
+- Tapping right as it becomes your turn can't pick a clue by accident
 - Green and red only light up for your own answers. Gold is for whoever's turn it is
 - The buzzer gets a white ring when it's live, so you don't have to be able to see that it's red
 - The answer box and "Lock it in" are next to each other, right under the clue, so the keyboard doesn't cover them

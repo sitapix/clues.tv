@@ -135,7 +135,10 @@ describe("clue view", () => {
             );
         };
 
-        return { session: { sessionState, spotlightResponderID, sessionPlayers, triviaRound, categoryIndex: 0, clueIndex: 0 }, decide };
+        return {
+            session: { announcement: undefined, sessionState, spotlightResponderID, sessionPlayers, triviaRound, categoryIndex: 0, clueIndex: 0 },
+            decide
+        };
     }
 
     test("decisions only count for the clue they belong to", () => {
@@ -185,6 +188,20 @@ describe("clue view", () => {
 
         clue.question = "";
         assert.ok(!getClueView(session).isLastClue, "someone who just reconnected doesn't know what it said");
+    });
+
+    test("the board is open while a clue is being picked, and until everyone's seen which one it was", () => {
+        const { session } = createSession(SessionState.PromptClueSelection);
+        const getBoard = (changes: { sessionState?: SessionState; announcement?: SessionAnnouncement }) => {
+            const { isBoardOpen, isShowingPick } = getClueView({ ...session, ...changes });
+            return { isBoardOpen, isShowingPick };
+        };
+
+        assert.deepEqual(getBoard({}), { isBoardOpen: true, isShowingPick: false });
+        assert.deepEqual(getBoard({ sessionState: SessionState.ReadingClueSelection }), { isBoardOpen: true, isShowingPick: true });
+        assert.deepEqual(getBoard({ announcement: SessionAnnouncement.ClueBonusWager }), { isBoardOpen: true, isShowingPick: true });
+        assert.deepEqual(getBoard({ announcement: SessionAnnouncement.StartRound }), { isBoardOpen: false, isShowingPick: false });
+        assert.deepEqual(getBoard({ sessionState: SessionState.ReadingClue }), { isBoardOpen: false, isShowingPick: false });
     });
 
     test("nobody finds out how a score changed until it's revealed", () => {

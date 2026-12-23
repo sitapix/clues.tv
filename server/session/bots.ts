@@ -145,7 +145,7 @@ export class Bots {
 
         if (player.state === PlayerState.PromptClueSelection) {
             // everyone else might've only lost their connection for a second. don't finish the game without them
-            if (!session.isWaitingForClueSelection || !session.getConnectedPeopleIDs().length) {
+            if (!session.isWaitingForClueSelection || session.isReviewingAnswer || !session.getConnectedPeopleIDs().length) {
                 return false;
             }
 

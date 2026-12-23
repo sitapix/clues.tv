@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { PiPauseFill } from "react-icons/pi";
 import { CSSTransition, SwitchTransition } from "react-transition-group";
 
+import PlayerAnnouncer from "./PlayerAnnouncer";
 import PlayerBuzzer from "./PlayerBuzzer";
 import PlayerClueSelection from "./PlayerClueSelection";
 import PlayerHeader from "./PlayerHeader";
@@ -80,7 +81,8 @@ export default function PlayerLayout() {
         }
     }, [activePrompt]);
 
-    const canStillBuzz = useClueView().canStillBuzz(context.ownPlayerID);
+    const clueView = useClueView();
+    const canStillBuzz = clueView.canStillBuzz(context.ownPlayerID);
 
     const isInGame = context.sessionState !== SessionState.Lobby && context.sessionState !== SessionState.GameOver;
 
@@ -110,6 +112,9 @@ export default function PlayerLayout() {
             return { component: <PlayerSignature player={player} setIsEditingSignature={setIsEditingSignature} />, state: PlayerComponentState.Signature };
         } else if (canStillBuzz) {
             return { component: <PlayerBuzzer />, state: PlayerComponentState.Buzzer };
+        } else if (context.isSolo && clueView.isBoardOpen) {
+            // there's no big screen, so this is the only place to see the board while someone else is picking
+            return { component: <PlayerClueSelection />, state: PlayerComponentState.ClueSelection };
         } else if (isIdle) {
             return {
                 component: (
@@ -149,7 +154,7 @@ export default function PlayerLayout() {
     };
 
     const { component, state: componentState } = getPlayerComponent();
-    const { isCoolingDown, tapHandlers } = useTapCooldown(componentState === PlayerComponentState.Buzzer);
+    const { isCoolingDown, tapHandlers } = useTapCooldown(componentState === PlayerComponentState.Buzzer, activePrompt === PlayerState.PromptClueSelection);
 
     // the clock is running, and nobody else's score is going to help. a wager is different, because it depends on everyone's scores
     const isAnswering = componentState === PlayerComponentState.Response && context.sessionState === SessionState.ClueResponse;
@@ -165,6 +170,7 @@ export default function PlayerLayout() {
             <Timer small />
             {(context.isSolo || context.isSettingUpSolo) && <SoloAudio />}
             <ServerMessageAlert />
+            <PlayerAnnouncer />
 
             {/* everything that's always on screen lives in the same bar, so that it can never cover up what the player is trying to do */}
             <Flex id={"player-top-bar"} zIndex={Layer.Middle}>

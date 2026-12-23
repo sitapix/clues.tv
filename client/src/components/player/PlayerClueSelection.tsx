@@ -1,54 +1,118 @@
 import { Box, Flex, Text } from "@chakra-ui/react";
-import { PlayerSocket, type TriviaCategory, type TriviaClue } from "jparty-shared";
+import { PlayerSocket, PlayerState, SessionAnnouncement, SessionState, type TriviaCategory, type TriviaClue } from "jparty-shared";
+import { useState } from "react";
 
 import PlayerDecisions from "./PlayerDecisions";
-import PlayerStatus from "./PlayerStatus";
-import { formatDollarValueString } from "../../misc/client-utils";
+import PlayerStatus, { type PlayerStatusInfo } from "./PlayerStatus";
+import { formatDollarValueString, formatPlayerName } from "../../misc/client-utils";
 import { socket } from "../../misc/socket";
-import { useSession } from "../../session/session-context";
+import { SESSION_ANNOUNCEMENT_MESSAGES } from "../../misc/ui-constants";
+import { useClueView, useSession } from "../../session/session-context";
 
 import "../../style/components/PlayerClueSelection.css";
 
-// the entire board fits on a phone, so any clue is only one tap away
+// the entire board fits on a phone, so any clue is only one tap away. in a solo game it's also here while someone else is picking
 export default function PlayerClueSelection() {
-    const context = useSession();
+    const {
+        sessionPlayers,
+        sessionState,
+        ownPlayerID,
+        triviaRound,
+        categoryIndex: pickedCategoryIndex,
+        clueIndex: pickedClueIndex,
+        announcement
+    } = useSession();
+    const { isShowingPick: isPickOnScreen, isBoardOpen } = useClueView();
 
-    const emitSelectClue = (categoryIndex: number, clueIndex: number) => {
-        socket.emit(PlayerSocket.SelectClue, categoryIndex, clueIndex);
+    // the clue is already up by the time this is on its way out. don't let go of the pick for that last moment
+    const isShowingPick = isPickOnScreen || !isBoardOpen;
+
+    const isPicking =
+        !isShowingPick && sessionState === SessionState.PromptClueSelection && sessionPlayers[ownPlayerID]?.state === PlayerState.PromptClueSelection;
+
+    // nobody's prompted to pick anymore by the time we find out what they picked
+    const currentPickerID = Object.keys(sessionPlayers).find(playerID => sessionPlayers[playerID]?.state === PlayerState.PromptClueSelection);
+    const [lastPickerID, setLastPickerID] = useState(currentPickerID);
+
+    if (currentPickerID && currentPickerID !== lastPickerID) {
+        setLastPickerID(currentPickerID);
+    }
+
+    const pickerID = currentPickerID ?? lastPickerID;
+    const picker = pickerID ? sessionPlayers[pickerID] : undefined;
+    const pickerName = pickerID === ownPlayerID ? "You" : picker && formatPlayerName(picker.name);
+
+    const getStatus = (): PlayerStatusInfo => {
+        // we hear about everyone's state right before our own prompt
+        if (isPicking || (!isShowingPick && currentPickerID === ownPlayerID)) {
+            return { title: "Your pick!" };
+        }
+
+        if (!isShowingPick) {
+            return { title: currentPickerID ? `${pickerName} is picking` : "Picking the next clue" };
+        }
+
+        const announcementMessage = announcement !== undefined && SESSION_ANNOUNCEMENT_MESSAGES[announcement];
+
+        if (announcementMessage) {
+            const isFound = announcement === SessionAnnouncement.ClueBonusWager && pickerName;
+            return { title: announcementMessage, detail: isFound ? `${pickerName} found it` : undefined };
+        }
+
+        // the board already says which one it was. we wouldn't know who picked it if we only just got here
+        return { title: pickerName ? `${pickerName} picked` : "Get ready" };
+    };
+
+    const getClueValue = (clue: TriviaClue, categoryIndex: number, clueIndex: number) => {
+        const isPicked = isShowingPick && categoryIndex === pickedCategoryIndex && clueIndex === pickedClueIndex;
+        const isPlayed = clue.completed && !isPicked;
+        const className = `clue-value-button score-text ${isPlayed ? "played" : ""} ${isPicked ? "picked" : ""}`;
+        const value = !isPlayed && <span className={isPicked ? "" : "gold-text"}>{formatDollarValueString(clue.value)}</span>;
+
+        // these aren't ours to pick, so they shouldn't act like buttons
+        if (!isPicking) {
+            return (
+                <div key={clueIndex} className={className}>
+                    {value}
+                    {(isPlayed || isPicked) && <span className={"visually-hidden"}>{isPlayed ? "Already played" : "Picked"}</span>}
+                </div>
+            );
+        }
+
+        return (
+            <button
+                type={"button"}
+                key={clueIndex}
+                className={className}
+                disabled={clue.completed}
+                onClick={() => socket.emit(PlayerSocket.SelectClue, categoryIndex, clueIndex)}
+                aria-label={clue.completed ? "Already played" : formatDollarValueString(clue.value)}
+            >
+                {value}
+            </button>
+        );
     };
 
     return (
-        <Flex className={"clue-selection"}>
-            <PlayerStatus status={{ title: "Your pick!" }}>
+        <Flex className={`clue-selection ${isPicking ? "" : "watching"}`}>
+            <PlayerStatus status={getStatus()}>
                 <PlayerDecisions collapsed />
             </PlayerStatus>
 
-            {context.triviaRound?.categories.map(
-                (triviaCategory: TriviaCategory, categoryIndex: number) =>
-                    !triviaCategory.completed && (
+            {triviaRound?.categories.map(
+                (category: TriviaCategory, categoryIndex: number) =>
+                    // picking the last clue of a category shouldn't make it disappear before anyone sees which one it was
+                    (!category.completed || (isShowingPick && categoryIndex === pickedCategoryIndex)) && (
                         <Box
                             // biome-ignore lint/suspicious/noArrayIndexKey: a category is a place on the board
                             key={categoryIndex}
-                            className={"clue-selection-category"}
+                            className={`clue-selection-category ${isShowingPick && categoryIndex !== pickedCategoryIndex ? "not-picked" : ""}`}
                             role={"group"}
-                            aria-label={triviaCategory.name}
+                            aria-label={category.name}
                         >
-                            <Text className={"clue-selection-category-name"}>{triviaCategory.name}</Text>
-
+                            <Text className={"clue-selection-category-name"}>{category.name}</Text>
                             <Flex className={"clue-selection-values"}>
-                                {triviaCategory.clues.map((clue: TriviaClue, clueIndex: number) => (
-                                    <button
-                                        type={"button"}
-                                        // biome-ignore lint/suspicious/noArrayIndexKey: a clue is a place on the board
-                                        key={clueIndex}
-                                        className={"clue-value-button score-text"}
-                                        disabled={clue.completed}
-                                        onClick={() => emitSelectClue(categoryIndex, clueIndex)}
-                                        aria-label={clue.completed ? "Already played" : formatDollarValueString(clue.value)}
-                                    >
-                                        {!clue.completed && <span className={"gold-text"}>{formatDollarValueString(clue.value)}</span>}
-                                    </button>
-                                ))}
+                                {category.clues.map((clue: TriviaClue, clueIndex: number) => getClueValue(clue, categoryIndex, clueIndex))}
                             </Flex>
                         </Box>
                     )

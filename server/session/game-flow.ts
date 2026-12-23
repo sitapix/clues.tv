@@ -194,6 +194,12 @@ export class GameFlow {
         this.bots.update();
     }
 
+    // this isn't a pause. everything else goes on, but there's nothing else going on
+    setReviewingAnswer(isReviewingAnswer: boolean) {
+        this.session.isReviewingAnswer = isReviewingAnswer && this.session.isSolo && this.session.isWaitingForClueSelection;
+        this.bots.update();
+    }
+
     // nobody can play without the big screen, so everything waits until it's back
     private updateHostDisconnectedPause() {
         this.setPaused(PauseReason.HostDisconnected, !this.session.isCreatorConnected);
@@ -212,6 +218,7 @@ export class GameFlow {
 
     disconnectHost(hostID: SocketID) {
         this.session.disconnectHost(hostID);
+        this.session.isReviewingAnswer = false;
         this.updateHostDisconnectedPause();
 
         // the game is paused until they're back, so there's nobody to pass anything on to

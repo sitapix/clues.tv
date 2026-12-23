@@ -1,13 +1,25 @@
-import { type Player, PlayerState, SessionState, type SocketID, TriviaClueBonus, TriviaClueDecision, type TriviaClueDecisionInfo } from "jparty-shared";
+import {
+    type Player,
+    PlayerState,
+    SessionAnnouncement,
+    SessionState,
+    type SocketID,
+    TriviaClueBonus,
+    TriviaClueDecision,
+    type TriviaClueDecisionInfo
+} from "jparty-shared";
 
 import type { SessionSnapshot } from "./session-snapshot";
 
 // what's happening with the current clue. decisions stick around after a clue is over, so anything that asks about one needs to know
 // whether it belongs to the clue that's on screen right now
 
-type ClueSession = Pick<SessionSnapshot, "sessionState" | "sessionPlayers" | "spotlightResponderID" | "triviaRound" | "categoryIndex" | "clueIndex">;
+type ClueSession = Pick<
+    SessionSnapshot,
+    "announcement" | "sessionState" | "sessionPlayers" | "spotlightResponderID" | "triviaRound" | "categoryIndex" | "clueIndex"
+>;
 
-export function getClueView({ sessionState, sessionPlayers, spotlightResponderID, triviaRound, categoryIndex, clueIndex }: ClueSession) {
+export function getClueView({ announcement, sessionState, sessionPlayers, spotlightResponderID, triviaRound, categoryIndex, clueIndex }: ClueSession) {
     const triviaCategory = triviaRound?.categories[categoryIndex];
     const triviaClue = triviaCategory?.clues[clueIndex];
 
@@ -22,6 +34,16 @@ export function getClueView({ sessionState, sessionPlayers, spotlightResponderID
 
     // is there a clue on screen right now?
     const isPlaying = !!triviaClue && sessionState >= SessionState.ReadingClueSelection && sessionState <= SessionState.ReadingClueDecision;
+
+    // everyone's finding out which clue was just picked. the final clue isn't one that anyone gets to pick
+    const isShowingPick =
+        !!triviaClue &&
+        (sessionState === SessionState.ReadingClueSelection ||
+            announcement === SessionAnnouncement.ClueBonusWager ||
+            announcement === SessionAnnouncement.ClueBonusAllPlay);
+
+    // is there any reason to look at the board? every other announcement has something else to say first
+    const isBoardOpen = isShowingPick || (sessionState === SessionState.PromptClueSelection && announcement === undefined);
 
     // the buzzer shows up while a clue is still being read, and stays until this player has had their turn or the clue is over
     const canStillBuzz = (playerID: SocketID) => {
@@ -98,6 +120,8 @@ export function getClueView({ sessionState, sessionPlayers, spotlightResponderID
         triviaClue,
         isPlaying,
         isLastClue,
+        isShowingPick,
+        isBoardOpen,
         spotlightResponder,
         spotlightDecision,
         getDecision,

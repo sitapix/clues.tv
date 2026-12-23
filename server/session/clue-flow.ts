@@ -192,9 +192,8 @@ export class ClueFlow {
     private select(categoryIndex: number, clueIndex: number) {
         const { session, broadcast } = this;
 
+        // everyone hears about this along with whatever happens next, so that nothing in between ever shows up on screen
         session.setPlayersIdle();
-        broadcast.state();
-
         session.selectClue(categoryIndex, clueIndex);
 
         // it's too late to appeal the last clue's decisions

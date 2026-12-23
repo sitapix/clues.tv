@@ -25,6 +25,10 @@
 }
 
 .clue-value-button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     flex: 1 1 0;
     min-width: 0;
     min-height: 2.35em;
@@ -33,12 +37,53 @@
     font-size: 1.1em;
 }
 
-.clue-value-button:active:not(:disabled) {
+button.clue-value-button:active:not(:disabled) {
     background-color: var(--jeopardy-bright-blue);
 }
 
 /* already played */
-.clue-value-button:disabled {
+.clue-value-button.played {
     background-color: transparent;
     box-shadow: inset 0 0 0 1px var(--phone-surface-bright);
+}
+
+/* there's a button next to this, and the board shouldn't move when someone's name needs a second line */
+.clue-selection.watching .title-text {
+    font-size: 1.3em;
+}
+
+.clue-selection.watching .player-status-message {
+    max-height: 3em;
+}
+
+.clue-selection-category.not-picked .clue-selection-category-name {
+    opacity: 0.6;
+}
+
+/* someone else is picking, so these shouldn't look like they're waiting for a tap */
+.clue-selection.watching .clue-value-button:not(.played, .picked) {
+    background-color: var(--phone-surface);
+}
+
+.clue-selection.watching .clue-value-button .gold-text {
+    opacity: 0.8;
+}
+
+.clue-selection .clue-value-button.picked {
+    background-color: var(--jeopardy-yellow);
+    color: #060645;
+    text-shadow: none;
+    animation: clue-picked 250ms ease-out;
+}
+
+@keyframes clue-picked {
+    from {
+        transform: scale(1.12);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .clue-selection .clue-value-button.picked {
+        animation: none;
+    }
 }
