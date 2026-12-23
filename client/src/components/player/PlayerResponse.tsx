@@ -1,8 +1,9 @@
-import { Box, Button, Flex, Heading, Input, Stack, Text } from "@chakra-ui/react";
+import { Button, Flex, Input, Stack, Text } from "@chakra-ui/react";
 import { MAX_CLUE_RESPONSE_LENGTH, type Player, PlayerResponseType, PlayerSocket, SessionState, SessionTimeoutType } from "jparty-shared";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import PlayerClue from "./PlayerClue";
+import PlayerStatus from "./PlayerStatus";
 import { formatDollarValueString } from "../../misc/client-utils";
 import { socket } from "../../misc/socket";
 import { isActionWindowOpen, useIsActionWindowOpen } from "../../session/action-window";
@@ -84,6 +85,12 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
 
     const actualWager = Math.min(Math.max(wager, player.minWager), player.maxWager);
 
+    const detail = isWager
+        ? `Anything from ${formatDollarValueString(player.minWager)} to ${formatDollarValueString(player.maxWager)}`
+        : player.playingAlong
+          ? "Just for pride. Your score won't change"
+          : undefined;
+
     const wagerOptions = [
         { label: "Min", value: player.minWager },
         { label: "Half", value: Math.max(Math.round(player.maxWager / 2), player.minWager) },
@@ -91,31 +98,25 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
     ];
 
     return (
-        <Box>
-            {/* the keyboard takes up half of the screen, so everything has to fit in what's left */}
+        // the keyboard takes up half of the screen, so everything has to fit in what's left
+        <Flex className={"response-screen"}>
+            <PlayerStatus status={{ title: isWager ? "Make your wager" : "Your answer?", detail }}>
+                {!isWager && (
+                    <Button onClick={emitPass} isDisabled={!windowOpen} className={"secondary-button"} flexShrink={0}>
+                        I don't know
+                    </Button>
+                )}
+            </PlayerStatus>
+
             <PlayerClue />
 
-            <Box marginTop={"1.25em"}>
-                {isWager && (
-                    <>
-                        <Heading fontSize={"1.25em"} className={"title-text"}>
-                            Make your wager
-                        </Heading>
-                        <Text className={"muted-text"}>
-                            Anything from {formatDollarValueString(player.minWager)} to {formatDollarValueString(player.maxWager)}
-                        </Text>
-                    </>
-                )}
-
-                {player.playingAlong && <Text className={"muted-text"}>Just for pride. Your score won't change</Text>}
-
-                <form onSubmit={emitSubmitResponse}>
+            <form onSubmit={emitSubmitResponse}>
+                {/* they're next to each other, so that the keyboard can't cover up only one of them */}
+                <Flex className={"response-row"}>
                     <Input
                         ref={inputRef}
                         aria-label={isWager ? "Your wager" : "Your answer"}
                         placeholder={isWager ? undefined : "Your answer"}
-                        size={"lg"}
-                        marginTop={"0.5em"}
                         value={response}
                         onChange={e => emitUpdateResponse(e.target.value)}
                         isInvalid={isWagerInvalid}
@@ -129,54 +130,45 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
                         spellCheck={false}
                     />
 
-                    {isWager && (
-                        <Stack direction={"row"} justifyContent={"center"} marginTop={"0.75em"}>
-                            {wagerOptions.map(option => (
-                                <Button
-                                    key={option.label}
-                                    onClick={() => emitUpdateResponse(`${option.value}`)}
-                                    isDisabled={!windowOpen}
-                                    className={"secondary-button"}
-                                    flexGrow={1}
-                                >
-                                    {option.label}
-                                </Button>
-                            ))}
-                        </Stack>
-                    )}
+                    <Button type={"submit"} isDisabled={!windowOpen || !response.trim()} className={"primary-button"}>
+                        Lock it in
+                    </Button>
+                </Flex>
 
-                    {isWagerInvalid && (
-                        <Text role={"alert"} marginTop={"0.5em"} className={"error-text"}>
-                            This will count as {formatDollarValueString(actualWager)}
-                        </Text>
-                    )}
-
-                    {/* always takes up space, so that the button doesn't move while they're typing */}
-                    {isWager && (
-                        <Text role={"status"} marginTop={"0.5em"} minHeight={"1.5em"}>
-                            {!Number.isNaN(wager) && (
-                                <>
-                                    Right: <b>{formatDollarValueString(player.score + actualWager)}</b>. Wrong:{" "}
-                                    <b>{formatDollarValueString(player.score - actualWager)}</b>
-                                </>
-                            )}
-                        </Text>
-                    )}
-
-                    {/* these are the only two things there are to do, so they should both look like it */}
-                    <Flex className={"response-buttons"}>
-                        {!isWager && (
-                            <Button onClick={emitPass} isDisabled={!windowOpen} className={"secondary-button"}>
-                                I don't know
+                {isWager && (
+                    <Stack direction={"row"} justifyContent={"center"} marginTop={"0.75em"}>
+                        {wagerOptions.map(option => (
+                            <Button
+                                key={option.label}
+                                onClick={() => emitUpdateResponse(`${option.value}`)}
+                                isDisabled={!windowOpen}
+                                className={"secondary-button"}
+                                flexGrow={1}
+                            >
+                                {option.label}
                             </Button>
-                        )}
+                        ))}
+                    </Stack>
+                )}
 
-                        <Button type={"submit"} isDisabled={!windowOpen || !response.trim()} className={"primary-button"}>
-                            Lock it in
-                        </Button>
-                    </Flex>
-                </form>
-            </Box>
-        </Box>
+                {isWagerInvalid && (
+                    <Text role={"alert"} marginTop={"0.5em"} className={"error-text"}>
+                        This will count as {formatDollarValueString(actualWager)}
+                    </Text>
+                )}
+
+                {/* always takes up space, so that the button doesn't move while they're typing */}
+                {isWager && (
+                    <Text role={"status"} marginTop={"0.5em"} minHeight={"1.5em"}>
+                        {!Number.isNaN(wager) && (
+                            <>
+                                Right: <b className={"score-change correct"}>{formatDollarValueString(player.score + actualWager)}</b>. Wrong:{" "}
+                                <b className={"score-change incorrect"}>{formatDollarValueString(player.score - actualWager)}</b>
+                            </>
+                        )}
+                    </Text>
+                )}
+            </form>
+        </Flex>
     );
 }

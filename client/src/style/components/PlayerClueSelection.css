@@ -1,5 +1,18 @@
+.clue-selection {
+    gap: 0.5em;
+}
+
+.clue-selection-values {
+    flex: 1;
+    gap: 0.375em;
+}
+
+/* the rows use up whatever room there is, because bigger buttons are easier to hit */
 .clue-selection-category {
-    margin-top: 0.6em;
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+    max-height: 5.5em;
 }
 
 .clue-selection-category-name {
@@ -8,13 +21,13 @@
     line-height: 1.2;
     text-align: left;
     text-transform: uppercase;
-    margin-bottom: 0.3em;
+    margin-bottom: 0.15em;
 }
 
 .clue-value-button {
     flex: 1 1 0;
     min-width: 0;
-    height: 2.5em;
+    min-height: 2.35em;
     border-radius: 0.4em;
     background-color: var(--jeopardy-blue);
     font-size: 1.1em;
@@ -26,6 +39,6 @@
 
 /* already played */
 .clue-value-button:disabled {
-    background-color: var(--phone-surface);
-    opacity: 0.4;
+    background-color: transparent;
+    box-shadow: inset 0 0 0 1px var(--phone-surface-bright);
 }

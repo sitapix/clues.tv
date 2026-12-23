@@ -16,14 +16,29 @@
     left: max(1em, env(safe-area-inset-left));
     height: 3em;
     /* exactly covers up the player's signature */
-    width: 4.5em;
+    width: 4em;
+    background-color: white;
     border-radius: 0.6em;
-    box-shadow: none;
-    text-shadow: none;
+    color: #07074a;
 }
 
-#mobile-timer-wrapper * {
-    text-shadow: none;
+#mobile-timer-wrapper.low {
+    background-color: var(--jeopardy-yellow);
+}
+
+/* there's other gold on screen while they're typing, so it needs more than a color */
+#mobile-timer-wrapper.low #timer p {
+    animation: timer-pulse 0.4s ease-out;
+}
+
+@keyframes timer-pulse {
+    from {
+        transform: scale(1.35);
+    }
+
+    to {
+        transform: none;
+    }
 }
 
 #timer {

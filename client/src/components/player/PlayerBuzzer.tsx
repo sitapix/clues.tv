@@ -1,8 +1,9 @@
-import { Flex } from "@chakra-ui/react";
+import { Box, Flex } from "@chakra-ui/react";
 import { PlayerSocket, SessionState, SessionTimeoutType, TriviaClueDecision } from "jparty-shared";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 
 import PlayerClue from "./PlayerClue";
+import PlayerStatus from "./PlayerStatus";
 import { formatPlayerName } from "../../misc/client-utils";
 import { socket } from "../../misc/socket";
 import { getActionWindowElapsedMs, isActionWindowOpen, useIsActionWindowOpen } from "../../session/action-window";
@@ -17,6 +18,14 @@ const TOO_SOON_LOCKOUT_MS = 250;
 
 const BUZZ_CONFIRMATION_TIMEOUT_MS = 1200;
 
+const MAX_BUZZER_SIZE_PX = 288;
+
+// a circle any smaller than this would waste most of the space that's left
+const MIN_CIRCLE_SIZE_PX = 170;
+
+// room for its bottom edge
+const BUZZER_MARGIN_PX = 12;
+
 // did this player try to buzz in the last time they had the chance? if so, they'll want to know who got it instead
 export let didBuzzLast = false;
 
@@ -24,16 +33,38 @@ export let didBuzzLast = false;
 // the only thing that changes is what it says, so nobody ever has to go looking for it
 export default function PlayerBuzzer() {
     const context = useSession();
-    const { spotlightResponder, spotlightDecision } = useClueView();
+    const { spotlightResponder, spotlightDecision, getDecision } = useClueView();
 
     const locked = context.sessionState !== SessionState.ClueTossup;
 
     const [lockedOut, setLockedOut] = useState(false);
-    const armed = useIsActionWindowOpen(SessionTimeoutType.BuzzWindow) && !locked && !lockedOut;
+    const isWindowOpen = useIsActionWindowOpen(SessionTimeoutType.BuzzWindow);
+    const armed = isWindowOpen && !locked && !lockedOut;
 
     const [buzzed, setBuzzed] = useState(false);
     const [failed, setFailed] = useState(false);
     const [tooSoon, setTooSoon] = useState(false);
+
+    const spaceRef = useRef<HTMLDivElement>(null);
+    const [space, setSpace] = useState({ height: 0, width: 0 });
+
+    useLayoutEffect(() => {
+        const element = spaceRef.current;
+        if (!element) {
+            return;
+        }
+
+        const measure = () => setSpace({ height: element.clientHeight, width: element.clientWidth });
+        measure();
+
+        const resizeObserver = new ResizeObserver(measure);
+        resizeObserver.observe(element);
+        return () => resizeObserver.disconnect();
+    }, []);
+
+    const buzzerHeight = Math.min(space.height - BUZZER_MARGIN_PX, space.width * 0.8, MAX_BUZZER_SIZE_PX);
+    const isWide = buzzerHeight < MIN_CIRCLE_SIZE_PX;
+    const buzzerSize = { "--buzzer-height": `${buzzerHeight}px`, "--buzzer-width": isWide ? "100%" : `${buzzerHeight}px` } as CSSProperties;
 
     const lockedRef = useRef(locked);
     lockedRef.current = locked;
@@ -130,18 +161,36 @@ export default function PlayerBuzzer() {
         }
     }, [locked]);
 
+    const isOwnTurn = context.spotlightResponderID === context.ownPlayerID;
+
+    // color isn't enough to tell whether it's live. some people can't tell this red apart from the background
     const getLabel = () => {
         if (!locked) {
-            return buzzed ? "Buzzed!" : failed ? "Didn't go through. Tap again" : armed ? "Buzz" : tooSoon ? "Too soon!" : "Get ready…";
+            return buzzed ? "Buzzed!" : failed ? "Didn't go through. Tap again" : armed ? "Buzz" : tooSoon ? "Too soon!" : "Wait…";
         }
 
+        // this is only here for a moment, while the buzzer is on its way out
+        return isOwnTurn ? "Buzzed!" : tooSoon ? "Too soon!" : "Wait…";
+    };
+
+    const getStatus = () => {
         if (context.sessionState === SessionState.ReadingClue) {
-            return tooSoon ? "Too soon!" : "Listen… buzz when it's red";
+            return "Listen…";
         }
 
-        // these are only here for a moment, while the buzzer is on its way out
-        if (context.spotlightResponderID === context.ownPlayerID) {
-            return "Buzzed!";
+        if (!locked) {
+            const missedPlayers = Object.values(context.sessionPlayers).filter(player => getDecision(player)?.decision === TriviaClueDecision.Incorrect);
+            const [firstPlayer] = missedPlayers;
+
+            if (!firstPlayer) {
+                return isWindowOpen || buzzed ? "Buzz if you know it" : "Listen…";
+            }
+
+            return missedPlayers.length > 1 ? `${missedPlayers.length} players missed it` : `${formatPlayerName(firstPlayer.name)} missed it`;
+        }
+
+        if (isOwnTurn) {
+            return "You're up!";
         }
 
         if (!spotlightResponder) {
@@ -151,11 +200,11 @@ export default function PlayerBuzzer() {
         const name = formatPlayerName(spotlightResponder.name);
 
         if (context.sessionState === SessionState.ReadingClueDecision && spotlightDecision?.decision === TriviaClueDecision.Incorrect) {
-            return `${name} missed it. Get ready!`;
+            return `${name} missed it`;
         }
 
         if (context.sessionState === SessionState.WaitingForClueDecision) {
-            return `Checking ${name}'s answer…`;
+            return `Is ${name} right?`;
         }
 
         return didBuzzLast ? `${name} got the buzz` : `${name} is answering`;
@@ -164,16 +213,19 @@ export default function PlayerBuzzer() {
     // buzz as soon as the button is touched, rather than waiting for the finger to be lifted
     return (
         <Flex className={"buzzer-screen"}>
+            <PlayerStatus status={{ title: getStatus() }} />
             <PlayerClue />
 
-            <button
-                type={"button"}
-                className={`buzzer ${armed ? "armed" : ""} ${buzzed && !locked ? "buzzed" : ""} ${failed && !locked ? "failed" : ""}`}
-                aria-disabled={!armed}
-                onPointerDown={attemptBuzz}
-            >
-                <span role={"status"}>{getLabel()}</span>
-            </button>
+            <Box ref={spaceRef} className={"buzzer-space"} style={buzzerSize}>
+                <button
+                    type={"button"}
+                    className={`buzzer ${armed ? "armed" : ""} ${buzzed && !locked ? "buzzed" : ""} ${failed && !locked ? "failed" : ""} ${isWide ? "wide" : ""}`}
+                    aria-disabled={!armed}
+                    onPointerDown={attemptBuzz}
+                >
+                    <span role={"status"}>{getLabel()}</span>
+                </button>
+            </Box>
         </Flex>
     );
 }

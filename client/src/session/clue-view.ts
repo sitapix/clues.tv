@@ -42,5 +42,67 @@ export function getClueView({ sessionState, sessionPlayers, spotlightResponderID
         );
     };
 
-    return { triviaCategory, triviaClue, isPlaying, spotlightResponder, spotlightDecision, getDecision, canStillBuzz };
+    // the last clue stays on a player's screen while the next one is being picked. a new round might have an unplayed clue in the same place,
+    // and anyone who just reconnected never finds out what the last clue said
+    const isLastClue = !!triviaClue?.completed && !!triviaClue.question && sessionState === SessionState.PromptClueSelection;
+
+    // the money that a player just won or lost, for as long as we're still looking at the clue that it came from
+    const getScoreChange = (playerID: SocketID) => {
+        const info = getDecision(sessionPlayers[playerID]);
+        if (!info || info.decision === TriviaClueDecision.NeedsMoreDetail) {
+            return 0;
+        }
+
+        const isSpotlight = playerID === spotlightResponderID;
+
+        // the final decisions are revealed one at a time
+        const isRevealed =
+            info.clue.bonus === TriviaClueBonus.AllWager
+                ? isSpotlight && sessionState === SessionState.ReadingClueDecision
+                : info.clue.bonus === TriviaClueBonus.AllPlay
+                  ? sessionState === SessionState.ReadingClueDecision || sessionState === SessionState.PromptClueSelection
+                  : // the big screen gets to reveal it first
+                    !(isSpotlight && sessionState === SessionState.WaitingForClueDecision);
+
+        if (!isRevealed) {
+            return 0;
+        }
+
+        return info.decision === TriviaClueDecision.Correct ? info.clueValue : -info.clueValue;
+    };
+
+    // what everyone's waiting on this player to do
+    const getActivity = (playerID: SocketID) => {
+        if (sessionPlayers[playerID]?.state === PlayerState.PromptClueSelection && sessionState === SessionState.PromptClueSelection) {
+            return "Picking";
+        }
+
+        if (playerID !== spotlightResponderID) {
+            return undefined;
+        }
+
+        if (sessionState === SessionState.WagerResponse) {
+            return "Wagering";
+        }
+
+        if (sessionState === SessionState.ClueResponse || sessionState === SessionState.WaitingForClueDecision) {
+            // everyone already answered the final clue. we're only finding out what they said
+            return triviaClue?.bonus === TriviaClueBonus.AllWager ? "Revealing" : "Answering";
+        }
+
+        return undefined;
+    };
+
+    return {
+        triviaCategory,
+        triviaClue,
+        isPlaying,
+        isLastClue,
+        spotlightResponder,
+        spotlightDecision,
+        getDecision,
+        canStillBuzz,
+        getScoreChange,
+        getActivity
+    };
 }

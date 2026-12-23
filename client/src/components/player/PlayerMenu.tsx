@@ -40,7 +40,7 @@ export default function PlayerMenu() {
 
     return (
         <>
-            <Button onClick={onOpen} zIndex={zIndex} className={"menu-button"} width={"4.75rem"}>
+            <Button onClick={onOpen} zIndex={zIndex} className={"menu-button"} width={"4.25rem"}>
                 Menu
             </Button>
 

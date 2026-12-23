@@ -1,5 +1,5 @@
 import { Box, Flex, Heading, SimpleGrid, Text } from "@chakra-ui/react";
-import { getSortedSessionPlayers, SessionState, TriviaClueBonus, TriviaClueDecision } from "jparty-shared";
+import { getSortedSessionPlayers } from "jparty-shared";
 import { PiCrownSimpleFill } from "react-icons/pi";
 
 import Signature from "../common/Signature";
@@ -11,9 +11,7 @@ import "../../style/components/PlayerScoreboard.css";
 const ROW_HEIGHT_EM = 2.75;
 const ROW_GAP_EM = 0.25;
 
-// the scoreboard for a game with any more players than this only fits when there's nothing else to look at
-export const MAX_COMPACT_SCOREBOARD_PLAYERS = 5;
-
+// how everyone finished. during the game, there's only room for PlayerScoreTiles
 export default function PlayerScoreboard() {
     const context = useSession();
 
@@ -35,16 +33,6 @@ export default function PlayerScoreboard() {
                     const zIndex = numPlayers - index;
                     const heightChange = `${player.positionChange * (ROW_HEIGHT_EM + ROW_GAP_EM)}em`;
 
-                    // show where the money came from while everyone's looking at the decision
-                    const info = player.clueDecisionInfo;
-                    const showChange =
-                        context.sessionState === SessionState.ReadingClueDecision &&
-                        !!info &&
-                        info.decision !== TriviaClueDecision.NeedsMoreDetail &&
-                        // the final decisions are revealed one at a time
-                        (info.clue.bonus !== TriviaClueBonus.AllWager || playerID === context.spotlightResponderID);
-                    const isCorrect = info?.decision === TriviaClueDecision.Correct;
-
                     return (
                         <Flex
                             key={`${player.clientID}-${player.positionChange}`}
@@ -64,14 +52,8 @@ export default function PlayerScoreboard() {
                             </Text>
 
                             <Flex alignItems={"center"} gap={"0.4em"} flexShrink={0} whiteSpace={"nowrap"}>
-                                {showChange && info && (
-                                    <Text className={`score-change score-text ${isCorrect ? "correct" : "incorrect"}`}>
-                                        {isCorrect ? "+" : ""}
-                                        {formatDollarValueString(isCorrect ? info.clueValue : -info.clueValue)}
-                                    </Text>
-                                )}
                                 {place === 1 && player.score > 0 && <PiCrownSimpleFill aria-label={"In the lead"} />}
-                                <Text className={"score-text"} fontSize={getScoreFontSize(player.score, 1.25)}>
+                                <Text className={`score-text ${player.score < 0 ? "in-debt" : ""}`} fontSize={getScoreFontSize(player.score, 1.25)}>
                                     {formatDollarValueString(player.score)}
                                 </Text>
                             </Flex>

@@ -11,8 +11,7 @@ import PlayerIdle from "./PlayerIdle";
 import PlayerLobby from "./PlayerLobby";
 import PlayerMenu from "./PlayerMenu";
 import PlayerResponse from "./PlayerResponse";
-import { MAX_COMPACT_SCOREBOARD_PLAYERS } from "./PlayerScoreboard";
-import PlayerScoreStrip from "./PlayerScoreStrip";
+import PlayerScoreTiles from "./PlayerScoreTiles";
 import PlayerSignature from "./PlayerSignature";
 import SoloAudio from "./SoloAudio";
 import SoloSetup from "./SoloSetup";
@@ -22,6 +21,7 @@ import Timer from "../common/Timer";
 import { socket } from "../../misc/socket";
 import { useTapCooldown } from "../../misc/tap-cooldown";
 import { Layer } from "../../misc/ui-constants";
+import { useVisibleHeight } from "../../misc/visible-height";
 import { useClueView, useSession } from "../../session/session-context";
 
 import "../../style/components/PlayerLayout.css";
@@ -41,8 +41,14 @@ const PlayerComponentState = {
 
 type PlayerComponentState = (typeof PlayerComponentState)[keyof typeof PlayerComponentState];
 
-// the idle screen already has a full scoreboard
-const SCORE_STRIP_STATES: PlayerComponentState[] = [PlayerComponentState.ClueSelection, PlayerComponentState.Buzzer, PlayerComponentState.Response];
+// the board needs all the space it can get, and our own score is always in the header
+const SCORE_TILE_STATES: PlayerComponentState[] = [PlayerComponentState.Idle, PlayerComponentState.Buzzer, PlayerComponentState.Response];
+
+// even the largest phones don't have this much room above the keyboard
+const MIN_SCORE_TILES_HEIGHT_PX = 450;
+
+// a small phone with its keyboard open
+const CRAMPED_HEIGHT_PX = 340;
 
 export default function PlayerLayout() {
     const sessionStateRef = useRef(null);
@@ -148,11 +154,11 @@ export default function PlayerLayout() {
     // the clock is running, and nobody else's score is going to help. a wager is different, because it depends on everyone's scores
     const isAnswering = componentState === PlayerComponentState.Response && context.sessionState === SessionState.ClueResponse;
 
-    const showScoreStrip =
-        !isAnswering &&
-        SCORE_STRIP_STATES.includes(componentState) &&
-        // the board needs all the space it can get
-        !(componentState === PlayerComponentState.ClueSelection && Object.keys(context.sessionPlayers).length > MAX_COMPACT_SCOREBOARD_PLAYERS);
+    const visibleHeight = useVisibleHeight(componentState === PlayerComponentState.Response);
+    const isKeyboardOpen = !!visibleHeight && visibleHeight < MIN_SCORE_TILES_HEIGHT_PX;
+    const isCramped = !!visibleHeight && visibleHeight < CRAMPED_HEIGHT_PX;
+
+    const showScoreTiles = isInGame && !isAnswering && !isKeyboardOpen && SCORE_TILE_STATES.includes(componentState);
 
     return (
         <>
@@ -171,9 +177,13 @@ export default function PlayerLayout() {
                 <PlayerMenu />
             </Flex>
 
-            {isInGame && player && <PlayerHeader player={player} hidePlace={isAnswering} />}
+            {isInGame && player && <PlayerHeader player={player} />}
 
-            <Flex className={`player-screen ${isCoolingDown ? "cooling-down" : ""}`} {...tapHandlers}>
+            <Flex
+                className={`player-screen ${isCoolingDown ? "cooling-down" : ""} ${isCramped ? "cramped" : ""}`}
+                style={visibleHeight ? { height: visibleHeight } : undefined}
+                {...tapHandlers}
+            >
                 <FitScreen>
                     <SwitchTransition>
                         <CSSTransition
@@ -187,11 +197,13 @@ export default function PlayerLayout() {
                         >
                             <Box ref={sessionStateRef} className={"player-component"}>
                                 {component}
-                                {showScoreStrip && <PlayerScoreStrip />}
                             </Box>
                         </CSSTransition>
                     </SwitchTransition>
                 </FitScreen>
+
+                {/* always along the bottom edge, no matter how much there is to fit above it */}
+                {showScoreTiles && <PlayerScoreTiles />}
             </Flex>
         </>
     );

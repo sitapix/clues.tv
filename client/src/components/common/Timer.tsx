@@ -58,13 +58,18 @@ export default function Timer({ small = isMobile }: TimerProps) {
             <Box ref={timerRef}>
                 <Box
                     id={small ? "mobile-timer-wrapper" : "desktop-timer-wrapper"}
-                    className={`timer-wrapper ${small ? "mobile-box" : "box"} screen`}
+                    className={`timer-wrapper ${small ? "" : "box screen"} ${isLowOnTime ? "low" : ""}`}
                     zIndex={Layer.Top}
                     role={"timer"}
                     aria-label={"Time remaining"}
                 >
                     <Box id={"timer"}>
-                        <Text className={"score-text"} fontSize={small ? "2em" : "4em"} {...(isLowOnTime && { color: "var(--jeopardy-yellow)" })}>
+                        <Text
+                            key={isLowOnTime ? timeRemainingSec : undefined}
+                            className={"score-text"}
+                            fontSize={small ? "2em" : "4em"}
+                            {...(isLowOnTime && !small && { color: "var(--jeopardy-yellow)" })}
+                        >
                             {timeRemainingSec}
                         </Text>
                     </Box>
