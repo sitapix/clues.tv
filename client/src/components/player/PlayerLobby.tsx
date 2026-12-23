@@ -1,9 +1,10 @@
-import { Box, Button, FormControl, FormErrorMessage, FormLabel, Heading, Input, Stack, Text } from "@chakra-ui/react";
-import { PlayerSocket } from "jparty-shared";
+import { Box, Button, Flex, FormControl, FormErrorMessage, FormLabel, Heading, Input, Stack, Text } from "@chakra-ui/react";
+import { PlayerSocket, SESSION_NAME_LENGTH } from "jparty-shared";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { isMobile } from "react-device-detect";
 
 import PlayerBackButton from "./PlayerBackButton";
+import SessionNameInput from "../common/SessionNameInput";
 import { getClientID, joinSessionName } from "../../misc/client-utils";
 import { emitLeaveSession } from "../../misc/leave-session";
 import { isQAPlayer, qaPlayerName, qaSessionName } from "../../misc/qa-dashboard";
@@ -22,11 +23,25 @@ const LobbyError = {
 
 type LobbyError = (typeof LobbyError)[keyof typeof LobbyError];
 
+// also counts down how many letters they have left
+export function PlayerNameLabel({ playerName }: { playerName: string }) {
+    return (
+        <Flex justifyContent={"space-between"}>
+            <FormLabel>Your name</FormLabel>
+            <Text className={"muted-text"} aria-hidden={true}>
+                {MAX_PLAYER_NAME_LENGTH - playerName.length}
+            </Text>
+        </Flex>
+    );
+}
+
 export default function PlayerLobby() {
     const [sessionName, setSessionName] = useState(joinSessionName);
     const [playerName, setPlayerName] = useState<string>(localStorage[LocalStorageKey.PlayerName] || "");
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<LobbyError | undefined>();
+    // the server knows exactly what's wrong
+    const [errorMessage, setErrorMessage] = useState("");
     const didQAAutoJoinRef = useRef(false);
 
     // anyone who scanned the QR code already told us which game they want to join
@@ -61,8 +76,9 @@ export default function PlayerLobby() {
                 sessionName.trim(),
                 getClientID(),
                 playerName.trim(),
-                (timeoutError: Error | null, resetSessionName: boolean, resetPlayerName: boolean) => {
+                (timeoutError: Error | null, resetSessionName: boolean, resetPlayerName: boolean, message = "") => {
                     setIsLoading(false);
+                    setErrorMessage(message);
 
                     if (timeoutError) {
                         setError(LobbyError.Timeout);
@@ -106,27 +122,24 @@ export default function PlayerLobby() {
                     {showSessionName && (
                         <FormControl isInvalid={error === LobbyError.SessionName}>
                             <FormLabel>Game code</FormLabel>
-                            <Input
+                            <SessionNameInput
                                 value={sessionName}
-                                onChange={e => setSessionName(e.target.value)}
+                                onChange={setSessionName}
+                                placeholder={`Enter ${SESSION_NAME_LENGTH}-letter code`}
                                 size={"lg"}
                                 autoFocus={!sessionName}
-                                textTransform={"uppercase"}
-                                autoCapitalize={"characters"}
-                                autoComplete={"off"}
-                                autoCorrect={"off"}
-                                spellCheck={false}
                                 enterKeyHint={"next"}
                             />
-                            <FormErrorMessage className={"error-text"}>No game has that code. Check the host's screen</FormErrorMessage>
+                            <FormErrorMessage className={"error-text"}>{errorMessage}</FormErrorMessage>
                         </FormControl>
                     )}
 
                     <FormControl isInvalid={error === LobbyError.PlayerName}>
-                        <FormLabel>Your name</FormLabel>
+                        <PlayerNameLabel playerName={playerName} />
                         <Input
                             value={playerName}
                             onChange={e => setPlayerName(e.target.value)}
+                            placeholder={"Enter your name"}
                             size={"lg"}
                             maxLength={MAX_PLAYER_NAME_LENGTH}
                             autoFocus={!showSessionName && !playerName}
@@ -136,7 +149,7 @@ export default function PlayerLobby() {
                             spellCheck={false}
                             enterKeyHint={"go"}
                         />
-                        <FormErrorMessage className={"error-text"}>That name can't be used here. Try another one</FormErrorMessage>
+                        <FormErrorMessage className={"error-text"}>{errorMessage}</FormErrorMessage>
                     </FormControl>
 
                     <Button type={"submit"} isDisabled={!canSubmit} isLoading={isLoading} loadingText={"Joining"} className={"primary-button"} size={"lg"}>
@@ -162,7 +175,8 @@ export default function PlayerLobby() {
                 </Box>
             )}
 
-            {isMobile && (
+            {/* the same goes for this */}
+            {isMobile && !joinSessionName && (
                 <Text className={"muted-text"} marginTop={"1.5em"} fontSize={"0.9em"}>
                     Playing with friends? Open <b>{window.location.host}</b> on a computer or TV to host a game
                 </Text>

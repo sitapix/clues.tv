@@ -1,5 +1,5 @@
 import { Box, Button, Flex, Spinner } from "@chakra-ui/react";
-import { HostSocket, type Player, PlayerResponseType, PlayerState, SessionState } from "jparty-shared";
+import { HostSocket, type Player, PlayerResponseType, PlayerState, ServerSocket, SessionState } from "jparty-shared";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { PiPauseFill } from "react-icons/pi";
 import { CSSTransition, SwitchTransition } from "react-transition-group";
@@ -23,6 +23,7 @@ import { socket } from "../../misc/socket";
 import { useTapCooldown } from "../../misc/tap-cooldown";
 import { Layer } from "../../misc/ui-constants";
 import { useVisibleHeight } from "../../misc/visible-height";
+import { onServerEvent } from "../../session/server-events";
 import { useClueView, useSession } from "../../session/session-context";
 
 import "../../style/components/PlayerLayout.css";
@@ -80,6 +81,9 @@ export default function PlayerLayout() {
             }
         }
     }, [activePrompt]);
+
+    // the big screen already said something, but they might not be in the same room as it
+    useEffect(() => onServerEvent(ServerSocket.NudgeClueSelector, () => navigator.vibrate?.([200, 100, 200])), []);
 
     const clueView = useClueView();
     const canStillBuzz = clueView.canStillBuzz(context.ownPlayerID);

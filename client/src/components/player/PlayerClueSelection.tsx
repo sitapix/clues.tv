@@ -1,12 +1,13 @@
 import { Box, Flex, Text } from "@chakra-ui/react";
-import { PlayerSocket, PlayerState, SessionAnnouncement, SessionState, type TriviaCategory, type TriviaClue } from "jparty-shared";
-import { useState } from "react";
+import { PlayerSocket, PlayerState, ServerSocket, SessionAnnouncement, SessionState, type TriviaCategory, type TriviaClue } from "jparty-shared";
+import { useEffect, useState } from "react";
 
 import PlayerDecisions from "./PlayerDecisions";
 import PlayerStatus, { type PlayerStatusInfo } from "./PlayerStatus";
 import { formatDollarValueString, formatPlayerName } from "../../misc/client-utils";
 import { socket } from "../../misc/socket";
 import { SESSION_ANNOUNCEMENT_MESSAGES } from "../../misc/ui-constants";
+import { onServerEvent } from "../../session/server-events";
 import { useClueView, useSession } from "../../session/session-context";
 
 import "../../style/components/PlayerClueSelection.css";
@@ -38,6 +39,14 @@ export default function PlayerClueSelection() {
         setLastPickerID(currentPickerID);
     }
 
+    // everyone else is waiting, and someone else gets to pick if this goes on for too long
+    const [wasNudged, setWasNudged] = useState(false);
+    useEffect(() => onServerEvent(ServerSocket.NudgeClueSelector, () => setWasNudged(true)), []);
+
+    if (wasNudged && !isPicking) {
+        setWasNudged(false);
+    }
+
     const pickerID = currentPickerID ?? lastPickerID;
     const picker = pickerID ? sessionPlayers[pickerID] : undefined;
     const pickerName = pickerID === ownPlayerID ? "You" : picker && formatPlayerName(picker.name);
@@ -45,7 +54,7 @@ export default function PlayerClueSelection() {
     const getStatus = (): PlayerStatusInfo => {
         // we hear about everyone's state right before our own prompt
         if (isPicking || (!isShowingPick && currentPickerID === ownPlayerID)) {
-            return { title: "Your pick!" };
+            return { title: "Your pick!", detail: wasNudged ? "Everyone's waiting for you" : undefined };
         }
 
         if (!isShowingPick) {

@@ -1,20 +1,25 @@
 import { CloseIcon } from "@chakra-ui/icons";
-import { Box, Button, Center, Flex, Heading, IconButton, Input, Stack, Text } from "@chakra-ui/react";
+import { Box, Button, Center, Flex, Heading, IconButton, Stack, Text } from "@chakra-ui/react";
 import {
     BotLevel,
+    getEnumName,
     getPresetGameSettings,
     getSortedSessionPlayers,
     HostServerSocket,
     HostSocket,
     MAX_BOTS,
     type Player,
+    SESSION_NAME_LENGTH,
     type SocketID,
+    TriviaGameDifficulty,
+    type TriviaGameSettings,
     TriviaGameSettingsPreset
 } from "jparty-shared";
 import { QRCodeSVG } from "qrcode.react";
 import { type FormEvent, useEffect, useState } from "react";
 
 import { ChoiceButton, ClueYearSlider } from "./HostControls";
+import SessionNameInput from "../common/SessionNameInput";
 import Signature from "../common/Signature";
 import { formatPlayerName, getClientID } from "../../misc/client-utils";
 import { emitLeaveSession } from "../../misc/leave-session";
@@ -37,12 +42,35 @@ const START_GAME_TIMEOUT_MS = 30000;
 // any more than this and they'll need to sit side by side
 const MAX_SINGLE_COLUMN_PLAYERS = 5;
 
+// any more than this and there's only room for their names
+const MAX_CROWDED_PLAYERS = 10;
+
+const CHECK_SESSION_NAME_TIMEOUT_MS = 8000;
+
+function getListClassName(numPlayers: number) {
+    if (numPlayers <= MAX_SINGLE_COLUMN_PLAYERS) {
+        return "";
+    }
+
+    return numPlayers <= MAX_CROWDED_PLAYERS ? "crowded" : "crowded packed";
+}
+
+// a very large group still has to scroll, but nobody should have to look for their name after they buzz
+function scrollToBuzz(buzz: HTMLElement | null) {
+    const player = buzz?.parentElement;
+    const list = player?.parentElement;
+
+    if (player && list && list.scrollHeight > list.clientHeight) {
+        list.scrollTop += player.getBoundingClientRect().top - list.getBoundingClientRect().top - (list.clientHeight - player.clientHeight) / 2;
+    }
+}
+
 function JoinedPlayerBox(player: Player, numPracticeBuzzes = 0, onRemove?: () => void) {
     return (
         <Flex key={player.clientID} className={"lobby-player"} opacity={player.connected ? 1 : 0.5}>
             {/* a new key starts the animation over with every buzz */}
-            {numPracticeBuzzes > 0 && <Box key={numPracticeBuzzes} className={"lobby-player-buzz"} />}
-            <Box className={"signature-tile"}>
+            {numPracticeBuzzes > 0 && <Box key={numPracticeBuzzes} ref={scrollToBuzz} className={"lobby-player-buzz"} />}
+            <Box className={`signature-tile ${player.signatureImageBase64 ? "" : "blank"}`}>
                 <Signature player={player} />
             </Box>
             <Text className={"lobby-player-name"} noOfLines={2}>
@@ -54,8 +82,8 @@ function JoinedPlayerBox(player: Player, numPracticeBuzzes = 0, onRemove?: () =>
                 <IconButton
                     onClick={onRemove}
                     icon={<CloseIcon />}
-                    className={"quiet-button"}
-                    size={"xs"}
+                    className={"quiet-button remove-bot-button"}
+                    size={"sm"}
                     marginLeft={"auto"}
                     aria-label={`Remove ${formatPlayerName(player.name)}`}
                 />
@@ -93,6 +121,27 @@ function BlankBoard({ preset }: { preset: TriviaGameSettingsPreset }) {
     );
 }
 
+const pluralize = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
+
+function CustomGameSummary({ gameSettings }: { gameSettings: TriviaGameSettings }) {
+    const { roundSettings, difficulty, minClueYear, maxClueYear, buzzWindowDurationSec, responseDurationSec } = gameSettings;
+
+    return (
+        <Box id={"custom-game-summary"}>
+            <Text>
+                <b>{pluralize(gameSettings.getTotalNumClues(), "clue")}</b>, about {gameSettings.getEstimatedGameDuration()} minutes
+            </Text>
+            <Text>
+                {pluralize(roundSettings.length, "round")}, {getEnumName(TriviaGameDifficulty, difficulty).toLowerCase()} difficulty
+            </Text>
+            <Text>Clues from {minClueYear === maxClueYear ? minClueYear : `${minClueYear} to ${maxClueYear}`}</Text>
+            <Text>
+                {pluralize(buzzWindowDurationSec, "second")} to buzz, {responseDurationSec} to answer
+            </Text>
+        </Box>
+    );
+}
+
 interface JoinFormProps {
     ownSessionName: string;
     endsGameForOthers: boolean;
@@ -102,40 +151,50 @@ interface JoinFormProps {
 // for anyone who ended up here with someone else's game code
 function JoinForm({ ownSessionName, endsGameForOthers, onCancel }: JoinFormProps) {
     const [sessionName, setSessionName] = useState("");
+    const [isChecking, setIsChecking] = useState(false);
+    const [error, setError] = useState("");
     const code = sessionName.trim();
     const canJoin = !!code && code.toLowerCase() !== ownSessionName.toLowerCase();
 
     const joinAsPlayer = (e: FormEvent) => {
         e.preventDefault();
 
-        if (!canJoin) {
+        if (!canJoin || isChecking) {
             return;
         }
 
-        // the same thing that a QR code does. all that's left to ask for is their name
-        localStorage.setItem(LocalStorageKey.IsPlayer, "true");
-        history.replaceState(null, "", `/?join=${encodeURIComponent(code)}`);
-        emitLeaveSession(false);
+        setIsChecking(true);
+        setError("");
+
+        // our own game is gone as soon as we leave, so a typo can't be the reason for it
+        socket.timeout(CHECK_SESSION_NAME_TIMEOUT_MS).emit(HostSocket.CheckSessionName, code, (timeoutError: Error | null, exists: boolean) => {
+            if (timeoutError || !exists) {
+                setIsChecking(false);
+                setError(timeoutError ? "Couldn't reach the server. Try again in a moment" : `Couldn't find a game with the code "${code.toUpperCase()}"`);
+                return;
+            }
+
+            // the same thing that a QR code does. all that's left to ask for is their name
+            localStorage.setItem(LocalStorageKey.IsPlayer, "true");
+            history.replaceState(null, "", `/?join=${encodeURIComponent(code)}`);
+            emitLeaveSession(false);
+        });
     };
 
     return (
         <form onSubmit={joinAsPlayer}>
             <Stack direction={"row"} alignItems={"center"} justifyContent={"center"}>
-                <Input
+                <SessionNameInput
                     aria-label={"Code of the game to join"}
-                    placeholder={"Have a game code?"}
+                    placeholder={`Have a ${SESSION_NAME_LENGTH}-letter code?`}
                     value={sessionName}
-                    onChange={e => setSessionName(e.target.value)}
+                    onChange={setSessionName}
                     autoFocus={!!onCancel}
-                    autoCapitalize={"characters"}
-                    autoComplete={"off"}
-                    autoCorrect={"off"}
-                    spellCheck={false}
                     enterKeyHint={"go"}
                     size={"sm"}
                     width={"12em"}
                 />
-                <Button type={"submit"} isDisabled={!canJoin} className={"primary-button"} size={"sm"}>
+                <Button type={"submit"} isDisabled={!canJoin} isLoading={isChecking} className={"primary-button"} size={"sm"}>
                     Join
                 </Button>
                 {onCancel && (
@@ -144,6 +203,11 @@ function JoinForm({ ownSessionName, endsGameForOthers, onCancel }: JoinFormProps
                     </Button>
                 )}
             </Stack>
+            {error && (
+                <Text role={"alert"} className={"lobby-footer-error"}>
+                    {error}
+                </Text>
+            )}
             {endsGameForOthers && code && (
                 <Text color={"white"} marginTop={"0.5em"}>
                     Joining closes your own game for everyone who's in it
@@ -162,6 +226,7 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
     const { gameSettingsPreset, minClueYear, maxClueYear, gamePreviewCategoryNames } = context;
     const [isSpectateOpen, setIsSpectateOpen] = useState(false);
     const [spectateSessionName, setSpectateSessionName] = useState("");
+    const [spectateError, setSpectateError] = useState("");
     const [isStarting, setIsStarting] = useState(false);
     const [isJoinOpen, setIsJoinOpen] = useState(false);
     const [numPracticeBuzzes, setNumPracticeBuzzes] = useState<Record<SocketID, number>>({});
@@ -188,12 +253,23 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
             .catch(() => {});
     }, []);
 
+    const closeSpectate = () => {
+        setIsSpectateOpen(false);
+        setSpectateError("");
+    };
+
     const emitAttemptSpectate = (e: FormEvent) => {
         e.preventDefault();
 
-        socket.emit(HostSocket.AttemptSpectate, spectateSessionName.trim(), getClientID());
-        setSpectateSessionName("");
-        setIsSpectateOpen(false);
+        socket.emit(HostSocket.AttemptSpectate, spectateSessionName.trim(), getClientID(), (success, errorMessage = "") => {
+            setSpectateError(errorMessage);
+
+            // otherwise, they're probably about to fix a typo
+            if (success) {
+                setSpectateSessionName("");
+                setIsSpectateOpen(false);
+            }
+        });
     };
 
     const emitStartGame = () => {
@@ -267,7 +343,7 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
                     </Heading>
                     {numPeople > 0 && <Text className={"muted-text"}>Tap your buzzer to light up your name</Text>}
 
-                    <Box id={"joined-players-list-box"} className={sortedSessionPlayers.length > MAX_SINGLE_COLUMN_PLAYERS ? "crowded" : ""}>
+                    <Box id={"joined-players-list-box"} className={getListClassName(sortedSessionPlayers.length)}>
                         {sortedSessionPlayers.length ? (
                             sortedSessionPlayers.map(([playerID, player]) =>
                                 JoinedPlayerBox(
@@ -351,6 +427,7 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
                     {isCustomGame ? (
                         <Center flex={1} flexDirection={"column"} gap={"0.75em"}>
                             <Text className={"muted-text"}>Your custom game is ready to go</Text>
+                            {context.customGameSettings && <CustomGameSummary gameSettings={context.customGameSettings} />}
                             {!context.isSpectator && (
                                 <Button onClick={openCustomGameMenu} className={"secondary-button"}>
                                     Change settings
@@ -391,25 +468,28 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
                 {isSpectateOpen ? (
                     <form onSubmit={emitAttemptSpectate}>
                         <Stack direction={"row"} alignItems={"center"}>
-                            <Input
+                            <SessionNameInput
                                 aria-label={"Code of the game to watch"}
-                                placeholder={"Game code"}
+                                placeholder={`${SESSION_NAME_LENGTH}-letter code`}
                                 value={spectateSessionName}
-                                onChange={e => setSpectateSessionName(e.target.value)}
+                                onChange={setSpectateSessionName}
                                 autoFocus
-                                autoComplete={"off"}
-                                spellCheck={false}
                                 size={"sm"}
                                 width={"10em"}
                             />
                             <Button type={"submit"} isDisabled={!spectateSessionName.trim()} className={"primary-button"} size={"sm"}>
                                 Watch
                             </Button>
-                            <Button onClick={() => setIsSpectateOpen(false)} size={"sm"} className={"footer-button"}>
+                            <Button onClick={closeSpectate} size={"sm"} className={"footer-button"}>
                                 Cancel
                             </Button>
                             {endsGameForOthers && <Text>This closes your own game for everyone who joined</Text>}
                         </Stack>
+                        {spectateError && (
+                            <Text role={"alert"} className={"lobby-footer-error"}>
+                                {spectateError}
+                            </Text>
+                        )}
                     </form>
                 ) : (
                     <Button onClick={() => setIsSpectateOpen(true)} size={"sm"} className={"footer-button"}>

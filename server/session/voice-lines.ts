@@ -78,6 +78,11 @@ function describeFinalStandings(session: Session) {
 }
 
 // did the player who's about to choose a clue get every single clue in this category right?
+// a voice might spell out anything in capital letters, and not everyone types their name the same way
+function getSpokenName(name: string) {
+    return name.toLowerCase();
+}
+
 export function didClueSelectorClearCategory(session: Session) {
     const clueSelector = session.players[session.clueSelectorID];
     return !!clueSelector && !!session.getCurrentCategory()?.didPlayerClear(clueSelector.clientID);
@@ -341,23 +346,23 @@ export function chooseVoiceLine(session: Session, type: VoiceLineType, subject?:
 
     if (subject) {
         const { name, amount } = subject;
-        voiceLine = voiceLine.replaceAll(VoiceLineVariable.ReactionName, () => name);
+        voiceLine = voiceLine.replaceAll(VoiceLineVariable.ReactionName, () => getSpokenName(name));
         voiceLine = voiceLine.replaceAll(VoiceLineVariable.ReactionAmount, () => `${amount} dollars`);
     }
 
     const clueSelector = session.players[session.clueSelectorID];
     if (clueSelector) {
-        voiceLine = voiceLine.replaceAll(VoiceLineVariable.ClueSelectorName, () => clueSelector.name);
+        voiceLine = voiceLine.replaceAll(VoiceLineVariable.ClueSelectorName, () => getSpokenName(clueSelector.name));
     }
 
     const spotlightResponder = session.players[session.spotlightResponderID];
     if (spotlightResponder) {
-        voiceLine = voiceLine.replaceAll(VoiceLineVariable.SpotlightResponderName, () => spotlightResponder.name);
+        voiceLine = voiceLine.replaceAll(VoiceLineVariable.SpotlightResponderName, () => getSpokenName(spotlightResponder.name));
     }
 
     const leader = session.getCurrentLeader();
     if (leader) {
-        voiceLine = voiceLine.replaceAll(VoiceLineVariable.LeaderName, () => leader.name);
+        voiceLine = voiceLine.replaceAll(VoiceLineVariable.LeaderName, () => getSpokenName(leader.name));
         voiceLine = voiceLine.replaceAll(VoiceLineVariable.LeaderScore, () => `${leader.score} dollars`);
     }
 

@@ -27,7 +27,8 @@ export const ServerSocket = {
     StartTimeout: "server_start_timeout",
     StopTimeout: "server_stop_timeout",
     UpdatePaused: "server_update_paused",
-    RemovedFromGame: "server_removed_from_game"
+    RemovedFromGame: "server_removed_from_game",
+    NudgeClueSelector: "server_nudge_clue_selector"
 } as const;
 
 export type ServerSocket = (typeof ServerSocket)[keyof typeof ServerSocket];
@@ -47,6 +48,7 @@ export const HostSocket = {
     UpdateVoiceType: "host_update_voice_type",
     UpdateVoiceSpeed: "host_update_voice_speed",
     UpdateVoiceDuration: "host_update_voice_duration",
+    CheckSessionName: "host_check_session_name",
     AttemptSpectate: "host_attempt_spectate",
     LeaveSession: "host_leave_session",
     GenerateCustomGame: "host_generate_custom_game",
@@ -65,6 +67,7 @@ export type HostSocket = (typeof HostSocket)[keyof typeof HostSocket];
 
 export const HostServerSocket = {
     UpdateGameSettingsPreset: "host_server_update_game_settings_preset",
+    UpdateCustomGameSettings: "host_server_update_custom_game_settings",
     UpdateClueYearRange: "host_server_update_clue_year_range",
     UpdateGamePreview: "host_server_update_game_preview",
     UpdateTestCluesStatus: "host_server_update_test_clues_status",

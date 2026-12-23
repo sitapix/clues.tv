@@ -46,7 +46,13 @@
 
 <body>
     <noscript>You need to enable JavaScript to play.</noscript>
-    <div id="root"></div>
+    <!-- react replaces this as soon as it's here. on a slow connection, that could take a while -->
+    <div id="root">
+        <div style="position: fixed; inset: 0; display: grid; place-content: center; gap: 8px; background: #0b0b9a; color: white; font-family: Arial, sans-serif; text-align: center;">
+            <div style="color: #ffd700; font-size: 48px; font-weight: 800;">JPARTY!</div>
+            <div role="status">Loading...</div>
+        </div>
+    </div>
     <script type="module" src="/src/index.tsx"></script>
 </body>
 

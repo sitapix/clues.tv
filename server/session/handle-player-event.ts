@@ -16,7 +16,7 @@ import type { GameFlow } from "./game-flow.js";
 import { getGame } from "./sessions.js";
 import type { GameSocket } from "./sockets.js";
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
-import { formatText, validatePlayerName } from "../misc/text-utils.js";
+import { formatNameText, formatText, isSameName, validatePlayerName } from "../misc/text-utils.js";
 
 // nothing that comes from a client can be trusted. once we know that a message makes sense, GameFlow (or ClueFlow) decides what to do about it
 
@@ -29,45 +29,40 @@ function handleConnect(
 ) {
     const callback = typeof untrustedCallback === "function" ? untrustedCallback : () => {};
 
+    // it's up to them to show what's wrong, right next to where they can fix it
+    const rejectSessionName = (message: string) => callback(true, false, message);
+    const rejectPlayerName = (message: string) => callback(false, true, message);
+
     if (!clientID || typeof clientID !== "string") {
         return;
     }
 
     const sessionName = formatText(`${untrustedSessionName}`.toLowerCase());
-    const playerName = formatText(`${untrustedPlayerName}`.toLowerCase());
+    const playerName = formatNameText(`${untrustedPlayerName}`);
 
     const game = getGame(sessionName);
     if (!game || game.session.isSolo) {
-        socket.emit(
-            ServerSocket.Message,
-            new ServerSocketMessage(`Couldn't find a game with the code "${sessionName.toUpperCase()}". Check the host's screen and try again`, true)
-        );
-
-        // reset session name, don't reset player name
-        callback(true, false);
+        rejectSessionName(`Couldn't find a game with the code "${sessionName.toUpperCase()}". Check the host's screen and try again`);
         return;
     }
 
     if (game.session.wasRemoved(clientID)) {
-        socket.emit(ServerSocket.Message, new ServerSocketMessage("The host removed you from this game", true));
-        callback(true, false);
+        rejectSessionName("The host removed you from this game");
         return;
     }
 
     const playerNameValidationResults = validatePlayerName(playerName);
 
     if (!playerNameValidationResults.isValid) {
-        socket.emit(ServerSocket.Message, new ServerSocketMessage(`That name can't be used: ${playerNameValidationResults.invalidReason}`, true));
-
-        // reset player name, don't reset session name
-        callback(false, true);
+        rejectPlayerName(`That name can't be used: ${playerNameValidationResults.invalidReason}`);
         return;
     }
 
-    const isNameTaken = Object.values(game.session.players).some(player => player.connected && player.name === playerName && player.clientID !== clientID);
+    const isNameTaken = Object.values(game.session.players).some(
+        player => player.connected && isSameName(player.name, playerName) && player.clientID !== clientID
+    );
     if (isNameTaken) {
-        socket.emit(ServerSocket.Message, new ServerSocketMessage(`Someone in this game is already named "${playerName}". Try a different name`, true));
-        callback(false, true);
+        rejectPlayerName(`Someone in this game is already named "${playerName}". Try a different name`);
         return;
     }
 

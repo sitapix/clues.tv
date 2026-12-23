@@ -1,7 +1,10 @@
 import { TriviaClueDecision } from "jparty-shared";
 
+import { ALIASES, FULL_NAMES, RELATED, SHORTCUTS, TEAM_CITIES, TEAM_NICKNAMES } from "./answer-aliases.js";
 import {
     ANSWER_ABBREVIATIONS,
+    IRREGULAR_PLURALS,
+    AWARDS,
     DECADES,
     FILLER_WORDS,
     FIRST_NAMES,
@@ -21,7 +24,8 @@ import {
     SINGLE_LETTER_ROMAN_NUMERALS,
     STATES_AND_COUNTRIES,
     SURNAME_PARTICLES,
-    WORD_ABBREVIATIONS
+    WORD_ABBREVIATIONS,
+    WORD_SPELLINGS
 } from "./answer-words.js";
 import { foldLetters } from "./text-utils.js";
 
@@ -63,6 +67,8 @@ function cleanText(text: string) {
             .replace(/&/g, " and ")
             // i.e. "M-E-R-I-N-G-U-E"
             .replace(/\b(?:[a-z]-){2,}[a-z]\b/g, letters => letters.replaceAll("-", ""))
+            // i.e. "M*A*S*H"
+            .replace(/\b(?:[a-z]\*){2,}[a-z]\b/g, letters => letters.replaceAll("*", ""))
             .replace(/['’‘`.]/g, "")
             .replace(/[^a-z0-9]+/g, " ")
             .trim()
@@ -71,6 +77,10 @@ function cleanText(text: string) {
 
 // "colour" and "theatre" are spelled just fine, depending on where you're from
 function getAmericanSpelling(word: string) {
+    if (Object.hasOwn(WORD_SPELLINGS, word)) {
+        return WORD_SPELLINGS[word] ?? word;
+    }
+
     return word
         .replace(/^((?:behavi|col|disc?hon|endeav|fav|flav|harb|hon|hum|lab|neighb|od|rum|sav|vap|arm|unfav)o)ur/, "$1r")
         .replace(/^(calib|cent|fib|lit|lust|met|sab|somb|spect|theat)re(s?)$/, "$1er$2")
@@ -330,6 +340,11 @@ export function getEditDistance(a: string, b: string) {
 
 // there's no telling what a word was before it was plural without a dictionary, so these are all of the possibilities
 function getSingulars(word: string) {
+    const irregular = Object.hasOwn(IRREGULAR_PLURALS, word) ? IRREGULAR_PLURALS[word] : undefined;
+    if (irregular) {
+        return [word, irregular];
+    }
+
     if (word.length < 4 || !/[^s]s$/.test(word)) {
         return [word];
     }
@@ -668,11 +683,38 @@ function checkResponse(
 
 // shorter ways to say the same thing. unlike the rest of the answers we accept, there can't be anything extra along with these.
 // i.e. "6" is enough for "6 years", but "6 days" is wrong
+// everything else that people call this award, i.e. "the CMAs" and "the Country Music Association Awards"
+function getAwardNames(text: string) {
+    const [_, article = "", name = "", suffix = ""] = text.match(/^(the |an? )?(.+?)( (?:award|prize|trophy|medal)s?)?$/) ?? [];
+    const singularName = name.replace(/ies$/, "y").replace(/s$/, "");
+
+    const award = AWARDS.find(({ nickname, fullNames = [], isUnique }) => {
+        if (fullNames.includes(`${name}${suffix.replace(/s$/, "")}`)) {
+            return true;
+        }
+
+        if (name !== nickname && singularName !== nickname && name !== `${nickname}s`) {
+            return false;
+        }
+
+        // "the AMA" is for doctors, but "the AMAs" are for musicians
+        const isInitials = nickname.length === 3;
+        return isUnique || !!suffix || name === `${nickname}s` || (!!article && !isInitials);
+    });
+
+    if (!award) {
+        return [];
+    }
+
+    const { nickname, fullNames = [] } = award;
+    return [nickname, `${nickname}s`, `${nickname} award`, `${nickname} prize`, ...fullNames];
+}
+
 function getShortForms(question: string, answer: string) {
     const main = answer.replace(/[([][^)\]]*[)\]]/g, " ").trim();
     const words = cleanText(main).replace(/^the /, "").split(" ");
 
-    const shortForms: string[] = [];
+    const shortForms = getAwardNames(cleanText(main));
 
     // this needs to be lowercase, because "60" isn't enough for "60 Minutes"
     const amount = main.match(/^(.+) (?:feet|miles|years|days|hours|minutes|seconds|degrees|inches|pounds|percent|cents|dollars|weeks|months|times)$/)?.[1];
@@ -688,6 +730,14 @@ function getShortForms(question: string, answer: string) {
     // "Everest", or "the Red" if they already told us it's a sea
     if (words.length === 2 && (words[0] === "mount" || words[0] === "mt")) {
         shortForms.push(words.slice(1).join(" "));
+    }
+
+    // "the Webbys", or "the Rockies". a longer name isn't used like this, and neither is anything that would be too vague
+    const [first = "", last = "", ...otherWords] = words.filter((word, i) => i > 0 || !/^an?$/.test(word));
+    if (!otherWords.length && /^awards?$/.test(last) && !first.endsWith("s") && first !== "academy") {
+        shortForms.push(`${first}s`);
+    } else if (/^mountains?$/.test(words.at(-1) ?? "") && words.at(-2)?.endsWith("y")) {
+        shortForms.push([...words.slice(0, -2), words.at(-2)?.replace(/y$/, "ies")].join(" "));
     }
 
     const questionWords = new Set(cleanText(question).split(" ").flatMap(getSingulars));
@@ -707,6 +757,131 @@ function getShortForms(question: string, answer: string) {
     }
 
     return shortForms.map(shortForm => getWords(cleanText(shortForm))).filter(words => words.length);
+}
+
+// ==================
+// other names
+// ==================
+
+const TEAM = new RegExp(`^(?:${TEAM_CITIES.join("|")}) (.+)$`);
+const TITLE = /^(?:president|king|queen|emperor|empress|pope|czar|kaiser|prince|princess|sir|lord|captain|general|admiral|senator|professor|doctor|dr) (?=.)/;
+const US =
+    /^(?:us|united states|american) (?=(?:navy|army|air force|coast guard|marines|marine corps|senate|congress|supreme court|constitution|secret service|treasury|capitol)$)/;
+const SCHOOL_CLUE = /\b(?:universit(?:y|ies)|colleges?|schools?|campus|ivy|alma mater|students?|alumni|alumnus|mascot)\b/;
+// i.e. the capital of Nebraska is Lincoln, but it isn't Abraham Lincoln
+const PLACE_CLUE = /\b(?:cit(?:y|ies)|capitals?|state|towns?|county|river|located|population)\b/;
+const CABINET_CLUE = /\b(?:departments?|cabinet|secretary|agency)\b/;
+
+// the same for every way to write a name, i.e. "the Lightning Bugs" and "lightning bug"
+function getNameKey(text: string) {
+    const words = getWords(cleanText(text).replace(/^(?:the|an|a(?= \w\w)) (?=.)/, ""));
+    const last = words.pop() ?? "";
+    return [...words, getSingulars(last).at(1) ?? last].join(" ").replace(/ie$|y$/, "y");
+}
+
+function groupNames(groups: { answers: string[]; responses: string[] }[]) {
+    const names = new Map<string, string[]>();
+    for (const { answers, responses } of groups) {
+        for (const answer of answers) {
+            const key = getNameKey(answer);
+            names.set(key, [...(names.get(key) ?? []), ...responses]);
+        }
+    }
+
+    return names;
+}
+
+const OTHER_NAMES = groupNames([...ALIASES.map(names => ({ answers: names, responses: names })), ...SHORTCUTS]);
+const FULL_NAMES_BY_LAST_NAME = groupNames(FULL_NAMES.map(([lastName = "", ...fullNames]) => ({ answers: [lastName], responses: fullNames })));
+const RELATED_NAMES = groupNames(RELATED.map(names => ({ answers: names, responses: names })));
+
+// did they say one of these names? it doesn't count if the clue already said it, i.e. "In 1989, Burma became..."
+function isAnyName(question: string, names: string[], response: string, isKnownAnswer: IsKnownAnswer | undefined) {
+    const cleanQuestion = ` ${cleanText(question)} `;
+    const responses = getResponseVariants(response);
+    const responseKeys = [cleanText(response), cleanText(response).replace(LEAD_IN, "")].map(getNameKey);
+
+    return names.some(name => {
+        if (cleanQuestion.includes(` ${cleanText(name)} `)) {
+            return false;
+        }
+
+        // a short name could be a typo for anything
+        const words = getWords(name);
+        const isLong = words.join("").length >= 7;
+        return (
+            responseKeys.includes(getNameKey(name)) ||
+            (isLong && responses.some(responseWords => matchInOrder(words, responseWords, isKnownAnswer) === Match.Yes))
+        );
+    });
+}
+
+// names that follow a pattern, so we don't have to know about every single one
+function getPatternNames(question: string, answer: string) {
+    const name = cleanText(answer).replace(/^the /, "");
+    const cleanQuestion = cleanText(question);
+    const names: string[] = [];
+
+    // "the Cowboys". if that's all there is to the answer, they're only a team when it's capitalized
+    const nickname = name.match(TEAM)?.[1];
+    if (nickname && TEAM_NICKNAMES.has(nickname)) {
+        names.push(nickname);
+    } else if (TEAM_NICKNAMES.has(name) && /^(?:the )?[A-Z0-9]/.test(answer)) {
+        names.push(...TEAM_CITIES.map(city => `${city} ${name}`));
+    }
+
+    // "the LA Lakers"
+    names.push(name.replace(/^los angeles (?=.)/, "la ").replace(/^new york (?=.)/, "ny "));
+
+    const school = name.match(/^university of (.+)$/)?.[1] ?? name.match(/^(.+) university$/)?.[1];
+    if (school) {
+        names.push(school);
+    } else if (SCHOOL_CLUE.test(cleanQuestion)) {
+        names.push(`${name} university`, `university of ${name}`);
+    }
+
+    const department = name.match(/^(?:us )?department of (?:the )?(.+)$/)?.[1] ?? name.match(/^(.+) department$/)?.[1];
+    if (department || CABINET_CLUE.test(cleanQuestion)) {
+        const subject = department ?? name;
+        names.push(subject, `department of ${subject}`, `department of the ${subject}`, `${subject} department`);
+    }
+
+    // i.e. "the Fifth"
+    const amendment = name.match(/^(.+) amendment$/)?.[1];
+    if (amendment) {
+        names.push(amendment);
+    } else if (/\bamendments?\b/.test(cleanQuestion)) {
+        names.push(`${name} amendment`);
+    }
+
+    const story = name.replace(/^adventures of /, "");
+    names.push(story, `adventures of ${story}`);
+
+    return names;
+}
+
+function isOtherName(question: string, answer: string, response: string, isKnownAnswer: IsKnownAnswer | undefined) {
+    const main = answer.replace(/[([][^)\]]*[)\]]/g, " ").trim();
+    const name = cleanText(main).replace(/^the /, "");
+    const responseName = cleanText(response).replace(LEAD_IN, "").replace(/^the /, "");
+
+    if (isAnyName(question, OTHER_NAMES.get(getNameKey(main)) ?? [], response, isKnownAnswer)) {
+        return true;
+    }
+
+    if (!PLACE_CLUE.test(cleanText(question)) && isAnyName(question, FULL_NAMES_BY_LAST_NAME.get(getNameKey(main)) ?? [], response, isKnownAnswer)) {
+        return true;
+    }
+
+    const responseKey = getNameKey(responseName);
+    if (getPatternNames(question, main).some(otherName => getNameKey(otherName) === responseKey)) {
+        return true;
+    }
+
+    // "Queen Victoria" is fine if the answer is only "Victoria", but nobody else's title is
+    const hasExtraTitle = !TITLE.test(name) && TITLE.test(responseName);
+    const plainResponse = (hasExtraTitle ? responseName.replace(TITLE, "") : responseName).replace(US, "");
+    return plainResponse === name.replace(US, "");
 }
 
 function isSameFraction(answer: string, response: string) {
@@ -759,13 +934,17 @@ export function checkAnswer(question: string, answer: string, response: string, 
         getResponseVariants(response).some(responseWords => matchAnswer(answerWords, responseWords, isKnownAnswer) === Match.Yes)
     );
 
-    if (isShortForm || isSameFraction(answer, response)) {
+    if (isShortForm || isSameFraction(answer, response) || isOtherName(question, answer, response, isKnownAnswer)) {
         return TriviaClueDecision.Correct;
     }
 
     const verbDecision = checkVerb(answer, response, canAskAgain);
     if (verbDecision) {
         decisions.push(verbDecision);
+    }
+
+    if (canAskAgain && isAnyName(question, RELATED_NAMES.get(getNameKey(answer)) ?? [], response, isKnownAnswer)) {
+        decisions.push(TriviaClueDecision.NeedsMoreDetail);
     }
 
     return [TriviaClueDecision.Correct, TriviaClueDecision.NeedsMoreDetail].find(decision => decisions.includes(decision)) ?? TriviaClueDecision.Incorrect;

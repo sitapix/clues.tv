@@ -7,7 +7,8 @@ import {
     SessionState,
     type SocketID,
     TriviaClueBonus,
-    TriviaClueDecision
+    TriviaClueDecision,
+    type TriviaClueDecisionInfo
 } from "jparty-shared";
 import { useState } from "react";
 
@@ -27,17 +28,22 @@ function ScoreFixer({ playerID, player }: { playerID: SocketID; player: Player }
     const isAmountInvalid = !(amount > 0 && amount <= MAX_SCORE_ADJUSTMENT);
 
     const name = formatPlayerName(player.name);
-    const info = player.clueDecisionInfo;
+    const { clueDecisionInfo, previousClueDecisionInfo } = player;
 
     // don't spoil a decision that the big screen hasn't revealed yet
-    const isRevealed = context.sessionState !== SessionState.WaitingForClueDecision || info?.clue.bonus === TriviaClueBonus.AllWager;
-    const canOverturn = !!info && isRevealed && canHostOverturnDecision(info);
+    const isRevealed = context.sessionState !== SessionState.WaitingForClueDecision || clueDecisionInfo?.clue.bonus === TriviaClueBonus.AllWager;
+
+    // the next clue might've already started by the time that anyone complains about the last one
+    const infos = [isRevealed && clueDecisionInfo, previousClueDecisionInfo].filter(
+        info => !!info && canHostOverturnDecision(info)
+    ) as TriviaClueDecisionInfo[];
 
     return (
         <Box className={"score-fixer"}>
-            {canOverturn && (
-                <Flex className={"score-fixer-row"}>
+            {infos.map(info => (
+                <Flex key={info.clue.id} className={"score-fixer-row"}>
                     <Text flex={1} minWidth={0} overflowWrap={"anywhere"}>
+                        {info === previousClueDecisionInfo && "Earlier: "}
                         {info.response ? `Said "${info.response}"` : "Didn't answer"}, ruled <b>{info.decision}</b>
                     </Text>
                     <Button
@@ -45,12 +51,12 @@ function ScoreFixer({ playerID, player }: { playerID: SocketID; player: Player }
                         className={"primary-button"}
                         size={"sm"}
                         flexShrink={0}
-                        aria-label={`Rule ${name}'s last answer ${info.decision === TriviaClueDecision.Correct ? "incorrect" : "correct"}`}
+                        aria-label={`Rule ${name}'s ${info === previousClueDecisionInfo ? "earlier" : "last"} answer ${info.decision === TriviaClueDecision.Correct ? "incorrect" : "correct"}`}
                     >
                         {info.decision === TriviaClueDecision.Correct ? "Make it incorrect" : "Make it correct"}
                     </Button>
                 </Flex>
-            )}
+            ))}
 
             <Flex className={"score-fixer-row"}>
                 <Text flex={1}>Change their score by</Text>

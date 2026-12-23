@@ -98,7 +98,7 @@ describe("solo", () => {
 
             const { session } = getSocketGame(socket)!;
             assert.equal(session.state, SessionState.ReadingCategoryNames);
-            assert.equal(session.players.phone.name, "sam");
+            assert.equal(session.players.phone.name, "Sam");
             assert.equal(Object.values(session.players).filter(player => player.botLevel === BotLevel.Hard).length, numBots);
             assert.equal(session.preparation.preset, TriviaGameSettingsPreset.Party);
             assert.ok(!session.isPaused, "there's no big screen to wait for");

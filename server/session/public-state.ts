@@ -77,6 +77,7 @@ export function getPublicPlayers(session: Session, viewerID?: SocketID) {
             signatureCanvasPath: [],
             responses: hideResponse ? getPublicResponses(player) : player.responses,
             clueDecisionInfo: player.clueDecisionInfo && getPublicClueDecisionInfo(player.clueDecisionInfo),
+            previousClueDecisionInfo: player.previousClueDecisionInfo && getPublicClueDecisionInfo(player.previousClueDecisionInfo),
 
             // wager limits are only relevant to the player who's wagering
             maxWager: player.state === PlayerState.PromptWager ? player.maxWager : 0

@@ -124,6 +124,12 @@ async function joinGame(host: Client, name: string) {
     return player;
 }
 
+function connectAndGetError(player: Client, sessionName: string, name: string) {
+    return new Promise<string>(resolve => {
+        player.socket.emit(PlayerSocket.Connect, sessionName, player.clientID, name, (_session: boolean, _name: boolean, message = "") => resolve(message));
+    });
+}
+
 // skip through all of the talking until the condition is met
 async function skipUntil(host: Client, condition: () => unknown, description: string) {
     const deadlineMs = Date.now() + 15000;
@@ -197,18 +203,40 @@ describe("game", { concurrency: true }, () => {
         } = await createGame("ann");
         await until(() => host.players[ann.socket.id!], "host sees ann");
 
-        const impostor = await joinGame(host, "Ann");
-        await until(() => impostor.messages.length, "duplicate name is rejected");
-        assert.match(impostor.messages[0], /already named/);
+        const impostor = new Client();
+        assert.match(await connectAndGetError(impostor, host.sessionName, "Ann"), /already named "Ann"/);
         assert.equal(Object.keys(host.players).length, 1);
 
         // names that exist on every JS object aren't sessions
         for (const name of ["constructor", "tostring", "nope"]) {
             const lost = new Client();
-            await lost.socket.emitWithAck(PlayerSocket.Connect, name, lost.clientID, "bob");
-            await until(() => lost.messages.length, "unknown session is rejected");
-            assert.match(lost.messages[0], /Couldn't find/);
+            assert.match(await connectAndGetError(lost, name, "bob"), /Couldn't find/);
+            assert.deepEqual(lost.messages, [], "it's only shown once");
         }
+    });
+
+    test("names are kept the way they were typed", async () => {
+        const { host, players } = await createGame("Renée O'Brien", "DJ McDonald");
+        await until(() => players.every(player => host.players[player.socket.id!]), "everyone is here");
+        assert.deepEqual(
+            players.map(player => host.players[player.socket.id!].name),
+            ["Renée O'Brien", "DJ McDonald"]
+        );
+    });
+
+    test("a code can be checked without leaving a game", async () => {
+        const { host } = await createGame("ann");
+        const { host: otherHost } = await createGame();
+        const check = (name: string) => otherHost.socket.emitWithAck(HostSocket.CheckSessionName, name);
+
+        assert.match(host.sessionName, /^[b-df-hj-np-tv-xz]{4}$/);
+        assert.equal(await check(host.sessionName.toUpperCase()), true);
+        assert.equal(await check("nope"), false);
+        const didSpectate = (name: string) =>
+            new Promise<boolean>(resolve => otherHost.socket.emit(HostSocket.AttemptSpectate, name, otherHost.clientID, resolve));
+        assert.equal(await didSpectate("nope"), false);
+        assert.equal(otherHost.canceled, false);
+        assert.equal(await didSpectate(host.sessionName), true);
     });
 
     test("practice buzzes light up a name in the lobby, and do nothing after that", async () => {
@@ -538,8 +566,7 @@ describe("game", { concurrency: true }, () => {
         assert.equal(host.players[annID].removed, true, "their score stays up");
 
         // they can't come back
-        await ann.socket.emitWithAck(PlayerSocket.Connect, host.sessionName, ann.clientID, "ann");
-        await until(() => ann.messages.some(message => message.includes("removed")), "ann knows why");
+        assert.match(await connectAndGetError(ann, host.sessionName, "ann"), /removed/);
         assert.equal(await ann.socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, ann.clientID), AttemptReconnectResult.InvalidClientID);
 
         await skipUntil(host, () => bob.me.state === PlayerState.PromptClueSelection || bob.me.state === PlayerState.PromptBuzz, "bob keeps playing");

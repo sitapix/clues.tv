@@ -19,9 +19,15 @@ interface PlayerStatusProps {
     children?: ReactNode;
 }
 
+// "You're in!" is already the end of a sentence
+export function joinSentences(sentences: string[]) {
+    return sentences.map((sentence, i) => (i < sentences.length - 1 && !/[.!?…]$/.test(sentence) ? `${sentence}.` : sentence)).join(" ");
+}
+
 // what's going on right now. it's in the same place on every screen of the game
 export default function PlayerStatus({ status: { title, detail, tone, change }, children }: PlayerStatusProps) {
-    const message = [title, detail, change && `${change > 0 ? "plus" : "minus"} ${formatDollarValueString(Math.abs(change))}`].filter(Boolean).join(". ");
+    const changeText = change && `${change > 0 ? "plus" : "minus"} ${formatDollarValueString(Math.abs(change))}`;
+    const message = joinSentences([title, detail, changeText].filter(text => !!text) as string[]);
     useEffect(() => announce(message), [message]);
 
     return (

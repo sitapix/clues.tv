@@ -65,12 +65,12 @@ export default function HostBoard({ triviaRound, fill }: HostBoardProps) {
                             width={"100%"}
                             style={{ animationDelay: `${fillDelaysMs[(categoryIndex * numPanels) + panelIndex]}ms` }}
                         >
-                            <FitText text={`${content}`} maxFontSizeEm={5} minFontSizeEm={1}>
+                            <FitText text={`${content}`} maxFontSizeEm={5} minFontSizeEm={1} canScroll={false}>
                                 <FormattedDollarValue value={content} />
                             </FitText>
                         </Box>
                     ) : (
-                        <FitText text={content} maxFontSizeEm={2.4} minFontSizeEm={0.75} className={"category-text"} />
+                        <FitText text={content} maxFontSizeEm={2.4} minFontSizeEm={0.75} canScroll={false} className={"category-text"} />
                     )}
                 </Box>
             </Box>

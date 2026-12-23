@@ -141,6 +141,8 @@ export class Player {
     decided = false;
     finalRevealStage: FinalRevealStage = FinalRevealStage.Hidden;
     clueDecisionInfo: TriviaClueDecisionInfo | undefined;
+    // their latest ruling from before the current clue. the host can still change their mind about it
+    previousClueDecisionInfo: TriviaClueDecisionInfo | undefined;
     queuedForDeletion = false;
     // the host removed this player. their score stays on the board until the game is over
     removed = false;
@@ -158,7 +160,8 @@ export class Player {
     static clone(source: Serialized<Player>): Player {
         return Object.assign(new Player(source.clientID, source.name, source.botLevel), source, {
             signatureCanvasPath: structuredClone(source.signatureCanvasPath),
-            clueDecisionInfo: source.clueDecisionInfo && TriviaClueDecisionInfo.clone(source.clueDecisionInfo)
+            clueDecisionInfo: source.clueDecisionInfo && TriviaClueDecisionInfo.clone(source.clueDecisionInfo),
+            previousClueDecisionInfo: source.previousClueDecisionInfo && TriviaClueDecisionInfo.clone(source.previousClueDecisionInfo)
         });
     }
 
@@ -170,7 +173,8 @@ export class Player {
         this.minWager = 0;
         this.maxWager = 0;
         this.clearResponses();
-        this.clearClueDecision();
+        this.clueDecisionInfo = undefined;
+        this.previousClueDecisionInfo = undefined;
         this.queuedForDeletion = false;
         this.removed = false;
     }
@@ -195,6 +199,7 @@ export class Player {
     }
 
     clearClueDecision() {
+        this.previousClueDecisionInfo = this.clueDecisionInfo ?? this.previousClueDecisionInfo;
         this.clueDecisionInfo = undefined;
     }
 }

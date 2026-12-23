@@ -3,6 +3,8 @@ import type { NetworkInterfaceInfo } from "node:os";
 import { test } from "node:test";
 
 import {
+    isSessionNameAllowed,
+    parseSessionName,
     getEnumName,
     getPresetGameSettings,
     getWeightedRandomKey,
@@ -21,7 +23,7 @@ import { generateTriviaGame, getNormalizedAnswer } from "../server/api-requests/
 import { checkAnswer, getKnownAnswerKeys, isObviouslyCorrect } from "../server/misc/answer-checker";
 import { chooseFreshVoiceLine } from "../server/misc/fresh-voice-lines";
 import { getLANAddress } from "../server/misc/lan-address";
-import { formatClueResponse, formatSpokenVoiceLine, isMediaClue, validatePlayerName } from "../server/misc/text-utils";
+import { formatClueResponse, formatNameText, formatSpokenVoiceLine, isMediaClue, isSameName, validatePlayerName } from "../server/misc/text-utils";
 
 test("weighted random never picks something with no weight", () => {
     for (let i = 0; i < 5000; i++) {
@@ -211,6 +213,23 @@ test("local voice text is spelled out", () => {
     }
 });
 
+test("game codes are easy to read, and never rude", () => {
+    for (const name of ["bdfg", "kcwn", "vwxz"]) {
+        assert.ok(isSessionNameAllowed(name), name);
+    }
+
+    for (const name of ["fckb", "bfck", "vvbd", "bbbb", "btch", "xsht"]) {
+        assert.ok(!isSessionNameAllowed(name), name);
+    }
+});
+
+test("a game code is whatever's left of what someone typed", () => {
+    assert.equal(parseSessionName(" k c-w.n "), "KCWN");
+    assert.equal(parseSessionName("ko"), "K");
+    assert.equal(parseSessionName("kq0"), "K");
+    assert.equal(parseSessionName("kcwnb"), "KCWN");
+});
+
 test("player names", () => {
     assert.equal(validatePlayerName("steven").isValid, true);
     assert.equal(validatePlayerName("").isValid, false);
@@ -223,6 +242,21 @@ test("player names", () => {
     for (const name of ["fuck", "sh1t", "big dick", "cunt", "phuc shit"]) {
         assert.equal(validatePlayerName(name).isValid, false, name);
     }
+});
+
+test("names keep their accents", () => {
+    for (const name of ["Renée O'Brien", "Zoë", "Łukasz", "Søren", "Nguyễn", "Müller"]) {
+        assert.equal(formatNameText(name), name);
+        // some phones send the letter and its accent separately
+        assert.equal(formatNameText(name.normalize("NFD")), name);
+    }
+
+    assert.equal(formatNameText(" <b>Zoë</b>  B. 🎉李"), "Zoë B.");
+    assert.equal(formatNameText("O’Brien"), "O'Brien");
+    assert.ok(isSameName("Renée", "renee"));
+    assert.ok(!isSameName("Renée", "Rene"));
+    assert.equal(validatePlayerName("fück").isValid, false);
+    assert.equal(formatSpokenVoiceLine("renée, pick a clue", VoiceLineType.PromptClueSelection), "renee, pick a clue");
 });
 
 test("clues that need a picture or a sound are left out", () => {
@@ -472,6 +506,129 @@ test("typos and phonetic spellings are forgiven", () => {
     assertDecisions(TriviaClueDecision.Correct, shortTypos, { canAskAgain: false });
 });
 
+test("awards and mountains have shorter names", () => {
+    const { Correct, NeedsMoreDetail } = TriviaClueDecision;
+
+    const cases: [string, string, TriviaClueDecision][] = [
+        ["the Webby Awards", "the webbys", Correct],
+        ["the Tony Awards", "the tonys", Correct],
+        ["a Grammy Award", "grammys", Correct],
+        ["the Emmy Awards", "emmys", Correct],
+        ["the Rocky Mountains", "the rockies", Correct],
+        ["the Great Smoky Mountains", "the great smokies", Correct],
+        ["the Academy Awards", "academy", NeedsMoreDetail],
+        ["the Country Music Awards", "country music", NeedsMoreDetail]
+    ];
+
+    for (const [answer, response, decision] of cases) {
+        assert.equal(checkAnswer("Winners go home with one of these", answer, response), decision, `"${response}" for "${answer}"`);
+    }
+});
+
+test("awards go by more than one name", () => {
+    assertDecisions(TriviaClueDecision.Correct, {
+        "the Country Music Association Awards": ["the CMAs", "CMA", "CMA awards", "the cma's"],
+        "the CMAs": ["CMA awards", "country music association awards"],
+        "the Academy Awards": ["the oscars", "oscar"],
+        "an Oscar": ["academy award"],
+        "the Emmys": ["emmies", "emmy awards"],
+        "the Golden Globes": ["golden globe awards"],
+        "the Video Music Awards": ["VMAs", "mtv vmas", "mtv video music awards"],
+        "the American Music Awards": ["AMAs"],
+        "the SAG Awards (Screen Actors Guild)": ["sag", "screen actors guild awards"],
+        "the Pulitzer Prize": ["pulitzer"],
+        "a Pulitzer": ["pulitzer prize"]
+    });
+
+    assertDecisions(TriviaClueDecision.Incorrect, {
+        "the Country Music Association Awards": ["ACMs"],
+        "the American Music Awards": ["CMAs"],
+        "the Academy Awards": ["emmys", "oscar wilde"],
+        "the Pulitzer Prize": ["nobel prize"],
+        // these aren't awards
+        "Oscar Wilde": ["academy award"],
+        "Joseph Pulitzer": ["pulitzer prize"],
+        "the Screen Actors Guild": ["sag awards"]
+    });
+
+    // it's a different award
+    assertDecisions(TriviaClueDecision.NeedsMoreDetail, { "the Latin Grammys": ["grammys"], "the Nobel Peace Prize": ["nobel prize"] });
+});
+
+test("things go by more than one name", () => {
+    assertDecisions(TriviaClueDecision.Correct, {
+        Myanmar: ["burma"],
+        "a hippopotamus": ["hippo", "hippos"],
+        fireflies: ["lightning bugs", "a lightning bug"],
+        "M*A*S*H": ["mash", "m*a*s*h"],
+        "Independence Day": ["fourth of july", "the 4th of july", "july 4th"],
+        "World War I": ["the great war", "ww1"],
+        "Coca-Cola": ["coke"],
+        "the femur": ["thigh bone"],
+        "(Mark) Twain": ["twain"],
+        "Mark Twain": ["samuel clemens"],
+        Nixon: ["richard nixon", "president nixon"],
+        "the Dallas Cowboys": ["cowboys"],
+        "the Cowboys": ["dallas cowboys"],
+        "the University of Michigan": ["michigan"],
+        "the Department of Agriculture": ["agriculture", "agriculture department", "usda"],
+        "the Adventures of Huckleberry Finn": ["huckleberry finn"],
+        "the U.S. Navy": ["navy"],
+        Victoria: ["queen victoria"],
+        Texas: ["tx"],
+        "a doughnut": ["donut"],
+        Koran: ["quran"],
+        "a tooth": ["teeth"],
+        cacti: ["cactus"],
+        "the tibia": ["shin bone", "shinbone"],
+        "George Orwell": ["eric blair"],
+        "Louis Armstrong": ["satchmo"],
+        "Los Angeles Lakers": ["la lakers"],
+        "New York Yankees": ["ny yankees"],
+        "Fifth Avenue": ["5th ave", "5th ave."],
+        "Sunset Boulevard": ["sunset blvd"],
+        "Abbey Road": ["abbey rd"],
+        "Ave Maria": ["ave maria", "hail mary"],
+        "the Fifth Amendment": ["5th", "the fifth", "5th amendment"],
+        "the 21st Amendment": ["twenty-first"]
+    });
+
+    assertDecisions(TriviaClueDecision.NeedsMoreDetail, {
+        Constantinople: ["istanbul"],
+        Cupid: ["eros"],
+        soccer: ["football"],
+        Nixon: ["pat nixon"],
+        // there's no way to tell that they mean the team
+        cowboys: ["dallas cowboys"]
+    });
+
+    assertDecisions(TriviaClueDecision.Incorrect, {
+        "the Dallas Cowboys": ["texans"],
+        gas: ["gasoline"],
+        X: ["twitter"],
+        "the Fifth Amendment": ["the first", "4th"],
+        "Fifth Avenue": ["6th ave"],
+        // somewhere else on the list, but it isn't the same thing
+        "a tooth": ["foot"],
+        "the tibia": ["femur"],
+        "the Fates": ["destiny"],
+        "Los Angeles Lakers": ["la clippers"],
+        "a hippopotamus": ["rhino"]
+    });
+
+    // the clue already said that part
+    const question = "In 1989, Burma changed its name to this";
+    assert.equal(checkAnswer(question, "Myanmar", "myanmar"), TriviaClueDecision.Correct);
+    assert.equal(checkAnswer(question, "Myanmar", "burma"), TriviaClueDecision.Incorrect);
+
+    const capital = "It's the capital of Nebraska";
+    assert.equal(checkAnswer(capital, "Lincoln", "abraham lincoln"), TriviaClueDecision.NeedsMoreDetail);
+    assert.equal(checkAnswer("He gave the Gettysburg Address", "Lincoln", "abraham lincoln"), TriviaClueDecision.Correct);
+
+    const school = "This Ivy League school is in Connecticut";
+    assert.equal(checkAnswer(school, "Yale", "yale university"), TriviaClueDecision.Correct);
+});
+
 test("a last name is enough, but a first name isn't", () => {
     assertDecisions(TriviaClueDecision.Correct, {
         "Albert Einstein": ["einstein"],
@@ -557,7 +714,7 @@ test("notes for the host aren't held against the players", () => {
         "DNA (deoxyribonucleic acid)": ["dna", "deoxyribonucleic acid"],
         "FDR (Franklin Delano Roosevelt)": ["fdr", "franklin roosevelt", "franklin delano roosevelt"],
         NATO: ["north atlantic treaty organization"],
-        "the American bison (a buffalo)": ["buffalo", "american bison"],
+        "the American bison (a buffalo)": ["buffalo", "american bison", "bison"],
         "Soviet Union/Russia": ["russia", "soviet union"],
         "your esophagus": ["esophagus", "the esophagus", "my esophagus"],
         "to sterilize": ["sterilize"],
@@ -567,7 +724,7 @@ test("notes for the host aren't held against the players", () => {
         bikini: ["bikinis"]
     });
 
-    assertDecisions(TriviaClueDecision.NeedsMoreDetail, { "(2 of) the epee, sabre & foil": ["foil"], "the American bison (a buffalo)": ["bison"] });
+    assertDecisions(TriviaClueDecision.NeedsMoreDetail, { "(2 of) the epee, sabre & foil": ["foil"] });
     assertDecisions(TriviaClueDecision.Incorrect, { "(1 of) Gerald Ford or Calvin Coolidge": ["nixon"], "AC/DC": ["ac"] });
 });
 

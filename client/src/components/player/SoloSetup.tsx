@@ -1,4 +1,4 @@
-import { Box, Button, Flex, FormControl, FormLabel, Heading, Input, Stack, Text } from "@chakra-ui/react";
+import { Box, Button, Flex, FormControl, Heading, Input, Stack, Text } from "@chakra-ui/react";
 import {
     BotLevel,
     clampVoiceSpeed,
@@ -12,7 +12,7 @@ import {
 import { type FormEvent, useEffect, useState } from "react";
 
 import PlayerBackButton from "./PlayerBackButton";
-import { MAX_PLAYER_NAME_LENGTH } from "./PlayerLobby";
+import { MAX_PLAYER_NAME_LENGTH, PlayerNameLabel } from "./PlayerLobby";
 import { prepareVoice } from "../../audio/voice";
 import { getClientID } from "../../misc/client-utils";
 import { socket } from "../../misc/socket";
@@ -110,10 +110,11 @@ export default function SoloSetup() {
             <form onSubmit={emitStartSolo}>
                 <Stack direction={"column"} gap={"1.25em"} marginTop={"1em"} textAlign={"left"}>
                     <FormControl>
-                        <FormLabel>Your name</FormLabel>
+                        <PlayerNameLabel playerName={playerName} />
                         <Input
                             value={playerName}
                             onChange={e => setPlayerName(e.target.value)}
+                            placeholder={"Enter your name"}
                             size={"lg"}
                             maxLength={MAX_PLAYER_NAME_LENGTH}
                             autoFocus={!playerName}

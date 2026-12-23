@@ -49,7 +49,6 @@ function getScoreChange(clue: TriviaClue, stake: number, decision: TriviaClueDec
 function applyRuling(player: Player, info: TriviaClueDecisionInfo, clue: TriviaClue, stake: number, previousScoreChange: number) {
     const scoreChange = getScoreChange(clue, stake, info.decision);
 
-    player.clueDecisionInfo = info;
     player.score += scoreChange - previousScoreChange;
 
     clue.setCorrectResponder(player.clientID, info.decision === TriviaClueDecision.Correct);
@@ -68,16 +67,18 @@ export function rule(player: Player, category: TriviaCategory, clue: TriviaClue,
     const stake = clue.isWagerClue() ? player.responses[PlayerResponseType.Wager] : clue.value;
     const response = player.responses[PlayerResponseType.Clue];
 
-    applyRuling(player, new TriviaClueDecisionInfo(category.id, category.name, clue, response, decision, getValue(clue, stake, decision)), clue, stake, 0);
+    player.clueDecisionInfo = new TriviaClueDecisionInfo(category.id, category.name, clue, response, decision, getValue(clue, stake, decision));
+    applyRuling(player, player.clueDecisionInfo, clue, stake, 0);
     player.decided = true;
 
     return decision;
 }
 
+// returns the ruling that takes its place
 function reverseRuling(player: Player, info: TriviaClueDecisionInfo) {
     const ruling = rulings.get(info);
     if (!ruling) {
-        return false;
+        return undefined;
     }
 
     const { clue, stake, scoreChange } = ruling;
@@ -87,15 +88,9 @@ function reverseRuling(player: Player, info: TriviaClueDecisionInfo) {
     // reversing it again puts it back to how it was
     const isReversal = !info.isReversal;
 
-    applyRuling(
-        player,
-        new TriviaClueDecisionInfo(info.categoryID, info.categoryName, clue, info.response, decision, value, isReversal),
-        clue,
-        stake,
-        scoreChange
-    );
-
-    return true;
+    const newInfo = new TriviaClueDecisionInfo(info.categoryID, info.categoryName, clue, info.response, decision, value, isReversal);
+    applyRuling(player, newInfo, clue, stake, scoreChange);
+    return newInfo;
 }
 
 // players who left don't count anymore
@@ -126,13 +121,28 @@ export function voteToReverseRuling(players: SessionPlayers, voterID: SocketID, 
     }
 
     const { numVotes, numVotesNeeded } = countReversalVotes(players, info);
-    return numVotes >= numVotesNeeded && reverseRuling(responder, info);
+    const newInfo = numVotes >= numVotesNeeded && reverseRuling(responder, info);
+    if (!newInfo) {
+        return false;
+    }
+
+    responder.clueDecisionInfo = newInfo;
+    return true;
 }
 
 // the host doesn't need anyone's vote. returns true if this player's ruling was overturned (or put back)
 export function overturnRuling(player: Player, clueID: number) {
-    const info = player.clueDecisionInfo;
-    return !!info && info.clue.id === clueID && canHostOverturnDecision(info) && reverseRuling(player, info);
+    // the game might've moved on to another clue since then
+    const key = (["clueDecisionInfo", "previousClueDecisionInfo"] as const).find(key => player[key]?.clue.id === clueID);
+    const info = key && player[key];
+    const newInfo = info && canHostOverturnDecision(info) && reverseRuling(player, info);
+
+    if (!newInfo) {
+        return false;
+    }
+
+    player[key] = newInfo;
+    return true;
 }
 
 // what the big screen should say about a ruling that players are voting on

@@ -46,6 +46,7 @@ import { ClueFlow, type JudgeResponse } from "../server/session/clue-flow";
 import { GameFlow } from "../server/session/game-flow";
 import { GamePreparation } from "../server/session/game-preparation";
 import { HostReactions } from "../server/session/host-reactions";
+import { getPublicPlayers } from "../server/session/public-state";
 import { overturnRuling, rule, voteToReverseRuling } from "../server/session/rulings";
 import { Session } from "../server/session/session";
 import { SessionTimers } from "../server/session/session-timers";
@@ -519,6 +520,67 @@ describe("time", () => {
             assert.equal(session.clueSelectorID, "ann");
         });
 
+        test("the host can still overturn a ruling after the next clue starts", async () => {
+            const { session, game, rounds, selectClue, skipUntil, buzzAndRespond } = createGame();
+            selectClue(0);
+            await buzzAndRespond("ann", TriviaClueDecision.Incorrect);
+            await skipUntil(() => session.state === SessionState.PromptClueSelection);
+            selectClue(1);
+
+            const { ann } = session.players;
+            const clueID = rounds[0].categories[0].clues[0].id;
+            assert.equal(ann.score, -200);
+            assert.equal(ann.clueDecisionInfo, undefined);
+
+            game.overturnRuling("ann", clueID);
+            assert.equal(ann.score, 200);
+            assert.equal(ann.clueDecisionInfo, undefined, "this clue is still up for grabs");
+            assert.equal(session.getAppeal(), undefined);
+
+            const publicInfo = getPublicPlayers(session).ann.previousClueDecisionInfo;
+            assert.equal(publicInfo?.clue.answer, "");
+            assert.ok(!publicInfo?.clue.correctClientIDs);
+
+            game.overturnRuling("ann", clueID);
+            assert.equal(ann.score, -200);
+        });
+
+        test("someone else gets to pick if whoever's turn it is isn't there", async () => {
+            const { session, audience, game } = createGame(TriviaClueBonus.None, ["ann", "bob", "cat", "dan"]);
+            game.disconnectPlayer(session.clueSelectorID);
+
+            const pickers: string[] = [];
+            for (let i = 0; i < 4 * 72; i++) {
+                mock.timers.tick(500);
+                await settle();
+                if (pickers.at(-1) !== session.clueSelectorID) {
+                    pickers.push(session.clueSelectorID);
+                }
+            }
+
+            assert.equal(new Set(pickers.slice(0, 3)).size, 3);
+            assert.equal(pickers[3], pickers[0]);
+            assert.equal(Object.values(session.players).filter(player => player.state === PlayerState.PromptClueSelection).length, 1);
+            assert.ok(audience.last(ServerSocket.NudgeClueSelector));
+
+            game.selectClue(session.clueSelectorID, 0, 0);
+            assert.ok(!session.isWaitingForClueSelection);
+        });
+
+        test("the last player here keeps their turn", async () => {
+            const { session, game } = createGame();
+            game.disconnectPlayer(session.clueSelectorID);
+            const { clueSelectorID } = session;
+
+            for (let i = 0; i < 200; i++) {
+                mock.timers.tick(500);
+                await settle();
+            }
+
+            assert.equal(session.clueSelectorID, clueSelectorID);
+            assert.equal(session.players[clueSelectorID].state, PlayerState.PromptClueSelection);
+        });
+
         test("the last clue's answer is put away before the next clue", async () => {
             const { session, audience, selectClue, skipUntil, buzzAndRespond } = createGame();
             selectClue(0);
@@ -858,12 +920,12 @@ describe("time", () => {
                 return numVoiceLines() - previousNumVoiceLines;
             };
 
-            assert.equal(await waitForNudges(), 2);
+            // two for each of them, and one more every time that it's someone else's turn. after that, there's clearly nobody here
+            assert.equal(await waitForNudges(), 6);
+            assert.equal(await waitForNudges(), 0);
 
-            // it's someone else's turn now, so they get just as many
             game.disconnectPlayer("ann");
             assert.equal(session.clueSelectorID, "bob");
-            assert.equal(await waitForNudges(), 2);
 
             // picking a clue puts an end to it. everything after this belongs to the clue
             game.disconnectPlayer("bob");
@@ -1241,6 +1303,23 @@ describe("time", () => {
                 game.joinAsPlayer("ann-2", "client-ann", "ann");
                 assert.equal(session.clueSelectorID, "ann-2");
                 assert.equal(session.players["ann-2"].state, PlayerState.PromptClueSelection);
+            });
+
+            test("wait for everyone else to finish voting", async () => {
+                const { game, session, botID, skipUntil } = await openTossupWithBot({ isCorrect: true, willBuzz: true });
+                game.joinAsPlayer("bob", "client-bob", "bob");
+                await skipUntil(() => session.isWaitingForClueSelection);
+                assert.equal(session.clueSelectorID, botID);
+
+                game.voteToReverseDecision("ann", botID);
+                const { numVotes, isOverturned } = session.getAppeal()!;
+                assert.deepEqual([numVotes, isOverturned], [1, false]);
+
+                mock.timers.tick(10000);
+                await settle();
+                assert.ok(session.isWaitingForClueSelection);
+
+                await skipUntil(() => !session.isWaitingForClueSelection);
             });
 
             test("don't count as people", async () => {
