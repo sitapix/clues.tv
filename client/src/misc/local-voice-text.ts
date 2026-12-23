@@ -106,8 +106,44 @@ const FRACTIONS: Record<string, string> = {
     "1/3": "one third",
     "2/3": "two thirds",
     "1/4": "one quarter",
-    "3/4": "three quarters"
+    "3/4": "three quarters",
+    "1/8": "one eighth",
+    "3/8": "three eighths",
+    "5/8": "five eighths",
+    "7/8": "seven eighths"
 };
+
+// names that nobody could sound out
+const NAMES: Record<string, string> = {
+    "*NSYNC": "In Sync",
+    A$AP: "Aysap",
+    "AC/DC": "A.C D.C",
+    AAA: "triple A",
+    "B*Witched": "Bewitched",
+    "E=mc2": "E equals M.C squared",
+    IEEE: "I triple E",
+    Ke$ha: "Kesha",
+    "M&M": "M and M",
+    "M*A*S*H": "Mash",
+    NSYNC: "In Sync",
+    "P!NK": "Pink",
+    "P!nk": "Pink",
+    RISD: "Rizdee",
+    RZA: "Rizza",
+    SZA: "Sizza",
+    Se7en: "Seven",
+    crwth: "crooth",
+    gr8: "great",
+    iOS: "I.O.S",
+    mRNA: "M.R.N.A"
+};
+
+const NAME_PATTERN = new RegExp(
+    `(?<![\\w*])(${Object.keys(NAMES)
+        .map(name => name.replace(/[*$]/g, "\\$&"))
+        .join("|")})(?!\\w{2}|[^\\Ws])`,
+    "g"
+);
 
 const UNITS: Record<string, string> = {
     km: "kilometers",
@@ -124,18 +160,27 @@ const UNITS: Record<string, string> = {
 const INITIALS = new Set(
     (
         "aba abc aclu acc aef afc afi afl akc amc anc aol apb asl aspca atf atm bmi byu ceo cia cio cma csi dna eeg ekg epa espn eu faa fao fbi fda fdic fyi " +
-        "gao gop gpa gto hbo hiv hms iba ibm icbm icc icu imf ioc iou ipo iq irs lapd lpga lsu mba mpaa mri mma naacp nba ncaa ncis nea nra nsa nyc nypd nyse " +
+        "gao gop gpa gto hbo hiv hms iba ibm icbm icc icu imf ioc iou ipo iq irs lapd lgbtq lpga lsu mba mpaa mri mma naacp nba ncaa ncis nea nps nra nsa nyc nypd nyse " +
         "nyu ocd oed pga plo psa pta rca rko rna sos suv svu tko tsa tva twa uae uaw ucla ufc ufo uk unlv upi usa usaf usb usc usda usgs uso usps uss ussr usta uv " +
         "vmi wga wnba wpa wto wwe xyz ymca ywca"
     ).split(" ")
 );
 
 // these could be something else entirely unless they're in capital letters, i.e. "ups and downs"
-const CAPITALIZED_INITIALS = new Set(["AI", "AMA", "ESA", "KO", "LAX", "MIT", "UC", "UPS"]);
+const CAPITALIZED_INITIALS = new Set(
+    (
+        "UC AARP AB ABT AC ACB ACD ACL ADR ADU ADX AEC AED AEO AF AFGL AFM AGI AHS AI AIA AIU AK AKA ALCS ALDS ALS AMA AME AMF AMNH AMT AOC AOM AOTY AP APA AQI ATA ATK " +
+        "ATP ATSA ATV AU AWD AZT BBWI BCI BFI BGE BMOC BQE BRI BTU CBE CBO CCA CFO CGI CMU CMYK COPD CPA CPE CPU CSNY CSO CSU CTA CTE CTU DCA DCI DGA DIY DNI " +
+        "DTI DUI EA EAC ECB EDM EDP EEOC EHC EJI ELO ELR EMF EOD EP ERA ESA ESP ETF EV EVN EVOO EWR FEC FIVB FKA FSO FYP GE GLI GMA GME GPU GTA GYN HBCU HHA HMI " +
+        "HMO HOA IAEA IAU IB ICD ICJ ICTY IDK IED IG IHS IMO IP IPA IRA IRC IRL ISS IUCN IVF IWF IWW JJA KBOO KDKA KFPU KO KPI LAUSD LAX LGA LMFAO LSO MBE MBTA MCO MCU " +
+        "MDA MFA MIA MIT MLA MMORPG MOS NALC NASL NCO NGRI NHRA NIL NMAI NMWA NWA NWSA NYT OAS OB OC OCBD OCS ODI OG OGD OJ OKC OMB OP OSA OSS OT PCOS PE PFE POV RAA " +
+        "REI REO RIAA ROI ROTC SAS SEO SFO SGA SMU SRO SSO TCA TCI TGIF TMUS UA UCF UCI UCMJ UCSD UFP UHF UHNWI UN UNC UNCF UNHCR UNSG UPC UPS URI URL URW USCG " +
+        "USHMM USP USPA USPTO UT UVA UX VBAC VIP VLA VOD WBAL WCO WCTU WFIL WSOP WTA XO YA"
+    ).split(" ")
+);
 
 // not everything without a vowel is an abbreviation
 const VOWELLESS_WORDS = new Set([
-    "brr",
     "hm",
     "hmm",
     "jr",
@@ -152,17 +197,15 @@ const VOWELLESS_WORDS = new Set([
     "psst",
     "pst",
     "sh",
-    "shh",
     "shhh",
     "sr",
     "st",
-    "tsk",
     "vs",
     "zzz"
 ]);
 
 // everything else that ends with an S is more than one of something, i.e. "CDs"
-const SINGULAR_INITIALS = new Set(["bs", "cbs", "ds", "pbs", "ss"]);
+const SINGULAR_INITIALS = new Set(["bs", "cbs", "ds", "pbs", "ss", "nps"]);
 
 const TITLES: Record<string, string> = { dr: "Doctor", jr: "Junior", mr: "Mister", mrs: "Missus", ms: "Miz", mt: "Mount", sr: "Senior", st: "Saint" };
 
@@ -172,7 +215,7 @@ function parseRomanNumeral(numeral: string) {
 }
 
 function speakRomanNumerals(text: string) {
-    return text.replace(/\b([A-Z][A-Za-z]*) (?=[IVXL]+\b)((?:XL|L?X{0,3})(?:IX|IV|V?I{0,3}))\b(?!\.\w)/g, (match, word: string, numeral: string) => {
+    return text.replace(/\b([A-Z][A-Za-z]*) (?=[IVXL]+\b(?!\.\w))((?:XL|L?X{0,3})(?:IX|IV|V?I{0,3}))\b(?!\.\w)/g, (match, word: string, numeral: string) => {
         const lowerWord = word.toLowerCase();
         const isRegnal = REGNAL_NAMES.has(lowerWord);
 
@@ -192,7 +235,7 @@ function speakRomanNumerals(text: string) {
 
 // category names are all lowercase, so there's less to go by: "world war i" and "henry viii", but not "what am i?" or "starts with vi"
 function speakLowercaseRomanNumerals(text: string) {
-    return text.replace(/\b([a-z]+) (?=[ivxl]+\b)((?:xl|l?x{0,3})(?:ix|iv|v?i{0,3}))\b(?!\.\w)/g, (match, word: string, numeral: string) => {
+    return text.replace(/\b([a-z]+) (?=[ivxl]+\b(?!\.\w))((?:xl|l?x{0,3})(?:ix|iv|v?i{0,3}))\b(?!\.\w)/g, (match, word: string, numeral: string) => {
         const isRegnal = REGNAL_NAMES.has(word);
 
         if (!isRegnal && !NUMBERED_WORDS.has(word)) {
@@ -205,10 +248,15 @@ function speakLowercaseRomanNumerals(text: string) {
 }
 
 function speakInitials(text: string) {
-    return text.replace(/(?<![\w.'’-])([A-Za-z]{2,5}?)(['’]?s)?(?![\w'’]|\.\w)/g, (match, letters: string, suffix = "") => {
+    return text.replace(/(?<![\w.'’])([A-Za-z]{2,6}?)(['’]?s)?(?![\w'’]|\.\w)/g, (match, letters: string, suffix = "", offset: number) => {
         // "PBS" isn't more than one "PB"
         if (VOWELLESS_WORDS.has(match.toLowerCase()) || SINGULAR_INITIALS.has(match.toLowerCase())) {
             return VOWELLESS_WORDS.has(match.toLowerCase()) ? match : match.toUpperCase();
+        }
+
+        // "Cio-Cio-San" isn't a job
+        if (/^[A-Z][a-z]+$/.test(letters) && /[aeiouy]/i.test(letters)) {
+            return match;
         }
 
         const isWhole = INITIALS.has(match.toLowerCase()) || CAPITALIZED_INITIALS.has(match);
@@ -219,26 +267,57 @@ function speakInitials(text: string) {
         }
 
         // "vwllss" is a joke, not an abbreviation
-        return /[aeiouy]/i.test(letters) || letters.length > 4 ? match : letters.toUpperCase() + suffix;
+        const isPartOfWord = text[offset - 1] === "-" || text[offset + match.length] === "-";
+        return isPartOfWord || /[aeiouy]/i.test(letters) || letters.length > 4 ? match : letters.toUpperCase() + suffix;
     });
 }
 
 export function formatLocalVoiceText(text: string) {
+    text = text.replace(/\bM&Ms\b/g, "M and M's");
+    text = text.replace(NAME_PATTERN, name => NAMES[name] ?? name);
+    text = text.replace(/\*/g, "");
+
+    // sounds that people make
+    text = text.replace(/\bs+h{2,}\b/gi, "shush");
+    text = text.replace(/\bbr{2,}\b/gi, "burr");
+    text = text.replace(/\btsk\b/gi, "tisk");
+    text = text.replace(/\bgr{2,}l(s?)\b/gi, "girl$1");
+
     text = text.replace(/\bWW ?(III|II|I)\b/gi, (_, numeral: string) => `World War ${numeral.length}`);
     text = speakRomanNumerals(text);
     text = speakLowercaseRomanNumerals(text);
 
+    // "John McCain (III)", and "his father, the III"
+    text = text.replace(/(\w )\(([IVXL]{2,})\)|\b(the )(III?|VIII?)\b/g, (match, name = "", numeral = "", article = "", ordinal = "") => {
+        const word = ORDINALS[parseRomanNumeral(numeral || ordinal)];
+        return word ? `${name ? `${name}the ` : article}${word}` : match;
+    });
+
+    // these can't be anything else, but the clue might be about the numerals themselves
+    if (!/numeral/i.test(text)) {
+        text = text.replace(
+            /\b(III?|VIII?|XI{2,3}|XIV|XVI{1,3}|XX(?:I{1,3}|IV|VI{0,3}|IX)|LI{2,3}|(?<=Bowl )LIV|LVI{1,3}|LIX)\b(?!\.\w)/g,
+            numeral => `${parseRomanNumeral(numeral)}`
+        );
+    }
+
     // "dr. seuss", and "Martin Luther King Jr."
     // but "this London st." is a street
-    text = text.replace(/(?<!\b[A-Z]\w* )\b(dr|mrs?|ms|mt|st)\. (?=[a-z])/g, (_, title: string) => `${TITLES[title]} `);
+    text = text.replace(/(?<!\b[A-Z]\w* )\b(dr|mrs?|ms|mt|st)\. (?=[a-z&])/g, (_, title: string) => `${TITLES[title]} `);
     text = text.replace(/\b([JS]r|[js]r)\.?(?![\w'])/g, (_, title: string) => TITLES[title.toLowerCase()] ?? title);
 
     // "LeBron" loses its first letter unless it's spelled "Lebron"
     text = text.replace(/\b(Le|De|La|Di|Du)([A-Z])(?=[a-z])/g, (_, prefix: string, letter: string) => prefix + letter.toLowerCase());
 
     text = text.replace(/\bAT&T\b/g, "A.T. and T");
-    text = text.replace(/\bSt\. (?=[A-Z])/g, "Saint ");
-    text = text.replace(/(?:\bNo\. ?|#)(?=\d)/g, "number ");
+    text = text.replace(/\bSt\.?(\)?) (?=[A-Z])/g, "Saint$1 ");
+    text = text.replace(/\bSt\.-(?=[A-Z])/g, "Saint-");
+    text = text.replace(/(?:\b[Nn]o\. ?|#)(?=\d)/g, "number ");
+    text = text.replace(/#(?=[A-Za-z])/g, "hashtag ");
+
+    // "6'8"
+    text = text.replace(/\b(\d)'(\d|1[01])\b/g, "$1 foot $2");
+    text = text.replace(/(\d ?)([AP])M\b/g, "$1$2.M");
 
     // times: "7:30" -> "7 30", "7:05" -> "7 oh 5", "7:00" -> "7"
     text = text.replace(/\b(\d{1,2}):([0-5])(\d)\b/g, (_, hour: string, tens: string, ones: string) => {
@@ -249,8 +328,11 @@ export function formatLocalVoiceText(text: string) {
         return `${hour} ${tens}${ones}`;
     });
 
+    // everything else is a bible verse or a finish time: "Genesis 1:3" -> "Genesis 1 3"
+    text = text.replace(/(\d):(?=\d)/g, "$1 ");
+
     // "5 1/2" -> "5 and one half"
-    text = text.replace(/(?<![\d/])(\d+ )?([123]\/[234])(?![\d/])/g, (match, whole: string | undefined, fraction: string) => {
+    text = text.replace(/(?<![\d/])(\d+ )?([1-7]\/[2348])(?![\d/])/g, (match, whole: string | undefined, fraction: string) => {
         const spokenFraction = FRACTIONS[fraction];
         return spokenFraction ? (whole ? `${whole}and ${spokenFraction}` : spokenFraction) : match;
     });
@@ -259,7 +341,7 @@ export function formatLocalVoiceText(text: string) {
     text = text.replace(/(?<![\d-])(\d{1,4})-(\d{1,4})(?![\d-])/g, "$1 to $2");
 
     text = text.replace(/(\d) ?(km|cm|mm|kg|lbs?|ft|mph)\b/g, (_, digit: string, unit: string) => `${digit} ${UNITS[unit]}`);
-    text = text.replace(/ = /g, " equals ");
+    text = text.replace(/ ?=+ ?/g, " equals ");
 
     // this has to be last, so that units are already words
     text = speakInitials(text);

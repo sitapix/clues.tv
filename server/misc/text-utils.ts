@@ -115,13 +115,24 @@ const NAME_ABBREVIATIONS: Record<string, string> = {
 
 // and these only after a number, i.e. "16 oz.", but not "The Wizard of Oz."
 const UNIT_ABBREVIATIONS: Record<string, string> = {
+    bil: "billion",
     ft: "feet",
+    hr: "hours",
+    hrs: "hours",
+    in: "inches",
     lb: "pounds",
     lbs: "pounds",
     mi: "miles",
     mil: "million",
+    min: "minutes",
+    mins: "minutes",
+    mos: "months",
     oz: "ounces",
+    sec: "seconds",
     sq: "square",
+    tbsp: "tablespoons",
+    tsp: "teaspoons",
+    yr: "years",
     yrs: "years"
 };
 
@@ -139,13 +150,97 @@ const SPOKEN_ABBREVIATIONS: Record<string, string> = {
     Calif: "California",
     Dept: "Department",
     Univ: "University",
+    Amer: "American",
+    Assoc: "Association",
+    Corp: "Corporation",
+    Inst: "Institute",
+    Intl: "International",
+    Mme: "Madame",
+    Natl: "National",
+    Sci: "Science",
+    Secy: "Secretary",
+    abbrev: "abbreviation",
     anniv: "anniversary",
+    assoc: "association",
+    blvd: "boulevard",
+    bldg: "building",
+    corp: "corporation",
     dept: "department",
     govt: "government",
+    hdqrs: "headquarters",
     intl: "international",
+    lt: "lieutenant",
+    mgr: "manager",
+    mtns: "mountains",
     natl: "national",
+    secy: "secretary",
+    sq: "square",
+    tbsp: "tablespoon",
+    tsp: "teaspoon",
     univ: "university",
+    univs: "universities",
     vs: "versus"
+};
+
+// these are words too, or somebody's initial. they're only abbreviations when the sentence keeps going right after them
+const MID_SENTENCE_ABBREVIATIONS: Record<string, string> = {
+    Ala: "Alabama",
+    Am: "American",
+    Amend: "Amendment",
+    Ariz: "Arizona",
+    Ark: "Arkansas",
+    Az: "Arizona",
+    Co: "Company",
+    Colo: "Colorado",
+    Conn: "Connecticut",
+    Decl: "Declaration",
+    Dem: "Democratic",
+    Fla: "Florida",
+    Found: "Foundation",
+    Ga: "Georgia",
+    Gen: "General",
+    Gov: "Governor",
+    Ill: "Illinois",
+    Ind: "Indiana",
+    Kan: "Kansas",
+    Ky: "Kentucky",
+    La: "Louisiana",
+    Mass: "Massachusetts",
+    Md: "Maryland",
+    Mich: "Michigan",
+    Minn: "Minnesota",
+    Miss: "Mississippi",
+    Mo: "Missouri",
+    Mont: "Montana",
+    Nebr: "Nebraska",
+    Nev: "Nevada",
+    Okla: "Oklahoma",
+    Op: "Opus",
+    Ore: "Oregon",
+    Penn: "Pennsylvania",
+    Pres: "President",
+    Reps: "Representatives",
+    Sec: "Secretary",
+    Tech: "Technology",
+    Tenn: "Tennessee",
+    Tex: "Texas",
+    Va: "Virginia",
+    Wash: "Washington",
+    Wis: "Wisconsin",
+    bros: "brothers",
+    co: "company",
+    cos: "companies",
+    esp: "especially",
+    gen: "general",
+    gov: "governor",
+    op: "opus",
+    org: "organization",
+    pop: "population",
+    pres: "president",
+    reg: "regular",
+    rep: "representative",
+    sec: "secretary",
+    sen: "senator"
 };
 
 // clues are full of abbreviations that voices would read letter by letter, or not at all
@@ -164,12 +259,41 @@ function expandAbbreviations(text: string) {
 
     // "13th c." is a century, "c. 1300" is circa, and "5th C.E." is neither
     expand(/(\d(?:st|nd|rd|th))[ -]c(?:ent)?(?:\.(?!E\.)|(?=\s|$))/gi, (ordinal = "") => `${ordinal} century`);
-    expand(/(?<![\w.])c\. ?(?=\d)/g, () => "circa ");
+    expand(/(?<![\w.])c\. ?(?='?\d)/g, () => "circa ");
+
+    // "Bourbon St. in New Orleans" and "East 127th St." are streets, but "Edna St. Vincent Millay" is a saint
+    expand(/(\d(?:st|nd|rd|th)) St\./g, (ordinal = "") => `${ordinal} Street`);
+    expand(/(?<=\b(?:Arizona|Florida|Iowa|Kansas|Michigan|Mississippi|Ohio|Oklahoma|Oregon|Penn) )St\./g, () => "State");
+    expand(/(?<=[A-Z]\w+ )St\.(?= [a-z&]|,|$)/g, () => "Street");
+
+    // "Cambridge U.", but not "Cambridge U.K."
+    expand(/(?<=[A-Z]\w+ )U\.(?! ?[A-Z]\.|\w)/g, () => "University");
+    expand(/\b([NS])\. (?=Amer)/g, (direction = "") => (direction === "N" ? "North " : "South "));
+    expand(/(degrees) ([CF])\./g, (degrees = "", scale = "") => `${degrees} ${scale === "C" ? "Celsius" : "Fahrenheit"}`);
+    expand(/(?<=(?:U\.S\.|US|federal) )gov\.(?! of)/g, () => "government");
+    expand(/\bpres\. (?=campaign|candidate|debate|election|hopeful|library|nominee|primary|race|term)/g, () => "presidential ");
+
+    // "a 50-ft. cliff" is a 50 foot cliff
+    expand(/(\d)-(ft|lb|mi|oz|yr|min|sec|hr)\. ?(?=[a-z])/g, (digit = "", unit = "") => {
+        const words = UNIT_ABBREVIATIONS[unit] ?? unit;
+        return `${digit} ${unit === "ft" ? "foot" : words.replace(/s$/, "")} `;
+    });
+
+    expand(/\bPt\. (?=\d|[IVX]+\b)/g, () => "Part ");
+    expand(/\b(Mar|Apr|Jun|Jul)\. (?=\d)/g, (month = "") => `${{ Mar: "March", Apr: "April", Jun: "June", Jul: "July" }[month]} `);
+    expand(/(?<=\w) v\. (?=[A-Zt])/g, () => " versus ");
 
     expand(new RegExp(`(?<![\\w.])${getPattern(NAME_ABBREVIATIONS)}(?= [A-Z])`, "g"), (word = "") => NAME_ABBREVIATIONS[word] ?? word);
-    expand(new RegExp(`(\\d) ?${getPattern(UNIT_ABBREVIATIONS)}`, "g"), (digit = "", word = "") => `${digit} ${UNIT_ABBREVIATIONS[word] ?? word}`);
+    expand(
+        new RegExp(`(\\d)[ -]?${getPattern(UNIT_ABBREVIATIONS)}`, "gi"),
+        (digit = "", word = "") => `${digit} ${UNIT_ABBREVIATIONS[word.toLowerCase()] ?? word}`
+    );
     expand(/\b(square) mi\./g, (square = "") => `${square} miles`);
     expand(new RegExp(`(?<![\\w.])${getPattern(SPOKEN_ABBREVIATIONS)}`, "g"), (word = "") => SPOKEN_ABBREVIATIONS[word] ?? word);
+    expand(
+        new RegExp(`(?<![\\w.'-])${getPattern(MID_SENTENCE_ABBREVIATIONS)}(?=[,;)]| [a-z\\d&(])(?! \\d+:)`, "g"),
+        (word = "") => MID_SENTENCE_ABBREVIATIONS[word] ?? word
+    );
 
     return text;
 }
@@ -177,14 +301,32 @@ function expandAbbreviations(text: string) {
 export function formatSpokenVoiceLine(text: string, type: VoiceLineType) {
     text = formatText(text);
 
+    // invisible characters that ended up in the clue as text
+    text = text.replace(/&(?:NoBreak|ZWNJ|nbsp);/gi, "");
+
     // quotation marks shouldn't be spoken or accidentally interrupt the voice's flow
     text = text.replace(/["“”]/g, "");
 
     // "_____" should be spoken as "blank"
     text = text.replace(/_+/g, "blank");
 
-    // "...." shouldn't be spoken but rather, create a pause in speech
-    text = text.replace(/\.{2,}/g, ";");
+    // "...." shouldn't be spoken but rather, create a pause in speech. there's nothing to pause for at the start
+    text = text.replace(/^\W*\.{2,}\s*/, "");
+    text = text.replace(/[,;]?\s*\.{2,}\s*(?=[\w&$('])/g, "; ");
+    text = text.replace(/\s*\.{2,}/g, ";");
+
+    // "'The horror!' he said", and "for a spin-or was it?-around the block". a voice could take any of this punctuation for a part of the word next to it
+    text = text.replace(/([.,!?])'(?!\w)/g, "$1");
+    text = text.replace(/([!?)])-(?=\w)/g, "$1 - ");
+    text = text.replace(/([.,;:!?])? \/ /g, (_, punctuation = ",") => `${punctuation} `);
+    text = text.replace(/-(?=\$\d)/g, " - ");
+
+    // "floss(ing)" and "(electro)magnetic" are single words
+    text = text.replace(/\([!?]\)/g, "");
+    text = text.replace(/(\w)\((-?\w[^()]*)\)/g, "$1$2");
+    text = text.replace(/\(([^()\d]*[a-z]-?)\)(?=[a-z])/gi, "$1");
+
+    text = text.replace(/(\w)\.(com|org|gov|net|edu)\b/g, "$1 dot $2");
 
     text = expandAbbreviations(text);
 
