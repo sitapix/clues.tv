@@ -23,6 +23,7 @@
 - New sounds for when the board lights up, when the buzzers open, and for the last five seconds to answer
 - Sounds play without a delay, and they're a lot closer to each other in volume. "Correct" and "wrong" are easier to hear
 - The music and the applause get quieter while the host is talking
+- Solo games have a slider for how fast the host talks, under Menu > Sound. It's remembered for next time
 - Volume sliders for music and sound effects work on iPhones
 - The host says "13th century" for "13th c.", "circa" for "c. 1815", and spells out other abbreviations too
 

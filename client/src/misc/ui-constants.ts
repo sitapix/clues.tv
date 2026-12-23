@@ -10,7 +10,8 @@ export const LocalStorageKey = {
     BigScreenUIScale: "bigScreenUIScale",
     ClassicVoiceURI: "classicVoiceURI",
     PlayerName: "playerName",
-    SoloSetup: "soloSetup"
+    SoloSetup: "soloSetup",
+    SoloVoiceSpeed: "soloVoiceSpeed"
 } as const;
 
 export type LocalStorageKey = (typeof LocalStorageKey)[keyof typeof LocalStorageKey];
