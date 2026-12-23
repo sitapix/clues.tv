@@ -95,6 +95,85 @@ export function getQuotedCategoryTexts(categoryName: string) {
     return [...categoryName.matchAll(/["“”]([^"“”]+)["“”]/g)].map(([_, quotedText = ""]) => quotedText.trim());
 }
 
+// these only mean something right before a name, i.e. "Gen. Grant", but not "Gen. 1:1"
+const NAME_ABBREVIATIONS: Record<string, string> = {
+    Adm: "Admiral",
+    Capt: "Captain",
+    Col: "Colonel",
+    Ft: "Fort",
+    Gen: "General",
+    Gov: "Governor",
+    Lt: "Lieutenant",
+    Mt: "Mount",
+    Pres: "President",
+    Prof: "Professor",
+    Rep: "Representative",
+    Rev: "Reverend",
+    Sen: "Senator",
+    Sgt: "Sergeant"
+};
+
+// and these only after a number, i.e. "16 oz.", but not "The Wizard of Oz."
+const UNIT_ABBREVIATIONS: Record<string, string> = {
+    ft: "feet",
+    lb: "pounds",
+    lbs: "pounds",
+    mi: "miles",
+    mil: "million",
+    oz: "ounces",
+    sq: "square",
+    yrs: "years"
+};
+
+const SPOKEN_ABBREVIATIONS: Record<string, string> = {
+    Jan: "January",
+    Feb: "February",
+    Aug: "August",
+    Sept: "September",
+    Oct: "October",
+    Nov: "November",
+    Dec: "December",
+    Ave: "Avenue",
+    Blvd: "Boulevard",
+    Bros: "Brothers",
+    Calif: "California",
+    Dept: "Department",
+    Univ: "University",
+    anniv: "anniversary",
+    dept: "department",
+    govt: "government",
+    intl: "international",
+    natl: "national",
+    univ: "university",
+    vs: "versus"
+};
+
+// clues are full of abbreviations that voices would read letter by letter, or not at all
+function expandAbbreviations(text: string) {
+    const expand = (pattern: RegExp, getWords: (...groups: string[]) => string) => {
+        text = text.replace(pattern, (match: string, ...args: unknown[]) => {
+            const groups = args.filter(arg => typeof arg === "string").slice(0, -1);
+
+            // it might have been the end of the sentence too
+            const isEnd = match.endsWith(".") && text.endsWith(match) && args.includes(text.length - match.length);
+            return getWords(...groups) + (isEnd ? "." : "");
+        });
+    };
+
+    const getPattern = (abbreviations: Record<string, string>) => `(${Object.keys(abbreviations).join("|")})\\.`;
+
+    // "13th c." is a century, "c. 1300" is circa, and "5th C.E." is neither
+    expand(/(\d(?:st|nd|rd|th))[ -]c(?:ent)?(?:\.(?!E\.)|(?=\s|$))/gi, (ordinal = "") => `${ordinal} century`);
+    expand(/(?<![\w.])c\. ?(?=\d)/g, () => "circa ");
+
+    expand(new RegExp(`(?<![\\w.])${getPattern(NAME_ABBREVIATIONS)}(?= [A-Z])`, "g"), (word = "") => NAME_ABBREVIATIONS[word] ?? word);
+    expand(new RegExp(`(\\d) ?${getPattern(UNIT_ABBREVIATIONS)}`, "g"), (digit = "", word = "") => `${digit} ${UNIT_ABBREVIATIONS[word] ?? word}`);
+    expand(/\b(square) mi\./g, (square = "") => `${square} miles`);
+    expand(new RegExp(`(?<![\\w.])${getPattern(SPOKEN_ABBREVIATIONS)}`, "g"), (word = "") => SPOKEN_ABBREVIATIONS[word] ?? word);
+
+    return text;
+}
+
 export function formatSpokenVoiceLine(text: string, type: VoiceLineType) {
     text = formatText(text);
 
@@ -106,6 +185,8 @@ export function formatSpokenVoiceLine(text: string, type: VoiceLineType) {
 
     // "...." shouldn't be spoken but rather, create a pause in speech
     text = text.replace(/\.{2,}/g, ";");
+
+    text = expandAbbreviations(text);
 
     if (type === VoiceLineType.Announcement) {
         // prefer to say "... for one hundred" instead of "... for one hundred dollars", for example

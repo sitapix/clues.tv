@@ -66,6 +66,31 @@ test("spoken lines keep single periods", () => {
     assert.equal(formatSpokenVoiceLine("wait.... what", VoiceLineType.ReadClue), "wait; what");
 });
 
+test("abbreviations are spoken as words", () => {
+    const spokenTexts: Record<string, string> = {
+        "This 13th c. Italian's memoirs": "This 13th century Italian's memoirs",
+        "this 4th c. B.C. Greek": "this 4th century B.C. Greek",
+        "17th C. composer": "17th century composer",
+        "In the 13th c., mock battles": "In the 13th century, mock battles",
+        "dams until the 6th C.": "dams until the 6th century.",
+        "her 11th cent. ride": "her 11th century ride",
+        "18th & 19th c. art": "18th & 19th century art",
+        "made c. 1815": "made circa 1815",
+        "in the 5th C.E. or 300 B.C. 2 men": "in the 5th C.E. or 300 B.C. 2 men",
+        "Vitamin C. The 4th cat": "Vitamin C. The 4th cat",
+        "Lt. Col. Custer met Pres. Grant": "Lieutenant Colonel Custer met President Grant",
+        "Gen. 1:1": "Gen. 1:1",
+        "Mt. Rainier on Sept. 5": "Mount Rainier on September 5",
+        "16 oz., 5 lbs. & 3 mil. people": "16 ounces, 5 pounds & 3 million people",
+        "12,000 sq. mi. of land": "12,000 square miles of land",
+        "The Wizard of Oz. It was": "The Wizard of Oz. It was"
+    };
+
+    for (const [text, spokenText] of Object.entries(spokenTexts)) {
+        assert.equal(formatSpokenVoiceLine(text, VoiceLineType.ReadClue), spokenText);
+    }
+});
+
 test("local voice text is spelled out", () => {
     const spokenTexts: Record<string, string> = {
         "Henry VIII & Louis XIV": "Henry the eighth & Louis the fourteenth",

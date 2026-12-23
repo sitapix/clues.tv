@@ -19,6 +19,7 @@
 - Sounds play without a delay, and they're a lot closer to each other in volume. "Correct" and "wrong" are easier to hear
 - The music and the applause get quieter while the host is talking
 - Volume sliders for music and sound effects work on iPhones
+- The host says "13th century" for "13th c.", "circa" for "c. 1815", and spells out other abbreviations too
 
 ---
 
