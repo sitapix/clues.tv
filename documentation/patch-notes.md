@@ -16,6 +16,7 @@
 - Play by yourself on a phone or a computer, without a big screen. Choose up to five bots, or none at all
 - The host's voice, the sounds, the bots' answers and the correct answers all come from the same screen that you're playing on
 - The game pauses by itself when you switch to something else, and waits for you to come back
+- The correct answer shows up in a big gold banner under the clue
 
 ---
 

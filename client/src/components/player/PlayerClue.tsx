@@ -28,7 +28,7 @@ export default function PlayerClue() {
     const botResponse = isBotAnswering && spotlightResponder.responses[PlayerResponseType.Clue];
 
     return (
-        <Box className={"player-clue"}>
+        <Box className={`player-clue ${showAnswer ? "revealed" : ""}`}>
             <Text className={"category-text"}>
                 {triviaCategory.name}
                 {!triviaClue.isWagerClue() && (
@@ -49,9 +49,10 @@ export default function PlayerClue() {
             )}
 
             {showAnswer && (
-                <Text className={"player-clue-answer gold-text show-text"} role={"status"}>
-                    {triviaClue.answer}
-                </Text>
+                <Box className={"player-clue-answer"} role={"status"}>
+                    <Text className={"player-clue-answer-label"}>Correct answer</Text>
+                    <Text className={"player-clue-answer-text show-text"}>{triviaClue.answer}</Text>
+                </Box>
             )}
         </Box>
     );

@@ -255,6 +255,7 @@ one dark surface, one accent color, and nothing that's only there for decoration
     padding: 0.9em 1em 1em;
     background-color: var(--jeopardy-blue);
     border-radius: var(--phone-radius);
+    overflow: hidden;
 }
 
 .player-clue .category-text {
@@ -275,13 +276,47 @@ one dark surface, one accent color, and nothing that's only there for decoration
     overflow-wrap: anywhere;
 }
 
+/* everyone's done with the clue by now, so it makes room for the answer */
+.player-clue.revealed .player-clue-question {
+    opacity: 0.65;
+    transition: opacity 0.2s ease-out;
+}
+
+/* this is only here for a few seconds, so it's the first thing to look at. it covers the bottom of the clue from edge to edge */
 .player-clue-answer {
-    margin-top: 0.4em;
-    font-size: 1.25em;
-    font-weight: bold;
-    line-height: 1.25;
+    margin: 0.9em -1em -1em;
+    padding: 0.7em 1em 0.85em;
+    color: #060645;
+    background-color: var(--jeopardy-yellow);
+    animation: answer-pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+.player-clue-answer-label {
+    font-size: 0.85em;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.player-clue-answer-text {
+    margin-top: 0.1em;
+    font-size: 1.7em;
+    font-weight: 800;
+    line-height: 1.2;
     text-transform: uppercase;
+    text-wrap: balance;
     overflow-wrap: anywhere;
+}
+
+@keyframes answer-pop {
+    from {
+        opacity: 0;
+        transform: scale(0.85);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
 }
 
 /* these are shared with the host, whose panels are light */
