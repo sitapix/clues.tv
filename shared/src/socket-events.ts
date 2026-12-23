@@ -39,8 +39,11 @@ export interface ServerToClientEvents {
     [ServerSocket.StopTimeout]: () => void;
     [ServerSocket.UpdatePaused]: (pauseReason: Nullable<PauseReason>) => void;
     [ServerSocket.RemovedFromGame]: () => void;
+    [ServerSocket.NudgeClueSelector]: () => void;
 
     [HostServerSocket.UpdateGameSettingsPreset]: (preset: TriviaGameSettingsPreset) => void;
+    // only if the preset is custom. every client already knows what the other ones are
+    [HostServerSocket.UpdateCustomGameSettings]: (gameSettings: Nullable<Serialized<TriviaGameSettings>>) => void;
     [HostServerSocket.UpdateClueYearRange]: (minClueYear: number, maxClueYear: number) => void;
     [HostServerSocket.UpdateGamePreview]: (categoryNames: Nullable<string[]>) => void;
     [HostServerSocket.UpdateTestCluesStatus]: (isUsingTestClues: boolean) => void;
@@ -69,7 +72,8 @@ export interface ClientToServerEvents extends Record<CheatSocket, () => void> {
     [HostSocket.UpdateVoiceType]: (voiceType: VoiceType) => void;
     [HostSocket.UpdateVoiceSpeed]: (voiceSpeed: number) => void;
     [HostSocket.UpdateVoiceDuration]: (voiceLine: string, durationSec: number) => void;
-    [HostSocket.AttemptSpectate]: (sessionName: string, clientID: string) => void;
+    [HostSocket.CheckSessionName]: (sessionName: string, callback: (exists: boolean) => void) => void;
+    [HostSocket.AttemptSpectate]: (sessionName: string, clientID: string, callback: (success: boolean, errorMessage?: string) => void) => void;
     [HostSocket.LeaveSession]: (callback: () => void) => void;
     [HostSocket.GenerateCustomGame]: (gameSettings: Serialized<TriviaGameSettings>, callback: (success: boolean) => void) => void;
     [HostSocket.GenerateGamePreview]: () => void;
@@ -87,7 +91,7 @@ export interface ClientToServerEvents extends Record<CheatSocket, () => void> {
         sessionName: string,
         clientID: string,
         playerName: string,
-        callback: (resetSessionName: boolean, resetPlayerName: boolean) => void
+        callback: (resetSessionName: boolean, resetPlayerName: boolean, errorMessage?: string) => void
     ) => void;
     [PlayerSocket.LeaveSession]: (callback: () => void) => void;
     [PlayerSocket.UpdateSignature]: (imageBase64: string, canvasPath: SignaturePath[]) => void;

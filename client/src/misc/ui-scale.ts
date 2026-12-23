@@ -10,7 +10,7 @@ const BIG_SCREEN_HEIGHT_REM = 45;
 
 // a window this small is on a phone or off to the side of a desktop. scaling down to fit would make everything unreadable, so anything that's able
 // to scroll does that instead. the stylesheets for the lobby and the menu use the same query
-const COMPACT_SCREEN_QUERY = "(max-width: 880px), (max-height: 480px)";
+const COMPACT_SCREEN_QUERY = "(max-width: 1100px), (max-height: 480px)";
 
 let isBigScreen = false;
 let canScroll = false;

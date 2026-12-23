@@ -644,6 +644,30 @@ export class Session {
         }
     }
 
+    // give the next person in line a turn to pick. returns false if there isn't one
+    passClueSelection() {
+        if (!this.isWaitingForClueSelection || this.isSolo) {
+            return false;
+        }
+
+        // bots shouldn't play on without anyone
+        const peopleIDs = this.getConnectedPeopleIDs();
+        const nextPlayerID = peopleIDs[(peopleIDs.indexOf(this.clueSelectorID) + 1) % peopleIDs.length];
+        const nextPlayer = nextPlayerID && this.players[nextPlayerID];
+
+        if (!nextPlayer || nextPlayerID === this.clueSelectorID) {
+            return false;
+        }
+
+        const clueSelector = this.players[this.clueSelectorID];
+        clueSelector?.setIdle();
+
+        this.previousClueSelectorClientID = clueSelector?.clientID ?? "";
+        this.clueSelectorID = nextPlayerID;
+        nextPlayer.state = PlayerState.PromptClueSelection;
+        return true;
+    }
+
     updateClueSelector(promptLowestScorePlayer: boolean = false) {
         const connectedPlayerIDs = this.getConnectedPlayerIDs();
         const previousCorrectResponderIDs = connectedPlayerIDs.filter((playerID: SocketID) => {
@@ -1066,9 +1090,10 @@ export class Session {
         let didOverturn = false;
         this.updateScores(responderID, () => (didOverturn = overturnRuling(responder, clueID)));
 
-        if (didOverturn) {
+        // an earlier ruling doesn't have anything to do with what's on screen now
+        if (didOverturn && responder.clueDecisionInfo?.clue.id === clueID) {
             // everyone should hear about this, unless it's back to how it was
-            this.appealingResponder = responder.clueDecisionInfo?.isReversal ? responder : undefined;
+            this.appealingResponder = responder.clueDecisionInfo.isReversal ? responder : undefined;
         }
 
         return didOverturn;

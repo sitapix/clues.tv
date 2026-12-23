@@ -4,6 +4,7 @@ import {
     getEnumName,
     HostServerSocket,
     PauseReason,
+    ServerSocket,
     SessionAnnouncement,
     SessionState,
     SessionTimeoutType,
@@ -44,6 +45,9 @@ export class GameFlow {
     readonly bots: Bots;
 
     private stage: Stage;
+
+    // how many times in a row someone else got to pick because nobody was picking
+    private numSelectionsPassed = 0;
 
     constructor(
         readonly session: Session,
@@ -253,6 +257,9 @@ export class GameFlow {
     welcomePlayer(playerID: SocketID) {
         const { session, broadcast } = this;
 
+        // there's definitely someone here now
+        this.numSelectionsPassed = 0;
+
         // check if this player needs to become the game starter
         session.promptGameStarter();
 
@@ -402,17 +409,43 @@ export class GameFlow {
 
     // call on whoever is supposed to be picking a clue if they're taking a while. this starts over if it was already in progress
     private startClueSelectionNudges() {
-        const { session, stage } = this;
+        const { session, stage, broadcast } = this;
+
+        // everyone's had a turn, so there's probably nobody in the room. there's no need to keep talking to them
+        const isQuiet = this.numSelectionsPassed >= session.getConnectedPeopleIDs().length;
 
         stage.run(async () => {
             for (let i = 0; i < MAX_CLUE_SELECTION_NUDGES; i++) {
                 await stage.wait(SessionTimeoutType.ClueSelectionNudge);
 
-                if (session.players[session.clueSelectorID]?.connected) {
+                const clueSelector = session.players[session.clueSelectorID];
+
+                // a bot is only waiting for everyone else to finish voting
+                if (clueSelector?.connected && !clueSelector.botLevel && !isQuiet) {
                     stage.playVoiceLine(VoiceLineType.ClueSelectionNudge);
+                    broadcast.toClient(session.clueSelectorID, ServerSocket.NudgeClueSelector);
                 }
             }
+
+            await stage.wait(SessionTimeoutType.ClueSelectionNudge);
+            this.passClueSelection(isQuiet);
         });
+    }
+
+    // whoever is supposed to be picking isn't here, and everyone else shouldn't have to wait for them
+    private passClueSelection(isQuiet: boolean) {
+        if (!this.session.passClueSelection()) {
+            return;
+        }
+
+        this.numSelectionsPassed++;
+
+        if (!isQuiet) {
+            this.stage.playVoiceLine(VoiceLineType.PromptClueSelection);
+        }
+
+        this.startClueSelectionNudges();
+        this.broadcast.state();
     }
 
     selectClue(playerID: SocketID, categoryIndex: number, clueIndex: number) {
@@ -425,6 +458,7 @@ export class GameFlow {
         const { session, stage } = this;
 
         stage.cancelTimer(SessionTimeoutType.ClueSelectionNudge);
+        this.numSelectionsPassed = 0;
 
         await this.clue.play(categoryIndex, clueIndex);
         session.finishClue();

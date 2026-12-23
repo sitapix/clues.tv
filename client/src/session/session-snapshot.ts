@@ -12,6 +12,7 @@ import {
     type SessionPlayers,
     SessionState,
     type SocketID,
+    TriviaGameSettings,
     TriviaGameSettingsPreset,
     TriviaRound,
     VoiceType
@@ -41,6 +42,8 @@ export interface SessionSnapshot {
     numSubmittedResponders: number;
     numResponders: number;
     gameSettingsPreset: TriviaGameSettingsPreset;
+    // only if the preset is custom
+    customGameSettings: TriviaGameSettings | undefined;
     minClueYear: number;
     maxClueYear: number;
     // undefined while the server is still deciding, and empty if it couldn't find any
@@ -70,6 +73,7 @@ export const INITIAL_SESSION_SNAPSHOT: SessionSnapshot = {
     numSubmittedResponders: 0,
     numResponders: 0,
     gameSettingsPreset: TriviaGameSettingsPreset.Normal,
+    customGameSettings: undefined,
     minClueYear: NORMAL_GAME_SETTINGS.minClueYear,
     maxClueYear: NORMAL_GAME_SETTINGS.maxClueYear,
     gamePreviewCategoryNames: undefined,
@@ -170,6 +174,8 @@ export class SessionSnapshotBuilder {
         [HostServerSocket.UpdateReadingCategoryIndex]: readingCategoryIndex => this.update({ readingCategoryIndex }),
         [HostServerSocket.UpdateNumSubmittedResponders]: (numSubmittedResponders, numResponders) => this.update({ numSubmittedResponders, numResponders }),
 
+        [HostServerSocket.UpdateCustomGameSettings]: gameSettings =>
+            this.update({ customGameSettings: gameSettings ? TriviaGameSettings.clone(gameSettings) : undefined }),
         [HostServerSocket.UpdateGameSettingsPreset]: gameSettingsPreset => this.update({ gameSettingsPreset, gamePreviewCategoryNames: undefined }),
         [HostServerSocket.UpdateClueYearRange]: (minClueYear, maxClueYear) => this.update({ minClueYear, maxClueYear }),
         [HostServerSocket.UpdateTestCluesStatus]: isUsingTestClues => this.update({ isUsingTestClues }),

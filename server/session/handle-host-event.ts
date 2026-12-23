@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import {
     BotLevel,
     clampVoiceSpeed,
@@ -5,11 +6,14 @@ import {
     HostSocket,
     isClueYearRangeValid,
     isEnumValue,
+    isSessionNameAllowed,
     MAX_BOTS,
     MAX_SCORE_ADJUSTMENT,
     PauseReason,
     ServerSocket,
     ServerSocketMessage,
+    SESSION_NAME_LENGTH,
+    SESSION_NAME_LETTERS,
     type Serialized,
     SessionState,
     type SocketID,
@@ -18,7 +22,6 @@ import {
     type UntrustedEventArgs,
     VoiceType
 } from "jparty-shared";
-import { generate as generateRandomWord } from "random-words";
 
 import { SocketAudience } from "./audience.js";
 import { getSocketGame, joinAsHost, leaveRoom, runSafely } from "./client-connections.js";
@@ -27,7 +30,7 @@ import { createSession, deleteSession, getGame } from "./sessions.js";
 import type { GameSocket } from "./sockets.js";
 import { getGameGenerationErrorMessage } from "../api-requests/trivia-db.js";
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
-import { formatText, validatePlayerName } from "../misc/text-utils.js";
+import { formatNameText, formatText, validatePlayerName } from "../misc/text-utils.js";
 
 function handleConnect(socket: GameSocket, clientID: unknown) {
     if (!clientID || typeof clientID !== "string") {
@@ -48,12 +51,16 @@ function handleConnect(socket: GameSocket, clientID: unknown) {
     return rollGame(socket, game);
 }
 
+function generateSessionName() {
+    return Array.from({ length: SESSION_NAME_LENGTH }, () => SESSION_NAME_LETTERS[randomInt(SESSION_NAME_LETTERS.length)]).join("");
+}
+
 function createGame(socket: GameSocket, clientID: string) {
     let sessionName: string;
 
     do {
-        sessionName = generateRandomWord({ minLength: 3, maxLength: 5 }) as string;
-    } while (getGame(sessionName));
+        sessionName = generateSessionName();
+    } while (!isSessionNameAllowed(sessionName) || getGame(sessionName));
 
     return createSession(sessionName, socket.id, clientID, new SocketAudience(socket.nsp, sessionName));
 }
@@ -79,7 +86,7 @@ async function handleStartSolo(
         return;
     }
 
-    const playerName = formatText(`${untrustedPlayerName}`.toLowerCase());
+    const playerName = formatNameText(`${untrustedPlayerName}`);
     const nameValidationResults = validatePlayerName(playerName);
 
     if (!nameValidationResults.isValid) {
@@ -125,7 +132,21 @@ async function handleStartSolo(
     callback(await game.start(socket.id));
 }
 
-function handleAttemptSpectate(socket: GameSocket, ...[untrustedSessionName, clientID]: UntrustedEventArgs<typeof HostSocket.AttemptSpectate>) {
+// joining someone else's game means leaving our own, so it's worth making sure that it exists first
+function handleCheckSessionName(...[untrustedSessionName, callback]: UntrustedEventArgs<typeof HostSocket.CheckSessionName>) {
+    const game = getGame(formatText(`${untrustedSessionName}`.toLowerCase()));
+
+    if (typeof callback === "function") {
+        callback(!!game && !game.session.isSolo);
+    }
+}
+
+function handleAttemptSpectate(
+    socket: GameSocket,
+    ...[untrustedSessionName, clientID, untrustedCallback]: UntrustedEventArgs<typeof HostSocket.AttemptSpectate>
+) {
+    const callback = typeof untrustedCallback === "function" ? untrustedCallback : () => {};
+
     if (!clientID || typeof clientID !== "string") {
         return;
     }
@@ -134,12 +155,12 @@ function handleAttemptSpectate(socket: GameSocket, ...[untrustedSessionName, cli
 
     const game = getGame(sessionName);
     if (!game || game.session.isSolo) {
-        socket.emit(ServerSocket.Message, new ServerSocketMessage(`Couldn't find a game with the code "${sessionName.toUpperCase()}"`, true));
+        callback(false, `Couldn't find a game with the code "${sessionName.toUpperCase()}"`);
         return;
     }
 
     if (game.session.hosts[socket.id]) {
-        socket.emit(ServerSocket.Message, new ServerSocketMessage("You're already hosting that game", true));
+        callback(false, "You're already hosting that game");
         return;
     }
 
@@ -153,6 +174,7 @@ function handleAttemptSpectate(socket: GameSocket, ...[untrustedSessionName, cli
     joinAsHost(socket, game);
 
     socket.emit(ServerSocket.Message, new ServerSocketMessage(`You're now watching "${sessionName.toUpperCase()}"`));
+    callback(true);
 }
 
 function handleLeaveSession(socket: GameSocket, game: GameFlow, ...[callback]: UntrustedEventArgs<typeof HostSocket.LeaveSession>) {
@@ -398,7 +420,11 @@ function handleUpdateVoiceDuration(_: GameSocket, game: GameFlow, ...[voiceLine,
 // anyone who's watching can do any of the others
 type CreatorEvent = Exclude<
     HostSocket,
-    typeof HostSocket.Connect | typeof HostSocket.StartSolo | typeof HostSocket.AttemptSpectate | typeof HostSocket.LeaveSession
+    | typeof HostSocket.Connect
+    | typeof HostSocket.StartSolo
+    | typeof HostSocket.CheckSessionName
+    | typeof HostSocket.AttemptSpectate
+    | typeof HostSocket.LeaveSession
 >;
 
 // these are only for whoever created the session
@@ -431,6 +457,10 @@ export default function handleHostEvent(socket: GameSocket, event: HostSocket, .
 
         if (event === HostSocket.StartSolo) {
             return handleStartSolo(socket, ...args);
+        }
+
+        if (event === HostSocket.CheckSessionName) {
+            return handleCheckSessionName(...args);
         }
 
         if (event === HostSocket.AttemptSpectate) {

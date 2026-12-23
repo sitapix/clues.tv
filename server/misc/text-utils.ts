@@ -47,14 +47,18 @@ export function foldLetters(text: string) {
     });
 }
 
-export function formatText(text: string) {
+function stripMarkup(text: string) {
     // strip HTML tags
     text = text.replace(/<[^>]*>?/gm, "");
 
     // strip quote escapes AKA backslashes
     text = text.replace(/\\/g, "");
 
-    text = cleanTextUtils.strip.emoji(text);
+    return cleanTextUtils.strip.emoji(text);
+}
+
+export function formatText(text: string) {
+    text = stripMarkup(text);
 
     // take accents off of their letters, so that we don't throw away the letters too
     text = foldLetters(text)
@@ -66,6 +70,20 @@ export function formatText(text: string) {
     text = cleanTextUtils.strip.extraSpace(text);
 
     return text;
+}
+
+// a name is only ever shown and spoken, so it gets to keep its accents. use formatText to compare one to something else
+export function formatNameText(text: string) {
+    text = cleanTextUtils.replace.smartChars(stripMarkup(text)).normalize("NFC");
+
+    // letters from A to Z with an accent, and the ones that we'd otherwise have to fold
+    text = text.replace(/[^\x20-\x7eÀ-ÖØ-öø-ɏḀ-ỿ]/g, "");
+
+    return cleanTextUtils.strip.extraSpace(text);
+}
+
+export function isSameName(a: string, b: string) {
+    return formatText(a).toLowerCase() === formatText(b).toLowerCase();
 }
 
 export function formatClueResponse(response: string) {
@@ -353,7 +371,7 @@ export function validatePlayerName(playerName: string): ValidationResults {
         return { isValid: false, invalidReason: "it's too long" };
     }
 
-    const name = playerName.toLowerCase();
+    const name = formatText(playerName).toLowerCase();
 
     if (!REAL_FULL_NAMES.includes(name) && isRude(name.replace(REAL_NAMES, "").trim())) {
         // don't repeat it back to them. it might be a real name that we don't know about

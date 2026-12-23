@@ -1,5 +1,6 @@
 import { Box, Button, Flex, Text } from "@chakra-ui/react";
 import {
+    getPresetGameSettings,
     HostSocket,
     NORMAL_GAME_SETTINGS,
     NORMAL_SINGLE_ROUND_SETTINGS,
@@ -8,6 +9,7 @@ import {
     TEST_GAME_SETTINGS,
     TriviaGameDifficulty,
     TriviaGameSettings,
+    TriviaGameSettingsPreset,
     TriviaRoundSettings
 } from "jparty-shared";
 import { useState } from "react";
@@ -20,7 +22,7 @@ import { useSession } from "../../session/session-context";
 const GENERATE_GAME_TIMEOUT_MS = 30000;
 
 // this form disappears whenever the menu is closed. don't make the host start over if they want to change something
-let lastGameSettings = NORMAL_GAME_SETTINGS;
+let lastGameSettings: TriviaGameSettings | undefined;
 
 interface GameSettingsProps {
     onCloseHostMenu: () => void;
@@ -28,12 +30,22 @@ interface GameSettingsProps {
 
 export default function GameSettings({ onCloseHostMenu }: GameSettingsProps) {
     const context = useSession();
-    const [gameSettings, setGameSettings] = useState(TriviaGameSettings.clone(lastGameSettings));
+
+    // whatever the next game is going to use right now
+    const currentGameSettings = TriviaGameSettings.clone(
+        (context.gameSettingsPreset === TriviaGameSettingsPreset.Custom && context.customGameSettings) || getPresetGameSettings(context.gameSettingsPreset)
+    );
+    currentGameSettings.minClueYear = context.minClueYear;
+    currentGameSettings.maxClueYear = context.maxClueYear;
+
+    const [gameSettings, setGameSettings] = useState(TriviaGameSettings.clone(lastGameSettings ?? currentGameSettings));
     const [selectedRoundIndex, setSelectedRoundIndex] = useState(0);
     const [isLoading, setIsLoading] = useState(false);
 
     const isLobby = context.sessionState === SessionState.Lobby;
     const isDisabled = context.isSpectator || !isLobby;
+
+    const hasUnusedChanges = !isDisabled && JSON.stringify(gameSettings) !== JSON.stringify(currentGameSettings);
 
     const selectedRoundSettings = gameSettings.roundSettings[selectedRoundIndex];
 
@@ -213,6 +225,9 @@ export default function GameSettings({ onCloseHostMenu }: GameSettingsProps) {
                 <Box textAlign={"left"}>
                     <Text>
                         <b>{gameSettings.getTotalNumClues()} clues</b>, about {gameSettings.getEstimatedGameDuration()} minutes
+                    </Text>
+                    <Text role={"status"} className={"unused-changes"}>
+                        {hasUnusedChanges && "Your changes aren't in use yet"}
                     </Text>
                 </Box>
 

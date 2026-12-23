@@ -3,6 +3,8 @@ import type { NetworkInterfaceInfo } from "node:os";
 import { test } from "node:test";
 
 import {
+    isSessionNameAllowed,
+    parseSessionName,
     getEnumName,
     getPresetGameSettings,
     getWeightedRandomKey,
@@ -21,7 +23,7 @@ import { generateTriviaGame, getNormalizedAnswer } from "../server/api-requests/
 import { checkAnswer, getKnownAnswerKeys, isObviouslyCorrect } from "../server/misc/answer-checker";
 import { chooseFreshVoiceLine } from "../server/misc/fresh-voice-lines";
 import { getLANAddress } from "../server/misc/lan-address";
-import { formatClueResponse, formatSpokenVoiceLine, isMediaClue, validatePlayerName } from "../server/misc/text-utils";
+import { formatClueResponse, formatNameText, formatSpokenVoiceLine, isMediaClue, isSameName, validatePlayerName } from "../server/misc/text-utils";
 
 test("weighted random never picks something with no weight", () => {
     for (let i = 0; i < 5000; i++) {
@@ -211,6 +213,23 @@ test("local voice text is spelled out", () => {
     }
 });
 
+test("game codes are easy to read, and never rude", () => {
+    for (const name of ["bdfg", "kcwn", "vwxz"]) {
+        assert.ok(isSessionNameAllowed(name), name);
+    }
+
+    for (const name of ["fckb", "bfck", "vvbd", "bbbb", "btch", "xsht"]) {
+        assert.ok(!isSessionNameAllowed(name), name);
+    }
+});
+
+test("a game code is whatever's left of what someone typed", () => {
+    assert.equal(parseSessionName(" k c-w.n "), "KCWN");
+    assert.equal(parseSessionName("ko"), "K");
+    assert.equal(parseSessionName("kq0"), "K");
+    assert.equal(parseSessionName("kcwnb"), "KCWN");
+});
+
 test("player names", () => {
     assert.equal(validatePlayerName("steven").isValid, true);
     assert.equal(validatePlayerName("").isValid, false);
@@ -223,6 +242,21 @@ test("player names", () => {
     for (const name of ["fuck", "sh1t", "big dick", "cunt", "phuc shit"]) {
         assert.equal(validatePlayerName(name).isValid, false, name);
     }
+});
+
+test("names keep their accents", () => {
+    for (const name of ["Renée O'Brien", "Zoë", "Łukasz", "Søren", "Nguyễn", "Müller"]) {
+        assert.equal(formatNameText(name), name);
+        // some phones send the letter and its accent separately
+        assert.equal(formatNameText(name.normalize("NFD")), name);
+    }
+
+    assert.equal(formatNameText(" <b>Zoë</b>  B. 🎉李"), "Zoë B.");
+    assert.equal(formatNameText("O’Brien"), "O'Brien");
+    assert.ok(isSameName("Renée", "renee"));
+    assert.ok(!isSameName("Renée", "Rene"));
+    assert.equal(validatePlayerName("fück").isValid, false);
+    assert.equal(formatSpokenVoiceLine("renée, pick a clue", VoiceLineType.PromptClueSelection), "renee, pick a clue");
 });
 
 test("clues that need a picture or a sound are left out", () => {
@@ -470,6 +504,25 @@ test("typos and phonetic spellings are forgiven", () => {
     const shortTypos = { Peru: ["preu"], horse: ["house"], copper: ["cooper"] };
     assertDecisions(TriviaClueDecision.NeedsMoreDetail, shortTypos);
     assertDecisions(TriviaClueDecision.Correct, shortTypos, { canAskAgain: false });
+});
+
+test("awards and mountains have shorter names", () => {
+    const { Correct, NeedsMoreDetail } = TriviaClueDecision;
+
+    const cases: [string, string, TriviaClueDecision][] = [
+        ["the Webby Awards", "the webbys", Correct],
+        ["the Tony Awards", "the tonys", Correct],
+        ["a Grammy Award", "grammys", Correct],
+        ["the Emmy Awards", "emmys", Correct],
+        ["the Rocky Mountains", "the rockies", Correct],
+        ["the Great Smoky Mountains", "the great smokies", Correct],
+        ["the Academy Awards", "academy", NeedsMoreDetail],
+        ["the Country Music Awards", "country music", NeedsMoreDetail]
+    ];
+
+    for (const [answer, response, decision] of cases) {
+        assert.equal(checkAnswer("Winners go home with one of these", answer, response), decision, `"${response}" for "${answer}"`);
+    }
 });
 
 test("a last name is enough, but a first name isn't", () => {

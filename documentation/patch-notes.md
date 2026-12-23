@@ -3,6 +3,20 @@
 
 ## _Unreleased_
 
+### Nobody gets stuck
+- If whoever's picking a clue walks away, their phone gets a nudge, and then someone else gets to pick
+- Game codes are always four letters that are easy to read from the couch, and they're never a word. Letters that can't be in one don't do anything when you type them
+- Typing the wrong code into the lobby doesn't close your own game anymore
+- When a vote to overturn a ruling is open, bots wait before they pick the next clue. The host can still overturn it one clue later
+- Everyone fits in a crowded lobby, without breaking their names apart
+- Names keep their accents and capital letters
+- "The Webbys" is as good as "the Webby Awards"
+- The lobby sums up your custom game, and the menu says when your changes aren't in use yet
+- The board looks right on computers that have "reduce motion" on, or that always show their scrollbars
+- The lobby and the menu are easier to read on a tablet
+
+---
+
 ### Everything has its place on your phone
 - Your score is always at the top, what's going on is right under it, and everyone else's scores are always along the bottom, in the same order for the whole game
 - The last clue and its answer stay on screen while the next one is being picked. When it's your pick, they're behind the "Last answer" button

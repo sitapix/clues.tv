@@ -32,7 +32,6 @@
         "no-profanity": "^1.5.1",
         "obscenity": "^0.4.6",
         "openai": "^7.80.0",
-        "random-words": "^2.0.1",
         "socket.io": "^4.8.4",
         "tsx": "^4.23.16",
         "typescript": "^7.1.2"

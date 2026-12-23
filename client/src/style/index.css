@@ -156,7 +156,8 @@ img {
         animation-duration: 0.01ms !important;
         animation-delay: 0s !important;
         animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
+        /* even the shortest transition would still be on its old value when text gets measured (see FitText) */
+        transition-duration: 0s !important;
         transition-delay: 0s !important;
     }
 }
@@ -168,4 +169,14 @@ img {
     width: 1px;
     overflow: hidden;
     clip-path: inset(50%);
+}
+
+/* fingers aren't as precise as a mouse */
+@media (pointer: coarse) {
+    .chakra-button,
+    .choice-button,
+    .stepper button {
+        min-height: 44px;
+        min-width: 44px;
+    }
 }

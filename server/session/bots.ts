@@ -21,11 +21,15 @@ import { getSimilarAnswers } from "../api-requests/trivia-db.js";
 import { checkAnswer } from "../misc/answer-checker.js";
 import { formatClueResponse } from "../misc/text-utils.js";
 
-// nobody should ever wonder who the real people are. player names are always in lowercase
+// nobody should ever wonder who the real people are
 const BOT_NAMES = ["beep", "bolt", "circuit", "gizmo", "pixel", "sprocket", "static", "widget"];
 
 // long enough for the host to finish asking, and short enough that nobody's waiting around
 const CLUE_SELECTION_DELAY_MS = { min: 2000, max: 3500 };
+
+// picking a clue puts an end to any vote about the last one, so give everyone a chance to finish it
+const OPEN_VOTE_DELAY_MS = 12000;
+
 const RESPONSE_DELAY_MS = { min: 700, max: 1900 };
 const WAGER_DELAY_MS = { min: 2000, max: 4500 };
 
@@ -91,7 +95,7 @@ export class Bots {
             return false;
         }
 
-        const name = getRandomChoice(BOT_NAMES.filter(botName => !players.some(player => player.name === botName)));
+        const name = getRandomChoice(BOT_NAMES.filter(botName => !players.some(player => player.name.toLowerCase() === botName)));
         const botID = `bot-${randomUUID()}`;
 
         session.connectPlayer(botID, botID, name, level);
@@ -150,11 +154,14 @@ export class Bots {
             }
 
             const numCompletedClues = session.getCurrentRound()?.categories.flatMap(({ clues }) => clues.filter(({ completed }) => completed)).length;
-            const key = `select ${session.roundIndex} ${numCompletedClues}`;
+            const appeal = session.getAppeal();
+            const isVoteOpen = !!appeal && !appeal.isOverturned && appeal.numVotes > 0;
+
+            const key = `select ${session.roundIndex} ${numCompletedClues} ${isVoteOpen}`;
             this.schedule(
                 botID,
                 key,
-                () => getRandomDelayMs(CLUE_SELECTION_DELAY_MS),
+                () => (isVoteOpen ? OPEN_VOTE_DELAY_MS : getRandomDelayMs(CLUE_SELECTION_DELAY_MS)),
                 undefined,
                 () => this.selectClue(botID, brain)
             );

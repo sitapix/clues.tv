@@ -8,12 +8,14 @@ interface FitTextProps {
     text: string;
     maxFontSizeEm: number;
     minFontSizeEm: number;
+    // a letter can be a little taller than its line. that isn't worth a scroll bar, unless there could really be more to read
+    canScroll?: boolean;
     className?: string;
     children?: ReactNode;
 }
 
 // fills its parent with text that's as large as it can be without overflowing
-export default function FitText({ text, maxFontSizeEm, minFontSizeEm, className, children }: FitTextProps) {
+export default function FitText({ text, maxFontSizeEm, minFontSizeEm, canScroll = true, className, children }: FitTextProps) {
     const containerRef = useRef<HTMLDivElement>(null);
     const textRef = useRef<HTMLDivElement>(null);
 
@@ -60,7 +62,7 @@ export default function FitText({ text, maxFontSizeEm, minFontSizeEm, className,
             display={"flex"}
             justifyContent={"center"}
             alignItems={"safe center"}
-            overflow={"auto"}
+            overflow={canScroll ? "auto" : "hidden"}
         >
             <Box ref={textRef} className={`fit-text ${className ?? ""}`} width={"100%"}>
                 {children ?? text}

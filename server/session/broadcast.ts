@@ -9,7 +9,8 @@ import {
     ServerSocketMessage,
     SessionState,
     type SocketID,
-    TriviaClueBonus
+    TriviaClueBonus,
+    TriviaGameSettingsPreset
 } from "jparty-shared";
 
 import type { Audience } from "./audience.js";
@@ -186,6 +187,7 @@ export class Broadcast {
     gameSettingsTo(hostID: SocketID) {
         const { preset, settings } = this.session.preparation;
 
+        this.toClient(hostID, HostServerSocket.UpdateCustomGameSettings, preset === TriviaGameSettingsPreset.Custom ? settings : undefined);
         this.toClient(hostID, HostServerSocket.UpdateGameSettingsPreset, preset);
         this.toClient(hostID, HostServerSocket.UpdateClueYearRange, settings.minClueYear, settings.maxClueYear);
     }

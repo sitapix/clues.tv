@@ -5,9 +5,12 @@ export function formatDollarValueString(value: number) {
     return `${sign}$${Math.abs(value)}`;
 }
 
-// the server stores every name in lowercase
+// anyone in a hurry might not have capitalized their own name. anything else about it is up to them, i.e. "DJ McDonald"
 export function formatPlayerName(name: string) {
-    return name.replace(/(^|[\s-])(\S)/g, (_, separator: string, letter: string) => separator + letter.toUpperCase());
+    return name.replace(
+        /(^|[\s-])(o'(?=\S))?(\S)/gi,
+        (_, separator: string, prefix = "", letter: string) => separator + prefix.toUpperCase() + letter.toUpperCase()
+    );
 }
 
 // e.g. 1st, 2nd, 3rd, 11th
@@ -43,7 +46,7 @@ export function getClientID(): string {
     return clientID;
 }
 
-// session name prefilled by scanning the host lobby QR code (e.g. jparty.io/?join=abcde)
+// session name prefilled by scanning the host lobby QR code (e.g. jparty.io/?join=bcdf)
 export const joinSessionName = new URLSearchParams(window.location.search).get("join") || "";
 
 if (joinSessionName) {

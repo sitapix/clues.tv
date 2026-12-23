@@ -135,7 +135,8 @@
     font-weight: bold;
     line-height: 1.15;
     text-align: left;
-    overflow-wrap: anywhere;
+    min-width: 0;
+    overflow-wrap: break-word;
 }
 
 .lobby-bot-level {
@@ -150,9 +151,55 @@
     margin-bottom: 1em;
 }
 
+.lobby-player .remove-bot-button {
+    flex-shrink: 0;
+}
+
+/* a name is a lot more useful than its first letter */
+.crowded .signature-tile.blank,
+.packed .signature-tile {
+    display: none;
+}
+
+.crowded .lobby-player {
+    gap: 0.5em;
+    min-width: 0;
+    padding: 0.4em 0.6em;
+}
+
 .crowded .lobby-player .signature-tile {
-    height: 2.8em;
-    width: 4em;
+    height: 2.4em;
+    width: 3.2em;
+}
+
+#joined-players-list-box.packed {
+    gap: 0.2em 0.3em;
+    margin: 0.6em 0;
+}
+
+/* everyone here already knows what these are */
+#joined-players-list-box.packed + #add-bot-box .choice-description {
+    display: none;
+}
+
+.packed .lobby-player {
+    height: 1.75em;
+    padding: 0 0.6em;
+}
+
+.packed .lobby-player-name {
+    -webkit-line-clamp: 1;
+}
+
+.packed .lobby-bot-level {
+    display: inline;
+    margin-left: 0.5em;
+}
+
+.packed .remove-bot-button {
+    height: 1.75em;
+    min-width: 2em;
+    margin-right: -0.4em;
 }
 
 .crowded .lobby-player-name {
@@ -192,6 +239,21 @@
     color: white;
 }
 
+.lobby-footer-error {
+    margin-top: 0.5em;
+    padding: 0.3em 0.8em;
+    background-color: #b91c1c;
+    border-radius: var(--phone-radius);
+    color: white;
+}
+
+#custom-game-summary {
+    padding: 1em 1.25em;
+    background-color: var(--phone-surface);
+    border-radius: var(--phone-radius);
+    line-height: 1.6;
+}
+
 #lobby-footer .chakra-button {
     font-size: 1em;
 }
@@ -220,7 +282,7 @@
 }
 
 /* see COMPACT_SCREEN_QUERY. there's only room for one or two of these next to each other, so they're as tall as they need to be */
-@media (max-width: 880px), (max-height: 480px) {
+@media (max-width: 1100px), (max-height: 480px) {
     #host-lobby {
         height: 100dvh;
         padding: 4.5em 1em 1.5em;
@@ -259,7 +321,9 @@
     }
 
     .lobby-box {
+        flex: 1 1 22em;
         width: min(100%, 26em);
+        max-width: 100%;
         height: auto;
         padding: 1.25em;
     }

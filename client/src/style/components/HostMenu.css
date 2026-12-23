@@ -111,7 +111,7 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
     display: block;
     margin-top: 0.2em;
     color: var(--phone-muted);
-    font-size: 0.75em;
+    font-size: max(0.75em, 11px);
     font-weight: normal;
 }
 
@@ -467,8 +467,13 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
     border-top: 1px solid var(--phone-surface-bright);
 }
 
+.unused-changes {
+    color: var(--panel-accent);
+    font-weight: bold;
+}
+
 /* a small window doesn't have room for a sidebar, or for anything around the menu (see COMPACT_SCREEN_QUERY) */
-@media (max-width: 880px), (max-height: 480px) {
+@media (max-width: 1100px), (max-height: 480px) {
     .host-panel.host-menu {
         height: 100dvh;
         width: 100vw;

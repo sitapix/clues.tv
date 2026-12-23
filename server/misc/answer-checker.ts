@@ -690,6 +690,14 @@ function getShortForms(question: string, answer: string) {
         shortForms.push(words.slice(1).join(" "));
     }
 
+    // "the Webbys", or "the Rockies". a longer name isn't used like this, and neither is anything that would be too vague
+    const [first = "", last = "", ...otherWords] = words.filter((word, i) => i > 0 || !/^an?$/.test(word));
+    if (!otherWords.length && /^awards?$/.test(last) && !first.endsWith("s") && first !== "academy") {
+        shortForms.push(`${first}s`);
+    } else if (/^mountains?$/.test(words.at(-1) ?? "") && words.at(-2)?.endsWith("y")) {
+        shortForms.push([...words.slice(0, -2), words.at(-2)?.replace(/y$/, "ies")].join(" "));
+    }
+
     const questionWords = new Set(cleanText(question).split(" ").flatMap(getSingulars));
     const isInQuestion = (noun: string) => PLACE_NOUNS.has(noun) && getSingulars(noun).some(word => questionWords.has(word));
 

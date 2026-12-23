@@ -35,8 +35,10 @@ export default function Layout() {
     return (
         <SessionContext.Provider value={session}>
             {!isOffline && <ConnectionStatus />}
-            {isPlayer ? <PlayerLayout /> : <HostLayout />}
-            <PauseScreen />
+            <main>
+                {isPlayer ? <PlayerLayout /> : <HostLayout />}
+                <PauseScreen />
+            </main>
         </SessionContext.Provider>
     );
 }
