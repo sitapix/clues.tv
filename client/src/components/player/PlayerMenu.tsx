@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import PlayerSettings from "./PlayerSettings";
 import PlayerSheet from "./PlayerSheet";
+import SoloSoundSettings from "./SoloSoundSettings";
 import FitScreen from "../common/FitScreen";
 import MenuPanel_Credits from "../common/MenuPanel_Credits";
 import MenuPanel_Debug from "../common/MenuPanel_Debug";
@@ -51,6 +52,7 @@ export default function PlayerMenu() {
                     header={
                         <TabList className={"player-sheet-tabs"}>
                             <Tab>Settings</Tab>
+                            {context.isSolo && <Tab>Sound</Tab>}
                             <Tab>Credits</Tab>
                             {context.debugMode && <Tab>Debug</Tab>}
                         </TabList>
@@ -62,6 +64,13 @@ export default function PlayerMenu() {
                                 <PlayerSettings />
                             </FitScreen>
                         </TabPanel>
+                        {context.isSolo && (
+                            <TabPanel>
+                                <FitScreen>
+                                    <SoloSoundSettings />
+                                </FitScreen>
+                            </TabPanel>
+                        )}
                         <TabPanel>
                             <FitScreen>
                                 <MenuPanel_Credits />

@@ -37,7 +37,7 @@ function handleConnect(
     const playerName = formatText(`${untrustedPlayerName}`.toLowerCase());
 
     const game = getGame(sessionName);
-    if (!game) {
+    if (!game || game.session.isSolo) {
         socket.emit(
             ServerSocket.Message,
             new ServerSocketMessage(`Couldn't find a game with the code "${sessionName.toUpperCase()}". Check the host's screen and try again`, true)
@@ -87,7 +87,7 @@ function handleConnect(
 function leaveGame(socket: GameSocket, game: GameFlow) {
     leaveRoom(socket, game.session.name);
 
-    if (game.session.players[socket.id]) {
+    if (game.session.players[socket.id] && !game.session.isSolo) {
         game.leave(socket.id);
     } else {
         game.disconnectHost(socket.id);

@@ -1,5 +1,5 @@
 import type { AudioType, VoiceType } from "./audio-constants";
-import type { BotLevel } from "./bots";
+import type { BotLevel, SoloSetup } from "./bots";
 import type {
     AttemptReconnectResult,
     ClueAppeal,
@@ -25,6 +25,7 @@ type Nullable<T> = T | null | undefined;
 export interface ServerToClientEvents {
     [ServerSocket.EnableDebugMode]: () => void;
     [ServerSocket.UpdateSpectatorStatus]: (isSpectator: boolean) => void;
+    [ServerSocket.UpdateSoloStatus]: (isSolo: boolean) => void;
     [ServerSocket.Message]: (message: ServerSocketMessage) => void;
     [ServerSocket.CancelGame]: (serverCrashed?: boolean) => void;
     [ServerSocket.UpdateSessionName]: (sessionName: string) => void;
@@ -61,6 +62,8 @@ export interface ClientToServerEvents extends Record<CheatSocket, () => void> {
     [ClientSocket.SyncClock]: (callback: (serverTimeMs: number) => void) => void;
 
     [HostSocket.Connect]: (clientID: string) => void;
+    // one device is both the big screen and the player, so this does everything from creating a session to starting its game
+    [HostSocket.StartSolo]: (clientID: string, playerName: string, setup: SoloSetup, callback: (success: boolean) => void) => void;
     [HostSocket.UpdateGameSettingsPreset]: (preset: TriviaGameSettingsPreset) => void;
     [HostSocket.UpdateClueYearRange]: (minClueYear: number, maxClueYear: number) => void;
     [HostSocket.UpdateVoiceType]: (voiceType: VoiceType) => void;

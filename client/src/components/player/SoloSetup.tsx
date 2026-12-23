@@ -1,0 +1,178 @@
+import { Box, Button, Flex, FormControl, FormLabel, Heading, Input, Stack, Text } from "@chakra-ui/react";
+import { BotLevel, HostSocket, isEnumValue, MAX_BOTS, type SoloSetup as SoloSetupOptions, TriviaGameSettingsPreset, VoiceType } from "jparty-shared";
+import { type FormEvent, useEffect, useState } from "react";
+
+import { MAX_PLAYER_NAME_LENGTH } from "./PlayerLobby";
+import { prepareVoice } from "../../audio/voice";
+import { getClientID } from "../../misc/client-utils";
+import { socket } from "../../misc/socket";
+import { LocalStorageKey } from "../../misc/ui-constants";
+import { useSession } from "../../session/session-context";
+import { setSettingUpSolo } from "../../session/session-store";
+import { ChoiceButton } from "../host/HostControls";
+
+const START_TIMEOUT_MS = 30000;
+
+const BOT_LEVELS = [
+    { level: BotLevel.Easy, name: "Easy", description: "Knows a few" },
+    { level: BotLevel.Medium, name: "Medium", description: "Good at trivia" },
+    { level: BotLevel.Hard, name: "Hard", description: "TV contestant" }
+];
+
+const PRESETS = [
+    { preset: TriviaGameSettingsPreset.Normal, name: "Normal", description: "Standard rules" },
+    { preset: TriviaGameSettingsPreset.Party, name: "Party", description: "Short and easy" }
+];
+
+// the show has three players
+const DEFAULT_SETUP: SoloSetupOptions = { numBots: 2, botLevel: BotLevel.Easy, preset: TriviaGameSettingsPreset.Normal };
+
+// most people want the same thing as last time
+function loadSetup(): SoloSetupOptions {
+    try {
+        const { numBots, botLevel, preset } = JSON.parse(localStorage[LocalStorageKey.SoloSetup]);
+
+        return {
+            numBots: Number.isInteger(numBots) && numBots >= 0 && numBots <= MAX_BOTS ? numBots : DEFAULT_SETUP.numBots,
+            botLevel: isEnumValue(BotLevel, botLevel) ? botLevel : DEFAULT_SETUP.botLevel,
+            preset: PRESETS.some(option => option.preset === preset) ? preset : DEFAULT_SETUP.preset
+        };
+    } catch {
+        return DEFAULT_SETUP;
+    }
+}
+
+// everything there is to decide before playing alone
+export default function SoloSetup() {
+    const context = useSession();
+    const [playerName, setPlayerName] = useState<string>(localStorage[LocalStorageKey.PlayerName] || "");
+    const [setup, setSetup] = useState(loadSetup);
+    const [isStarting, setIsStarting] = useState(false);
+    const [didTimeOut, setDidTimeOut] = useState(false);
+
+    const canStart = !!playerName.trim();
+
+    // the host starts talking right away, so have a voice ready
+    useEffect(() => {
+        prepareVoice(VoiceType.LocalFeminine).catch(console.error);
+    }, []);
+
+    const update = (changes: Partial<SoloSetupOptions>) => setSetup(current => ({ ...current, ...changes }));
+
+    const emitStartSolo = (e: FormEvent) => {
+        e.preventDefault();
+
+        if (!canStart || isStarting) {
+            return;
+        }
+
+        setIsStarting(true);
+        setDidTimeOut(false);
+
+        localStorage.setItem(LocalStorageKey.PlayerName, playerName.trim());
+        localStorage.setItem(LocalStorageKey.SoloSetup, JSON.stringify(setup));
+
+        socket.timeout(START_TIMEOUT_MS).emit(HostSocket.StartSolo, getClientID(), playerName.trim(), setup, (timeoutError: Error | null, success: boolean) => {
+            setIsStarting(false);
+            setDidTimeOut(!!timeoutError);
+
+            // if it didn't work out, the server already said why
+            if (!timeoutError && success) {
+                setSettingUpSolo(false);
+            }
+        });
+    };
+
+    return (
+        <Box>
+            <Heading fontSize={"2em"} className={"logo-text"}>
+                Play solo
+            </Heading>
+
+            <form onSubmit={emitStartSolo}>
+                <Stack direction={"column"} gap={"1.25em"} marginTop={"1em"} textAlign={"left"}>
+                    <FormControl>
+                        <FormLabel>Your name</FormLabel>
+                        <Input
+                            value={playerName}
+                            onChange={e => setPlayerName(e.target.value)}
+                            size={"lg"}
+                            maxLength={MAX_PLAYER_NAME_LENGTH}
+                            autoFocus={!playerName}
+                            autoCapitalize={"words"}
+                            autoComplete={"off"}
+                            autoCorrect={"off"}
+                            spellCheck={false}
+                            enterKeyHint={"done"}
+                        />
+                    </FormControl>
+
+                    <Box role={"group"} aria-label={"Number of bots"}>
+                        <Text className={"setting-name"} marginBottom={"0.5em"}>
+                            Bots to play against
+                        </Text>
+                        <Flex className={"choices"}>
+                            {Array.from({ length: MAX_BOTS + 1 }, (_, numBots) => (
+                                <ChoiceButton
+                                    // biome-ignore lint/suspicious/noArrayIndexKey: the index is the number of bots
+                                    key={numBots}
+                                    isSelected={setup.numBots === numBots}
+                                    onClick={() => update({ numBots })}
+                                >
+                                    {numBots || "None"}
+                                </ChoiceButton>
+                            ))}
+                        </Flex>
+                    </Box>
+
+                    {setup.numBots > 0 && (
+                        <Box role={"group"} aria-label={"How good the bots are"}>
+                            <Text className={"setting-name"} marginBottom={"0.5em"}>
+                                How good are they?
+                            </Text>
+                            <Flex className={"choices"}>
+                                {BOT_LEVELS.map(({ level, name, description }) => (
+                                    <ChoiceButton key={level} isSelected={setup.botLevel === level} onClick={() => update({ botLevel: level })}>
+                                        {name}
+                                        <span className={"choice-description"}>{description}</span>
+                                    </ChoiceButton>
+                                ))}
+                            </Flex>
+                        </Box>
+                    )}
+
+                    <Box role={"group"} aria-label={"Game"}>
+                        <Text className={"setting-name"} marginBottom={"0.5em"}>
+                            Game
+                        </Text>
+                        <Flex className={"choices"}>
+                            {PRESETS.map(({ preset, name, description }) => (
+                                <ChoiceButton key={preset} isSelected={setup.preset === preset} onClick={() => update({ preset })}>
+                                    {name}
+                                    <span className={"choice-description"}>{description}</span>
+                                </ChoiceButton>
+                            ))}
+                        </Flex>
+                    </Box>
+
+                    <Button type={"submit"} isDisabled={!canStart} isLoading={isStarting} loadingText={"Starting"} className={"primary-button"} size={"lg"}>
+                        Start game
+                    </Button>
+
+                    {didTimeOut && (
+                        <Text role={"alert"} className={"error-text"} textAlign={"center"}>
+                            Couldn't reach the server. Try again in a moment
+                        </Text>
+                    )}
+                </Stack>
+            </form>
+
+            {/* there's nowhere to go back to if the next solo game couldn't start */}
+            {context.isSettingUpSolo && (
+                <Button onClick={() => setSettingUpSolo(false)} isDisabled={isStarting} variant={"link"} className={"link-button"} marginTop={"0.75em"}>
+                    Back
+                </Button>
+            )}
+        </Box>
+    );
+}

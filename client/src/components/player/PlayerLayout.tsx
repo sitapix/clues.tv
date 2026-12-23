@@ -1,6 +1,7 @@
-import { Box, Flex, Spinner } from "@chakra-ui/react";
-import { type Player, PlayerResponseType, PlayerState, SessionState } from "jparty-shared";
+import { Box, Button, Flex, Spinner } from "@chakra-ui/react";
+import { HostSocket, type Player, PlayerResponseType, PlayerState, SessionState } from "jparty-shared";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { PiPauseFill } from "react-icons/pi";
 import { CSSTransition, SwitchTransition } from "react-transition-group";
 
 import PlayerBuzzer from "./PlayerBuzzer";
@@ -13,9 +14,12 @@ import PlayerResponse from "./PlayerResponse";
 import { MAX_COMPACT_SCOREBOARD_PLAYERS } from "./PlayerScoreboard";
 import PlayerScoreStrip from "./PlayerScoreStrip";
 import PlayerSignature from "./PlayerSignature";
+import SoloAudio from "./SoloAudio";
+import SoloSetup from "./SoloSetup";
 import FitScreen from "../common/FitScreen";
 import ServerMessageAlert from "../common/ServerMessage";
 import Timer from "../common/Timer";
+import { socket } from "../../misc/socket";
 import { useTapCooldown } from "../../misc/tap-cooldown";
 import { Layer } from "../../misc/ui-constants";
 import { useClueView, useSession } from "../../session/session-context";
@@ -31,7 +35,8 @@ const PlayerComponentState = {
     Signature: 3,
     ClueSelection: 4,
     Buzzer: 5,
-    Response: 6
+    Response: 6,
+    SoloSetup: 7
 } as const;
 
 type PlayerComponentState = (typeof PlayerComponentState)[keyof typeof PlayerComponentState];
@@ -75,6 +80,11 @@ export default function PlayerLayout() {
 
     // returns both the JSX component and a state representing the specific component that was returned
     const getPlayerComponent = (): { component: ReactNode; state: PlayerComponentState } => {
+        // a solo game never waits in the lobby, unless there was something wrong with it
+        if (context.isSettingUpSolo || (context.isSolo && context.sessionState === SessionState.Lobby)) {
+            return { component: <SoloSetup />, state: PlayerComponentState.SoloSetup };
+        }
+
         if (!player) {
             if (context.sessionState === SessionState.Lobby) {
                 return { component: <PlayerLobby />, state: PlayerComponentState.Lobby };
@@ -147,10 +157,17 @@ export default function PlayerLayout() {
     return (
         <>
             <Timer small />
+            {(context.isSolo || context.isSettingUpSolo) && <SoloAudio />}
             <ServerMessageAlert />
 
             {/* everything that's always on screen lives in the same bar, so that it can never cover up what the player is trying to do */}
             <Flex id={"player-top-bar"} zIndex={Layer.Middle}>
+                {context.isSolo && isInGame && !context.pauseReason && (
+                    // there's a score next to this, so it can't take up much space
+                    <Button onClick={() => socket.emit(HostSocket.UpdatePaused, true)} className={"menu-button"} aria-label={"Pause"} padding={0}>
+                        <PiPauseFill />
+                    </Button>
+                )}
                 <PlayerMenu />
             </Flex>
 

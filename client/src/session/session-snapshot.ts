@@ -29,6 +29,8 @@ export interface SessionSnapshot {
     announcement: SessionAnnouncement | undefined;
     // the game isn't paused when there isn't one
     pauseReason: PauseReason | undefined;
+    // this client is the big screen and the only person playing, all at once. it gets everything that a host does
+    isSolo: boolean;
 
     // these are only ever sent to hosts
     isSpectator: boolean;
@@ -60,6 +62,7 @@ export const INITIAL_SESSION_SNAPSHOT: SessionSnapshot = {
     clueIndex: -1,
     announcement: undefined,
     pauseReason: undefined,
+    isSolo: false,
     isSpectator: false,
     showCorrectAnswer: false,
     appeal: undefined,
@@ -119,6 +122,7 @@ export class SessionSnapshotBuilder {
     readonly handlers = {
         [ServerSocket.UpdateSessionName]: sessionName => this.update({ sessionName }),
         [ServerSocket.UpdateSpectatorStatus]: isSpectator => this.update({ isSpectator }),
+        [ServerSocket.UpdateSoloStatus]: isSolo => this.update({ isSolo }),
         [ServerSocket.UpdatePaused]: pauseReason => this.update({ pauseReason: pauseReason ?? undefined }),
 
         [ServerSocket.UpdateSpotlightResponderID]: spotlightResponderID => this.hold({ spotlightResponderID }),

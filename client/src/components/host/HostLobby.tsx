@@ -12,7 +12,7 @@ import { socket } from "../../misc/socket";
 import { LocalStorageKey, PATCH_NOTES_LINK } from "../../misc/ui-constants";
 import { onServerEvent } from "../../session/server-events";
 import { useSession } from "../../session/session-context";
-import { selectClueYearRange, selectGameSettingsPreset, shuffleGamePreview } from "../../session/session-store";
+import { selectClueYearRange, selectGameSettingsPreset, setSettingUpSolo, shuffleGamePreview } from "../../session/session-store";
 
 import "../../style/components/HostLobby.css";
 
@@ -145,6 +145,7 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
                     <Heading className={"title-text"} fontSize={"1.75em"}>
                         Join on your phone
                     </Heading>
+                    <Text className={"muted-text"}>Everyone plays on their own phone</Text>
 
                     <Box id={"qr-code-box"}>
                         <QRCodeSVG value={`${joinOrigin}/?join=${context.sessionName}`} marginSize={1} title={"Scan to join this game"} />
@@ -220,6 +221,12 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
                             flexShrink={0}
                         >
                             {numPeople ? "Start game" : numBots ? "Join on your phone to play" : "Waiting for players"}
+                        </Button>
+                    )}
+
+                    {!context.isSpectator && !numPeople && (
+                        <Button onClick={() => setSettingUpSolo(true)} className={"secondary-button"} width={"100%"} flexShrink={0} marginTop={"0.6em"}>
+                            Play solo on this computer
                         </Button>
                     )}
                 </Box>

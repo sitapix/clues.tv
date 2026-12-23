@@ -78,6 +78,11 @@ Environment variables are set by a .env file at the roots of the server and clie
 - Buzzing too early locks a player out for a quarter of a second, which is another rule from the show
 - The server confirms every buzz. If a phone doesn't hear back, it tells its player to tap again
 
+## _Solo games_
+- In a solo game, one client is both the host and the only person playing. It's in the session's list of hosts and its list of players, with the same socket ID, so it gets everything that either of them would (see `isSolo` in [Session](../server/session/session.ts))
+- It's drawn with the player's screens. Anything that's normally only on the big screen is added to those when `isSolo` is set
+- Nobody else can join or watch one
+
 ## _[Bots](../server/session/bots.ts)_
 - Bots are players without a phone. They react to the same updates that clients get, and act by calling the same functions, so the game never treats them differently
 - A bot decides whether it knows a clue once, based on its level, its best and worst categories, the clue's row, and how hard that clue happens to be for everyone. All of these numbers live in [bot-brain](../server/session/bot-brain.ts)

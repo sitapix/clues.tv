@@ -51,7 +51,7 @@
 /* cameras need the white part */
 #qr-code-box {
     width: 15.5em;
-    margin: 1.25em 0 1em;
+    margin: 0.75em 0 0.6em;
     padding: 0.4em;
     background-color: white;
     border-radius: var(--phone-radius);

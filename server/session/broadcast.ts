@@ -63,7 +63,9 @@ export class Broadcast {
         }
 
         // responses are a secret right now, but each player still needs to see their own
-        this.toHosts(ServerSocket.UpdateSessionPlayers, getPublicPlayers(this.session));
+        if (!this.session.isSolo) {
+            this.toHosts(ServerSocket.UpdateSessionPlayers, getPublicPlayers(this.session));
+        }
 
         for (const playerID of this.session.getConnectedPeopleIDs()) {
             this.toClient(playerID, ServerSocket.UpdateSessionPlayers, getPublicPlayers(this.session, playerID));
@@ -132,6 +134,7 @@ export class Broadcast {
         const isHost = !!session.hosts[clientID];
 
         this.toClient(clientID, ServerSocket.UpdateSessionName, session.name);
+        this.toClient(clientID, ServerSocket.UpdateSoloStatus, session.isSolo);
         this.toClient(clientID, ServerSocket.UpdatePaused, session.pauseReason);
 
         if (session.getCurrentRound() && session.state !== SessionState.Lobby) {

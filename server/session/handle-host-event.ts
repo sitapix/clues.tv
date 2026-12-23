@@ -5,6 +5,7 @@ import {
     HostSocket,
     isClueYearRangeValid,
     isEnumValue,
+    MAX_BOTS,
     MAX_SCORE_ADJUSTMENT,
     PauseReason,
     ServerSocket,
@@ -26,7 +27,7 @@ import { createSession, deleteSession, getGame } from "./sessions.js";
 import type { GameSocket } from "./sockets.js";
 import { getGameGenerationErrorMessage } from "../api-requests/trivia-db.js";
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
-import { formatText } from "../misc/text-utils.js";
+import { formatText, validatePlayerName } from "../misc/text-utils.js";
 
 function handleConnect(socket: GameSocket, clientID: unknown) {
     if (!clientID || typeof clientID !== "string") {
@@ -41,16 +42,86 @@ function handleConnect(socket: GameSocket, clientID: unknown) {
         return undefined;
     }
 
+    const game = createGame(socket, clientID);
+
+    joinAsHost(socket, game);
+    return rollGame(socket, game);
+}
+
+function createGame(socket: GameSocket, clientID: string) {
     let sessionName: string;
 
     do {
         sessionName = generateRandomWord({ minLength: 3, maxLength: 5 }) as string;
     } while (getGame(sessionName));
 
-    const game = createSession(sessionName, socket.id, clientID, new SocketAudience(socket.nsp, sessionName));
+    return createSession(sessionName, socket.id, clientID, new SocketAudience(socket.nsp, sessionName));
+}
+
+async function handleStartSolo(
+    socket: GameSocket,
+    ...[clientID, untrustedPlayerName, untrustedSetup, untrustedCallback]: UntrustedEventArgs<typeof HostSocket.StartSolo>
+) {
+    const callback = typeof untrustedCallback === "function" ? untrustedCallback : () => {};
+    const { numBots, botLevel, preset } = (untrustedSetup ?? {}) as Record<string, unknown>;
+
+    if (
+        !clientID ||
+        typeof clientID !== "string" ||
+        typeof numBots !== "number" ||
+        !Number.isInteger(numBots) ||
+        numBots < 0 ||
+        numBots > MAX_BOTS ||
+        !isEnumValue(BotLevel, botLevel) ||
+        (preset !== TriviaGameSettingsPreset.Normal && preset !== TriviaGameSettingsPreset.Party)
+    ) {
+        callback(false);
+        return;
+    }
+
+    const playerName = formatText(`${untrustedPlayerName}`.toLowerCase());
+    const nameValidationResults = validatePlayerName(playerName);
+
+    if (!nameValidationResults.isValid) {
+        socket.emit(ServerSocket.Message, new ServerSocketMessage(`That name can't be used: ${nameValidationResults.invalidReason}`, true));
+        callback(false);
+        return;
+    }
+
+    const game = createGame(socket, clientID);
+    const { session } = game;
+    session.isSolo = true;
+    session.preparation.usePreset(preset);
+
+    // this is the only part that could go wrong, so nobody goes anywhere until it's done
+    try {
+        await session.preparation.rollGame();
+    } catch (e) {
+        game.handleError(e, socket.id, getGameGenerationErrorMessage(e));
+        deleteSession(session.name);
+        callback(false);
+        return;
+    }
+
+    if (!socket.connected) {
+        deleteSession(session.name);
+        return;
+    }
+
+    // a computer that's already hosting a game (or a solo game that just ended) needs to let go of it first
+    const previousGame = getSocketGame(socket);
+    if (previousGame) {
+        handleLeaveSession(socket, previousGame);
+    }
 
     joinAsHost(socket, game);
-    return rollGame(socket, game);
+    game.joinAsPlayer(socket.id, clientID, playerName);
+
+    for (let i = 0; i < numBots; i++) {
+        game.bots.add(botLevel);
+    }
+
+    callback(await game.start(socket.id));
 }
 
 function handleAttemptSpectate(socket: GameSocket, ...[untrustedSessionName, clientID]: UntrustedEventArgs<typeof HostSocket.AttemptSpectate>) {
@@ -61,7 +132,7 @@ function handleAttemptSpectate(socket: GameSocket, ...[untrustedSessionName, cli
     const sessionName = formatText(`${untrustedSessionName}`.toLowerCase());
 
     const game = getGame(sessionName);
-    if (!game) {
+    if (!game || game.session.isSolo) {
         socket.emit(ServerSocket.Message, new ServerSocketMessage(`Couldn't find a game with the code "${sessionName.toUpperCase()}"`, true));
         return;
     }
@@ -90,6 +161,11 @@ function handleLeaveSession(socket: GameSocket, game: GameFlow, ...[callback]: U
 
     leaveRoom(socket, session.name);
     session.disconnectHost(socket.id);
+
+    // someone who was only playing in this game shouldn't leave everyone else waiting for them
+    if (!session.isSolo) {
+        game.leave(socket.id);
+    }
 
     if (socket.id === session.creatorSocketID) {
         deleteSession(session.name);
@@ -236,7 +312,8 @@ function handlePlayAgain(socket: GameSocket, game: GameFlow) {
 
     game.playAgain();
 
-    return rollGame(socket, game);
+    // there's nobody to wait for
+    return game.session.isSolo ? game.start(socket.id) : rollGame(socket, game);
 }
 
 function handleAddBot(_: GameSocket, game: GameFlow, ...[level]: UntrustedEventArgs<typeof HostSocket.AddBot>) {
@@ -318,7 +395,10 @@ function handleUpdateVoiceDuration(_: GameSocket, game: GameFlow, ...[voiceLine,
 }
 
 // anyone who's watching can do any of the others
-type CreatorEvent = Exclude<HostSocket, typeof HostSocket.Connect | typeof HostSocket.AttemptSpectate | typeof HostSocket.LeaveSession>;
+type CreatorEvent = Exclude<
+    HostSocket,
+    typeof HostSocket.Connect | typeof HostSocket.StartSolo | typeof HostSocket.AttemptSpectate | typeof HostSocket.LeaveSession
+>;
 
 // these are only for whoever created the session
 const creatorHandlers: { [E in CreatorEvent]: (socket: GameSocket, game: GameFlow, ...args: UntrustedEventArgs<E>) => unknown } = {
@@ -345,6 +425,10 @@ export default function handleHostEvent(socket: GameSocket, event: HostSocket, .
         // these could occur before this host has joined a session
         if (event === HostSocket.Connect) {
             return handleConnect(socket, args[0]);
+        }
+
+        if (event === HostSocket.StartSolo) {
+            return handleStartSolo(socket, ...args);
         }
 
         if (event === HostSocket.AttemptSpectate) {

@@ -1,5 +1,15 @@
 import { Box, Button, Heading, Stack, Text } from "@chakra-ui/react";
-import { FinalRevealStage, type Player, PlayerResponseType, PlayerSocket, PlayerState, SessionState, TriviaClueBonus, TriviaClueDecision } from "jparty-shared";
+import {
+    FinalRevealStage,
+    HostSocket,
+    type Player,
+    PlayerResponseType,
+    PlayerSocket,
+    PlayerState,
+    SessionState,
+    TriviaClueBonus,
+    TriviaClueDecision
+} from "jparty-shared";
 import { useEffect, useState } from "react";
 import { isMobile } from "react-device-detect";
 
@@ -13,6 +23,7 @@ import { socket } from "../../misc/socket";
 import { SESSION_ANNOUNCEMENT_MESSAGES } from "../../misc/ui-constants";
 import { canKeepScreenAwake } from "../../misc/wake-lock";
 import { useClueView, useSession } from "../../session/session-context";
+import { setSettingUpSolo } from "../../session/session-store";
 
 interface PlayerStatus {
     title: string;
@@ -31,7 +42,8 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
 
     // props stop updating while this is on its way out, which would leave us with an old player in a new state
     const player = context.sessionPlayers[context.ownPlayerID] || initialPlayer;
-    const { announcement } = context;
+    const { announcement, isSolo } = context;
+    const isAlone = Object.keys(context.sessionPlayers).length === 1;
     const { triviaClue, isPlaying, spotlightResponder, getDecision } = useClueView();
     const [isLoading, setIsLoading] = useState(false);
 
@@ -61,7 +73,7 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
         const announcementMessage = announcement !== undefined && SESSION_ANNOUNCEMENT_MESSAGES[announcement];
 
         if (announcementMessage && context.sessionState !== SessionState.GameOver) {
-            return { title: announcementMessage, detail: "Watch the big screen" };
+            return { title: announcementMessage, detail: isSolo ? undefined : "Watch the big screen" };
         }
 
         // same rule as the show: nobody can wager money that they don't have
@@ -82,8 +94,18 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
                 const gameStarter = players.find(player => player.state === PlayerState.PromptStartGame);
                 return { title: "You're in!", detail: `Waiting for ${gameStarter ? `${formatPlayerName(gameStarter.name)} to start` : "the game to start"}` };
             }
-            case SessionState.ReadingCategoryNames:
+            case SessionState.ReadingCategoryNames: {
+                const categories = context.triviaRound?.categories ?? [];
+                const readingCategory = categories[context.readingCategoryIndex];
+
+                if (isSolo) {
+                    return readingCategory
+                        ? { title: readingCategory.name.toUpperCase(), detail: `Category ${context.readingCategoryIndex + 1} of ${categories.length}` }
+                        : { title: "Here come the categories" };
+                }
+
                 return { title: "Here come the categories", detail: "Watch the big screen" };
+            }
             case SessionState.PromptClueSelection: {
                 const clueSelector = players.find(player => player.state === PlayerState.PromptClueSelection);
                 return { title: clueSelector ? `${formatPlayerName(clueSelector.name)} is picking` : "Picking the next clue" };
@@ -95,7 +117,13 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
                     return { title: "Get ready to type" };
                 }
 
-                return { title: spotlightName ? `This one's for ${spotlightName}` : "Get ready" };
+                // the wager is on the big screen
+                const wager = isSolo && spotlightResponder?.responses[PlayerResponseType.Wager];
+
+                return {
+                    title: spotlightName ? `This one's for ${spotlightName}` : "Get ready",
+                    detail: wager ? `They wagered ${formatDollarValueString(wager)}` : undefined
+                };
             }
             case SessionState.ClueTossup:
                 // anyone who hasn't had a turn yet is looking at their buzzer instead
@@ -188,7 +216,10 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
                     case TriviaClueDecision.Correct:
                         return isOwnDecision ? { title: "Correct!", detail: `+${value}`, tone: "correct" } : { title: `${spotlightName} got it!` };
                     case TriviaClueDecision.Incorrect:
-                        return isOwnDecision ? { title: "Not quite", detail: `-${value}`, tone: "incorrect" } : { title: `${spotlightName} missed it` };
+                        // a wrong answer doesn't always cost anything
+                        return isOwnDecision
+                            ? { title: "Not quite", detail: shownInfo.clueValue ? `-${value}` : undefined, tone: "incorrect" }
+                            : { title: `${spotlightName} missed it` };
                     default:
                         return isOwnDecision ? { title: "Be more specific", detail: "Get ready to answer again" } : { title: `${spotlightName} is answering` };
                 }
@@ -196,6 +227,11 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
             case SessionState.GameOver: {
                 const scores = players.map(player => player.score);
                 const place = getPlace(player.score, scores);
+
+                if (isAlone) {
+                    return { title: "Game over!", detail: `You finished with ${formatDollarValueString(player.score)}` };
+                }
+
                 const isTied = scores.filter(score => score === player.score).length > 1;
 
                 if (place === 1) {
@@ -257,8 +293,19 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
                     </Stack>
                 )}
 
-                {/* everyone who's here is already on the big screen */}
-                {!isLobby && (isCrowded ? <PlayerScoreStrip /> : <PlayerScoreboard />)}
+                {isSolo && context.sessionState === SessionState.GameOver && (
+                    <Stack direction={"column"} marginTop={"1em"} gap={"0.75em"}>
+                        <Button onClick={() => socket.emit(HostSocket.PlayAgain)} className={"primary-button"} size={"lg"}>
+                            Play again
+                        </Button>
+                        <Button onClick={() => setSettingUpSolo(true)} className={"secondary-button"}>
+                            Change the bots or the game
+                        </Button>
+                    </Stack>
+                )}
+
+                {/* everyone who's here is already on the big screen, and there's no competition to keep track of when playing alone */}
+                {!isLobby && !isAlone && (isCrowded ? <PlayerScoreStrip /> : <PlayerScoreboard />)}
                 <PlayerDecisions collapsed={isCrowded} />
             </Box>
         </Stack>
