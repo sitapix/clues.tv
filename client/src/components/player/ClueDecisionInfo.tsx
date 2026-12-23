@@ -4,13 +4,15 @@ import {
     getNumRequiredReversalVotes,
     getNumReversalVoters,
     PlayerSocket,
-    SessionState,
     type SocketID,
+    TriviaClueBonus,
     TriviaClueDecision
 } from "jparty-shared";
+import { FaCheck, FaTimes } from "react-icons/fa";
 
-import { MAX_COMPACT_SCOREBOARD_PLAYERS } from "./PlayerScoreboard";
-import { formatDollarValueString, formatPlayerName } from "../../misc/client-utils";
+import { MAX_SCORE_TILES } from "./PlayerScoreTiles";
+import ScoreChange from "./ScoreChange";
+import { formatPlayerName } from "../../misc/client-utils";
 import { socket } from "../../misc/socket";
 import { useSession } from "../../session/session-context";
 
@@ -32,7 +34,13 @@ export default function ClueDecisionInfo({ playerID }: ClueDecisionInfoProps) {
     }
 
     const isCorrect = info.decision === TriviaClueDecision.Correct;
+    const isOwnDecision = playerID === context.ownPlayerID;
     const name = formatPlayerName(player.name);
+    const RulingIcon = isCorrect ? FaCheck : FaTimes;
+
+    // everyone's score is already right underneath this, except for when there are too many of them. final wagers are only there for a moment
+    const showChange =
+        info.clueValue !== 0 && (Object.keys(context.sessionPlayers).length > MAX_SCORE_TILES + 1 || info.clue.bonus === TriviaClueBonus.AllWager);
 
     // voting info
     const numCurrentVoters = info.reversalVoterIDs.filter(voterID => context.sessionPlayers[voterID]?.connected).length;
@@ -49,12 +57,20 @@ export default function ClueDecisionInfo({ playerID }: ClueDecisionInfoProps) {
     return (
         <Box className={"clue-decision"}>
             <Flex alignItems={"center"} gap={"0.75em"}>
-                <Box flex={1} minWidth={0} textAlign={"left"} lineHeight={1.3}>
-                    <Text fontWeight={"bold"}>{name}</Text>
-                    <Text className={"muted-text"} fontSize={"0.9em"} overflowWrap={"anywhere"}>
-                        {info.response ? <>"{info.response}"</> : "No answer"}
-                        {info.isReversal && " (overturned)"}
+                <Box className={`score-change ${isCorrect ? "correct" : "incorrect"}`} flexShrink={0} fontSize={"1.3em"}>
+                    <RulingIcon aria-label={isCorrect ? "Right" : "Wrong"} />
+                </Box>
+
+                <Box flex={1} minWidth={0} textAlign={"left"} lineHeight={1.25}>
+                    <Text className={"muted-text"}>
+                        {isOwnDecision ? "You" : name} {info.response ? "said" : "didn't answer"}
+                        {info.isReversal && <span className={"gold-text"}> (overturned)</span>}
                     </Text>
+                    {info.response && (
+                        <Text fontWeight={"bold"} fontSize={"1.1em"} overflowWrap={"anywhere"}>
+                            "{info.response}"
+                        </Text>
+                    )}
 
                     {numCurrentVoters > 0 && !info.isReversal && (
                         <Text className={"gold-text"} fontSize={"0.9em"} role={"status"}>
@@ -63,22 +79,14 @@ export default function ClueDecisionInfo({ playerID }: ClueDecisionInfoProps) {
                     )}
                 </Box>
 
-                {/* the scoreboard is already showing this while everyone's looking at the decision */}
-                {(context.sessionState !== SessionState.ReadingClueDecision || Object.keys(context.sessionPlayers).length > MAX_COMPACT_SCOREBOARD_PLAYERS) && (
-                    <Text className={`score-text score-change ${isCorrect ? "correct" : "incorrect"}`} fontSize={"1.1em"} whiteSpace={"nowrap"}>
-                        {isCorrect ? "+" : ""}
-                        {formatDollarValueString(isCorrect ? info.clueValue : -info.clueValue)}
-                    </Text>
-                )}
+                {showChange && <ScoreChange change={isCorrect ? info.clueValue : -info.clueValue} />}
 
                 {canVoteToReverseDecision && (
                     <Button
                         onClick={emitVoteToReverseDecision}
                         className={"secondary-button"}
                         flexShrink={0}
-                        height={"2.75em"}
-                        fontSize={"0.9em"}
-                        aria-label={`Wrong call? Vote to overturn the ruling for ${name}`}
+                        aria-label={`Wrong call? Vote to overturn the ruling for ${isOwnDecision ? "you" : name}`}
                     >
                         Wrong call?
                     </Button>

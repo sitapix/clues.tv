@@ -15,6 +15,8 @@ import {
 import { TriviaGameSettings } from "jparty-shared";
 import { type ReactNode, useEffect, useState } from "react";
 
+const SLIDER_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"]);
+
 interface SettingSliderProps {
     label: string;
     value: number;
@@ -60,6 +62,8 @@ export function SettingSlider({
                     isDisabled={isDisabled}
                     onChange={onChange}
                     {...(onChangeEnd && { onChangeEnd })}
+                    // chakra only says that a change is over when it was made with a pointer
+                    onKeyUp={e => SLIDER_KEYS.has(e.key) && onChangeEnd?.(value)}
                 >
                     <SliderTrack>
                         <SliderFilledTrack />

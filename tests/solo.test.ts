@@ -4,6 +4,7 @@ import { afterEach, describe, test } from "node:test";
 import {
     AttemptReconnectResult,
     BotLevel,
+    HostServerSocket,
     HostSocket,
     MAX_BOTS,
     PauseReason,
@@ -104,6 +105,20 @@ describe("solo", () => {
             assert.deepEqual(getLast("phone", ServerSocket.UpdateSoloStatus), [true]);
         });
     }
+
+    test("the host talks as fast as last time, from the very first line", async () => {
+        const socket = connect("phone");
+        assert.ok(await startSolo(socket, { voiceSpeed: 1.5 }));
+        assert.equal(getSocketGame(socket)!.session.voiceSpeed, 1.5);
+        assert.deepEqual(getLast("phone", HostServerSocket.UpdateVoiceSpeed), [1.5]);
+
+        handleHostEvent(socket, HostSocket.UpdateVoiceSpeed, 0.75);
+        assert.equal(getSocketGame(socket)!.session.voiceSpeed, 0.75);
+
+        const newSocket = connect("phone-2");
+        assert.ok(await startSolo(newSocket, { voiceSpeed: "fast" as unknown as number }));
+        assert.equal(getSocketGame(newSocket)!.session.voiceSpeed, 1);
+    });
 
     test("nothing starts with a setup that doesn't make sense", async () => {
         const socket = connect("phone");

@@ -9,6 +9,13 @@ one dark surface, one accent color, and nothing that's only there for decoration
     --phone-muted: #c3c5f0;
     --phone-correct: #6ee79a;
     --phone-incorrect: #ffa3a3;
+    /* anything that can be tapped, but doesn't have to be */
+    --phone-outline: #8a8df0;
+    /* it can't look like it's live, no matter which theme they chose */
+    --buzzer-waiting: var(--phone-surface);
+    /* these only fill in something that happened to this player */
+    --result-correct: #1b7a2f;
+    --result-incorrect: #b91c1c;
     --phone-radius: 0.6em;
     /* the host's panels are light, so this is where they get their color from */
     --panel-accent: var(--phone-surface-bright);
@@ -19,6 +26,8 @@ one dark surface, one accent color, and nothing that's only there for decoration
     --phone-surface: #6b1220;
     --phone-surface-bright: #96202f;
     --phone-muted: #f0cdd0;
+    --phone-outline: #d98a94;
+    --buzzer-waiting: #26263a;
 }
 
 :root[data-background-theme="green"] {
@@ -26,6 +35,8 @@ one dark surface, one accent color, and nothing that's only there for decoration
     --phone-surface: #17492a;
     --phone-surface-bright: #23703f;
     --phone-muted: #c8e6cf;
+    --phone-outline: #7fb894;
+    --buzzer-waiting: #26263a;
 }
 
 :root[data-background-theme="kaleidoscope"] {
@@ -33,6 +44,7 @@ one dark surface, one accent color, and nothing that's only there for decoration
     --phone-surface: #29293f;
     --phone-surface-bright: #46466b;
     --phone-muted: #e2e2ee;
+    --phone-outline: #b4b4d0;
 }
 
 #player-top-bar {
@@ -48,10 +60,12 @@ one dark surface, one accent color, and nothing that's only there for decoration
     /* biome-ignore lint/suspicious/noDuplicateProperties: older phones don't know this one, so they use the one above */
     height: 100dvh;
     width: 100%;
-    padding: calc(max(1em, env(safe-area-inset-top)) + 4em) 1em max(1em, env(safe-area-inset-bottom));
+    padding: calc(max(1em, env(safe-area-inset-top)) + 3.75em) max(1em, env(safe-area-inset-right)) max(1em, env(safe-area-inset-bottom))
+        max(1em, env(safe-area-inset-left));
     overscroll-behavior: none;
-    justify-content: center;
-    align-items: flex-start;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
     overflow: hidden auto;
     background-color: var(--phone-tint);
     color: white;
@@ -62,6 +76,15 @@ one dark surface, one accent color, and nothing that's only there for decoration
     font-family: "Oswald", sans-serif;
     font-weight: 700;
     letter-spacing: 0.01em;
+}
+
+.score-text.in-debt {
+    color: var(--phone-incorrect);
+}
+
+.crown {
+    flex-shrink: 0;
+    color: var(--jeopardy-yellow);
 }
 
 .muted-text {
@@ -96,6 +119,12 @@ one dark surface, one accent color, and nothing that's only there for decoration
     max-width: 26em;
 }
 
+.player-screen > .fit-screen {
+    flex: 1;
+    min-height: 0;
+    height: auto;
+}
+
 .fit-screen-content {
     display: flex;
     flex-direction: column;
@@ -110,9 +139,26 @@ one dark surface, one accent color, and nothing that's only there for decoration
 
 /* the keyboard is open */
 @media (max-height: 450px) {
-    #player-score-strip {
-        display: none !important;
+    #player-score-tiles {
+        display: none;
     }
+}
+
+/* there's barely any room above the keyboard on a small phone. they already know which category it is, unless that's all there is to go on */
+.player-screen.cramped {
+    padding-bottom: 0.5em;
+}
+
+.cramped .response-screen {
+    gap: 0.5em;
+}
+
+.cramped .player-clue-category:not(:only-child) {
+    display: none;
+}
+
+.cramped .player-clue-question {
+    margin-top: 0;
 }
 
 /* buttons. these are normally sized in rems, which would stop them from shrinking along with everything else */
@@ -141,7 +187,8 @@ one dark surface, one accent color, and nothing that's only there for decoration
 
 .player-screen button.secondary-button,
 #player-top-bar button.menu-button {
-    background-color: var(--phone-surface);
+    background-color: transparent;
+    border: 2px solid var(--phone-outline);
     color: white;
     border-radius: var(--phone-radius);
 }
@@ -197,21 +244,24 @@ one dark surface, one accent color, and nothing that's only there for decoration
     box-shadow: none;
 }
 
-/* locking it in is the bigger one, and it's where a right thumb already is */
-.response-buttons {
-    gap: 0.75em;
-    margin-top: 0.75em;
+.response-row {
+    gap: 0.6em;
 }
 
-.player-screen .response-buttons .chakra-button {
-    flex: 2;
-    height: 3em;
-    padding: 0 0.5em;
-    font-size: 1.1em;
+.player-screen .response-row input {
+    flex: 1;
+    min-width: 0;
+    height: 3rem;
+    padding: 0 0.75em;
+    font-size: max(16px, 1.15em);
+    /* otherwise the cursor starts out in the middle of the placeholder */
+    text-align: left;
 }
 
-.player-screen .response-buttons .primary-button {
-    flex: 3;
+.player-screen .response-row .primary-button {
+    flex-shrink: 0;
+    height: 3rem;
+    padding: 0 0.9em;
 }
 
 /* faded gold looks like mud, and anything filled in looks like another text box */
@@ -237,27 +287,48 @@ one dark surface, one accent color, and nothing that's only there for decoration
 }
 
 #player-header-signature {
+    flex-shrink: 0;
     height: 3em;
-    width: 4.5em;
+    width: 4em;
+}
+
+.player-header-place {
+    align-items: center;
+    gap: 0.3em;
+    color: var(--phone-muted);
+}
+
+/* every screen of the game: what's going on, the clue, and then whatever there is to do about it */
+.idle-screen,
+.buzzer-screen,
+.response-screen,
+.clue-selection {
+    flex: 1;
+    flex-direction: column;
+    gap: 0.75em;
 }
 
 .player-clue {
-    padding: 0.9em 1em 1em;
+    flex-shrink: 0;
+    padding: 0.7em 1em 0.8em;
+    text-align: left;
     background-color: var(--jeopardy-blue);
     border-radius: var(--phone-radius);
     overflow: hidden;
 }
 
-.player-clue .category-text {
+.player-clue .player-clue-category {
+    justify-content: space-between;
+    gap: 0.75em;
     -webkit-text-stroke: 0;
     line-height: 1.2;
 }
 
 .player-clue-question {
     margin-top: 0.4em;
+    font-size: 1.2em;
     font-weight: bold;
     line-height: 1.35;
-    text-transform: uppercase;
     overflow-wrap: anywhere;
 }
 
@@ -268,33 +339,56 @@ one dark surface, one accent color, and nothing that's only there for decoration
 
 /* everyone's done with the clue by now, so it makes room for the answer */
 .player-clue.revealed .player-clue-question {
-    opacity: 0.65;
-    transition: opacity 0.2s ease-out;
+    color: #d6d8ff;
+    transition: color 0.2s ease-out;
 }
 
 /* this is only here for a few seconds, so it's the first thing to look at. it covers the bottom of the clue from edge to edge */
 .player-clue-answer {
-    margin: 0.9em -1em -1em;
-    padding: 0.7em 1em 0.85em;
+    margin: 0.7em -1em -0.8em;
+    padding: 0.5em 1em 0.6em;
     color: #060645;
     background-color: var(--jeopardy-yellow);
     animation: answer-pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
 
 .player-clue-answer-label {
-    font-size: 0.85em;
-    font-weight: 600;
+    font-weight: 700;
     line-height: 1.2;
 }
 
 .player-clue-answer-text {
     margin-top: 0.1em;
-    font-size: 1.7em;
+    font-size: 1.6em;
     font-weight: 800;
     line-height: 1.2;
-    text-transform: uppercase;
     text-wrap: balance;
     overflow-wrap: anywhere;
+}
+
+/* plenty of answers are only a lowercase word */
+.player-clue-answer-text::first-letter {
+    text-transform: uppercase;
+}
+
+/* there's still time to read it, but nobody should mistake it for a new one */
+.player-clue.last {
+    background-color: var(--phone-surface);
+}
+
+.player-clue.last .player-clue-question {
+    color: var(--phone-muted);
+}
+
+.player-clue.last .player-clue-answer {
+    background-color: transparent;
+    border-top: 2px solid var(--phone-outline);
+    color: var(--jeopardy-yellow);
+    animation: none;
+}
+
+.player-clue.last .player-clue-answer-label {
+    color: var(--phone-muted);
 }
 
 @keyframes answer-pop {
@@ -354,23 +448,77 @@ one dark surface, one accent color, and nothing that's only there for decoration
 
 /* verdicts should be readable at a glance */
 .player-status {
-    padding: 0.5em 0;
-    text-wrap: balance;
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 0.75em;
+    min-height: 3em;
+    text-align: left;
+}
+
+.player-status-text {
+    display: flex;
+    flex: 1;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75em;
+    min-width: 0;
+}
+
+.player-status-message {
+    min-width: 0;
+    overflow-wrap: anywhere;
     animation: status-pop 0.2s ease-out both;
 }
 
+.player-status .title-text {
+    font-size: 1.5em;
+    line-height: 1.15;
+}
+
+.player-status-detail {
+    color: var(--phone-muted);
+    line-height: 1.2;
+}
+
+.player-status .score-change {
+    font-size: 1.5em;
+}
+
+.player-status.neutral,
 .player-status.correct,
 .player-status.incorrect {
-    padding: 0.9em 0.75em;
+    padding: 0.4em 0.85em;
     border-radius: var(--phone-radius);
 }
 
+.player-status.neutral {
+    background-color: var(--phone-surface);
+}
+
+/* the outline is what makes these stand out in front of a red or green background */
 .player-status.correct {
-    background-color: #1b7a2f;
+    background-color: var(--result-correct);
+    box-shadow: inset 0 0 0 2px var(--phone-correct);
 }
 
 .player-status.incorrect {
-    background-color: #b91c1c;
+    background-color: var(--result-incorrect);
+    box-shadow: inset 0 0 0 2px var(--phone-incorrect);
+}
+
+.player-status.correct :is(.score-change, .player-status-detail),
+.player-status.incorrect :is(.score-change, .player-status-detail) {
+    color: white;
+}
+
+/* there's nothing else to line up with outside of a game */
+.idle-screen.centered .player-status {
+    text-align: center;
+}
+
+.idle-screen.centered .player-status-text {
+    justify-content: center;
 }
 
 @keyframes status-pop {
@@ -393,26 +541,19 @@ one dark surface, one accent color, and nothing that's only there for decoration
     border-top: 1px solid var(--phone-surface);
 }
 
-#player-score-strip {
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.4em 1.25em;
-    margin-top: 1.5em;
-}
-
-.score-chip {
-    color: var(--phone-muted);
-    font-size: 0.95em;
+/* what someone just won or lost */
+.score-change {
+    flex-shrink: 0;
     white-space: nowrap;
+    animation: fade-in 0.3s ease-out both;
 }
 
-.score-chip .score-text {
-    color: white;
+.score-change.correct {
+    color: var(--phone-correct);
 }
 
-.score-chip.you,
-.score-chip.you .score-text {
-    color: var(--jeopardy-yellow);
+.score-change.incorrect {
+    color: var(--phone-incorrect);
 }
 
 /* full screen menus */

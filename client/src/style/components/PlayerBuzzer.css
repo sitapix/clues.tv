@@ -1,8 +1,23 @@
-/* a long clue takes space from above the buzzer, so that it's always within reach of a thumb */
-.buzzer-screen {
-    flex-direction: column;
-    justify-content: space-between;
+/* the buzzer gets whatever space the clue doesn't need. it's along the bottom, so that it's always within reach of a thumb.
+it can't affect how much space there is, because that's what decides how large it is (see PlayerBuzzer) */
+.buzzer-space {
+    position: relative;
     flex: 1;
+    min-height: 8em;
+}
+
+.buzzer-space .buzzer {
+    position: absolute;
+    right: 0;
+    bottom: 0.6rem;
+    left: 0;
+    height: var(--buzzer-height);
+    width: var(--buzzer-width);
+    margin: 0 auto;
+}
+
+.buzzer.wide {
+    border-radius: 1.5rem;
 }
 
 /* the size doesn't depend on the font size, so that the buzzer doesn't move when it's armed */
@@ -11,8 +26,9 @@
     height: var(--buzzer-size);
     width: var(--buzzer-size);
     margin: 1rem auto;
+    border: 2px solid var(--phone-outline);
     border-radius: 50%;
-    background-color: var(--phone-surface);
+    background-color: var(--buzzer-waiting);
     color: white;
     font-size: 1.35em;
     font-weight: 700;
@@ -28,6 +44,8 @@
 
 .buzzer.armed {
     background-color: #d32020;
+    /* not everyone can see that it turned red */
+    border: 4px solid white;
     box-shadow: 0 0.6rem 0 #8a1010;
     color: white;
     cursor: pointer;
@@ -39,8 +57,15 @@
 
 .buzzer.armed:active,
 .buzzer.buzzed {
+    background-color: #8a1010;
+    border-color: transparent;
     transform: translateY(0.45rem);
-    box-shadow: 0 0.15rem 0 #8a1010;
+    box-shadow: none;
+}
+
+/* a longer word has to fit inside of the same circle */
+.buzzer.buzzed:not(.wide) {
+    font-size: min(2.75em, var(--buzzer-height, 18rem) * 0.18);
 }
 
 /* this one has a lot more to say */

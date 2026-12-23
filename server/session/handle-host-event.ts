@@ -63,7 +63,7 @@ async function handleStartSolo(
     ...[clientID, untrustedPlayerName, untrustedSetup, untrustedCallback]: UntrustedEventArgs<typeof HostSocket.StartSolo>
 ) {
     const callback = typeof untrustedCallback === "function" ? untrustedCallback : () => {};
-    const { numBots, botLevel, preset } = (untrustedSetup ?? {}) as Record<string, unknown>;
+    const { numBots, botLevel, preset, voiceSpeed } = (untrustedSetup ?? {}) as Record<string, unknown>;
 
     if (
         !clientID ||
@@ -91,6 +91,7 @@ async function handleStartSolo(
     const game = createGame(socket, clientID);
     const { session } = game;
     session.isSolo = true;
+    session.voiceSpeed = clampVoiceSpeed(voiceSpeed);
     session.preparation.usePreset(preset);
 
     // this is the only part that could go wrong, so nobody goes anywhere until it's done

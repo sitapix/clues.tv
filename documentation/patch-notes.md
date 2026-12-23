@@ -3,6 +3,21 @@
 
 ## _Unreleased_
 
+### Everything has its place on your phone
+- Your score is always at the top, what's going on is right under it, and everyone else's scores are always along the bottom, in the same order for the whole game
+- The last clue and its answer stay on screen while the next one is being picked. When it's your pick, they're behind the "Last answer" button
+- Green and red only light up for your own answers. Gold is for whoever's turn it is
+- The buzzer gets a white ring when it's live, so you don't have to be able to see that it's red
+- The answer box and "Lock it in" are next to each other, right under the clue, so the keyboard doesn't cover them
+- Clues aren't in all caps on phones anymore, which makes them easier to read
+
+---
+
+### Bots make better mistakes
+- When a bot gets a clue wrong, its answer is more likely to have something to do with the clue. It never gives away the answer to one that's still on the board, or in a later round
+
+---
+
 ### Easier to get around
 - The host's lobby and menu work in a small window. Everything stacks and scrolls instead of shrinking until it's unreadable
 - Join someone else's game by typing its code into the lobby. In a small window, the field is right at the top
@@ -18,7 +33,9 @@
 - New sounds for when the board lights up, when the buzzers open, and for the last five seconds to answer
 - Sounds play without a delay, and they're a lot closer to each other in volume. "Correct" and "wrong" are easier to hear
 - The music and the applause get quieter while the host is talking
+- Solo games have a slider for how fast the host talks, under Menu > Sound. It's remembered for next time
 - Volume sliders for music and sound effects work on iPhones
+- The host says "13th century" for "13th c.", "circa" for "c. 1815", and spells out other abbreviations too
 
 ---
 
@@ -66,7 +83,7 @@
 ### Easier to pick up and play
 - The host lobby walks you through it: scan the code, see who's here, press start. Games can now be started from the host screen
 - The QR code works when the game is hosted on your own computer, instead of sending phones to "localhost"
-- Every phone has a practice buzzer in the lobby that lights up your name on the TV. Picking your first clue comes with a short hint
+- Every phone has a practice buzzer in the lobby that lights up your name on the TV
 - Phones always say what's going on and whose turn it is. The host screen says who's picking the next clue
 - Scanning the QR code only asks for your name, and it's remembered for next time
 - Buzz with the space bar when playing on a computer. Quick wager buttons for min, half, and all in

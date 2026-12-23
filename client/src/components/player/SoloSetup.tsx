@@ -1,5 +1,14 @@
 import { Box, Button, Flex, FormControl, FormLabel, Heading, Input, Stack, Text } from "@chakra-ui/react";
-import { BotLevel, HostSocket, isEnumValue, MAX_BOTS, type SoloSetup as SoloSetupOptions, TriviaGameSettingsPreset, VoiceType } from "jparty-shared";
+import {
+    BotLevel,
+    clampVoiceSpeed,
+    HostSocket,
+    isEnumValue,
+    MAX_BOTS,
+    type SoloSetup as SoloSetupOptions,
+    TriviaGameSettingsPreset,
+    VoiceType
+} from "jparty-shared";
 import { type FormEvent, useEffect, useState } from "react";
 
 import PlayerBackButton from "./PlayerBackButton";
@@ -73,15 +82,20 @@ export default function SoloSetup() {
         localStorage.setItem(LocalStorageKey.PlayerName, playerName.trim());
         localStorage.setItem(LocalStorageKey.SoloSetup, JSON.stringify(setup));
 
-        socket.timeout(START_TIMEOUT_MS).emit(HostSocket.StartSolo, getClientID(), playerName.trim(), setup, (timeoutError: Error | null, success: boolean) => {
-            setIsStarting(false);
-            setDidTimeOut(!!timeoutError);
+        // the host starts talking right away, so this can't wait until the game has started
+        const voiceSpeed = clampVoiceSpeed(parseFloat(localStorage[LocalStorageKey.SoloVoiceSpeed]));
 
-            // if it didn't work out, the server already said why
-            if (!timeoutError && success) {
-                setSettingUpSolo(false);
-            }
-        });
+        socket
+            .timeout(START_TIMEOUT_MS)
+            .emit(HostSocket.StartSolo, getClientID(), playerName.trim(), { ...setup, voiceSpeed }, (timeoutError: Error | null, success: boolean) => {
+                setIsStarting(false);
+                setDidTimeOut(!!timeoutError);
+
+                // if it didn't work out, the server already said why
+                if (!timeoutError && success) {
+                    setSettingUpSolo(false);
+                }
+            });
     };
 
     return (

@@ -171,6 +171,46 @@ describe("clue view", () => {
         assert.ok(!getClueView({ ...session, spotlightResponderID: "" }).canStillBuzz("bob"), "time ran out");
     });
 
+    test("the last clue is only shown while the next one is being picked", () => {
+        const { session } = createSession(SessionState.PromptClueSelection);
+        const clue = session.triviaRound.categories[0].clues[0];
+
+        clue.question = "This is a question";
+        clue.completed = false;
+        assert.ok(!getClueView(session).isLastClue, "a new round, where nothing's been played yet");
+
+        clue.completed = true;
+        assert.ok(getClueView(session).isLastClue);
+        assert.ok(!getClueView({ ...session, sessionState: SessionState.ReadingClue }).isLastClue);
+
+        clue.question = "";
+        assert.ok(!getClueView(session).isLastClue, "someone who just reconnected doesn't know what it said");
+    });
+
+    test("nobody finds out how a score changed until it's revealed", () => {
+        const { session, decide } = createSession(SessionState.WaitingForClueDecision, "ann");
+        const getChange = (sessionState: SessionState, spotlightResponderID = "ann") =>
+            getClueView({ ...session, sessionState, spotlightResponderID }).getScoreChange("ann");
+
+        decide("ann", TriviaClueDecision.Correct);
+        assert.equal(getChange(SessionState.WaitingForClueDecision), 0);
+        assert.equal(getChange(SessionState.ReadingClueDecision), 200);
+        assert.equal(getChange(SessionState.PromptClueSelection, ""), 200);
+
+        decide("ann", TriviaClueDecision.Incorrect);
+        assert.equal(getChange(SessionState.ReadingClueDecision), -200);
+        assert.equal(getChange(SessionState.WaitingForClueDecision, "bob"), -200, "everyone already saw this one");
+
+        decide("ann", TriviaClueDecision.NeedsMoreDetail);
+        assert.equal(getChange(SessionState.ReadingClueDecision), 0);
+
+        // the final decisions are revealed one player at a time
+        session.triviaRound.categories[0].clues[0].bonus = TriviaClueBonus.AllWager;
+        decide("ann", TriviaClueDecision.Correct);
+        assert.equal(getChange(SessionState.ReadingClueDecision, "bob"), 0);
+        assert.equal(getChange(SessionState.ReadingClueDecision, "ann"), 200);
+    });
+
     test("nobody buzzes in for a bonus, or while they're answering", () => {
         const { session } = createSession(SessionState.ClueResponse, "ann");
         assert.ok(!getClueView(session).canStillBuzz("ann"));

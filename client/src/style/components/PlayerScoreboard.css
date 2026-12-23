@@ -54,15 +54,3 @@
 .player-scoreboard-box.you .player-scoreboard-name {
     font-weight: bold;
 }
-
-.score-change {
-    animation: fade-in 0.3s ease-out both;
-}
-
-.score-change.correct {
-    color: var(--phone-correct);
-}
-
-.score-change.incorrect {
-    color: var(--phone-incorrect);
-}

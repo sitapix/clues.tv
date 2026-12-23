@@ -101,10 +101,31 @@ test("a database problem isn't mistaken for a lack of clues", () => {
 });
 
 test("similar answers come from clues that mention the same thing", () => {
-    assert.deepEqual(getSimilarAnswers("Name this incomplete puzzle"), ["INCOMPLETE answer"]);
+    assert.deepEqual(getSimilarAnswers("Name this incomplete puzzle", "both"), ["INCOMPLETE answer"]);
     assert.deepEqual(
-        getSimilarAnswers("Name this incomplete puzzle", answer => answer !== "INCOMPLETE answer"),
+        getSimilarAnswers("Name this incomplete puzzle", "both", answer => answer !== "INCOMPLETE answer"),
         []
     );
-    assert.deepEqual(getSimilarAnswers("Zzzzz"), []);
+    assert.deepEqual(getSimilarAnswers("Zzzzz", "both"), []);
+});
+
+test("similar answers come from the same category if they can", () => {
+    const getClue = (question: string, answer: string) => ({ question, answer, difficulty: DIFFICULTIES[0]!, year: 2020 });
+
+    saveScrapedGames(db, [
+        {
+            categories: [
+                { name: "HOLIDAYS", clues: [getClue("In May, Americans honor this one", "Mothers"), getClue("Thermometers measure temperature", "a fever")] },
+                { name: "THE ELEMENTS", clues: [getClue("It melts at room temperature", "gallium"), getClue("The temperature of mercury", "mercury")] }
+            ],
+            finalClue: undefined
+        }
+    ]);
+
+    // "this one" could be anything, and nobody would guess something that the clue already says
+    const question = "2 elements are liquid at room temperature: mercury & this one";
+    assert.deepEqual(getSimilarAnswers(question, "the elements"), ["gallium"]);
+
+    // if there's nothing like that, anything else that mentions it is fine
+    assert.deepEqual(getSimilarAnswers("A temperature", "both").sort(), ["a fever", "gallium", "mercury"]);
 });

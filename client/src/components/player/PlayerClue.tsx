@@ -1,5 +1,5 @@
-import { Box, Text } from "@chakra-ui/react";
-import { PlayerResponseType, SessionState } from "jparty-shared";
+import { Box, Flex, Text } from "@chakra-ui/react";
+import { PlayerResponseType, SessionState, TriviaClueDecision } from "jparty-shared";
 
 import { formatDollarValueString, formatPlayerName } from "../../misc/client-utils";
 import { useClueView, useSession } from "../../session/session-context";
@@ -7,9 +7,9 @@ import { useClueView, useSession } from "../../session/session-context";
 // the same clue that's on the big screen, so that nobody has to look back and forth
 export default function PlayerClue() {
     const { sessionState, spotlightResponderID, ownPlayerID, isSolo, showCorrectAnswer } = useSession();
-    const { triviaCategory, triviaClue, isPlaying, spotlightResponder, spotlightDecision } = useClueView();
+    const { triviaCategory, triviaClue, isPlaying, isLastClue, spotlightResponder, spotlightDecision, canStillBuzz } = useClueView();
 
-    if (!isPlaying || !triviaCategory || !triviaClue) {
+    if ((!isPlaying && !isLastClue) || !triviaCategory || !triviaClue) {
         return null;
     }
 
@@ -19,25 +19,31 @@ export default function PlayerClue() {
         isSolo &&
         showCorrectAnswer &&
         !!triviaClue.answer &&
-        (isRevealing || sessionState === SessionState.WaitingForClueDecision) &&
-        (triviaClue.isAllPlayClue() || !spotlightResponder || (isRevealing && !!spotlightDecision));
+        (isLastClue || isRevealing || sessionState === SessionState.WaitingForClueDecision) &&
+        (isLastClue || triviaClue.isAllPlayClue() || !spotlightResponder || (isRevealing && !!spotlightDecision));
 
     // everyone answers an all play clue at once, so those are revealed somewhere else
     const isBotAnswering =
-        isSolo && spotlightResponder && spotlightResponderID !== ownPlayerID && !triviaClue.isAllPlayClue() && sessionState >= SessionState.ClueResponse;
-    const botResponse = isBotAnswering && spotlightResponder.responses[PlayerResponseType.Clue];
+        isSolo &&
+        !isLastClue &&
+        spotlightResponder &&
+        spotlightResponderID !== ownPlayerID &&
+        !triviaClue.isAllPlayClue() &&
+        sessionState >= SessionState.ClueResponse;
+
+    // it's about to be listed with everyone else's answers (see PlayerDecisions), unless we're still looking at our buzzer
+    const isListed = isRevealing && !!spotlightDecision && spotlightDecision.decision !== TriviaClueDecision.NeedsMoreDetail && !canStillBuzz(ownPlayerID);
+    const botResponse = isBotAnswering && !isListed && spotlightResponder.responses[PlayerResponseType.Clue];
 
     return (
-        <Box className={`player-clue ${showAnswer ? "revealed" : ""}`}>
-            <Text className={"category-text"}>
-                {triviaCategory.name}
-                {!triviaClue.isWagerClue() && (
-                    <>
-                        {" "}
-                        <span className={"gold-text"}>{formatDollarValueString(triviaClue.value)}</span>
-                    </>
-                )}
-            </Text>
+        <Box className={`player-clue ${showAnswer || isLastClue ? "revealed" : ""} ${isLastClue ? "last" : ""}`}>
+            <Flex className={"player-clue-category category-text"}>
+                <span>
+                    {isLastClue && "Last clue: "}
+                    {triviaCategory.name}
+                </span>
+                {!triviaClue.isWagerClue() && <span className={"gold-text"}>{formatDollarValueString(triviaClue.value)}</span>}
+            </Flex>
 
             {/* we won't know what it says until it's being read */}
             {triviaClue.question && <Text className={"player-clue-question show-text"}>{triviaClue.question}</Text>}

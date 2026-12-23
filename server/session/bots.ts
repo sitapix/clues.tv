@@ -9,8 +9,10 @@ import {
     SessionState,
     SessionTimeoutType,
     type SocketID,
+    type TriviaCategory,
     type TriviaClue,
-    TriviaClueDecision
+    TriviaClueDecision,
+    type TriviaGame
 } from "jparty-shared";
 
 import { BotBrain } from "./bot-brain.js";
@@ -39,6 +41,15 @@ const LATE_GAME_PORTION = 0.25;
 
 // timers can go off a little early, and nobody gets to respond before the window is open
 const WINDOW_OPEN_PAD_MS = 20;
+
+// a wrong guess shouldn't give away the answer to a clue that nobody's played yet, including the ones in later rounds
+export function isSpoiler(game: TriviaGame, currentClue: TriviaClue, response: string) {
+    return game.rounds.some(({ categories }) =>
+        categories.some(({ clues }) =>
+            clues.some(clue => clue !== currentClue && !clue.completed && checkAnswer(clue.question, clue.answer, response) !== TriviaClueDecision.Incorrect)
+        )
+    );
+}
 
 interface PendingAction {
     // what this bot is reacting to. it only gets to react to each prompt once
@@ -306,21 +317,23 @@ export class Bots {
 
         // they might've already started typing before the game was paused
         const plan = this.getBrain(player).getPlan(category, clue);
-        plan.response ??= plan.isCorrect ? getTypedAnswer(clue.answer) : this.chooseWrongAnswer(clue);
+        plan.response ??= plan.isCorrect ? getTypedAnswer(clue.answer) : this.chooseWrongAnswer(category, clue);
 
         return plan.response;
     }
 
     // something that makes sense. if there's nothing that does, they don't say anything
-    private chooseWrongAnswer(clue: TriviaClue) {
+    private chooseWrongAnswer(category: TriviaCategory, clue: TriviaClue) {
         const { session } = this.game;
 
         // someone else might've already tried it
         const previousResponses = Object.values(session.players).map(({ clueDecisionInfo }) => clueDecisionInfo?.response.toLowerCase());
         const isWrong = (answer: string) =>
-            checkAnswer(clue.question, clue.answer, answer) === TriviaClueDecision.Incorrect && !previousResponses.includes(answer.toLowerCase());
+            checkAnswer(clue.question, clue.answer, answer) === TriviaClueDecision.Incorrect &&
+            !previousResponses.includes(answer.toLowerCase()) &&
+            !(session.triviaGame && isSpoiler(session.triviaGame, clue, answer));
 
-        const wrongAnswers = getSimilarAnswers(clue.question, answer => isWrong(getTypedAnswer(answer))).map(getTypedAnswer);
+        const wrongAnswers = getSimilarAnswers(clue.question, category.name, answer => isWrong(getTypedAnswer(answer))).map(getTypedAnswer);
         return wrongAnswers.length ? getRandomChoice(wrongAnswers) : "";
     }
 

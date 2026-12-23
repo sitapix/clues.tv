@@ -1,18 +1,20 @@
 import { Box, Flex, Text } from "@chakra-ui/react";
 import type { Player } from "jparty-shared";
+import { PiCrownSimpleFill } from "react-icons/pi";
 
+import ScoreChange from "./ScoreChange";
 import Signature from "../common/Signature";
-import { formatDollarValueString, formatOrdinal, getPlace } from "../../misc/client-utils";
-import { useSession } from "../../session/session-context";
+import { formatDollarValueString, formatOrdinal, getPlace, getScoreFontSize } from "../../misc/client-utils";
+import { useClueView, useSession } from "../../session/session-context";
 
 interface PlayerHeaderProps {
     player: Player;
-    hidePlace?: boolean;
 }
 
-// a player should never have to go looking for how they're doing
-export default function PlayerHeader({ player, hidePlace }: PlayerHeaderProps) {
+// a player should never have to go looking for how they're doing. this is the only place that shows their own score
+export default function PlayerHeader({ player }: PlayerHeaderProps) {
     const context = useSession();
+    const change = useClueView().getScoreChange(context.ownPlayerID);
 
     const scores = Object.values(context.sessionPlayers).map(sessionPlayer => sessionPlayer.score);
     const place = getPlace(player.score, scores);
@@ -26,14 +28,24 @@ export default function PlayerHeader({ player, hidePlace }: PlayerHeaderProps) {
             </Box>
 
             <Box textAlign={"left"} lineHeight={1.15} whiteSpace={"nowrap"} aria-label={"Your score"} role={"group"}>
-                <Text className={"score-text"} fontSize={"1.6em"}>
+                <Text className={`score-text ${player.score < 0 ? "in-debt" : ""}`} fontSize={getScoreFontSize(player.score, 1.6)}>
                     {formatDollarValueString(player.score)}
                 </Text>
-                {!hidePlace && scores.length > 1 && (
-                    <Text className={"muted-text"} fontSize={"0.85em"}>
-                        {isTied ? "Tied for " : ""}
-                        {formatOrdinal(place)} of {scores.length}
-                    </Text>
+                {(change !== 0 || scores.length > 1) && (
+                    <Flex className={"player-header-place"}>
+                        {change !== 0 && <ScoreChange change={change} />}
+                        {scores.length > 1 && (
+                            <>
+                                {place === 1 && player.score > 0 && <PiCrownSimpleFill className={"crown"} aria-hidden />}
+                                <span>
+                                    {/* there isn't enough room for all of it */}
+                                    {isTied && !change ? "Tied for " : ""}
+                                    {formatOrdinal(place)}
+                                    {isTied && !change ? "" : ` of ${scores.length}`}
+                                </span>
+                            </>
+                        )}
+                    </Flex>
                 )}
             </Box>
         </Flex>

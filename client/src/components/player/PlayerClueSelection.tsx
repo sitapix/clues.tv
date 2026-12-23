@@ -1,9 +1,9 @@
-import { Box, Flex, Heading, Text } from "@chakra-ui/react";
+import { Box, Flex, Text } from "@chakra-ui/react";
 import { PlayerSocket, type TriviaCategory, type TriviaClue } from "jparty-shared";
 
 import PlayerDecisions from "./PlayerDecisions";
+import PlayerStatus from "./PlayerStatus";
 import { formatDollarValueString } from "../../misc/client-utils";
-import { Hint, markLearned, useHint } from "../../misc/hints";
 import { socket } from "../../misc/socket";
 import { useSession } from "../../session/session-context";
 
@@ -13,19 +13,15 @@ import "../../style/components/PlayerClueSelection.css";
 export default function PlayerClueSelection() {
     const context = useSession();
 
-    const showHint = useHint(Hint.PickClue);
-
     const emitSelectClue = (categoryIndex: number, clueIndex: number) => {
         socket.emit(PlayerSocket.SelectClue, categoryIndex, clueIndex);
-        markLearned(Hint.PickClue);
     };
 
     return (
-        <Box>
-            <Heading fontSize={"1.6em"} className={"title-text"}>
-                Your pick!
-            </Heading>
-            {showHint && <Text className={"muted-text"}>Tap an amount. Bigger is harder</Text>}
+        <Flex className={"clue-selection"}>
+            <PlayerStatus status={{ title: "Your pick!" }}>
+                <PlayerDecisions collapsed />
+            </PlayerStatus>
 
             {context.triviaRound?.categories.map(
                 (triviaCategory: TriviaCategory, categoryIndex: number) =>
@@ -39,7 +35,7 @@ export default function PlayerClueSelection() {
                         >
                             <Text className={"clue-selection-category-name"}>{triviaCategory.name}</Text>
 
-                            <Flex gap={"0.35em"}>
+                            <Flex className={"clue-selection-values"}>
                                 {triviaCategory.clues.map((clue: TriviaClue, clueIndex: number) => (
                                     <button
                                         type={"button"}
@@ -57,8 +53,6 @@ export default function PlayerClueSelection() {
                         </Box>
                     )
             )}
-
-            <PlayerDecisions collapsed />
-        </Box>
+        </Flex>
     );
 }

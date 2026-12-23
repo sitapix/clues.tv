@@ -1,4 +1,4 @@
-import { Box, Button, Heading, Stack, Text } from "@chakra-ui/react";
+import { Button, Flex, Heading, Stack, Text } from "@chakra-ui/react";
 import {
     FinalRevealStage,
     HostSocket,
@@ -16,20 +16,14 @@ import { isMobile } from "react-device-detect";
 import PlayerClue from "./PlayerClue";
 import PlayerDecisions from "./PlayerDecisions";
 import PlayerPracticeBuzzer from "./PlayerPracticeBuzzer";
-import PlayerScoreboard, { MAX_COMPACT_SCOREBOARD_PLAYERS } from "./PlayerScoreboard";
-import PlayerScoreStrip from "./PlayerScoreStrip";
+import PlayerScoreboard from "./PlayerScoreboard";
+import PlayerStatus, { type PlayerStatusInfo } from "./PlayerStatus";
 import { formatDollarValueString, formatOrdinal, formatPlayerName, getPlace } from "../../misc/client-utils";
 import { socket } from "../../misc/socket";
 import { SESSION_ANNOUNCEMENT_MESSAGES } from "../../misc/ui-constants";
 import { canKeepScreenAwake } from "../../misc/wake-lock";
 import { useClueView, useSession } from "../../session/session-context";
 import { setSettingUpSolo } from "../../session/session-store";
-
-interface PlayerStatus {
-    title: string;
-    detail?: string | undefined;
-    tone?: "correct" | "incorrect";
-}
 
 interface PlayerIdleProps {
     player: Player;
@@ -44,7 +38,7 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
     const player = context.sessionPlayers[context.ownPlayerID] || initialPlayer;
     const { announcement, isSolo } = context;
     const isAlone = Object.keys(context.sessionPlayers).length === 1;
-    const { triviaClue, isPlaying, spotlightResponder, getDecision } = useClueView();
+    const { triviaClue, spotlightResponder, getDecision } = useClueView();
     const [isLoading, setIsLoading] = useState(false);
 
     const isLobby = context.sessionState === SessionState.Lobby;
@@ -64,7 +58,7 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
     };
 
     // a player who isn't being asked to do anything should still be able to tell what's going on
-    const getStatus = (): PlayerStatus => {
+    const getStatus = (): PlayerStatusInfo => {
         const players = Object.values(context.sessionPlayers);
         const isSpotlight = context.spotlightResponderID === context.ownPlayerID;
         const spotlightName = spotlightResponder && formatPlayerName(spotlightResponder.name);
@@ -178,7 +172,7 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
                 const response = player.responses[PlayerResponseType.Clue];
 
                 return {
-                    title: didRespond || !spotlightName ? "Is it right?" : `Checking ${spotlightName}'s answer…`,
+                    title: didRespond || !spotlightName ? "Is it right?" : `Is ${spotlightName} right?`,
                     detail: didRespond && response ? `You said "${response}"` : undefined
                 };
             }
@@ -196,7 +190,7 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
                     }
 
                     if (playAlongNames.length) {
-                        return { title: `${playAlongNames.join(", ")} got it too`, detail: "Just for pride" };
+                        return { title: `${playAlongNames.join(", ")} got it too`, detail: "Just for pride", tone: "neutral" };
                     }
 
                     const didAnyoneAnswer = players.some(getDecision);
@@ -206,20 +200,20 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
                     }
 
                     const isAllPlay = triviaClue?.bonus === TriviaClueBonus.AllPlay;
-                    return { title: isAllPlay ? "Here's how everyone did" : didAnyoneAnswer ? "Nobody got it" : "No one buzzed in" };
+                    return { title: isAllPlay ? "Here's how everyone did" : didAnyoneAnswer ? "Nobody got it" : "No one buzzed in", tone: "neutral" };
                 }
 
-                const value = formatDollarValueString(shownInfo.clueValue);
-
-                // a big splash of color always means that something happened to you. for anyone else, it's enough to see their score change
+                // a big splash of color always means that something happened to you
                 switch (shownInfo.decision) {
                     case TriviaClueDecision.Correct:
-                        return isOwnDecision ? { title: "Correct!", detail: `+${value}`, tone: "correct" } : { title: `${spotlightName} got it!` };
+                        return isOwnDecision
+                            ? { title: "Correct!", change: shownInfo.clueValue, tone: "correct" }
+                            : { title: `${spotlightName} got it!`, change: shownInfo.clueValue, tone: "neutral" };
                     case TriviaClueDecision.Incorrect:
                         // a wrong answer doesn't always cost anything
                         return isOwnDecision
-                            ? { title: "Not quite", detail: shownInfo.clueValue ? `-${value}` : undefined, tone: "incorrect" }
-                            : { title: `${spotlightName} missed it` };
+                            ? { title: "Not quite", change: -shownInfo.clueValue, tone: "incorrect" }
+                            : { title: `${spotlightName} missed it`, change: -shownInfo.clueValue, tone: "neutral" };
                     default:
                         return isOwnDecision ? { title: "Be more specific", detail: "Get ready to answer again" } : { title: `${spotlightName} is answering` };
                 }
@@ -245,69 +239,52 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
         }
     };
 
-    const status = getStatus();
-
-    const isCrowded = isPlaying && Object.keys(context.sessionPlayers).length > MAX_COMPACT_SCOREBOARD_PLAYERS;
-
     return (
-        <Stack direction={"column"} gap={"1em"}>
+        <Flex className={`idle-screen ${isLobby || context.sessionState === SessionState.GameOver ? "centered" : ""}`}>
+            {isLobby && (
+                <Heading fontSize={"3em"} className={"logo-text"} marginBottom={"0.25em"}>
+                    jparty!
+                </Heading>
+            )}
+
+            <PlayerStatus status={getStatus()} />
             <PlayerClue />
 
-            <Box>
-                {isLobby && (
-                    <Heading fontSize={"3em"} className={"logo-text"} marginBottom={"0.25em"}>
-                        jparty!
-                    </Heading>
-                )}
+            {isLobby && (
+                <Stack direction={"column"} marginTop={"1em"} gap={"0.75em"}>
+                    {promptStartGame && (
+                        <Button onClick={emitStartGame} isLoading={isLoading} loadingText={"Starting"} className={"primary-button"} size={"lg"}>
+                            Start game
+                        </Button>
+                    )}
 
-                <Box role={"status"} key={`${status.title}-${status.detail}`} className={`player-status ${status.tone || ""}`}>
-                    <Text className={"title-text"} fontSize={"1.75em"} lineHeight={1.2} overflowWrap={"anywhere"}>
-                        {status.title}
-                    </Text>
-                    {status.detail && (
-                        <Text className={status.tone ? "score-text" : "muted-text"} fontSize={status.tone ? "1.75em" : "1em"} overflowWrap={"anywhere"}>
-                            {status.detail}
+                    <PlayerPracticeBuzzer />
+
+                    <Button onClick={() => setIsEditingSignature(true)} className={"secondary-button"}>
+                        {player.signatureImageBase64 ? "Edit your signature" : "Draw your signature"}
+                    </Button>
+
+                    {isMobile && !canKeepScreenAwake && (
+                        <Text className={"muted-text"} fontSize={"0.9em"}>
+                            Turn off auto-lock in your phone's settings so it stays awake
                         </Text>
                     )}
-                </Box>
+                </Stack>
+            )}
 
-                {isLobby && (
-                    <Stack direction={"column"} marginTop={"1em"} gap={"0.75em"}>
-                        {promptStartGame && (
-                            <Button onClick={emitStartGame} isLoading={isLoading} loadingText={"Starting"} className={"primary-button"} size={"lg"}>
-                                Start game
-                            </Button>
-                        )}
+            {isSolo && context.sessionState === SessionState.GameOver && (
+                <Stack direction={"column"} marginTop={"1em"} gap={"0.75em"}>
+                    <Button onClick={() => socket.emit(HostSocket.PlayAgain)} className={"primary-button"} size={"lg"}>
+                        Play again
+                    </Button>
+                    <Button onClick={() => setSettingUpSolo(true)} className={"secondary-button"}>
+                        Change the bots or the game
+                    </Button>
+                </Stack>
+            )}
 
-                        <PlayerPracticeBuzzer />
-
-                        <Button onClick={() => setIsEditingSignature(true)} className={"secondary-button"}>
-                            {player.signatureImageBase64 ? "Edit your signature" : "Draw your signature"}
-                        </Button>
-
-                        {isMobile && !canKeepScreenAwake && (
-                            <Text className={"muted-text"} fontSize={"0.9em"}>
-                                Turn off auto-lock in your phone's settings so it stays awake
-                            </Text>
-                        )}
-                    </Stack>
-                )}
-
-                {isSolo && context.sessionState === SessionState.GameOver && (
-                    <Stack direction={"column"} marginTop={"1em"} gap={"0.75em"}>
-                        <Button onClick={() => socket.emit(HostSocket.PlayAgain)} className={"primary-button"} size={"lg"}>
-                            Play again
-                        </Button>
-                        <Button onClick={() => setSettingUpSolo(true)} className={"secondary-button"}>
-                            Change the bots or the game
-                        </Button>
-                    </Stack>
-                )}
-
-                {/* everyone who's here is already on the big screen, and there's no competition to keep track of when playing alone */}
-                {!isLobby && !isAlone && (isCrowded ? <PlayerScoreStrip /> : <PlayerScoreboard />)}
-                <PlayerDecisions collapsed={isCrowded} />
-            </Box>
-        </Stack>
+            <PlayerDecisions />
+            {context.sessionState === SessionState.GameOver && !isAlone && <PlayerScoreboard />}
+        </Flex>
     );
 }

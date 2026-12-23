@@ -65,10 +65,41 @@ export function VolumeSlider({ label, volumeType, onChangeEnd }: VolumeSliderPro
     );
 }
 
+interface VoiceSpeedSliderProps {
+    onSelect?: (voiceSpeed: number) => void;
+}
+
+export function VoiceSpeedSlider({ onSelect }: VoiceSpeedSliderProps) {
+    const { voiceSpeed, isSpectator } = useSession();
+    const [position, setPosition] = useState(voiceSpeedToSliderPosition(voiceSpeed));
+
+    useEffect(() => {
+        setPosition(currentPosition => (sliderPositionToVoiceSpeed(currentPosition) === voiceSpeed ? currentPosition : voiceSpeedToSliderPosition(voiceSpeed)));
+    }, [voiceSpeed]);
+
+    const selectVoiceSpeed = (sliderPosition: number) => {
+        const newVoiceSpeed = sliderPositionToVoiceSpeed(sliderPosition);
+        socket.emit(HostSocket.UpdateVoiceSpeed, newVoiceSpeed);
+        onSelect?.(newVoiceSpeed);
+    };
+
+    return (
+        <SettingSlider
+            label={"Talking speed"}
+            value={position}
+            displayValue={`${sliderPositionToVoiceSpeed(position)}x`}
+            max={VOICE_SPEED_SLIDER_MAX}
+            step={VOICE_SPEED_SLIDER_STEP}
+            isDisabled={isSpectator}
+            onChange={setPosition}
+            onChangeEnd={selectVoiceSpeed}
+        />
+    );
+}
+
 export default function HostSoundSettings() {
     const context = useSession();
     const { voiceType, voiceSpeed, modernVoicesDisabled } = context;
-    const [voiceSpeedPosition, setVoiceSpeedPosition] = useState(voiceSpeedToSliderPosition(voiceSpeed));
     const [classicVoiceURI, setClassicVoiceURI] = useState(getClassicVoiceOverrideURI());
     const [classicVoices, setClassicVoices] = useState(getAvailableClassicVoices());
 
@@ -78,12 +109,6 @@ export default function HostSoundSettings() {
     // the server only reads out lines that belong to a game, so these can't be heard ahead of time
     const isStreamed = (type: VoiceType) => !modernVoicesDisabled && (type === VoiceType.ModernMasculine || type === VoiceType.ModernFeminine);
     const isModernVoice = isStreamed(voiceType);
-
-    useEffect(() => {
-        setVoiceSpeedPosition(currentPosition =>
-            sliderPositionToVoiceSpeed(currentPosition) === voiceSpeed ? currentPosition : voiceSpeedToSliderPosition(voiceSpeed)
-        );
-    }, [voiceSpeed]);
 
     // speech synthesis voices can load in asynchronously after the page does
     useEffect(() => {
@@ -99,7 +124,7 @@ export default function HostSoundSettings() {
         return () => window.speechSynthesis.removeEventListener("voiceschanged", handleVoicesChanged);
     }, []);
 
-    const attemptPreviewVoice = (previewVoiceType: VoiceType = voiceType, previewVoiceSpeed: number = sliderPositionToVoiceSpeed(voiceSpeedPosition)) => {
+    const attemptPreviewVoice = (previewVoiceType: VoiceType = voiceType, previewVoiceSpeed: number = voiceSpeed) => {
         if (canPreview && !isStreamed(previewVoiceType)) {
             previewVoice(previewVoiceType, previewVoiceSpeed);
         }
@@ -159,12 +184,6 @@ export default function HostSoundSettings() {
         attemptPreviewVoice(newVoiceType);
     };
 
-    const selectVoiceSpeed = (sliderPosition: number) => {
-        const newVoiceSpeed = sliderPositionToVoiceSpeed(sliderPosition);
-        socket.emit(HostSocket.UpdateVoiceSpeed, newVoiceSpeed);
-        attemptPreviewVoice(voiceType, newVoiceSpeed);
-    };
-
     return (
         <Box className={"setting-columns"}>
             <Box className={"setting-group"}>
@@ -188,16 +207,7 @@ export default function HostSoundSettings() {
                     </Select>
                 </Box>
 
-                <SettingSlider
-                    label={"Talking speed"}
-                    value={voiceSpeedPosition}
-                    displayValue={`${sliderPositionToVoiceSpeed(voiceSpeedPosition)}x`}
-                    max={VOICE_SPEED_SLIDER_MAX}
-                    step={VOICE_SPEED_SLIDER_STEP}
-                    isDisabled={context.isSpectator}
-                    onChange={setVoiceSpeedPosition}
-                    onChangeEnd={selectVoiceSpeed}
-                />
+                <VoiceSpeedSlider onSelect={newVoiceSpeed => attemptPreviewVoice(voiceType, newVoiceSpeed)} />
 
                 {canPreview && !isModernVoice && (
                     <Button onClick={() => attemptPreviewVoice()} className={"secondary-button"} leftIcon={<GoPlay size={"1.2em"} />} width={"100%"}>
