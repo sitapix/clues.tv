@@ -227,7 +227,7 @@ export function selectClueYearRange(minClueYear: number, maxClueYear: number) {
     notifyIfChanged();
 }
 
-export function shuffleGamePreview() {
+export function retryGamePreview() {
     socket.emit(HostSocket.GenerateGamePreview);
     builder.update({ gamePreviewCategoryNames: undefined });
     notifyIfChanged();

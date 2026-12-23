@@ -3,6 +3,7 @@ import { PlayerSocket } from "jparty-shared";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { isMobile } from "react-device-detect";
 
+import PlayerBackButton from "./PlayerBackButton";
 import { getClientID, joinSessionName } from "../../misc/client-utils";
 import { emitLeaveSession } from "../../misc/leave-session";
 import { isQAPlayer, qaPlayerName, qaSessionName } from "../../misc/qa-dashboard";
@@ -85,6 +86,8 @@ export default function PlayerLobby() {
 
     return (
         <Box>
+            {!isMobile && <PlayerBackButton label={"Host a game"} onClick={switchToHost} />}
+
             <Heading fontSize={"3em"} className={"logo-text"}>
                 jparty!
             </Heading>
@@ -159,17 +162,11 @@ export default function PlayerLobby() {
                 </Box>
             )}
 
-            <Box className={"muted-text"} marginTop={"1.5em"} fontSize={"0.9em"}>
-                {isMobile ? (
-                    <Text>
-                        Playing with friends? Open <b>{window.location.host}</b> on a computer or TV to host a game
-                    </Text>
-                ) : (
-                    <Button onClick={switchToHost} variant={"link"} className={"link-button"}>
-                        Host a game on this computer instead
-                    </Button>
-                )}
-            </Box>
+            {isMobile && (
+                <Text className={"muted-text"} marginTop={"1.5em"} fontSize={"0.9em"}>
+                    Playing with friends? Open <b>{window.location.host}</b> on a computer or TV to host a game
+                </Text>
+            )}
         </Box>
     );
 }

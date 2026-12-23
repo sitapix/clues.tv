@@ -1,6 +1,6 @@
 import { Box, Link, Text } from "@chakra-ui/react";
 
-import { JARCHIVE_LINK, SOURCE_CODE_LINK } from "../../misc/ui-constants";
+import { JARCHIVE_LINK, PATCH_NOTES_LINK, SOURCE_CODE_LINK } from "../../misc/ui-constants";
 
 interface Credit {
     label: string;
@@ -53,6 +53,9 @@ export default function MenuPanel_Credits() {
             </Text>
             <Link href={SOURCE_CODE_LINK} isExternal display={"inline-block"} textDecoration={"underline"} padding={"0.6em 0"}>
                 Source code
+            </Link>
+            <Link href={PATCH_NOTES_LINK} isExternal display={"inline-block"} textDecoration={"underline"} padding={"0.6em 0"} marginLeft={"1.5em"}>
+                Patch notes
             </Link>
         </Box>
     );

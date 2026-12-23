@@ -48,7 +48,11 @@ export const AudioType = {
     IncorrectDecision: 12,
     ClueSelected: 13,
     FoundWagerBonus: 14,
-    AllWagerCategoryRevealed: 15
+    AllWagerCategoryRevealed: 15,
+    // the server never asks for these. whichever screen makes the noise already knows when it's time
+    BuzzersOpen: 16,
+    CountdownTick: 17,
+    BoardFill: 18
 } as const;
 
 export type AudioType = (typeof AudioType)[keyof typeof AudioType];

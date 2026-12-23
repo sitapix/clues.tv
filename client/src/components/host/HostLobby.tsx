@@ -1,6 +1,16 @@
-import { CloseIcon, ExternalLinkIcon, RepeatIcon } from "@chakra-ui/icons";
-import { Box, Button, Center, Flex, Heading, IconButton, Input, Link, Stack, Text } from "@chakra-ui/react";
-import { BotLevel, getSortedSessionPlayers, HostServerSocket, HostSocket, MAX_BOTS, type Player, type SocketID, TriviaGameSettingsPreset } from "jparty-shared";
+import { CloseIcon } from "@chakra-ui/icons";
+import { Box, Button, Center, Flex, Heading, IconButton, Input, Stack, Text } from "@chakra-ui/react";
+import {
+    BotLevel,
+    getPresetGameSettings,
+    getSortedSessionPlayers,
+    HostServerSocket,
+    HostSocket,
+    MAX_BOTS,
+    type Player,
+    type SocketID,
+    TriviaGameSettingsPreset
+} from "jparty-shared";
 import { QRCodeSVG } from "qrcode.react";
 import { type FormEvent, useEffect, useState } from "react";
 
@@ -9,10 +19,10 @@ import Signature from "../common/Signature";
 import { formatPlayerName, getClientID } from "../../misc/client-utils";
 import { emitLeaveSession } from "../../misc/leave-session";
 import { socket } from "../../misc/socket";
-import { LocalStorageKey, PATCH_NOTES_LINK } from "../../misc/ui-constants";
+import { LocalStorageKey } from "../../misc/ui-constants";
 import { onServerEvent } from "../../session/server-events";
 import { useSession } from "../../session/session-context";
-import { selectClueYearRange, selectGameSettingsPreset, setSettingUpSolo, shuffleGamePreview } from "../../session/session-store";
+import { selectClueYearRange, selectGameSettingsPreset, setSettingUpSolo, retryGamePreview } from "../../session/session-store";
 
 import "../../style/components/HostLobby.css";
 
@@ -54,6 +64,95 @@ function JoinedPlayerBox(player: Player, numPracticeBuzzes = 0, onRemove?: () =>
     );
 }
 
+function BlankBoard({ preset }: { preset: TriviaGameSettingsPreset }) {
+    const round = getPresetGameSettings(preset).roundSettings[0];
+    if (!round) {
+        return null;
+    }
+
+    const { numCategories, numClues, clueValueStep } = round;
+
+    return (
+        <Box
+            id={"blank-board"}
+            role={"img"}
+            aria-label={`${numCategories} categories with ${numClues} clues each`}
+            style={{ gridTemplateColumns: `repeat(${numCategories}, minmax(0, 1fr))` }}
+        >
+            {Array.from({ length: numCategories * (numClues + 1) }, (_, index) => {
+                const row = Math.floor(index / numCategories);
+
+                return (
+                    // biome-ignore lint/suspicious/noArrayIndexKey: these never change order
+                    <Center key={index} className={"screen"}>
+                        {row > 0 && <span className={"dollar-value score-text"}>${row * clueValueStep}</span>}
+                    </Center>
+                );
+            })}
+        </Box>
+    );
+}
+
+interface JoinFormProps {
+    ownSessionName: string;
+    endsGameForOthers: boolean;
+    onCancel?: () => void;
+}
+
+// for anyone who ended up here with someone else's game code
+function JoinForm({ ownSessionName, endsGameForOthers, onCancel }: JoinFormProps) {
+    const [sessionName, setSessionName] = useState("");
+    const code = sessionName.trim();
+    const canJoin = !!code && code.toLowerCase() !== ownSessionName.toLowerCase();
+
+    const joinAsPlayer = (e: FormEvent) => {
+        e.preventDefault();
+
+        if (!canJoin) {
+            return;
+        }
+
+        // the same thing that a QR code does. all that's left to ask for is their name
+        localStorage.setItem(LocalStorageKey.IsPlayer, "true");
+        history.replaceState(null, "", `/?join=${encodeURIComponent(code)}`);
+        emitLeaveSession(false);
+    };
+
+    return (
+        <form onSubmit={joinAsPlayer}>
+            <Stack direction={"row"} alignItems={"center"} justifyContent={"center"}>
+                <Input
+                    aria-label={"Code of the game to join"}
+                    placeholder={"Have a game code?"}
+                    value={sessionName}
+                    onChange={e => setSessionName(e.target.value)}
+                    autoFocus={!!onCancel}
+                    autoCapitalize={"characters"}
+                    autoComplete={"off"}
+                    autoCorrect={"off"}
+                    spellCheck={false}
+                    enterKeyHint={"go"}
+                    size={"sm"}
+                    width={"12em"}
+                />
+                <Button type={"submit"} isDisabled={!canJoin} className={"primary-button"} size={"sm"}>
+                    Join
+                </Button>
+                {onCancel && (
+                    <Button onClick={onCancel} size={"sm"} className={"footer-button"}>
+                        Cancel
+                    </Button>
+                )}
+            </Stack>
+            {endsGameForOthers && code && (
+                <Text color={"white"} marginTop={"0.5em"}>
+                    Joining closes your own game for everyone who's in it
+                </Text>
+            )}
+        </form>
+    );
+}
+
 interface HostLobbyProps {
     openCustomGameMenu: () => void;
 }
@@ -64,7 +163,7 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
     const [isSpectateOpen, setIsSpectateOpen] = useState(false);
     const [spectateSessionName, setSpectateSessionName] = useState("");
     const [isStarting, setIsStarting] = useState(false);
-    const [isConfirmingSwitch, setIsConfirmingSwitch] = useState(false);
+    const [isJoinOpen, setIsJoinOpen] = useState(false);
     const [numPracticeBuzzes, setNumPracticeBuzzes] = useState<Record<SocketID, number>>({});
 
     useEffect(() => {
@@ -102,11 +201,6 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
         socket.timeout(START_GAME_TIMEOUT_MS).emit(HostSocket.StartGame, () => setIsStarting(false));
     };
 
-    const switchToPlayer = () => {
-        localStorage.setItem(LocalStorageKey.IsPlayer, "true");
-        emitLeaveSession(false);
-    };
-
     const sortedSessionPlayers = getSortedSessionPlayers(context.sessionPlayers);
 
     const numPlayers = Object.values(context.sessionPlayers).filter(player => player.connected).length;
@@ -137,6 +231,11 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
                 <Text className={"title-text"} fontSize={"1.4em"}>
                     A free couch co-op Jeopardy! game
                 </Text>
+            </Box>
+
+            {/* a small window could belong to a tablet or a laptop that's here to join, and the footer is a long way down */}
+            <Box id={"lobby-join-instead"}>
+                <JoinForm ownSessionName={context.sessionName} endsGameForOthers={endsGameForOthers} />
             </Box>
 
             <Box id={"lobby-columns"}>
@@ -267,42 +366,19 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
                                 onChangeEnd={selectClueYearRange}
                             />
 
-                            <Flex className={"setting-row"} alignItems={"center"} marginBottom={"0.5em"}>
-                                <Text className={"setting-name"}>First categories</Text>
-                                {!context.isSpectator && (
-                                    <Button
-                                        isDisabled={!gamePreviewCategoryNames}
-                                        onClick={shuffleGamePreview}
-                                        leftIcon={<RepeatIcon />}
-                                        className={"quiet-button"}
-                                        size={"sm"}
-                                    >
-                                        Shuffle
-                                    </Button>
-                                )}
-                            </Flex>
-
+                            {/* the categories are a surprise, so this only shows how large the board is */}
                             <Box id={"game-preview-box"} aria-live={"polite"}>
-                                {!gamePreviewCategoryNames ? (
-                                    <Center height={"100%"}>
-                                        <Text className={"muted-text"}>Picking categories...</Text>
-                                    </Center>
-                                ) : !gamePreviewCategoryNames.length ? (
-                                    <Center height={"100%"}>
-                                        <Text className={"muted-text"}>Couldn't find any categories. Shuffle to try again, or use a wider range of years</Text>
+                                {gamePreviewCategoryNames?.length === 0 ? (
+                                    <Center height={"100%"} flexDirection={"column"} gap={"0.75em"}>
+                                        <Text className={"muted-text"}>Couldn't find enough clues. Try again, or use a wider range of years</Text>
+                                        {!context.isSpectator && (
+                                            <Button onClick={retryGamePreview} className={"secondary-button"}>
+                                                Try again
+                                            </Button>
+                                        )}
                                     </Center>
                                 ) : (
-                                    <Box id={"game-preview-categories"}>
-                                        {gamePreviewCategoryNames.map((categoryName, index) => (
-                                            <Center
-                                                // biome-ignore lint/suspicious/noArrayIndexKey: two categories could have the same name, and they never change order
-                                                key={`game-preview-category-${index}`}
-                                                className={"screen category-text"}
-                                            >
-                                                <Text noOfLines={3}>{categoryName}</Text>
-                                            </Center>
-                                        ))}
-                                    </Box>
+                                    <BlankBoard preset={gameSettingsPreset} />
                                 )}
                             </Box>
                         </>
@@ -329,36 +405,27 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
                             <Button type={"submit"} isDisabled={!spectateSessionName.trim()} className={"primary-button"} size={"sm"}>
                                 Watch
                             </Button>
-                            <Button onClick={() => setIsSpectateOpen(false)} size={"sm"} variant={"link"} color={"white"}>
+                            <Button onClick={() => setIsSpectateOpen(false)} size={"sm"} className={"footer-button"}>
                                 Cancel
                             </Button>
                             {endsGameForOthers && <Text>This closes your own game for everyone who joined</Text>}
                         </Stack>
                     </form>
                 ) : (
-                    <Button onClick={() => setIsSpectateOpen(true)} variant={"link"} color={"white"}>
+                    <Button onClick={() => setIsSpectateOpen(true)} size={"sm"} className={"footer-button"}>
                         Watch another game
                     </Button>
                 )}
 
-                {isConfirmingSwitch && endsGameForOthers ? (
-                    <Stack direction={"row"} alignItems={"center"}>
-                        <Text>This closes the game for everyone who joined</Text>
-                        <Button onClick={switchToPlayer} className={"danger-button"} size={"sm"}>
-                            Close it
+                <Box className={"wide-only"}>
+                    {isJoinOpen ? (
+                        <JoinForm ownSessionName={context.sessionName} endsGameForOthers={endsGameForOthers} onCancel={() => setIsJoinOpen(false)} />
+                    ) : (
+                        <Button onClick={() => setIsJoinOpen(true)} size={"sm"} className={"footer-button"}>
+                            Join a game on this computer
                         </Button>
-                        <Button onClick={() => setIsConfirmingSwitch(false)} size={"sm"} variant={"link"} color={"white"}>
-                            Cancel
-                        </Button>
-                    </Stack>
-                ) : (
-                    <Button onClick={() => (endsGameForOthers ? setIsConfirmingSwitch(true) : switchToPlayer())} variant={"link"} color={"white"}>
-                        Use this computer as a player
-                    </Button>
-                )}
-                <Link href={PATCH_NOTES_LINK} isExternal fontWeight={"semibold"}>
-                    Patch notes <ExternalLinkIcon marginX={"2px"} />
-                </Link>
+                    )}
+                </Box>
             </Box>
         </Box>
     );

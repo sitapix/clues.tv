@@ -56,7 +56,7 @@ export default function HostMenu({ section, setSection }: HostMenuProps) {
     return (
         <>
             {/* the menu should always be within reach without getting in the way. the top of the screen belongs to the board while a game is in progress */}
-            <Flex id={"host-buttons"} className={isLobby ? "in-lobby" : ""} zIndex={context.debugMode ? Layer.Fixed : Layer.Middle}>
+            <Flex id={"host-buttons"} className={isLobby ? "in-lobby" : ""} zIndex={context.debugMode && section === undefined ? Layer.Fixed : Layer.Middle}>
                 {isLobby && canUseFullscreen && !isFullscreen && (
                     <Button onClick={toggleFullscreen} leftIcon={<GoScreenFull size={"1.2em"} />}>
                         Fullscreen

@@ -40,11 +40,12 @@ export default function PlayerMenu() {
 
     return (
         <>
-            <Button onClick={onOpen} zIndex={zIndex} className={"menu-button"}>
+            <Button onClick={onOpen} zIndex={zIndex} className={"menu-button"} width={"4.75rem"}>
                 Menu
             </Button>
 
-            <Tabs index={tabIndex} onChange={setTabIndex} variant={"unstyled"} isLazy>
+            {/* this is empty until the menu opens, so it shouldn't take up any space next to the button */}
+            <Tabs index={tabIndex} onChange={setTabIndex} variant={"unstyled"} isLazy position={"absolute"}>
                 <PlayerSheet
                     label={"Menu"}
                     isOpen={isOpen}

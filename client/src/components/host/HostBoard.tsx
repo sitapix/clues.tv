@@ -14,6 +14,7 @@ import "../../style/components/HostBoard.css";
 // leaves enough room below the board to say whose turn it is, and how everyone is doing
 const BOARD_FOOTER_HEIGHT = "6em";
 
+// the board fill sound effect has a note for each of these. see make-sounds.mjs
 const NUM_FILL_BURSTS = 7;
 const FILL_BURST_INTERVAL_MS = 220;
 

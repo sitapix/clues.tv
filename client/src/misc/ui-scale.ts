@@ -8,11 +8,28 @@ export const MAX_UI_SCALE = 150;
 const BIG_SCREEN_WIDTH_REM = 80;
 const BIG_SCREEN_HEIGHT_REM = 45;
 
+// a window this small is on a phone or off to the side of a desktop. scaling down to fit would make everything unreadable, so anything that's able
+// to scroll does that instead. the stylesheets for the lobby and the menu use the same query
+const COMPACT_SCREEN_QUERY = "(max-width: 880px), (max-height: 480px)";
+
 let isBigScreen = false;
+let canScroll = false;
 
 export function setIsBigScreen(isBig: boolean) {
     isBigScreen = isBig;
     applyUIScale();
+}
+
+// the lobby and the menu can scroll. the board can't, so it always has to fit
+export function setCanScroll(canScrollNow: boolean) {
+    canScroll = canScrollNow;
+    applyUIScale();
+}
+
+export function watchScreenSize() {
+    const compactScreen = window.matchMedia(COMPACT_SCREEN_QUERY);
+    compactScreen.addEventListener("change", applyUIScale);
+    return () => compactScreen.removeEventListener("change", applyUIScale);
 }
 
 const getStorageKey = () => (isBigScreen ? LocalStorageKey.BigScreenUIScale : LocalStorageKey.UIScale);
@@ -36,7 +53,7 @@ export function applyUIScale() {
     const scale = getUIScale();
 
     // nobody is close enough to a TV to notice that its text is too small until it's too late. so it grows along with the screen
-    if (isBigScreen) {
+    if (isBigScreen && !(canScroll && window.matchMedia(COMPACT_SCREEN_QUERY).matches)) {
         document.documentElement.style.fontSize = `calc(min(100vw / ${BIG_SCREEN_WIDTH_REM}, 100vh / ${BIG_SCREEN_HEIGHT_REM}) * ${scale / 100})`;
         return;
     }

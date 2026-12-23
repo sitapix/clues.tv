@@ -1,6 +1,6 @@
 import { Box, Center, Flex, Spinner, Text } from "@chakra-ui/react";
 import { getEnumName, SessionAnnouncement, SessionState, SessionTimeoutType, TriviaClueBonus } from "jparty-shared";
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { GoMute } from "react-icons/go";
 import { CSSTransition, SwitchTransition } from "react-transition-group";
 
@@ -16,7 +16,8 @@ import ServerMessageAlert from "../common/ServerMessage";
 import Timer from "../common/Timer";
 import { useHostAudio } from "../../audio/host-audio";
 import { Layer } from "../../misc/ui-constants";
-import { useActionWindow, useIsActionWindowOpen } from "../../session/action-window";
+import { setCanScroll, watchScreenSize } from "../../misc/ui-scale";
+import { useIsActionWindowOpen } from "../../session/action-window";
 import { useClueView, useSession } from "../../session/session-context";
 
 import "../../style/components/HostLayout.css";
@@ -46,12 +47,16 @@ export default function HostLayout() {
     const { announcement, readingCategoryIndex, numSubmittedResponders, numResponders, showCorrectAnswer } = context;
     const { triviaCategory, triviaClue } = useClueView();
 
+    // on a small screen, the menu covers everything that would otherwise be too large
+    const canScroll = context.sessionState === SessionState.Lobby || menuSection !== undefined;
+
+    useLayoutEffect(() => setCanScroll(canScroll), [canScroll]);
+    useEffect(watchScreenSize, []);
+
     // everyone's buzzer opens at the same time, and so does ours
     const buzzersOpen = useIsActionWindowOpen(SessionTimeoutType.BuzzWindow) && context.sessionState === SessionState.ClueTossup;
 
-    const actionWindow = useActionWindow();
-    const isResponseWindowOpen = actionWindow?.type === SessionTimeoutType.ResponseWindow && actionWindow.isOpen;
-    const { isMuted, unlockAudio } = useHostAudio(context.sessionState, triviaClue?.bonus, isResponseWindowOpen);
+    const { isMuted, unlockAudio } = useHostAudio(context.sessionState, triviaClue?.bonus);
 
     // returns both the JSX component and a state representing the specific component that was returned. each announcement has a state of its own
     const getHostComponent = (): { component: ReactNode; state: HostComponentState | string } => {

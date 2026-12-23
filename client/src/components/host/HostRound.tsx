@@ -1,10 +1,11 @@
 import { Box } from "@chakra-ui/react";
-import { SessionState, type TriviaRound } from "jparty-shared";
+import { AudioType, SessionState, type TriviaRound } from "jparty-shared";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CSSTransition } from "react-transition-group";
 
 import FitText from "../common/FitText";
 import HostBoard, { getBoardPanelID } from "./HostBoard";
+import { playSoundEffect } from "../../audio/sound-effects";
 import { useSession } from "../../session/session-context";
 
 import "../../style/components/HostRound.css";
@@ -47,6 +48,8 @@ export default function HostRound({ triviaRound, readingCategoryIndex, card, hid
         if (isBoardFilled) {
             return;
         }
+
+        playSoundEffect(AudioType.BoardFill);
 
         const timeout = setTimeout(() => setIsBoardFilled(true), BOARD_FILL_DURATION_MS);
         return () => clearTimeout(timeout);
