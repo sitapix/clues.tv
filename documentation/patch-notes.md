@@ -39,6 +39,7 @@
 - Solo games have a slider for how fast the host talks, under Menu > Sound. It's remembered for next time
 - Volume sliders for music and sound effects work on iPhones
 - The host says "13th century" for "13th c.", "circa" for "c. 1815", and spells out other abbreviations too
+- The host reads initials like TV, NBA and USA letter by letter, and "world war ii" and "henry viii" the way you'd say them, even in category names
 
 ---
 

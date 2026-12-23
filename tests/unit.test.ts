@@ -111,7 +111,27 @@ test("local voice text is spelled out", () => {
         "St. Louis' #1 song, No. 5": "Saint Louis' number 1 song, number 5",
         "AT&T": "A.T. and T",
         "a 100 km race": "a 100 kilometers race",
-        "The U.S. spent $3.5 million": "The U.S. spent $3.5 million"
+        "The U.S. spent $3.5 million": "The U.S. spent $3.5 million",
+
+        // category names are all lowercase
+        "reality tv": "reality TV",
+        "tv's dr. house": "TV's Doctor house",
+        "the nba & the nfl": "the N.B.A & the NFL",
+        "In the USA, the FBI's CEOs": "In the U.S.A, the F.B.I's C.E.O's",
+        "cds & dvds on pbs": "CDs & DVDs on PBS",
+        "the uss enterprise": "the U.S.S enterprise",
+        "ups and downs, by UPS": "ups and downs, by U.P.S",
+        "nasa, nato & the us": "nasa, nato & the us",
+        "world war ii": "world war 2",
+        "ww ii aviation": "World War 2 aviation",
+        "henry viii's wives": "henry the eighth's wives",
+        "what am i? starts with vi": "what am i? starts with vi",
+        "mr. music vs. mrs. smith": "Mister music vs. Missus smith",
+        "hmm, shh": "hmm, shh",
+        "meet me in st. louis": "meet me in Saint louis",
+        "This London st. became famous": "This London st. became famous",
+        "vwllss movies": "vwllss movies",
+        "a 5 km race": "a 5 kilometers race"
     };
 
     for (const [text, spokenText] of Object.entries(spokenTexts)) {
