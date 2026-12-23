@@ -1,3 +1,5 @@
+import { speakPronunciations } from "./local-voice-pronunciations";
+
 // the local voice's text front end is tiny, and mispronounces some things that show up in clues all the time ("Henry VIII", "WWI", "7:30").
 // spell those out before handing the text over
 
@@ -276,6 +278,7 @@ export function formatLocalVoiceText(text: string) {
     text = text.replace(/\bM&Ms\b/g, "M and M's");
     text = text.replace(NAME_PATTERN, name => NAMES[name] ?? name);
     text = text.replace(/\*/g, "");
+    text = text.replace(/\baka\b/gi, "A.K.A");
 
     // sounds that people make
     text = text.replace(/\bs+h{2,}\b/gi, "shush");
@@ -340,11 +343,12 @@ export function formatLocalVoiceText(text: string) {
     // "1914-1918" -> "1914 to 1918", but leave things that aren't a pair of numbers alone, like phone numbers
     text = text.replace(/(?<![\d-])(\d{1,4})-(\d{1,4})(?![\d-])/g, "$1 to $2");
 
-    text = text.replace(/(\d) ?(km|cm|mm|kg|lbs?|ft|mph)\b/g, (_, digit: string, unit: string) => `${digit} ${UNITS[unit]}`);
+    text = text.replace(/(\d)[ -]?(km|cm|mm|kg|lbs?|ft|mph)\b/g, (_, digit: string, unit: string) => `${digit} ${UNITS[unit]}`);
     text = text.replace(/ ?=+ ?/g, " equals ");
 
-    // this has to be last, so that units are already words
+    // this has to be after the units, so that they're already words
     text = speakInitials(text);
 
-    return text;
+    // except for this, because nothing else should touch the phonemes
+    return speakPronunciations(text);
 }

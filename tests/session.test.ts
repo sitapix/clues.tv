@@ -1181,6 +1181,7 @@ describe("time", () => {
                 ]) {
                     const { session, skipUntil } = await openTossupWithBot({ isCorrect: true, willBuzz: true });
                     session.isSolo = isSolo;
+                    session.voiceSpeed = 100; // the host picks a line at random, and some of them take longer than this
                     await skipUntil(() => session.displayingCorrectAnswer);
                     session.currentVoiceLineFinished = true;
                     const startTimeMs = Date.now();

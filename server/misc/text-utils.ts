@@ -317,7 +317,8 @@ export function formatSpokenVoiceLine(text: string, type: VoiceLineType) {
 
     // "'The horror!' he said", and "for a spin-or was it?-around the block". a voice could take any of this punctuation for a part of the word next to it
     text = text.replace(/([.,!?])'(?!\w)/g, "$1");
-    text = text.replace(/([!?)])-(?=\w)/g, "$1 - ");
+    text = text.replace(/([!?)])-(?=['\w])/g, "$1 - ");
+    text = text.replace(/\((\w[^()]*)\)'s\b/g, "$1's");
     text = text.replace(/([.,;:!?])? \/ /g, (_, punctuation = ",") => `${punctuation} `);
     text = text.replace(/-(?=\$\d)/g, " - ");
 
