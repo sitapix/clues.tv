@@ -3,6 +3,15 @@
 
 ## _Unreleased_
 
+### Better sound
+- Picking a clue, answering and wagering each have a sound of their own, instead of all sounding like the buzzer
+- New sounds for when the board lights up, when the buzzers open, and for the last five seconds to answer
+- Sounds play without a delay, and they're a lot closer to each other in volume. "Correct" and "wrong" are easier to hear
+- The music and the applause get quieter while the host is talking
+- Volume sliders for music and sound effects work on iPhones
+
+---
+
 ### Play solo
 - Play by yourself on a phone or a computer, without a big screen. Choose up to five bots, or none at all
 - The host's voice, the sounds, the bots' answers and the correct answers all come from the same screen that you're playing on

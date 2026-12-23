@@ -1,5 +1,6 @@
 import { DEFAULT_VOICE_SPEED, HostSocket, VoiceType, VolumeType } from "jparty-shared";
 
+import { setHostSpeaking } from "./audio-context";
 import { getSpeechSynthesisVoice } from "./classic-voices";
 import { getEffectiveVolume, onVolumeChange } from "./volume";
 import { loadLocalVoice, synthesizeLocalVoice } from "../misc/local-voice";
@@ -18,7 +19,11 @@ function getVoiceVolume() {
 
 function applyVoiceVolume() {
     if (currentVoiceAudio) {
-        currentVoiceAudio.volume = getVoiceVolume();
+        const volume = getVoiceVolume();
+        currentVoiceAudio.volume = volume;
+
+        // iphones ignore the volume, but they can still turn it off
+        currentVoiceAudio.muted = !volume;
     }
 }
 
@@ -51,6 +56,7 @@ let currentVoiceToken = 0;
 
 export function stopVoice() {
     currentVoiceToken++;
+    setHostSpeaking(false);
     clearInterval(utteranceStartedInterval);
 
     if (speechSynthesisStartTimeout) {
@@ -60,6 +66,7 @@ export function stopVoice() {
 
     if (currentVoiceAudio) {
         // detach the handlers before pausing so that interrupting a stream doesn't trigger the fallback voice
+        currentVoiceAudio.onplaying = null;
         currentVoiceAudio.onended = null;
         currentVoiceAudio.onerror = null;
         currentVoiceAudio.pause();
@@ -135,7 +142,10 @@ function playVoiceAudio(src: string, voiceLine: string, voiceSpeed: number, play
     const voiceToken = currentVoiceToken;
     const audio = modernVoiceAudio;
 
+    audio.onplaying = () => setHostSpeaking(true);
+
     audio.onended = () => {
+        setHostSpeaking(false);
         socket.emit(HostSocket.UpdateVoiceDuration, voiceLine, 0);
     };
 
@@ -177,7 +187,15 @@ function playSpeechSynthesisVoiceInternal(voiceType: VoiceType, voiceLine: strin
         return;
     }
 
+    const voiceToken = currentVoiceToken;
     const utterance = new SpeechSynthesisUtterance(voiceLine);
+
+    // an interrupted utterance only finds out later, and someone else might be speaking by then
+    const finishSpeaking = () => {
+        if (voiceToken === currentVoiceToken) {
+            setHostSpeaking(false);
+        }
+    };
 
     utterance.volume = getVoiceVolume();
     utterance.voice = voice;
@@ -185,12 +203,16 @@ function playSpeechSynthesisVoiceInternal(voiceType: VoiceType, voiceLine: strin
     utterance.onstart = () => {
         utteranceStarted = true;
         clearInterval(utteranceStartedInterval);
+        setHostSpeaking(voiceToken === currentVoiceToken);
     };
     utterance.onend = () => {
+        finishSpeaking();
+
         // this utterance has ended so our new duration should be... nothing cause we're done!
         socket.emit(HostSocket.UpdateVoiceDuration, voiceLine, 0);
     };
     utterance.onerror = e => {
+        finishSpeaking();
         console.log(e);
     };
 

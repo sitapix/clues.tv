@@ -1,14 +1,21 @@
-import { AudioType, HostServerSocket, type PauseReason, ServerSocket, SessionState, TriviaClueBonus, type VoiceType } from "jparty-shared";
+import { AudioType, HostServerSocket, type PauseReason, ServerSocket, SessionState, SessionTimeoutType, TriviaClueBonus, type VoiceType } from "jparty-shared";
 import { useEffect, useState } from "react";
 
+import { resumeAudioContext } from "./audio-context";
 import { getSpeechSynthesisVoices } from "./classic-voices";
 import { playMusic, setMusicEndingAfterCurrentTrack, setMusicPaused, subscribeToMuteState } from "./music";
-import { playSoundEffect, stopSoundEffect } from "./sound-effects";
+import { loadSoundEffects, playSoundEffect, stopSoundEffect } from "./sound-effects";
 import { prepareVoice, speak, stopVoice, unlockVoiceAudio } from "./voice";
+import { useActionWindow } from "../session/action-window";
 import { onServerEvents } from "../session/server-events";
 
-// everything that the host's computer plays out loud. the server decides when anyone speaks and when a sound effect plays,
-// and the music follows along with whatever is on screen
+// everything that the host's computer plays out loud. the server decides when anyone speaks and when most sound effects play. the music follows
+// along with whatever is on screen, and so does anything that has to be right on time, like the countdown
+
+const COUNTDOWN_SEC = 5;
+
+// there's no point in counting down a window that's barely longer than the countdown
+const MIN_COUNTDOWN_WINDOW_MS = 8000;
 
 const VOICE_PREVIEW_LINE = "Welcome to j-party! This is how I'll sound.";
 
@@ -24,6 +31,7 @@ function handleUpdatePaused(pauseReason: PauseReason | null | undefined) {
 function startServerAudio() {
     // these can take a moment to load, so ask for them ahead of time
     getSpeechSynthesisVoices();
+    loadSoundEffects();
 
     return onServerEvents({
         [ServerSocket.UpdatePaused]: handleUpdatePaused,
@@ -45,10 +53,43 @@ function getMusic(sessionState: SessionState, clueBonus: TriviaClueBonus | undef
     return isThinking ? AudioType.ThinkingMusic : AudioType.GameMusic;
 }
 
-export function useHostAudio(sessionState: SessionState, clueBonus: TriviaClueBonus | undefined, isResponseWindowOpen: boolean) {
+// the thinking music already lets everyone know when time's almost up
+function useActionWindowSounds(hasCountdown: boolean) {
+    const actionWindow = useActionWindow();
+    const { type, openTimeMs = 0, closeTimeMs = 0 } = actionWindow ?? {};
+    const isOpen = !!actionWindow?.isOpen && !actionWindow.isOnHold;
+    const areBuzzersOpen = isOpen && type === SessionTimeoutType.BuzzWindow;
+    const isCountingDown = isOpen && hasCountdown && type === SessionTimeoutType.ResponseWindow && closeTimeMs - openTimeMs >= MIN_COUNTDOWN_WINDOW_MS;
+
+    useEffect(() => {
+        if (areBuzzersOpen) {
+            playSoundEffect(AudioType.BuzzersOpen);
+        }
+    }, [areBuzzersOpen]);
+
+    useEffect(() => {
+        if (!isCountingDown) {
+            return;
+        }
+
+        const timeouts = [...Array(COUNTDOWN_SEC)]
+            .map((_, i) => closeTimeMs - (i + 1) * 1000 - Date.now())
+            .filter(delayMs => delayMs >= 0)
+            .map(delayMs => setTimeout(() => playSoundEffect(AudioType.CountdownTick), delayMs));
+
+        return () => timeouts.forEach(timeout => clearTimeout(timeout));
+    }, [isCountingDown, closeTimeMs]);
+}
+
+export function useHostAudio(sessionState: SessionState, clueBonus: TriviaClueBonus | undefined) {
+    const actionWindow = useActionWindow();
+    const isResponseWindowOpen = actionWindow?.type === SessionTimeoutType.ResponseWindow && actionWindow.isOpen;
+
     // keep this in sync with whether audio is actually playing, so that nobody's told to turn on the sound while it's on
     const [isMuted, setIsMuted] = useState(true);
     const music = getMusic(sessionState, clueBonus, isResponseWindowOpen);
+
+    useActionWindowSounds(music !== AudioType.ThinkingMusic);
 
     useEffect(startServerAudio, []);
     useEffect(() => subscribeToMuteState(setIsMuted), []);
@@ -66,6 +107,7 @@ export function useHostAudio(sessionState: SessionState, clueBonus: TriviaClueBo
 
     // browsers won't play anything until someone interacts with the page
     const unlockAudio = () => {
+        resumeAudioContext();
         playMusic(music);
         unlockVoiceAudio();
     };

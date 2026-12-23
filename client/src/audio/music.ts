@@ -1,5 +1,6 @@
 import { AudioType, getEnumValues, VolumeType } from "jparty-shared";
 
+import { getAudioContext, getBackgroundOutput, isAudioContextRunning, onAudioContextStateChange } from "./audio-context";
 import { createAudio } from "./create-audio";
 import { getEffectiveVolume, onVolumeChange } from "./volume";
 
@@ -85,8 +86,9 @@ export function setMusicPaused(paused: boolean) {
     }
 }
 
+// nobody can hear anything until the browser allows it, even if there's a track playing
 function isAnyMusicPlaying() {
-    return Object.values(musicAudios).some(audio => !!audio && !audio.paused);
+    return isAudioContextRunning() && Object.values(musicAudios).some(audio => !!audio && !audio.paused);
 }
 
 function setMusicPlaying(playing: boolean) {
@@ -138,6 +140,8 @@ for (const audio of Object.values(musicAudios)) {
     audio.addEventListener("ended", recomputeMusicPlaying);
 }
 
+onAudioContextStateChange(recomputeMusicPlaying);
+
 musicAudios[AudioType.ThinkingMusic]?.addEventListener("ended", () => {
     if (pendingMusicAudioType !== undefined) {
         const nextAudioType = pendingMusicAudioType;
@@ -177,11 +181,27 @@ const baseVolumeOverrides: { [key in AudioType]?: number } = {
     [AudioType.ThinkingMusic]: 0.25
 };
 
-function applyMusicVolume(audioType: AudioType) {
-    const musicAudio = musicAudios[audioType];
-    if (musicAudio) {
-        musicAudio.volume = getEffectiveVolume(VolumeType.Music, (baseVolumeOverrides[audioType] ?? DEFAULT_BASE_VOLUME) * (musicFadeLevels[audioType] ?? 0));
+const MUSIC_VOLUME_TIME_CONSTANT_SEC = 0.02;
+
+const musicGains = new Map<AudioType, GainNode>();
+
+// an audio element can only be connected once, and it's silent everywhere else after that
+function connectMusic(audioType: AudioType, musicAudio: HTMLAudioElement) {
+    if (musicGains.has(audioType)) {
+        return;
     }
+
+    const context = getAudioContext();
+    const gain = context.createGain();
+    gain.gain.value = 0;
+
+    context.createMediaElementSource(musicAudio).connect(gain).connect(getBackgroundOutput());
+    musicGains.set(audioType, gain);
+}
+
+function applyMusicVolume(audioType: AudioType) {
+    const volume = getEffectiveVolume(VolumeType.Music, (baseVolumeOverrides[audioType] ?? DEFAULT_BASE_VOLUME) * (musicFadeLevels[audioType] ?? 0));
+    musicGains.get(audioType)?.gain.setTargetAtTime(volume, getAudioContext().currentTime, MUSIC_VOLUME_TIME_CONSTANT_SEC);
 }
 
 function tickMusicFade() {
@@ -262,6 +282,8 @@ export function playMusic(audioType: AudioType) {
 
     currentMusicAudioType = audioType;
     pendingMusicAudioType = undefined;
+
+    connectMusic(audioType, musicAudio);
 
     if (musicAudio.paused || !musicAudio.currentTime) {
         applyMusicVolume(audioType);

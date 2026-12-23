@@ -16,7 +16,7 @@ import ServerMessageAlert from "../common/ServerMessage";
 import Timer from "../common/Timer";
 import { useHostAudio } from "../../audio/host-audio";
 import { Layer } from "../../misc/ui-constants";
-import { useActionWindow, useIsActionWindowOpen } from "../../session/action-window";
+import { useIsActionWindowOpen } from "../../session/action-window";
 import { useClueView, useSession } from "../../session/session-context";
 
 import "../../style/components/HostLayout.css";
@@ -49,9 +49,7 @@ export default function HostLayout() {
     // everyone's buzzer opens at the same time, and so does ours
     const buzzersOpen = useIsActionWindowOpen(SessionTimeoutType.BuzzWindow) && context.sessionState === SessionState.ClueTossup;
 
-    const actionWindow = useActionWindow();
-    const isResponseWindowOpen = actionWindow?.type === SessionTimeoutType.ResponseWindow && actionWindow.isOpen;
-    const { isMuted, unlockAudio } = useHostAudio(context.sessionState, triviaClue?.bonus, isResponseWindowOpen);
+    const { isMuted, unlockAudio } = useHostAudio(context.sessionState, triviaClue?.bonus);
 
     // returns both the JSX component and a state representing the specific component that was returned. each announcement has a state of its own
     const getHostComponent = (): { component: ReactNode; state: HostComponentState | string } => {

@@ -115,6 +115,11 @@ Environment variables are set by a .env file at the roots of the server and clie
   - Forced clue decisions by responding with the desired response. A response may be "correct", "incorrect", or "detail"
   - Serves the QA dashboard at /qa: a tool that runs a host screen and any number of auto-joined players together in a single tab (see [client/qa-dashboard.html](../client/qa-dashboard.html) and [qa-dashboard](../client/src/misc/qa-dashboard.ts)). It comes with a few useful cheats e.g. add/subtract money, skip to a certain round
 
+## _[Sound](../client/src/audio/host-audio.ts)_
+- Music and sound effects are played using the Web Audio API (see [audio-context.ts](../client/src/audio/audio-context.ts)), and only by a screen that makes noise: the host, or a solo player
+- Every file is a different volume, so [sound-effects.ts](../client/src/audio/sound-effects.ts) has a gain for each of them. Check these whenever a file changes
+- Some of the sound effects are made by [make-sounds.mjs](../client/scripts/make-sounds.mjs) (it needs ffmpeg). Change them there instead of editing the files
+
 ## _[Host Voice](../client/src/audio/voice.ts)_
 - Voice lines are spoken aloud by the host computer throughout the game. Most importantly, this voice reads out the clues but also filler lines like "correct" or "that's a bonus, you get to wager, etc."
 - There are three TTS systems in use in jparty: the first is API-requested OpenAI TTS with a very realistic sounding voice. This service costs money per request and is enabled/disabled with an environment variable
