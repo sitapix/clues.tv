@@ -555,6 +555,60 @@ test("awards go by more than one name", () => {
     assertDecisions(TriviaClueDecision.NeedsMoreDetail, { "the Latin Grammys": ["grammys"], "the Nobel Peace Prize": ["nobel prize"] });
 });
 
+test("things go by more than one name", () => {
+    assertDecisions(TriviaClueDecision.Correct, {
+        Myanmar: ["burma"],
+        "a hippopotamus": ["hippo", "hippos"],
+        fireflies: ["lightning bugs", "a lightning bug"],
+        "M*A*S*H": ["mash", "m*a*s*h"],
+        "Independence Day": ["fourth of july", "the 4th of july", "july 4th"],
+        "World War I": ["the great war", "ww1"],
+        "Coca-Cola": ["coke"],
+        "the femur": ["thigh bone"],
+        "(Mark) Twain": ["twain"],
+        "Mark Twain": ["samuel clemens"],
+        Nixon: ["richard nixon", "president nixon"],
+        "the Dallas Cowboys": ["cowboys"],
+        "the Cowboys": ["dallas cowboys"],
+        "the University of Michigan": ["michigan"],
+        "the Department of Agriculture": ["agriculture", "agriculture department", "usda"],
+        "the Adventures of Huckleberry Finn": ["huckleberry finn"],
+        "the U.S. Navy": ["navy"],
+        Victoria: ["queen victoria"],
+        Texas: ["tx"],
+        "a doughnut": ["donut"],
+        Koran: ["quran"]
+    });
+
+    assertDecisions(TriviaClueDecision.NeedsMoreDetail, {
+        Constantinople: ["istanbul"],
+        Cupid: ["eros"],
+        soccer: ["football"],
+        Nixon: ["pat nixon"],
+        // there's no way to tell that they mean the team
+        cowboys: ["dallas cowboys"]
+    });
+
+    assertDecisions(TriviaClueDecision.Incorrect, {
+        "the Dallas Cowboys": ["texans"],
+        gas: ["gasoline"],
+        X: ["twitter"],
+        "a hippopotamus": ["rhino"]
+    });
+
+    // the clue already said that part
+    const question = "In 1989, Burma changed its name to this";
+    assert.equal(checkAnswer(question, "Myanmar", "myanmar"), TriviaClueDecision.Correct);
+    assert.equal(checkAnswer(question, "Myanmar", "burma"), TriviaClueDecision.Incorrect);
+
+    const capital = "It's the capital of Nebraska";
+    assert.equal(checkAnswer(capital, "Lincoln", "abraham lincoln"), TriviaClueDecision.NeedsMoreDetail);
+    assert.equal(checkAnswer("He gave the Gettysburg Address", "Lincoln", "abraham lincoln"), TriviaClueDecision.Correct);
+
+    const school = "This Ivy League school is in Connecticut";
+    assert.equal(checkAnswer(school, "Yale", "yale university"), TriviaClueDecision.Correct);
+});
+
 test("a last name is enough, but a first name isn't", () => {
     assertDecisions(TriviaClueDecision.Correct, {
         "Albert Einstein": ["einstein"],
@@ -640,7 +694,7 @@ test("notes for the host aren't held against the players", () => {
         "DNA (deoxyribonucleic acid)": ["dna", "deoxyribonucleic acid"],
         "FDR (Franklin Delano Roosevelt)": ["fdr", "franklin roosevelt", "franklin delano roosevelt"],
         NATO: ["north atlantic treaty organization"],
-        "the American bison (a buffalo)": ["buffalo", "american bison"],
+        "the American bison (a buffalo)": ["buffalo", "american bison", "bison"],
         "Soviet Union/Russia": ["russia", "soviet union"],
         "your esophagus": ["esophagus", "the esophagus", "my esophagus"],
         "to sterilize": ["sterilize"],
@@ -650,7 +704,7 @@ test("notes for the host aren't held against the players", () => {
         bikini: ["bikinis"]
     });
 
-    assertDecisions(TriviaClueDecision.NeedsMoreDetail, { "(2 of) the epee, sabre & foil": ["foil"], "the American bison (a buffalo)": ["bison"] });
+    assertDecisions(TriviaClueDecision.NeedsMoreDetail, { "(2 of) the epee, sabre & foil": ["foil"] });
     assertDecisions(TriviaClueDecision.Incorrect, { "(1 of) Gerald Ford or Calvin Coolidge": ["nixon"], "AC/DC": ["ac"] });
 });
 

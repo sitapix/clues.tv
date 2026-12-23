@@ -10,6 +10,8 @@
 - When a vote to overturn a ruling is open, bots wait before they pick the next clue. The host can still overturn it one clue later
 - Everyone fits in a crowded lobby, without breaking their names apart
 - Names keep their accents and capital letters
+- The judge knows hundreds of other names for things, like "hippo", "Burma", "MASH", "the Fourth of July", or just "Cowboys" for "the Dallas Cowboys". A name that's already in the clue doesn't count
+- Something close, like "Istanbul" for "Constantinople", gets another try instead of being wrong
 - Awards can go by any of their names, like "the Webbys", "the CMAs", or "the Oscars" for "the Academy Awards"
 - The lobby sums up your custom game, and the menu says when your changes aren't in use yet
 - The board looks right on computers that have "reduce motion" on, or that always show their scrollbars

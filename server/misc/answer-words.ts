@@ -123,7 +123,44 @@ export const WORD_ABBREVIATIONS: Record<string, string> = {
     mr: "mister",
     prof: "professor",
     xmas: "christmas",
-    vs: "versus"
+    vs: "versus",
+    dept: "department",
+    univ: "university",
+    bros: "brothers",
+    tv: "television",
+    chevy: "chevrolet",
+    vw: "volkswagen",
+    bbq: "barbecue"
+};
+
+// there's more than one right way to spell these. everything else is close enough to count as a typo, or follows a pattern (i.e. "colour")
+export const WORD_SPELLINGS: Record<string, string> = {
+    axe: "ax",
+    barbeque: "barbecue",
+    cesarean: "caesarean",
+    chanukah: "hanukkah",
+    chanukkah: "hanukkah",
+    donut: "doughnut",
+    donuts: "doughnuts",
+    draught: "draft",
+    draughts: "drafts",
+    foetus: "fetus",
+    jewellery: "jewelry",
+    kerb: "curb",
+    manoeuvre: "maneuver",
+    mohammad: "muhammad",
+    mohammed: "muhammad",
+    moslem: "muslim",
+    moslems: "muslims",
+    mould: "mold",
+    oestrogen: "estrogen",
+    plough: "plow",
+    pyjamas: "pajamas",
+    quran: "koran",
+    tsar: "czar",
+    tsars: "czars",
+    whisky: "whiskey",
+    yoghurt: "yogurt"
 };
 
 interface Award {
