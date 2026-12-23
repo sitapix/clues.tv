@@ -2,6 +2,7 @@ import { TriviaClueDecision } from "jparty-shared";
 
 import {
     ANSWER_ABBREVIATIONS,
+    AWARDS,
     DECADES,
     FILLER_WORDS,
     FIRST_NAMES,
@@ -668,11 +669,38 @@ function checkResponse(
 
 // shorter ways to say the same thing. unlike the rest of the answers we accept, there can't be anything extra along with these.
 // i.e. "6" is enough for "6 years", but "6 days" is wrong
+// everything else that people call this award, i.e. "the CMAs" and "the Country Music Association Awards"
+function getAwardNames(text: string) {
+    const [_, article = "", name = "", suffix = ""] = text.match(/^(the |an? )?(.+?)( (?:award|prize|trophy|medal)s?)?$/) ?? [];
+    const singularName = name.replace(/ies$/, "y").replace(/s$/, "");
+
+    const award = AWARDS.find(({ nickname, fullNames = [], isUnique }) => {
+        if (fullNames.includes(`${name}${suffix.replace(/s$/, "")}`)) {
+            return true;
+        }
+
+        if (name !== nickname && singularName !== nickname && name !== `${nickname}s`) {
+            return false;
+        }
+
+        // "the AMA" is for doctors, but "the AMAs" are for musicians
+        const isInitials = nickname.length === 3;
+        return isUnique || !!suffix || name === `${nickname}s` || (!!article && !isInitials);
+    });
+
+    if (!award) {
+        return [];
+    }
+
+    const { nickname, fullNames = [] } = award;
+    return [nickname, `${nickname}s`, `${nickname} award`, `${nickname} prize`, ...fullNames];
+}
+
 function getShortForms(question: string, answer: string) {
     const main = answer.replace(/[([][^)\]]*[)\]]/g, " ").trim();
     const words = cleanText(main).replace(/^the /, "").split(" ");
 
-    const shortForms: string[] = [];
+    const shortForms = getAwardNames(cleanText(main));
 
     // this needs to be lowercase, because "60" isn't enough for "60 Minutes"
     const amount = main.match(/^(.+) (?:feet|miles|years|days|hours|minutes|seconds|degrees|inches|pounds|percent|cents|dollars|weeks|months|times)$/)?.[1];

@@ -10,7 +10,7 @@
 - When a vote to overturn a ruling is open, bots wait before they pick the next clue. The host can still overturn it one clue later
 - Everyone fits in a crowded lobby, without breaking their names apart
 - Names keep their accents and capital letters
-- "The Webbys" is as good as "the Webby Awards"
+- Awards can go by any of their names, like "the Webbys", "the CMAs", or "the Oscars" for "the Academy Awards"
 - The lobby sums up your custom game, and the menu says when your changes aren't in use yet
 - The board looks right on computers that have "reduce motion" on, or that always show their scrollbars
 - The lobby and the menu are easier to read on a tablet

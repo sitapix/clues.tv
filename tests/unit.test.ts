@@ -525,6 +525,36 @@ test("awards and mountains have shorter names", () => {
     }
 });
 
+test("awards go by more than one name", () => {
+    assertDecisions(TriviaClueDecision.Correct, {
+        "the Country Music Association Awards": ["the CMAs", "CMA", "CMA awards", "the cma's"],
+        "the CMAs": ["CMA awards", "country music association awards"],
+        "the Academy Awards": ["the oscars", "oscar"],
+        "an Oscar": ["academy award"],
+        "the Emmys": ["emmies", "emmy awards"],
+        "the Golden Globes": ["golden globe awards"],
+        "the Video Music Awards": ["VMAs", "mtv vmas", "mtv video music awards"],
+        "the American Music Awards": ["AMAs"],
+        "the SAG Awards (Screen Actors Guild)": ["sag", "screen actors guild awards"],
+        "the Pulitzer Prize": ["pulitzer"],
+        "a Pulitzer": ["pulitzer prize"]
+    });
+
+    assertDecisions(TriviaClueDecision.Incorrect, {
+        "the Country Music Association Awards": ["ACMs"],
+        "the American Music Awards": ["CMAs"],
+        "the Academy Awards": ["emmys", "oscar wilde"],
+        "the Pulitzer Prize": ["nobel prize"],
+        // these aren't awards
+        "Oscar Wilde": ["academy award"],
+        "Joseph Pulitzer": ["pulitzer prize"],
+        "the Screen Actors Guild": ["sag awards"]
+    });
+
+    // it's a different award
+    assertDecisions(TriviaClueDecision.NeedsMoreDetail, { "the Latin Grammys": ["grammys"], "the Nobel Peace Prize": ["nobel prize"] });
+});
+
 test("a last name is enough, but a first name isn't", () => {
     assertDecisions(TriviaClueDecision.Correct, {
         "Albert Einstein": ["einstein"],

@@ -126,6 +126,40 @@ export const WORD_ABBREVIATIONS: Record<string, string> = {
     vs: "versus"
 };
 
+interface Award {
+    nickname: string;
+    fullNames?: string[];
+    // it's never anything else, even without "the" or "award" next to it. "Oscar" might be a grouch, and "Pulitzer" might be Joseph
+    isUnique?: boolean;
+}
+
+// what people really call them. anything like "the Webbys" already works by itself
+export const AWARDS: Award[] = [
+    { nickname: "oscar", fullNames: ["academy award"] },
+    { nickname: "emmy", isUnique: true },
+    { nickname: "grammy", isUnique: true },
+    { nickname: "tony", fullNames: ["antoinette perry award"] },
+    { nickname: "golden globe", isUnique: true },
+    { nickname: "cma", fullNames: ["country music association award"] },
+    { nickname: "acm", fullNames: ["academy of country music award"] },
+    { nickname: "vma", fullNames: ["video music award", "mtv video music award", "mtv music video award", "mtv vma"] },
+    { nickname: "ama", fullNames: ["american music award"] },
+    { nickname: "sag", fullNames: ["screen actors guild award"] },
+    { nickname: "bafta", fullNames: ["british academy film award"], isUnique: true },
+    { nickname: "razzie", fullNames: ["golden raspberry award"], isUnique: true },
+    { nickname: "espy", isUnique: true },
+    { nickname: "peoples choice" },
+    { nickname: "kids choice" },
+    { nickname: "cy young" },
+    { nickname: "heisman" },
+    { nickname: "newbery" },
+    { nickname: "caldecott" },
+    { nickname: "pulitzer" },
+    { nickname: "nobel" },
+    { nickname: "pritzker" },
+    { nickname: "booker", fullNames: ["man booker prize"] }
+];
+
 // only when they're the entire answer. "Captain America" isn't a country.
 // longer initials already work by themselves (i.e. "kfc"), but there are too many things that two letters could stand for
 export const ANSWER_ABBREVIATIONS: Record<string, string> = {
