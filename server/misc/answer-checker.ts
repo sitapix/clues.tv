@@ -3,6 +3,7 @@ import { TriviaClueDecision } from "jparty-shared";
 import { ALIASES, FULL_NAMES, RELATED, SHORTCUTS, TEAM_CITIES, TEAM_NICKNAMES } from "./answer-aliases.js";
 import {
     ANSWER_ABBREVIATIONS,
+    IRREGULAR_PLURALS,
     AWARDS,
     DECADES,
     FILLER_WORDS,
@@ -339,6 +340,11 @@ export function getEditDistance(a: string, b: string) {
 
 // there's no telling what a word was before it was plural without a dictionary, so these are all of the possibilities
 function getSingulars(word: string) {
+    const irregular = Object.hasOwn(IRREGULAR_PLURALS, word) ? IRREGULAR_PLURALS[word] : undefined;
+    if (irregular) {
+        return [word, irregular];
+    }
+
     if (word.length < 4 || !/[^s]s$/.test(word)) {
         return [word];
     }
@@ -823,6 +829,9 @@ function getPatternNames(question: string, answer: string) {
     } else if (TEAM_NICKNAMES.has(name) && /^(?:the )?[A-Z0-9]/.test(answer)) {
         names.push(...TEAM_CITIES.map(city => `${city} ${name}`));
     }
+
+    // "the LA Lakers"
+    names.push(name.replace(/^los angeles (?=.)/, "la ").replace(/^new york (?=.)/, "ny "));
 
     const school = name.match(/^university of (.+)$/)?.[1] ?? name.match(/^(.+) university$/)?.[1];
     if (school) {

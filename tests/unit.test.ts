@@ -578,6 +578,13 @@ test("things go by more than one name", () => {
         Texas: ["tx"],
         "a doughnut": ["donut"],
         Koran: ["quran"],
+        "a tooth": ["teeth"],
+        cacti: ["cactus"],
+        "the tibia": ["shin bone", "shinbone"],
+        "George Orwell": ["eric blair"],
+        "Louis Armstrong": ["satchmo"],
+        "Los Angeles Lakers": ["la lakers"],
+        "New York Yankees": ["ny yankees"],
         "Fifth Avenue": ["5th ave", "5th ave."],
         "Sunset Boulevard": ["sunset blvd"],
         "Abbey Road": ["abbey rd"],
@@ -601,6 +608,11 @@ test("things go by more than one name", () => {
         X: ["twitter"],
         "the Fifth Amendment": ["the first", "4th"],
         "Fifth Avenue": ["6th ave"],
+        // somewhere else on the list, but it isn't the same thing
+        "a tooth": ["foot"],
+        "the tibia": ["femur"],
+        "the Fates": ["destiny"],
+        "Los Angeles Lakers": ["la clippers"],
         "a hippopotamus": ["rhino"]
     });
 

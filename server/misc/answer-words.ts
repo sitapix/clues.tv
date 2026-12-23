@@ -137,6 +137,31 @@ export const WORD_ABBREVIATIONS: Record<string, string> = {
     bbq: "barbecue"
 };
 
+// everything else just has an "s" on the end, more or less
+export const IRREGULAR_PLURALS: Record<string, string> = {
+    antennae: "antenna",
+    bacteria: "bacterium",
+    cacti: "cactus",
+    children: "child",
+    feet: "foot",
+    foci: "focus",
+    fungi: "fungus",
+    geese: "goose",
+    hippopotami: "hippopotamus",
+    lice: "louse",
+    loaves: "loaf",
+    men: "man",
+    mice: "mouse",
+    nuclei: "nucleus",
+    octopi: "octopus",
+    oxen: "ox",
+    radii: "radius",
+    stimuli: "stimulus",
+    teeth: "tooth",
+    vertebrae: "vertebra",
+    women: "woman"
+};
+
 // there's more than one right way to spell these. everything else is close enough to count as a typo, or follows a pattern (i.e. "colour")
 export const WORD_SPELLINGS: Record<string, string> = {
     axe: "ax",

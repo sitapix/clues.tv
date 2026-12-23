@@ -444,6 +444,294 @@ export const ALIASES = toGroups(`
     100 | 100 dollars | 100 bill
     12 | dozen
     50 | 50 percent
+    tibia | shinbone | shin bone | shin
+    cranium | skull
+    thorax | chest
+    fallopian tubes | oviducts
+    calcaneus | heel bone
+    eustachian tube | auditory tube
+    stroke | cerebrovascular accident
+    polio | poliomyelitis | infantile paralysis
+    hives | urticaria
+    rhinoplasty | nose job
+    autopsy | postmortem | post mortem
+    halitosis | bad breath
+    alopecia | baldness | hair loss
+    tinnitus | ringing in the ears
+    hiccups | singultus
+    athletes foot | tinea pedis
+    nosebleed | epistaxis | bloody nose
+    kidney stones | renal calculi
+    sepsis | blood poisoning
+    manic depression | bipolar disorder
+    sweat | perspiration
+    sweating | perspiration
+    stuttering | stammering
+    birth control | contraception
+    conjoined twins | siamese twins
+    earwax | cerumen
+    tendon | sinew
+    amnesia | memory loss
+    indigestion | dyspepsia | upset stomach
+    methane | marsh gas | ch4
+    ethanol | ethyl alcohol | grain alcohol
+    deuterium | heavy hydrogen
+    hydrogen peroxide | h2o2
+    calcium carbonate | caco3
+    lactose | milk sugar
+    fructose | fruit sugar
+    glucose | dextrose
+    pyrite | fools gold | iron pyrite
+    pvc | polyvinyl chloride
+    halite | rock salt
+    anthracite | hard coal
+    riboflavin | vitamin b2
+    climate change | global warming
+    higgs boson | god particle
+    sirius | dog star
+    neurons | nerve cells
+    echidna | spiny anteater
+    wolverine | skunk bear
+    crayfish | crawfish | crawdad
+    ermine | stoat
+    elk | wapiti
+    tadpole | polliwog | pollywog
+    starfish | sea star
+    termites | white ants
+    borzoi | russian wolfhound
+    avocado | alligator pear
+    macadamia nut | queensland nut
+    potatoes | spuds | taters
+    peanut | goober pea
+    tofu | bean curd | soybean curd
+    pancakes | hotcakes | flapjacks
+    cotton candy | candy floss | spun sugar
+    potato chips | crisps
+    soda water | club soda | seltzer | seltzer water
+    soybean | soy
+    buddha | siddhartha gautama | gautama buddha | siddhartha
+    jesus | jesus christ | christ
+    prince charles | king charles iii | charles iii
+    taiwan | republic of china
+    manchester united | manu
+    chocolate chip cookie | toll house cookie
+    cassava | manioc | yuca
+    egg white | albumen
+    foie gras | goose liver
+    parmesan | parmigiano | parmigiano reggiano
+    beer | brewski
+    cadaver | corpse | dead body
+    cemetery | graveyard
+    jail | prison | hoosegow
+    railroad | railway
+    transcontinental railroad | transcontinental railway
+    motorway | freeway
+    streetcar | tram | trolley
+    airship | dirigible
+    dead end | cul de sac
+    skillet | frying pan
+    chalkboard | blackboard
+    seesaw | teeter totter
+    slot machine | one armed bandit
+    polygraph | lie detector
+    microwave | microwave oven
+    spittoon | cuspidor
+    tuxedo | dinner jacket
+    wig | peruke | periwig
+    luggage | baggage
+    handkerchief | hankie | hanky
+    dentures | false teeth
+    faucet | spigot
+    drapes | curtains
+    parka | anorak
+    underwear | undies
+    six shooter | six gun
+    wedding dress | wedding gown
+    movie | film | motion picture
+    synthesizer | synth
+    blog | weblog
+    light bulb | electric lamp
+    atomic bomb | a bomb | nuclear bomb | atom bomb
+    nuclear weapons | nukes | atomic weapons
+    autumn | fall
+    teacher | educator | schoolteacher
+    bullfighter | matador | toreador
+    tightrope walker | funambulist
+    emt | emergency medical technician
+    milliner | hatmaker | hat maker
+    sommelier | wine steward
+    flutist | flautist
+    ballerina | ballet dancer
+    journalist | reporter
+    sailor | mariner | seafarer
+    sleight of hand | legerdemain | prestidigitation
+    gibberish | gobbledygook
+    paper folding | origami
+    pen name | nom de plume | pseudonym
+    love letter | billet doux
+    shorthand | stenography
+    skydiving | parachuting
+    long jump | broad jump
+    science fiction | sci fi
+    marriage | matrimony
+    greed | avarice
+    courage | bravery
+    fear of heights | acrophobia
+    fear of strangers | xenophobia
+    fear of open spaces | agoraphobia
+    let the buyer beware | caveat emptor | buyer beware
+    i think therefore i am | cogito ergo sum
+    i came i saw i conquered | veni vidi vici
+    o come all ye faithful | adeste fideles
+    twas the night before christmas | a visit from st nicholas
+    whistlers mother | arrangement in grey and black
+    daylight saving time | daylight savings time | daylight savings
+    american indians | native americans
+    latter day saints | mormon church | church of jesus christ of latter day saints
+    eucharist | holy communion | lords supper
+    rosh hashanah | jewish new year
+    synagogue | shul | temple
+    taoism | daoism
+    voodoo | vodou
+    ten commandments | decalogue
+    judgment day | last judgment
+    halloween | all hallows eve
+    memorial day | decoration day
+    epiphany | three kings day
+    pentecost | whitsunday | whit sunday
+    torah | pentateuch
+    golgotha | calvary
+    sea of galilee | lake tiberias
+    freemasons | masons
+    jesuits | society of jesus
+    virgin mary | st mary | mother mary
+    three wise men | magi | three kings
+    italy | italia
+    dhaka | dacca
+    gdansk | danzig
+    nanjing | nanking
+    qingdao | tsingtao
+    szechuan | sichuan
+    strasbourg | strassburg
+    mallorca | majorca
+    dardanelles | hellespont
+    anatolia | asia minor
+    cape canaveral | canaveral
+    antarctic ocean | southern ocean
+    french riviera | cote dazur
+    k2 | mount godwin austen
+    black forest | schwarzwald
+    rio grande | rio bravo
+    iberian peninsula | iberia
+    houses of parliament | palace of westminster | westminster palace
+    white house | 1600 pennsylvania avenue
+    london eye | millennium wheel
+    st pauls cathedral | st pauls
+    colosseum | coliseum | flavian amphitheater
+    faroe islands | faeroes | faroes
+    hapsburgs | habsburgs
+    byzantine empire | eastern roman empire
+    east germany | german democratic republic | gdr
+    marshall plan | european recovery program
+    custers last stand | battle of the little bighorn | little bighorn | little big horn
+    boer war | south african war
+    d day | normandy invasion | invasion of normandy | operation overlord
+    president of the united states | potus | us president | american president
+    secret agent | spy
+    silk road | silk route
+    iran contra affair | iran contra scandal | iran contra
+    warren commission | warren report
+    gunfight at the ok corral | shootout at the ok corral
+    indianapolis 500 | indy 500
+    french open | roland garros
+    horse racing | horse races
+    washington commanders | washington redskins | washington football team
+    pan american games | pan am games
+    the ed sullivan show | toast of the town
+    snl | saturday night live
+    royal canadian mounted police | mounties | rcmp
+    us dollar | american dollar
+    pound sterling | british pound | pound
+    flo jo | florence griffith joyner
+    unabomber | ted kaczynski
+    boston strangler | albert desalvo
+    red baron | manfred von richthofen
+    birdman of alcatraz | robert stroud
+    lawrence of arabia | te lawrence
+    typhoid mary | mary mallon
+    duchess of windsor | wallis simpson
+    billy the kid | william bonney | henry mccarty
+    sundance kid | harry longabaugh
+    blackbeard | edward teach
+    wild bill hickok | james butler hickok
+    the red eminence | cardinal richelieu | richelieu
+    son of sam | david berkowitz
+    papa doc | francois duvalier
+    baby doc | jean claude duvalier
+    muddy waters | mckinley morganfield
+    posh spice | victoria beckham
+    ginger spice | geri halliwell
+    kemal ataturk | ataturk | mustafa kemal
+    charles lindbergh | lucky lindy
+    louis xiv | the sun king
+    prince andrew | duke of york
+    prince philip | duke of edinburgh
+    prince albert | prince consort
+    robert f kennedy | bobby kennedy | rfk
+    edward kennedy | ted kennedy | teddy kennedy
+    jacqueline kennedy | jacqueline onassis | jacqueline bouvier
+    pope john paul ii | john paul ii | karol wojtyla
+    zhou enlai | chou en lai
+    mikhail baryshnikov | misha baryshnikov
+    canute | cnut
+    haile selassie | ras tafari
+    ringo starr | richard starkey
+    voltaire | francois marie arouet
+    moliere | jean baptiste poquelin
+    george orwell | eric blair | eric arthur blair
+    lewis carroll | charles dodgson | charles lutwidge dodgson
+    o henry | william sydney porter
+    saki | hh munro
+    ed mcbain | evan hunter
+    agatha christie | mary westmacott
+    charlotte bronte | currer bell
+    anne bronte | acton bell
+    marilyn monroe | norma jean baker | norma jeane mortenson
+    malcolm x | malcolm little
+    genghis khan | temujin | chinggis khan
+    el greco | domenikos theotokopoulos
+    marie curie | marie sklodowska curie
+    judas | judas iscariot
+    hillary clinton | hillary rodham | hillary rodham clinton
+    darth vader | anakin skywalker
+    voldemort | lord voldemort | tom riddle
+    spider man | peter parker
+    iron man | tony stark
+    incredible hulk | bruce banner | hulk
+    two face | harvey dent
+    zorro | don diego de la vega
+    simon templar | the saint
+    wile e coyote | the coyote
+    tarzan | lord greystoke
+    goblet | chalice
+    shazam | billy batson
+    artful dodger | jack dawkins
+    british petroleum | bp
+    aol | america online
+    ibm | international business machines
+    national geographic | nat geo
+    new york times | ny times
+    victoria and albert museum | v and a
+    johnson and johnson | j and j
+    inxs | in excess
+    gone with the wind | gwtw
+    absolutely fabulous | ab fab
+    king james bible | kjv | king james version
+    pi | 3 14 | 3 14159 | 3 1416
+    blackjack | vingt et un
+    sideburns | muttonchops | mutton chops
+    buttocks | derriere | butt
+    marathon | 26 2 miles
     prisoner of war | pow
     psi | pounds per square inch
 `);
@@ -570,6 +858,81 @@ export const SHORTCUTS = toDirections(`
     wisconsin > wi | wis
     wyoming > wy
     nova scotia > ns
+    kiwi fruit > kiwi | chinese gooseberry
+    ibuprofen > advil | motrin
+    cocaine > coke
+    boston > beantown
+    new orleans > the big easy | the crescent city
+    detroit > motor city | motown
+    chicago > windy city
+    paris > city of light
+    rome > eternal city
+    philadelphia > city of brotherly love | phila
+    denver > mile high city
+    nashville > music city
+    pittsburgh > steel city
+    san francisco > san fran
+    los angeles > city of angels
+    las vegas > sin city
+    washington dc > district of columbia | the district
+    japan > nippon
+    germany > deutschland
+    greece > hellas
+    switzerland > swiss confederation
+    vietnam war > nam
+    mediterranean sea | mediterranean > the med
+    atlantic ocean | atlantic > the pond
+    babe ruth > the bambino | the sultan of swat
+    louis armstrong > satchmo
+    frank sinatra > ol blue eyes
+    richard nixon | nixon | richard m nixon > tricky dick
+    calvin coolidge | coolidge > silent cal
+    martin van buren > old kinderhook
+    george patton | patton > old blood and guts
+    duke of wellington | wellington > iron duke
+    otto von bismarck | bismarck > iron chancellor
+    margaret thatcher | thatcher > iron lady
+    florence nightingale | nightingale > lady with the lamp
+    elizabeth i | queen elizabeth i > virgin queen | good queen bess
+    joe louis > brown bomber
+    joe dimaggio > joltin joe
+    ty cobb > georgia peach
+    willie mays > say hey kid
+    pete rose > charlie hustle
+    jack nicklaus > golden bear
+    joe namath > broadway joe
+    aretha franklin > queen of soul
+    benny goodman > king of swing
+    james brown > godfather of soul
+    william tecumseh sherman > general sherman
+    arnold schwarzenegger > governator
+    napoleon | napoleon bonaparte > little corporal
+    abraham lincoln | lincoln > the great emancipator
+    wright brothers > orville and wilbur wright | wilbur and orville wright
+    coen brothers > joel and ethan coen
+    bonnie and clyde > bonnie parker and clyde barrow
+    colonel sanders > harland sanders
+    simon and garfunkel > paul simon and art garfunkel
+    chicago cubs | cubs > cubbies
+    ibm > big blue
+    7 up > uncola
+    model t > tin lizzie
+    prison | jail > the big house | the slammer
+    wolf > canis lupus
+    lion > panthera leo | king of beasts
+    corn > zea mays
+    gold > aurum
+    silver > argentum
+    baby > infant | newborn
+    moon > luna
+    restaurant > eatery
+    mother > mom | mum | mommy
+    father > dad | daddy
+    grandmother > grandma | granny
+    grandfather > grandpa | granddad
+    child > kid
+    dog > doggie | pooch
+    cat > kitty | feline
 `);
 
 // not quite the same thing, or not anymore. it depends on what the clue is looking for, so give them another chance to say it
