@@ -477,6 +477,11 @@ function isShortName(answerWord: string, responseWord: string) {
     );
 }
 
+// i.e. "Ava Braun" for "Eva Braun". unlike any other word, it's fine for the first letter to be the one that's wrong
+function isSimilarFirstName(answerWord: string, responseWord: string) {
+    return FIRST_NAMES.has(answerWord) && Math.min(answerWord.length, responseWord.length) >= 3 && getEditDistance(answerWord, responseWord) === 1;
+}
+
 function isInitial(word: string) {
     return /^[a-z]$/.test(word);
 }
@@ -498,6 +503,23 @@ function matchInOrder(answerWords: string[], responseWords: string[], isKnownAns
 
     if (!typos.length) {
         return Match.Yes;
+    }
+
+    const surname = answerWords.at(-1) ?? "";
+    const [firstTypo] = typos;
+
+    // everything else about this name is right, so they knew who it was. unless that's the name of someone else, i.e. "Joan Adams" for "John Adams"
+    if (
+        typos.length === 1 &&
+        firstTypo &&
+        firstTypo === pairs[0] &&
+        !firstTypo.isLast &&
+        surname.length >= 4 &&
+        !GENERIC_NOUNS.has(surname) &&
+        isSimilarFirstName(firstTypo.answerWord, firstTypo.responseWord)
+    ) {
+        const isSomeoneElse = isKnownAnswer?.(responseWords.join("")) || (SHARED_SURNAMES.has(surname) && FIRST_NAMES.has(firstTypo.responseWord));
+        return isSomeoneElse ? Match.Unclear : Match.Yes;
     }
 
     // every word is close, but altogether it's the answer to something else

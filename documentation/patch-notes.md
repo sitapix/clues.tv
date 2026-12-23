@@ -43,6 +43,7 @@
 - Spamming the buzzer can't accidentally tap "I don't know", or anything else on the next screen
 - Your phone tells you if a buzz didn't go through
 - Small typos are forgiven, even when the AI judge isn't available, or doesn't make any sense
+- A first name can be one letter off if the last name is right ("Ava Braun" counts for "Eva Braun")
 - "I don't know" button, so nobody has to wait out the clock
 - The wager screen shows where you'd end up either way
 - Players without any money can answer the final clue for fun

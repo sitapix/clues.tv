@@ -384,6 +384,20 @@ test("a last name is enough, but a first name isn't", () => {
     assert.equal(checkAnswer("He has one named after him", "the Hoover Dam", "dam"), TriviaClueDecision.NeedsMoreDetail);
 });
 
+test("a first name can be off by one letter, as long as it isn't someone else", () => {
+    assertDecisions(TriviaClueDecision.Correct, { "Eva Braun": ["ava braun", "braun"], "Michael Jackson": ["micheal jackson"] });
+    assertDecisions(TriviaClueDecision.NeedsMoreDetail, { "John Adams": ["joan adams"], "Eva Braun": ["eva"] });
+    assertDecisions(TriviaClueDecision.Incorrect, { "Eva Braun": ["anna braun", "ava brown", "ava"], "Neil Armstrong": ["neil young"] });
+
+    // "ava" is an answer to something else, but "ava braun" isn't
+    const getOptions = (answer: string) => {
+        const knownAnswers = new Set(getKnownAnswerKeys(answer));
+        return { isKnownAnswer: (key: string) => knownAnswers.has(key) };
+    };
+    assertDecisions(TriviaClueDecision.Correct, { "Eva Braun": ["ava braun"] }, getOptions("Ava"));
+    assertDecisions(TriviaClueDecision.NeedsMoreDetail, { "Eva Braun": ["ava braun"] }, getOptions("Ava Braun"));
+});
+
 test("a different answer isn't a typo", () => {
     const answers = {
         Iran: ["iraq"],
