@@ -40,6 +40,8 @@
 - Volume sliders for music and sound effects work on iPhones
 - The host says "13th century" for "13th c.", "circa" for "c. 1815", and spells out other abbreviations too
 - The host reads initials like TV, NBA and USA letter by letter, and "world war ii" and "henry viii" the way you'd say them, even in category names
+- The host doesn't trip over names like M\*A\*S\*H and A$AP, web addresses, hashtags, heights, Bible verses, "Bourbon St.", "Lowell, Mass." or clues that start with "..." anymore
+- The host knows how to say over a thousand more names, like Sean, Emily, Chopin and McGregor, and tells apart "live TV" and "where they live"
 
 ---
 
