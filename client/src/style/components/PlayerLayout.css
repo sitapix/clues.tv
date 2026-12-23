@@ -127,10 +127,6 @@ one dark surface, one accent color, and nothing that's only there for decoration
     font-size: 1.1em;
 }
 
-.player-screen .chakra-button.link-button {
-    height: auto;
-}
-
 .player-screen button.danger-button {
     background-color: #b91c1c;
     color: white;
@@ -148,12 +144,6 @@ one dark surface, one accent color, and nothing that's only there for decoration
     background-color: var(--phone-surface);
     color: white;
     border-radius: var(--phone-radius);
-}
-
-.player-screen button.link-button {
-    min-height: 2.75em;
-    color: var(--jeopardy-yellow);
-    white-space: normal;
 }
 
 .player-screen button.primary-button,
@@ -448,12 +438,27 @@ one dark surface, one accent color, and nothing that's only there for decoration
     gap: 0.5em;
     width: 100%;
     max-width: 26em;
+    min-height: 3em;
     margin-bottom: 1.25em;
+    /* stay clear of the close button, unless it's already far enough away */
+    padding-right: clamp(0em, 19em - 50vw, 5.25em);
 }
 
-.player-sheet .close-button {
-    flex-shrink: 0;
-    font-size: 1.1em;
+/* exactly where the menu button was, so the same spot opens and closes it */
+.player-screen .chakra-button.close-button {
+    position: absolute;
+    top: max(1em, env(safe-area-inset-top));
+    right: max(1em, env(safe-area-inset-right));
+    height: 2.5rem;
+    width: 4.75rem;
+}
+
+.player-screen .chakra-button.back-button {
+    position: fixed;
+    top: max(1rem, env(safe-area-inset-top));
+    left: max(1rem, env(safe-area-inset-left));
+    height: 2.5rem;
+    font-size: 1rem;
 }
 
 .player-sheet-body {

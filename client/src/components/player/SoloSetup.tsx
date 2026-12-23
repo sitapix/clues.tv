@@ -2,6 +2,7 @@ import { Box, Button, Flex, FormControl, FormLabel, Heading, Input, Stack, Text 
 import { BotLevel, HostSocket, isEnumValue, MAX_BOTS, type SoloSetup as SoloSetupOptions, TriviaGameSettingsPreset, VoiceType } from "jparty-shared";
 import { type FormEvent, useEffect, useState } from "react";
 
+import PlayerBackButton from "./PlayerBackButton";
 import { MAX_PLAYER_NAME_LENGTH } from "./PlayerLobby";
 import { prepareVoice } from "../../audio/voice";
 import { getClientID } from "../../misc/client-utils";
@@ -85,6 +86,9 @@ export default function SoloSetup() {
 
     return (
         <Box>
+            {/* there's nowhere to go back to if the next solo game couldn't start */}
+            {context.isSettingUpSolo && <PlayerBackButton label={"Back"} isDisabled={isStarting} onClick={() => setSettingUpSolo(false)} />}
+
             <Heading fontSize={"2em"} className={"logo-text"}>
                 Play solo
             </Heading>
@@ -166,13 +170,6 @@ export default function SoloSetup() {
                     )}
                 </Stack>
             </form>
-
-            {/* there's nowhere to go back to if the next solo game couldn't start */}
-            {context.isSettingUpSolo && (
-                <Button onClick={() => setSettingUpSolo(false)} isDisabled={isStarting} variant={"link"} className={"link-button"} marginTop={"0.75em"}>
-                    Back
-                </Button>
-            )}
         </Box>
     );
 }

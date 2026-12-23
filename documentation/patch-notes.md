@@ -3,6 +3,16 @@
 
 ## _Unreleased_
 
+### Easier to get around
+- The host's lobby and menu work in a small window. Everything stacks and scrolls instead of shrinking until it's unreadable
+- Join someone else's game by typing its code into the lobby. In a small window, the field is right at the top
+- The lobby doesn't spoil the categories anymore. It shows how large the board is instead
+- "Host a game" and "Back" are buttons in the top left corner, instead of a line of yellow text at the bottom
+- The button that closes a player's menu is in the same place as the one that opens it
+- The links under the lobby look like buttons. The patch notes moved to the credits
+
+---
+
 ### Better sound
 - Picking a clue, answering and wagering each have a sound of their own, instead of all sounding like the buzzer
 - New sounds for when the board lights up, when the buzzers open, and for the last five seconds to answer

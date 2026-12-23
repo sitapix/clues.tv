@@ -78,6 +78,7 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
 
 /* these are on top of the background instead of a panel */
 #lobby-footer button:focus-visible,
+#lobby-join-instead button:focus-visible,
 #host-buttons button:focus-visible {
     outline-color: white;
 }
@@ -474,10 +475,20 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
     border-top: 1px solid var(--phone-surface-bright);
 }
 
-/* a small window doesn't have room for a sidebar */
-@media (max-width: 700px) {
+/* a small window doesn't have room for a sidebar, or for anything around the menu (see COMPACT_SCREEN_QUERY) */
+@media (max-width: 880px), (max-height: 480px) {
+    .host-panel.host-menu {
+        height: 100dvh;
+        width: 100vw;
+        max-height: none;
+        box-shadow: none;
+        font-size: 1em;
+    }
+
+    /* everything scrolls together, otherwise there'd be hardly any room left for the settings */
     .host-panel.host-menu > .chakra-tabs {
         flex-direction: column;
+        overflow-y: auto;
     }
 
     #host-menu-sidebar {
@@ -490,6 +501,32 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
     }
 
     .host-panel.host-menu > .chakra-tabs > .chakra-tabs__tab-panels {
-        min-height: 0;
+        flex: none;
+        width: 100%;
+    }
+
+    .host-panel.host-menu > .chakra-tabs > .chakra-tabs__tab-panels > .chakra-tabs__tab-panel {
+        height: auto;
+        padding: 1.25em 1em;
+        overflow-y: visible;
+    }
+
+    .setting-columns {
+        grid-template-columns: repeat(auto-fit, minmax(min(17em, 100%), 1fr));
+    }
+
+    /* the menu button was in the same place */
+    #host-menu-close {
+        top: 1em;
+        right: 1em;
+        background-color: var(--phone-surface-bright);
+    }
+
+    #game-settings {
+        height: auto;
+    }
+
+    #game-settings-footer {
+        flex-wrap: wrap;
     }
 }
