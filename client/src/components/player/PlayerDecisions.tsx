@@ -1,10 +1,12 @@
 import { Box, Button, Heading, useDisclosure } from "@chakra-ui/react";
-import { getSortedSessionPlayers, SessionState, TriviaClueBonus, TriviaClueDecision } from "jparty-shared";
+import { getSortedSessionPlayers, HostSocket, SessionState, TriviaClueBonus, TriviaClueDecision } from "jparty-shared";
+import { useEffect } from "react";
 
 import ClueDecisionInfo from "./ClueDecisionInfo";
 import PlayerClue from "./PlayerClue";
 import PlayerSheet from "./PlayerSheet";
 import FitScreen from "../common/FitScreen";
+import { socket } from "../../misc/socket";
 import { useClueView, useSession } from "../../session/session-context";
 
 // any more than this wouldn't fit without making everything else tiny
@@ -20,6 +22,20 @@ export default function PlayerDecisions({ collapsed }: PlayerDecisionsProps) {
     const context = useSession();
     const { triviaClue, isPlaying, isLastClue } = useClueView();
     const { isOpen, onOpen, onClose } = useDisclosure();
+
+    // bots won't pick the next clue until we're done with this one
+    const isReviewing = isOpen && !!collapsed && context.isSolo;
+
+    useEffect(() => {
+        if (!isReviewing) {
+            return;
+        }
+
+        socket.emit(HostSocket.UpdateReviewingAnswer, true);
+        return () => {
+            socket.emit(HostSocket.UpdateReviewingAnswer, false);
+        };
+    }, [isReviewing]);
 
     // the big screen gets to reveal it first
     const isWaiting = context.sessionState === SessionState.WaitingForClueDecision;
@@ -39,7 +55,7 @@ export default function PlayerDecisions({ collapsed }: PlayerDecisionsProps) {
         return null;
     }
 
-    const decisions = decidedPlayers.map(([playerID, player]) => <ClueDecisionInfo key={player.clientID} playerID={playerID} />);
+    const decisions = decidedPlayers.map(([playerID, player]) => <ClueDecisionInfo key={player.clientID} playerID={playerID} alwaysShowChange={!!collapsed} />);
 
     if (!collapsed && decidedPlayers.length <= MAX_INLINE_DECISIONS) {
         return <Box>{decisions}</Box>;

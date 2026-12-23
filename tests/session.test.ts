@@ -1152,6 +1152,43 @@ describe("time", () => {
                 assert.ok(!isSpoiler(game, current, "zinc"));
             });
 
+            test("don't pick a clue while someone who's playing alone is still looking at the last one", async () => {
+                const { game, session, skipUntil, botID } = await openTossupWithBot({ isCorrect: true, willBuzz: true });
+                session.isSolo = true;
+                await skipUntil(() => session.isWaitingForClueSelection);
+                assert.equal(session.clueSelectorID, botID);
+
+                game.setReviewingAnswer(true);
+                mock.timers.tick(60000);
+                await settle();
+                assert.ok(session.isWaitingForClueSelection);
+                assert.ok(session.players[botID].clueDecisionInfo, "it's not too late to overturn this");
+
+                game.setReviewingAnswer(false);
+                mock.timers.tick(1000);
+                await settle();
+                assert.ok(session.isWaitingForClueSelection, "they don't pick the moment it closes either");
+                await skipUntil(() => !session.isWaitingForClueSelection);
+
+                game.setReviewingAnswer(true);
+                assert.ok(!session.isReviewingAnswer, "there's nothing to wait for anymore");
+            });
+
+            test("leave the answer up for longer in a solo game", async () => {
+                for (const [isSolo, isStillUp] of [
+                    [false, false],
+                    [true, true]
+                ]) {
+                    const { session, skipUntil } = await openTossupWithBot({ isCorrect: true, willBuzz: true });
+                    session.isSolo = isSolo;
+                    await skipUntil(() => session.displayingCorrectAnswer);
+                    session.currentVoiceLineFinished = true;
+                    const startTimeMs = Date.now();
+                    await skipUntil(() => session.isWaitingForClueSelection);
+                    assert.equal(Date.now() - startTimeMs > 4000, isStillUp);
+                }
+            });
+
             test("lose money when they guess wrong, and give everyone else a chance", async () => {
                 const { session, skipUntil, botID } = await openTossupWithBot({ isCorrect: false, willBuzz: true });
                 await skipUntil(() => session.players[botID].score === -200);

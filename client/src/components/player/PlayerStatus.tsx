@@ -1,7 +1,9 @@
 import { Box, Text } from "@chakra-ui/react";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 
+import { announce } from "./PlayerAnnouncer";
 import ScoreChange from "./ScoreChange";
+import { formatDollarValueString } from "../../misc/client-utils";
 
 export interface PlayerStatusInfo {
     title: string;
@@ -19,10 +21,12 @@ interface PlayerStatusProps {
 
 // what's going on right now. it's in the same place on every screen of the game
 export default function PlayerStatus({ status: { title, detail, tone, change }, children }: PlayerStatusProps) {
+    const message = [title, detail, change && `${change > 0 ? "plus" : "minus"} ${formatDollarValueString(Math.abs(change))}`].filter(Boolean).join(". ");
+    useEffect(() => announce(message), [message]);
+
     return (
         <Box className={`player-status ${tone ?? ""}`}>
-            {/* this has to be here before it changes, otherwise screen readers would miss it */}
-            <Box role={"status"} className={"player-status-text"}>
+            <Box className={"player-status-text"}>
                 <Box key={`${title}-${detail}`} className={"player-status-message"}>
                     <Text className={"title-text"}>{title}</Text>
                     {detail && <Text className={"player-status-detail"}>{detail}</Text>}

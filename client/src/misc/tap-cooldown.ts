@@ -7,8 +7,9 @@ const MIN_COOLDOWN_MS = 750;
 const TAP_COOLDOWN_MS = 500;
 
 // whatever replaces the buzzer shows up right underneath a thumb that might still be spamming it.
-// this lasts from the moment the buzzer goes away until they've stopped tapping
-export function useTapCooldown(isBuzzerVisible: boolean) {
+// this lasts from the moment the buzzer goes away until they've stopped tapping. a clue can't be unpicked, so the same goes for when it becomes our turn to
+// pick one. they might've been reaching for whatever was here before
+export function useTapCooldown(isBuzzerVisible: boolean, isPicking: boolean) {
     const [endTimeMs, setEndTimeMs] = useState(0);
     const isCoolingDown = endTimeMs > 0 && !isBuzzerVisible;
 
@@ -20,6 +21,12 @@ export function useTapCooldown(isBuzzerVisible: boolean) {
 
         return () => setEndTimeMs(Date.now() + MIN_COOLDOWN_MS);
     }, [isBuzzerVisible]);
+
+    useLayoutEffect(() => {
+        if (isPicking) {
+            setEndTimeMs(Date.now() + MIN_COOLDOWN_MS);
+        }
+    }, [isPicking]);
 
     useEffect(() => {
         if (!isCoolingDown) {

@@ -76,6 +76,8 @@ export class Session {
     currentVoiceLineHeld = false;
 
     // clue selection info
+    // someone who's playing alone is still looking at the last clue, so bots shouldn't move on without them
+    isReviewingAnswer = false;
     gameStarterID: SocketID = "";
     previousClueSelectorClientID = "";
     clueSelectorID: SocketID = "";
@@ -701,6 +703,7 @@ export class Session {
     }
 
     selectClue(categoryIndex: number, clueIndex: number) {
+        this.isReviewingAnswer = false;
         this.clearPlayerClueDecisions();
         this.appealingResponder = undefined;
         this.reactions.startClue(this.players);

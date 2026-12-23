@@ -292,14 +292,6 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
     border-color: var(--phone-muted);
 }
 
-.visually-hidden {
-    position: absolute;
-    height: 1px;
-    width: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-}
-
 /* the menu itself */
 #host-buttons {
     position: fixed;
