@@ -40,6 +40,7 @@ import { ActionWindow } from "../server/session/action-window";
 import type { Audience } from "../server/session/audience";
 import { BotBrain } from "../server/session/bot-brain";
 import { chooseStrategicBonusWager, chooseStrategicFinalWager } from "../server/session/bot-wagers";
+import { isSpoiler } from "../server/session/bots";
 import { Broadcast } from "../server/session/broadcast";
 import { ClueFlow, type JudgeResponse } from "../server/session/clue-flow";
 import { GameFlow } from "../server/session/game-flow";
@@ -1136,6 +1137,19 @@ describe("time", () => {
 
                 await skipUntil(() => !!session.players[botID].clueDecisionInfo);
                 assert.equal(session.players[botID].clueDecisionInfo!.decision, TriviaClueDecision.Incorrect);
+            });
+
+            test("don't give away the answer to a clue that hasn't been played yet", () => {
+                const [current, unplayed, played, later] = ["bromine", "chlorine", "nickel", "(the) krypton"].map(answer =>
+                    Object.assign(createClue(), { question: "an element", answer })
+                );
+                played.completed = true;
+                const game = { rounds: [createRound(createCategory(current, unplayed, played)), createRound(createCategory(later))] } as TriviaGame;
+
+                assert.ok(isSpoiler(game, current, "chlorine"));
+                assert.ok(isSpoiler(game, current, "krypton"), "later rounds count too");
+                assert.ok(!isSpoiler(game, current, "nickel"), "everyone's already seen this one");
+                assert.ok(!isSpoiler(game, current, "zinc"));
             });
 
             test("lose money when they guess wrong, and give everyone else a chance", async () => {

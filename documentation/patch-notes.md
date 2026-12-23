@@ -3,6 +3,11 @@
 
 ## _Unreleased_
 
+### Bots make better mistakes
+- When a bot gets a clue wrong, its answer is more likely to have something to do with the clue. It never gives away the answer to one that's still on the board, or in a later round
+
+---
+
 ### Easier to get around
 - The host's lobby and menu work in a small window. Everything stacks and scrolls instead of shrinking until it's unreadable
 - Join someone else's game by typing its code into the lobby. In a small window, the field is right at the top

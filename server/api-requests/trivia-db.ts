@@ -167,8 +167,21 @@ export async function getRandomFinalClueSchema(minYear: number, maxYear: number)
     return finalClueSchema;
 }
 
-// i.e. "this gas", or "these small birds"
-const CLUE_SUBJECT_REGEX = /\b(this|these)\s+([a-z'-]{3,})(?:\s+([a-z'-]{3,}))?/i;
+// i.e. "this gas", "these small birds", or "this type of fish"
+const CLUE_SUBJECT_REGEX = /\b(this|these)\s+(?:(?:type|kind|sort)s?\s+of\s+)?([a-z'-]{3,})(?:\s+([a-z'-]{3,}))?/gi;
+
+// these don't say what a clue is asking for. "this one" could be anything at all
+const VAGUE_SUBJECTS = new Set(
+    (
+        "one ones type types kind kinds sort sorts thing things part other many way was were are has had have can could will would may did does " +
+        "and but for from with that which who whose when where while into like about also because made called known used year day time"
+    ).split(" ")
+);
+
+// these need whatever comes after them, i.e. "this famous author"
+const DESCRIPTIONS = new Set(
+    "new old first last famous popular big large largest small great classic former future late major single long two three".split(" ")
+);
 
 // only look through part of the database, so that nobody notices how long this takes
 const SIMILAR_CLUES_SEARCH_SIZE = 50000;
@@ -184,30 +197,50 @@ function getKeywords(question: string) {
     return words.sort((a, b) => Number(isName(b)) - Number(isName(a)) || b.length - a.length).slice(0, MAX_KEYWORDS);
 }
 
-// from the most similar to the least
+// both of these go from the most similar to the least
 function getSimilarCluePatterns(question: string) {
-    const [, determiner, firstWord, secondWord] = CLUE_SUBJECT_REGEX.exec(question) ?? [];
-    const subjects = secondWord ? [`${firstWord} ${secondWord}`, secondWord, firstWord] : firstWord ? [firstWord] : [];
+    const isVague = (word: string | undefined) => !word || VAGUE_SUBJECTS.has(word.toLowerCase());
 
-    return [...subjects.map(subject => `%${determiner} ${subject}%`), ...getKeywords(question).map(keyword => `%${keyword}%`)];
+    const [, determiner, firstWord, secondWord] = [...question.matchAll(CLUE_SUBJECT_REGEX)].find(([, , word]) => !isVague(word)) ?? [];
+    const subjects = [isVague(secondWord) ? undefined : `${firstWord} ${secondWord}`, secondWord, firstWord].filter(
+        subject => !isVague(subject) && !DESCRIPTIONS.has(subject?.toLowerCase() ?? "")
+    );
+
+    return { subjects: subjects.map(subject => `%${determiner} ${subject}%`), keywords: getKeywords(question).map(keyword => `%${keyword}%`) };
 }
 
-// the answers to other clues that are asking for the same kind of thing, or at least mention the same thing. not all of them make sense, but that's trivia for you
-export function getSimilarAnswers(question: string, isWrong: (answer: string) => boolean = () => true) {
-    const patterns = getSimilarCluePatterns(question);
-    if (!db || !patterns.length) {
+// the answers to other clues that are asking for the same kind of thing, or at least mention the same thing. the ones from the same category make the most
+// sense. not all of them do, but that's trivia for you
+export function getSimilarAnswers(question: string, categoryName: string, isWrong: (answer: string) => boolean = () => true) {
+    if (!db) {
         return [];
     }
 
+    const { subjects, keywords } = getSimilarCluePatterns(question);
+
+    const categoryID = db.prepare("SELECT id FROM categories WHERE name = ?").get(categoryName)?.id ?? null;
+    const categorySearch = db.prepare("SELECT DISTINCT answer FROM clues WHERE category_id = ? AND question LIKE ? ORDER BY RANDOM() LIMIT ?");
+    const searchCategory = (pattern: string) => categorySearch.all(categoryID, pattern, MAX_SIMILAR_ANSWERS);
+
     const maxClueID = Number(db.prepare("SELECT MAX(id) AS id FROM clues").get()?.id ?? 0);
     const minClueID = Math.floor(Math.random() * Math.max(maxClueID - SIMILAR_CLUES_SEARCH_SIZE, 1));
-    const search = db.prepare("SELECT DISTINCT answer FROM clues WHERE id BETWEEN ? AND ? AND question LIKE ? LIMIT ?");
+    const everythingSearch = db.prepare("SELECT DISTINCT answer FROM clues WHERE id BETWEEN ? AND ? AND question LIKE ? LIMIT ?");
+    const searchEverything = (pattern: string) => everythingSearch.all(minClueID, minClueID + SIMILAR_CLUES_SEARCH_SIZE, pattern, MAX_SIMILAR_ANSWERS);
 
-    for (const pattern of patterns) {
-        const answers = search
-            .all(minClueID, minClueID + SIMILAR_CLUES_SEARCH_SIZE, pattern, MAX_SIMILAR_ANSWERS)
+    // the same kind of thing makes sense no matter where it's from, but only mentioning the same word doesn't say much outside of this category
+    const searches = [
+        ...subjects.flatMap(subject => [() => searchCategory(subject), () => searchEverything(subject)]),
+        ...keywords.map(keyword => () => searchCategory(keyword)),
+        ...keywords.map(keyword => () => searchEverything(keyword))
+    ];
+
+    // nobody would guess something that the clue already says
+    const isInQuestion = (answer: string) => question.toLowerCase().includes(answer.toLowerCase());
+
+    for (const search of searches) {
+        const answers = search()
             .map(row => String(row.answer))
-            .filter(isWrong);
+            .filter(answer => !isInQuestion(answer) && isWrong(answer));
 
         if (answers.length) {
             return answers;
