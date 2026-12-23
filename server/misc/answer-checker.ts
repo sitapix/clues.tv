@@ -837,6 +837,14 @@ function getPatternNames(question: string, answer: string) {
         names.push(subject, `department of ${subject}`, `department of the ${subject}`, `${subject} department`);
     }
 
+    // i.e. "the Fifth"
+    const amendment = name.match(/^(.+) amendment$/)?.[1];
+    if (amendment) {
+        names.push(amendment);
+    } else if (/\bamendments?\b/.test(cleanQuestion)) {
+        names.push(`${name} amendment`);
+    }
+
     const story = name.replace(/^adventures of /, "");
     names.push(story, `adventures of ${story}`);
 

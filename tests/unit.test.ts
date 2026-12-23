@@ -577,7 +577,13 @@ test("things go by more than one name", () => {
         Victoria: ["queen victoria"],
         Texas: ["tx"],
         "a doughnut": ["donut"],
-        Koran: ["quran"]
+        Koran: ["quran"],
+        "Fifth Avenue": ["5th ave", "5th ave."],
+        "Sunset Boulevard": ["sunset blvd"],
+        "Abbey Road": ["abbey rd"],
+        "Ave Maria": ["ave maria", "hail mary"],
+        "the Fifth Amendment": ["5th", "the fifth", "5th amendment"],
+        "the 21st Amendment": ["twenty-first"]
     });
 
     assertDecisions(TriviaClueDecision.NeedsMoreDetail, {
@@ -593,6 +599,8 @@ test("things go by more than one name", () => {
         "the Dallas Cowboys": ["texans"],
         gas: ["gasoline"],
         X: ["twitter"],
+        "the Fifth Amendment": ["the first", "4th"],
+        "Fifth Avenue": ["6th ave"],
         "a hippopotamus": ["rhino"]
     });
 
