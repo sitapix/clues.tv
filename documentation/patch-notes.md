@@ -17,7 +17,7 @@
 - Game codes are always four letters that are easy to read from the couch, and they're never a word. Letters that can't be in one don't do anything when you type them
 - Typing the wrong code into the lobby doesn't close your own game anymore
 - When a vote to overturn a ruling is open, bots wait before they pick the next clue. The host can still overturn it one clue later
-- Everyone fits in a crowded lobby, without breaking their names apart
+- The lobby is all about who's here. Names are as large as they can be, everyone fits, and picking a game only takes up one row
 - Names keep their accents and capital letters
 - The judge knows hundreds of other names for things, like "hippo", "Burma", "MASH", "the Fourth of July", or just "Cowboys" for "the Dallas Cowboys". A name that's already in the clue doesn't count
 - Something close, like "Istanbul" for "Constantinople", gets another try instead of being wrong

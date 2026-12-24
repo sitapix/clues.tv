@@ -176,12 +176,13 @@ interface ChoiceButtonProps {
     isSelected?: boolean;
     isDisabled?: boolean;
     onClick: () => void;
+    title?: string;
     children: ReactNode;
 }
 
-export function ChoiceButton({ isSelected, isDisabled, onClick, children }: ChoiceButtonProps) {
+export function ChoiceButton({ isSelected, isDisabled, onClick, title, children }: ChoiceButtonProps) {
     return (
-        <button type={"button"} className={"choice-button"} aria-pressed={isSelected} disabled={isDisabled} onClick={onClick}>
+        <button type={"button"} className={"choice-button"} title={title} aria-pressed={isSelected} disabled={isDisabled} onClick={onClick}>
             {children}
         </button>
     );
