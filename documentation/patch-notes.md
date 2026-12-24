@@ -13,6 +13,7 @@
 - On a computer or a TV, you now choose whether to host, join, watch or play solo. Opening the page doesn't start a game anymore
 - Changed your mind? You can go back from the lobby
 - You can choose which years the clues come from in a solo game, and in a game without a TV
+- The menu has a Help section, with how to play and what to do if you're stuck. It opens to whatever's going on in the game
 
 ---
 

@@ -23,6 +23,7 @@ import {
     TriviaRound
 } from "clues-shared";
 
+import { getCurrentHelpTopicID, getHelpSections, type HelpAudience, HelpTopicID } from "../client/src/misc/help-topics";
 import { getClueView } from "../client/src/session/clue-view";
 import { SessionSnapshotBuilder } from "../client/src/session/session-snapshot";
 
@@ -239,5 +240,58 @@ describe("clue view", () => {
         session.sessionPlayers.bob.state = PlayerState.Idle;
         session.triviaRound.categories[0].clues[0].bonus = TriviaClueBonus.AllPlay;
         assert.ok(!getClueView(session).canStillBuzz("bob"));
+    });
+});
+
+describe("help", () => {
+    const flags = [true, false];
+    const audiences = flags.flatMap(isPlayer =>
+        flags.flatMap(isJoined =>
+            flags.flatMap(isSolo =>
+                flags.flatMap(hasBigScreen => flags.map((isInCharge): HelpAudience => ({ isPlayer, isJoined, isSolo, hasBigScreen, isInCharge })))
+            )
+        )
+    );
+
+    const getTopics = (audience: HelpAudience) => getHelpSections(audience).flatMap(({ topics }) => topics);
+
+    test("every topic has something to say, and is only there once", () => {
+        for (const audience of audiences) {
+            const topics = getTopics(audience);
+
+            assert.equal(new Set(topics.map(({ id }) => id)).size, topics.length);
+            assert.ok(topics.every(({ title, details }) => title && details.length && details.every(Boolean)));
+        }
+    });
+
+    test("nobody hears about a big screen that isn't there", () => {
+        for (const audience of audiences.filter(({ isJoined, hasBigScreen }) => isJoined && !hasBigScreen)) {
+            assert.doesNotMatch(JSON.stringify(getTopics(audience)), /big screen|Fix score/);
+        }
+    });
+
+    test("it opens to whatever's going on", () => {
+        const getTopicID = (sessionState: SessionState, bonus?: TriviaClueBonus) => {
+            const triviaRound = TriviaRound.clone(PLACEHOLDER_TRIVIA_ROUND);
+
+            if (bonus !== undefined) {
+                triviaRound.categories[0].clues[0].bonus = bonus;
+            }
+
+            const { snapshot } = createBuilder().builder;
+            const index = bonus === undefined ? -1 : 0;
+            return getCurrentHelpTopicID(sessionState, getClueView({ ...snapshot, sessionState, triviaRound, categoryIndex: index, clueIndex: index }));
+        };
+
+        assert.equal(getTopicID(SessionState.Lobby), HelpTopicID.Basics);
+        assert.equal(getTopicID(SessionState.PromptClueSelection), HelpTopicID.Picking);
+        // the last clue doesn't matter anymore once they're picking the next one
+        assert.equal(getTopicID(SessionState.PromptClueSelection, TriviaClueBonus.Wager), HelpTopicID.Picking);
+        assert.equal(getTopicID(SessionState.ClueTossup, TriviaClueBonus.None), HelpTopicID.Buzzing);
+        assert.equal(getTopicID(SessionState.ClueResponse, TriviaClueBonus.None), HelpTopicID.Answering);
+        assert.equal(getTopicID(SessionState.ReadingClueDecision, TriviaClueBonus.None), HelpTopicID.WrongCall);
+        assert.equal(getTopicID(SessionState.WagerResponse, TriviaClueBonus.Wager), HelpTopicID.WildWager);
+        assert.equal(getTopicID(SessionState.ClueResponse, TriviaClueBonus.AllPlay), HelpTopicID.AllPlay);
+        assert.equal(getTopicID(SessionState.WagerResponse, TriviaClueBonus.AllWager), HelpTopicID.FinalClue);
     });
 });

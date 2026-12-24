@@ -9,6 +9,7 @@ import HostPlayers from "./HostPlayers";
 import HostSoundSettings from "./HostSoundSettings";
 import MenuPanel_Credits from "../common/MenuPanel_Credits";
 import MenuPanel_Debug from "../common/MenuPanel_Debug";
+import MenuPanel_Help from "../common/MenuPanel_Help";
 import { useBackButton } from "../../misc/back-button";
 import { useFullscreen } from "../../misc/fullscreen";
 import { emitLeaveSession } from "../../misc/leave-session";
@@ -24,8 +25,9 @@ export const HostMenuSection = {
     Sound: 1,
     Display: 2,
     CustomGame: 3,
-    Credits: 4,
-    Debug: 5
+    Help: 4,
+    Credits: 5,
+    Debug: 6
 } as const;
 
 export type HostMenuSection = (typeof HostMenuSection)[keyof typeof HostMenuSection];
@@ -104,6 +106,7 @@ export default function HostMenu({ section, setSection }: HostMenuProps) {
                                 <Tab {...needsGame}>Sound</Tab>
                                 <Tab>Display</Tab>
                                 <Tab {...needsGame}>Custom game</Tab>
+                                <Tab>Help</Tab>
                                 <Tab>Credits</Tab>
                                 {context.debugMode && <Tab>Debug</Tab>}
                             </TabList>
@@ -155,6 +158,9 @@ export default function HostMenu({ section, setSection }: HostMenuProps) {
                             </TabPanel>
                             <TabPanel>
                                 <GameSettings onCloseHostMenu={handleClose} />
+                            </TabPanel>
+                            <TabPanel>
+                                <MenuPanel_Help />
                             </TabPanel>
                             <TabPanel>
                                 <MenuPanel_Credits />
