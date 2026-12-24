@@ -216,6 +216,46 @@ function parseRomanNumeral(numeral: string) {
     return values.reduce((total, value, i) => total + (value < (values[i + 1] ?? 0) ? -value : value), 0);
 }
 
+function createNumeralListPattern(numeral: string) {
+    return new RegExp(`(?:\\b([A-Za-z]+) )?\\b(${numeral}(?:(?:, (?:and |or |& )?| (?:&|and|or|to|through) )${numeral})+)(?!\\.\\w)`, "g");
+}
+
+const NUMERAL_LIST_PATTERN = createNumeralListPattern("(?=[IVXL])(?:XL|L?X{0,3})(?:IX|IV|V?I{0,3})(?!\\w)");
+const LOWERCASE_NUMERAL_LIST_PATTERN = createNumeralListPattern("(?=[ivxl])(?:xl|l?x{0,3})(?:ix|iv|v?i{0,3})(?!\\w)");
+
+// a single letter has to be a numeral if it's counting up to another one: "World Wars I & II", "Class IV & V", "Charles I & II"
+function speakRomanNumeralLists(text: string) {
+    const isAboutNumerals = /numeral/i.test(text);
+
+    const speakList = (match: string, word: string | undefined, list: string) => {
+        const lowerWord = word?.toLowerCase() ?? "";
+        const isRegnal = REGNAL_NAMES.has(lowerWord);
+        const isNumbered = isRegnal || NUMBERED_WORDS.has(lowerWord) || NUMBERED_WORDS.has(lowerWord.replace(/s$/, ""));
+        const numerals = list.match(/\b[IVXL]+\b/gi) ?? [];
+        const values = numerals.map(numeral => parseRomanNumeral(numeral.toUpperCase()));
+
+        // "Henry VIII, I Am"
+        if (values.some((value, i) => i > 0 && value <= (values[i - 1] ?? 0))) {
+            return match;
+        }
+
+        // without a word to go by, there has to be something that can't be a letter
+        const isLowercase = list === list.toLowerCase();
+        if (!isNumbered && (isLowercase || isAboutNumerals || numerals.every(numeral => numeral.length === 1))) {
+            return match;
+        }
+
+        const spokenList = list.replace(/\b[IVXL]+\b/gi, numeral => {
+            const value = parseRomanNumeral(numeral.toUpperCase());
+            return isRegnal && ORDINALS[value] ? `the ${ORDINALS[value]}` : `${value}`;
+        });
+
+        return word ? `${word} ${spokenList}` : spokenList;
+    };
+
+    return text.replace(NUMERAL_LIST_PATTERN, speakList).replace(LOWERCASE_NUMERAL_LIST_PATTERN, speakList);
+}
+
 function speakRomanNumerals(text: string) {
     return text.replace(/\b([A-Z][A-Za-z]*) (?=[IVXL]+\b(?!\.\w))((?:XL|L?X{0,3})(?:IX|IV|V?I{0,3}))\b(?!\.\w)/g, (match, word: string, numeral: string) => {
         const lowerWord = word.toLowerCase();
@@ -287,6 +327,8 @@ export function formatLocalVoiceText(text: string) {
     text = text.replace(/\bgr{2,}l(s?)\b/gi, "girl$1");
 
     text = text.replace(/\bWW ?(III|II|I)\b/gi, (_, numeral: string) => `World War ${numeral.length}`);
+    text = text.replace(/\bWWs(?= [IVX])/g, "World Wars");
+    text = speakRomanNumeralLists(text);
     text = speakRomanNumerals(text);
     text = speakLowercaseRomanNumerals(text);
 
