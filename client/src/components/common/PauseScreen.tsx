@@ -54,7 +54,7 @@ export default function PauseScreen() {
         }
 
         if (isHostDisconnected) {
-            return "The game will pick up right where it left off";
+            return "The game will pick up where it left off";
         }
 
         return canResume ? "Take your time. The clock is stopped" : `The host can resume it${hasBigScreen ? " from the TV" : ""}`;

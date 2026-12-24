@@ -158,7 +158,7 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
                 }
 
                 if (!spotlightName) {
-                    return { title: isWager ? "Wagers are being made" : "Waiting for everyone's answers" };
+                    return { title: isWager ? "Waiting for the wagers" : "Waiting for everyone's answers" };
                 }
 
                 if (isWager) {

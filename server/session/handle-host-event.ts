@@ -370,7 +370,7 @@ async function handleGenerateCustomGame(
     game.broadcast.gameSettings();
     game.broadcast.gamePreview();
     game.onProgress?.();
-    socket.emit(ServerSocket.Message, new ServerSocketMessage("Custom settings were saved successfully"));
+    socket.emit(ServerSocket.Message, new ServerSocketMessage("Custom settings saved"));
     callback(true);
 }
 
