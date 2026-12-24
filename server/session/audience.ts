@@ -5,7 +5,6 @@ import type { GameNamespace } from "./sockets.js";
 // everyone who can hear about a session. the game only ever talks to its clients through this, so it doesn't need a real server in order to run
 export interface Audience {
     toEveryone<E extends ServerEvent>(event: E, ...args: ServerEventArgs<E>): void;
-    toEveryoneExcept<E extends ServerEvent>(clientIDs: SocketID[], event: E, ...args: ServerEventArgs<E>): void;
     toClients<E extends ServerEvent>(clientIDs: SocketID[], event: E, ...args: ServerEventArgs<E>): void;
 }
 
@@ -17,13 +16,6 @@ export class SocketAudience implements Audience {
 
     toEveryone<E extends ServerEvent>(event: E, ...args: ServerEventArgs<E>) {
         this.namespace.in(this.roomName).emit(event, ...args);
-    }
-
-    toEveryoneExcept<E extends ServerEvent>(clientIDs: SocketID[], event: E, ...args: ServerEventArgs<E>) {
-        this.namespace
-            .in(this.roomName)
-            .except(clientIDs)
-            .emit(event, ...args);
     }
 
     toClients<E extends ServerEvent>(clientIDs: SocketID[], event: E, ...args: ServerEventArgs<E>) {

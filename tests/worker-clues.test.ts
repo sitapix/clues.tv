@@ -10,11 +10,15 @@ const { answer, Client, createGame, getRoomServer, openTossup, skipUntil, startG
 type Client = InstanceType<typeof Client>;
 
 const YEAR = 2015;
+const GAMES = getGames(40, YEAR);
+
+// a big screen doesn't know these ahead of time either
+const answers = new Map(GAMES.flatMap(({ categories }) => categories.flatMap(({ clues }) => clues.map(({ question, answer }) => [question, answer]))));
 
 // the worker decides which clues it has as soon as someone shows up, so these need to be there first
 before(async () => {
     await startServer();
-    await getRoomServer()!.loadClues(buildEdition(getGames(40, YEAR)).statements);
+    await getRoomServer()!.loadClues(buildEdition(GAMES).statements);
 });
 after(stopServer);
 
@@ -43,18 +47,20 @@ describe("clues from a database", { concurrency: true }, () => {
 
         const { categoryIndex } = await openTossup(host, players);
         const clue = getClue(host, categoryIndex);
+        const correctAnswer = answers.get(clue.question);
+        assert.ok(correctAnswer);
         assert.equal(clue.year, YEAR);
         assert.ok(
             Object.values(clue).every(value => !Array.isArray(value)),
             "nobody finds out what a bot could say"
         );
 
-        await answer(players[0], clue.answer === "walrus" ? "badger" : "walrus");
+        await answer(players[0], correctAnswer === "walrus" ? "badger" : "walrus");
         await skipUntil(host, () => (players[0].me.score ?? 0) < 0, "ann was wrong");
 
         await until(() => host.sessionState === SessionState.ClueTossup, "bob gets a chance");
         await until(() => Date.now() > players[1].windowOpenTimeMs + 20, "buzzers are live");
-        await answer(players[1], clue.answer);
+        await answer(players[1], correctAnswer);
         await skipUntil(host, () => players[1].me.score > 0, "bob was right");
     });
 });

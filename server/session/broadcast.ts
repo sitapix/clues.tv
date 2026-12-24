@@ -81,7 +81,7 @@ export class Broadcast {
     answer() {
         const { isAnswerRevealed } = this.session;
 
-        // a big screen has known what it is all along, but nobody's phone has
+        // nobody has known what it is until now
         if (isAnswerRevealed) {
             this.round();
         }
@@ -97,8 +97,7 @@ export class Broadcast {
     }
 
     round() {
-        this.toHosts(ServerSocket.UpdateTriviaRound, getPublicRound(this.session, true));
-        this.audience.toEveryoneExcept(Object.keys(this.session.hosts), ServerSocket.UpdateTriviaRound, getPublicRound(this.session, false));
+        this.toEveryone(ServerSocket.UpdateTriviaRound, getPublicRound(this.session));
     }
 
     // send these players' signatures to one client, or to the entire session if a client isn't specified
@@ -158,7 +157,7 @@ export class Broadcast {
         this.toClient(clientID, ServerSocket.UpdatePaused, session.pauseReason);
 
         if (session.getCurrentRound() && session.state !== SessionState.Lobby) {
-            this.toClient(clientID, ServerSocket.UpdateTriviaRound, getPublicRound(session, isHost));
+            this.toClient(clientID, ServerSocket.UpdateTriviaRound, getPublicRound(session));
             this.toClient(clientID, ServerSocket.SelectClue, session.categoryIndex, session.clueIndex);
         }
 

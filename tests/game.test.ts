@@ -128,9 +128,25 @@ describe("game", { concurrency: true }, () => {
         }
 
         const { categoryIndex, clueIndex } = await openTossup(host, players);
-        assert.ok(host.round!.categories[categoryIndex].clues[clueIndex].answer);
-        assert.ok(players[0].round!.categories[categoryIndex].clues[clueIndex].question);
-        assert.equal(players[0].round!.categories[categoryIndex].clues[clueIndex].answer, "");
+        const getClue = (client: Client) => client.round!.categories[categoryIndex].clues[clueIndex];
+
+        // nobody gets the answer early, and that includes the big screen
+        for (const client of [host, ...players]) {
+            assert.ok(getClue(client).question);
+            assert.equal(getClue(client).answer, "");
+        }
+
+        // it needs to be there by the time that the big screen is told to show it
+        let answerWhenRevealed: string | undefined;
+        host.socket.on(HostServerSocket.RevealClueDecision, showCorrectAnswer => {
+            if (showCorrectAnswer) {
+                answerWhenRevealed ??= getClue(host).answer;
+            }
+        });
+
+        await skipUntil(host, () => answerWhenRevealed !== undefined, "the answer is shown");
+        assert.ok(answerWhenRevealed);
+        await until(() => players.every(player => getClue(player).answer === answerWhenRevealed), "everyone knows the answer");
     });
 
     test("the category names can be skipped while testing", async () => {
