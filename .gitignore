@@ -160,5 +160,6 @@ sketch
 **/build/*
 test.json
 # cloudflare
+.cloudflare
 .wrangler
 .dev.vars*

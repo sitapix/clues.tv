@@ -19,14 +19,15 @@
         "dev": "cross-env DEBUG_MODE=true tsx watch server/controller.ts",
         "debug": "cross-env DEBUG_MODE=true tsx server/controller.ts",
         "prod": "tsx server/controller.ts",
+        "pretest": "node -e \"fs.mkdirSync('client/dist', { recursive: true })\" && cf build",
         "test": "tsx --test tests/*.test.ts",
         "lint": "biome check --error-on-warnings .",
         "format": "biome format --write .",
         "import-clue-dataset": "tsx server/api-requests/import-clue-dataset.ts",
         "update-trivia-db": "tsx server/api-requests/trivia-db-utils.ts",
         "build-clues": "tsx server/api-requests/build-clue-edition.ts",
-        "load-clues:local": "wrangler d1 execute CLUES --local --yes --file data/clue-edition.sql",
-        "dev:worker": "npm --prefix client run build:worker && wrangler dev --var DEBUG_MODE:true"
+        "load-clues:local": "tsx server/api-requests/load-clue-edition.ts",
+        "dev:worker": "npm --prefix client run build:worker && cf dev --mode debug"
     },
     "dependencies": {
         "@types/compression": "^1.8.1",
@@ -46,11 +47,14 @@
         "typescript": "^7.1.2"
     },
     "engines": {
-        "node": ">=22.13"
+        "node": ">=22.18"
     },
     "devDependencies": {
         "@biomejs/biome": "2.6.11",
+        "@cloudflare/test-server": "0.3.2",
         "@cloudflare/workers-types": "5.20261217.1",
+        "cf": "1.4.0",
+        "miniflare": "5.20261217.1",
         "socket.io-client": "^4.8.4",
         "wrangler": "4.177.0"
     }

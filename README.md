@@ -10,7 +10,7 @@ Read the [overview](documentation/overview.md) for a high level description of t
 node packages: "client", "server", and "shared"
 
 ### _Setup_
-You'll need [Node.js](https://nodejs.org) 22 or newer
+You'll need [Node.js](https://nodejs.org) 22.18 or newer
 ```
 # install node modules in server, client and shared
 npm install
@@ -43,6 +43,9 @@ npm run dev
 # in a second terminal: run the client with hot reloading, connected to that server. open http://localhost:5000
 cd client; npm run dev
 
+# or, run the whole game on a local Cloudflare worker. open http://localhost:8787
+npm run dev:worker
+
 # or, run a client that isn't connected to anything (i.e. for iterating UI design)
 cd client; npm run debug
 ```
@@ -54,7 +57,7 @@ client that's been built
 # type check the server, the shared package, and the tests. the client gets type checked whenever it's built
 npm run typecheck
 
-# run the unit tests, and play through real games against a real server
+# build the worker, run the unit tests, and play through real games against a real server and a real worker
 npm test
 
 # check the formatting and look for common mistakes

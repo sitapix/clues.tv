@@ -76,6 +76,7 @@ Environment variables are set by a .env file at the roots of the server and clie
 - The database is a single SQLite file. The server only reads from it, and only opens it when it starts. Without one, every clue is a placeholder
 - `TRIVIA_DB_PATH` chooses which file all of this reads and writes. It defaults to "data/trivia.db", which isn't checked into git
 - A worker can't open that file, so it reads its clues from a D1 database instead. `npm run build-clues` turns our database into `data/clue-edition.sql` (only clues from 2000 onward that don't need a picture or a video), and `npm run load-clues:local` loads that into the database that `npm run dev:worker` uses. Without it, games on a worker are made of test clues
+- [cloudflare.config.ts](../cloudflare.config.ts) describes the worker and everything that it needs from Cloudflare, and [wrangler.config.ts](../wrangler.config.ts) is only about how it gets built
 - [import-clue-dataset](../server/api-requests/import-clue-dataset.ts) fills it with clues, using a dataset that somebody else already put together
 - [update-trivia-db](../server/api-requests/trivia-db-utils.ts) adds newer games from j-archive.com. It saves as it goes and skips any clue that we already have, so it's safe to stop and run again
 
