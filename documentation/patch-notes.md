@@ -7,6 +7,7 @@
 - jparty! is now called Clues!, and it's moving to clues.tv
 - The second round is "Double Trouble!", the last one is "Final Clue!", and daily doubles are now "Wild Wagers"
 - There's a new logo and icon
+- There's new music in the menu, and while everyone answers the final clue
 
 ---
 

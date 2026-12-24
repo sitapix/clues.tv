@@ -3,7 +3,7 @@ import { useEffect, useEffectEvent, useState } from "react";
 
 import { resumeAudioContext } from "./audio-context";
 import { getSpeechSynthesisVoices } from "./classic-voices";
-import { playMusic, setMusicEndingAfterCurrentTrack, setMusicPaused, subscribeToMuteState } from "./music";
+import { playMusic, setMusicEndingAfterCurrentTrack, setMusicPaused, setThinkingMusicEndTime, subscribeToMuteState, THINKING_MUSIC_SEC } from "./music";
 import { loadSoundEffects, playSoundEffect, stopSoundEffect } from "./sound-effects";
 import { prepareVoice, speak, stopVoice, unlockVoiceAudio } from "./voice";
 import { useActionWindow } from "../session/action-window";
@@ -44,13 +44,36 @@ function startServerAudio() {
     });
 }
 
-function getMusic(sessionState: SessionState, clueBonus: TriviaClueBonus | undefined, isResponseWindowOpen: boolean) {
+function useMusic(sessionState: SessionState, clueBonus: TriviaClueBonus | undefined) {
+    const { type, closeTimeMs = 0, isOpen, isOnHold } = useActionWindow() ?? {};
+    const isThinking =
+        !!isOpen && type === SessionTimeoutType.ResponseWindow && sessionState === SessionState.ClueResponse && clueBonus === TriviaClueBonus.AllWager;
+
+    // the thinking music ends when time runs out. if there's more time than music, it has to wait
+    const [isTimeForThinkingMusic, setIsTimeForThinkingMusic] = useState(false);
+
+    useEffect(() => {
+        if (!isThinking) {
+            setIsTimeForThinkingMusic(false);
+            return;
+        }
+
+        if (isOnHold) {
+            return;
+        }
+
+        setThinkingMusicEndTime(closeTimeMs);
+
+        const delayMs = closeTimeMs - THINKING_MUSIC_SEC * 1000 - Date.now();
+        const timeout = setTimeout(() => setIsTimeForThinkingMusic(true), Math.max(delayMs, 0));
+        return () => clearTimeout(timeout);
+    }, [isThinking, isOnHold, closeTimeMs]);
+
     if (sessionState === SessionState.Lobby) {
         return AudioType.LobbyMusic;
     }
 
-    const isThinking = isResponseWindowOpen && sessionState === SessionState.ClueResponse && clueBonus === TriviaClueBonus.AllWager;
-    return isThinking ? AudioType.ThinkingMusic : AudioType.GameMusic;
+    return isThinking && isTimeForThinkingMusic ? AudioType.ThinkingMusic : AudioType.GameMusic;
 }
 
 // the thinking music already lets everyone know when time's almost up
@@ -82,12 +105,9 @@ function useActionWindowSounds(hasCountdown: boolean) {
 }
 
 export function useHostAudio(sessionState: SessionState, clueBonus: TriviaClueBonus | undefined) {
-    const actionWindow = useActionWindow();
-    const isResponseWindowOpen = actionWindow?.type === SessionTimeoutType.ResponseWindow && actionWindow.isOpen;
-
     // keep this in sync with whether audio is actually playing, so that nobody's told to turn on the sound while it's on
     const [isMuted, setIsMuted] = useState(true);
-    const music = getMusic(sessionState, clueBonus, isResponseWindowOpen);
+    const music = useMusic(sessionState, clueBonus);
 
     useActionWindowSounds(music !== AudioType.ThinkingMusic);
 

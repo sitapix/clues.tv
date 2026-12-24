@@ -17,10 +17,7 @@ const CREDITS: Credit[] = [
         label: "Host voices",
         names: ["OpenAI tts-1", "mesm-tts Heart v3 (mesmer.tools)"]
     },
-    {
-        label: "Music",
-        names: ["Jeopardy Theme Song Remix - Attic Stein", "Music by Alex Morgan from Pixabay"]
-    },
+    { label: "Game music", names: ["Music by Alex Morgan from Pixabay"] },
     {
         label: "Fonts",
         names: [
