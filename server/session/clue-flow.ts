@@ -435,7 +435,7 @@ export class ClueFlow {
         await stage.wait(SessionTimeoutType.ReadingClueDecision);
     }
 
-    // the final clue goes one player at a time, just like on the show
+    // the final clue goes one player at a time
     private async revealFinalResponses() {
         const { session } = this;
 

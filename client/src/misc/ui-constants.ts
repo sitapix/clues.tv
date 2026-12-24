@@ -27,7 +27,6 @@ export const Layer = {
 
 export type Layer = (typeof Layer)[keyof typeof Layer];
 
-export const JARCHIVE_LINK = "https://j-archive.com";
 export const SOURCE_CODE_LINK = "https://github.com/sitapix/clues.tv";
 export const PATCH_NOTES_LINK = "https://github.com/sitapix/clues.tv/blob/main/documentation/patch-notes.md";
 

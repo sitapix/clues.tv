@@ -68,7 +68,7 @@ export default function Timer({ small = isMobile }: TimerProps) {
                             key={isLowOnTime ? timeRemainingSec : undefined}
                             className={"score-text"}
                             fontSize={small ? "2em" : "4em"}
-                            {...(isLowOnTime && !small && { color: "var(--jeopardy-yellow)" })}
+                            {...(isLowOnTime && !small && { color: "var(--clues-yellow)" })}
                         >
                             {timeRemainingSec}
                         </Text>

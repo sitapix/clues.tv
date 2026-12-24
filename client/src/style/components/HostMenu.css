@@ -1,4 +1,4 @@
-/* everything on the host's screen that isn't part of the show. the background is dark, so these are light in order to stand out from it.
+/* everything on the host's screen that isn't part of the game board. the background is dark, so these are light in order to stand out from it.
 anything that's shared with the phones uses the same colors by name (see PlayerLayout.css) */
 .host-panel {
     --phone-sheet: oklch(96.9% 0.012 281.1);
@@ -14,7 +14,7 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
 
 /* buttons */
 .host-panel button.primary-button {
-    background-color: var(--jeopardy-yellow);
+    background-color: var(--clues-yellow);
     border-radius: var(--phone-radius);
     color: var(--ink);
 }

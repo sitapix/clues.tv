@@ -41,7 +41,7 @@ function getPresetClueYears(preset: TriviaGameSettingsPreset) {
     return { minClueYear, maxClueYear };
 }
 
-// the show has three players
+// three players is a normal game
 const DEFAULT_SETUP: Setup = {
     numBots: 2,
     botLevel: BotLevel.Easy,

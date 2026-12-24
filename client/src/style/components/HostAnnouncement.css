@@ -8,7 +8,7 @@
 }
 
 .announcement-text {
-    color: var(--jeopardy-gold);
+    color: var(--clues-gold);
     text-transform: uppercase;
     line-height: 1.1;
     animation: announcement-zoom 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.1) 0.35s both;

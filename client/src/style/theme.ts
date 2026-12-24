@@ -1,6 +1,6 @@
 import { extendTheme } from "@chakra-ui/react";
 
-// this is how the app talks to everyone. anything that's part of the show has fonts of its own, see font.css
+// this is how the app talks to everyone. anything that's part of the game board has fonts of its own, see font.css
 const FONT_FAMILY = '"Archivo Variable", Arial, sans-serif';
 
 // the same blues that are used on the board (see the variables in index.css)

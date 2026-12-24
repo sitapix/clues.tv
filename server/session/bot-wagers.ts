@@ -1,4 +1,4 @@
-// how bots decide what to wager. these are the same strategies that contestants use on the show.
+// how bots decide what to wager. these are the same strategies that good players use.
 //
 // none of this gets clamped or rounded to a whole number, that's up to whoever's asking
 

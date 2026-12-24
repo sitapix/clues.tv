@@ -1,11 +1,11 @@
 /* every color and curve that's used in more than one place. the backgrounds themselves are in background-theme.ts */
 :root {
-    /* the show */
-    --jeopardy-blue: oklch(42.8% 0.289 264.6);
-    --jeopardy-bright-blue: oklch(54.2% 0.234 262);
-    --jeopardy-navy: oklch(32.1% 0.208 266.3);
-    --jeopardy-yellow: oklch(86.52% 0.1768 90.38);
-    --jeopardy-gold: oklch(88.68% 0.1822 95.33);
+    /* the game board */
+    --clues-blue: oklch(42.8% 0.289 264.6);
+    --clues-bright-blue: oklch(54.2% 0.234 262);
+    --clues-navy: oklch(32.1% 0.208 266.3);
+    --clues-yellow: oklch(86.52% 0.1768 90.38);
+    --clues-gold: oklch(88.68% 0.1822 95.33);
 
     /* text on top of anything gold */
     --ink: oklch(20.9% 0.123 269);
@@ -25,7 +25,7 @@
     --press-duration: 120ms;
 }
 
-/* the TV gets to look like the show. a phone is something you glance at, so it's as plain as possible:
+/* the TV gets to look like a quiz show. a phone is something you glance at, so it's as plain as possible:
 one dark surface, one accent color, and nothing that's only there for decoration */
 :root {
     --phone-sheet: oklch(20.2% 0.116 269.6);

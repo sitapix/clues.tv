@@ -5,7 +5,7 @@
 
 ### A new name
 - jparty! is now called Clues!, and it's moving to clues.tv
-- The second round is "Double Trouble!", the last one is "Final Clue!", and daily doubles are now "Wild Wagers"
+- The second round is "Double Trouble!", the last one is "Final Clue!", and the hidden wagers are "Wild Wagers"
 - There's a new logo and icon
 - There's new music in the menu, and while everyone answers the final clue
 
@@ -152,7 +152,7 @@
 
 ### Fixes
 - Real names like Wang, Phuc, Harshit and Annalise aren't mistaken for profanity
-- The host voice doesn't congratulate anyone when it's a tie, and only says that clue values are doubled (or that there's one more daily double) when it's true
+- The host voice doesn't congratulate anyone when it's a tie, and only says that clue values are doubled (or that there's one more hidden wager) when it's true
 - The QR code doesn't point to a VPN or a virtual machine when there's a better address
 - The lobby doesn't hang when the clue database is down
 - More clues that need a picture, a video or a sound are left out
@@ -188,7 +188,7 @@
 ---
 
 ### New visuals and sounds
-- Added back terminology inspired by Jeopardy! like "daily double" and "final jparty"
+- Added back classic quiz show terminology
 - New background theme options in the settings menu
 - Slight UI changes across the board i.e. new font and menu style
 - New music on lobby and during game

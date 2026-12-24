@@ -28,7 +28,7 @@
 
 /* there's only ever one of these at a time. gold is for whoever's turn it is */
 .score-tile.active {
-    border-color: var(--jeopardy-yellow);
+    border-color: var(--clues-yellow);
 }
 
 .score-tile.correct {

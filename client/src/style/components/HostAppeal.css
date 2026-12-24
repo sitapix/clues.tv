@@ -20,8 +20,8 @@
     padding: 0 9em;
     line-height: 1.3;
     overflow-wrap: anywhere;
-    background-color: var(--jeopardy-navy);
-    border-block-end: 3px solid var(--jeopardy-yellow);
+    background-color: var(--clues-navy);
+    border-block-end: 3px solid var(--clues-yellow);
 }
 
 .host-appeal-appear,

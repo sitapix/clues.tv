@@ -14,7 +14,7 @@
 
 #pause-screen .resume-button {
     margin-block-start: 1em;
-    background-color: var(--jeopardy-yellow);
+    background-color: var(--clues-yellow);
     color: var(--ink);
     text-shadow: none;
 }

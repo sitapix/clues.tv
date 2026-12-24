@@ -1,4 +1,4 @@
-/* modeled after the screens on the show's podiums. everything is sized relative to the screen, since this always fills it */
+/* modeled after the screens on quiz show podiums. everything is sized relative to the screen, since this always fills it */
 #podiums {
     justify-content: center;
     align-items: flex-end;
@@ -35,7 +35,6 @@
         0.06em 0.06em 0 black;
 }
 
-/* the show does this too */
 .podium-score.negative {
     color: var(--phone-incorrect);
 }

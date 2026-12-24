@@ -33,12 +33,12 @@
     min-width: 0;
     min-height: 2.35em;
     border-radius: 0.4em;
-    background-color: var(--jeopardy-blue);
+    background-color: var(--clues-blue);
     font-size: 1.1em;
 }
 
 button.clue-value-button:active:not(:disabled) {
-    background-color: var(--jeopardy-bright-blue);
+    background-color: var(--clues-bright-blue);
 }
 
 /* already played */
@@ -70,7 +70,7 @@ button.clue-value-button:active:not(:disabled) {
 }
 
 .clue-selection .clue-value-button.picked {
-    background-color: var(--jeopardy-yellow);
+    background-color: var(--clues-yellow);
     color: var(--ink);
     text-shadow: none;
     animation: clue-picked 250ms ease-out;
