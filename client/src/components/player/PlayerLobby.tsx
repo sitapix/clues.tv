@@ -6,12 +6,12 @@ import { isMobile } from "react-device-detect";
 import PlayerBackButton from "./PlayerBackButton";
 import SessionNameInput from "../common/SessionNameInput";
 import { useBackButton } from "../../misc/back-button";
-import { getClientID, joinSessionName } from "../../misc/client-utils";
-import { emitLeaveSession } from "../../misc/leave-session";
+import { getClientID } from "../../misc/client-utils";
 import { isQAPlayer, qaPlayerName, qaSessionName } from "../../misc/qa-dashboard";
 import { socket } from "../../misc/socket";
 import { LocalStorageKey } from "../../misc/ui-constants";
-import { setSettingUpSolo } from "../../session/session-store";
+import { useSession } from "../../session/session-context";
+import { goHome, setSettingUpSolo } from "../../session/session-store";
 
 export const MAX_PLAYER_NAME_LENGTH = 20;
 const CONNECT_TIMEOUT_MS = 8000;
@@ -37,7 +37,8 @@ export function PlayerNameLabel({ playerName }: { playerName: string }) {
 }
 
 export default function PlayerLobby() {
-    const [sessionName, setSessionName] = useState(joinSessionName);
+    const { joinCode } = useSession();
+    const [sessionName, setSessionName] = useState(joinCode);
     const [playerName, setPlayerName] = useState<string>(localStorage[LocalStorageKey.PlayerName] || "");
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<LobbyError | undefined>();
@@ -47,7 +48,7 @@ export default function PlayerLobby() {
     const sessionNameRef = useRef<HTMLInputElement>(null);
 
     // anyone who scanned the QR code already told us which game they want to join
-    const [showSessionName, setShowSessionName] = useState(!joinSessionName);
+    const [showSessionName, setShowSessionName] = useState(!joinCode);
 
     // starting a game of their own only takes a name
     const [isCreating, setIsCreating] = useState(false);
@@ -102,6 +103,10 @@ export default function PlayerLobby() {
         }
     };
 
+    // a phone doesn't have a home page to go back to. this is where it starts
+    const canGoHome = !isMobile && !isQAPlayer;
+
+    useBackButton(canGoHome, () => !isLoading && goHome(), true);
     useBackButton(isCreating, goBack);
 
     // an error is only about what they typed last time
@@ -160,17 +165,12 @@ export default function PlayerLobby() {
             );
     };
 
-    const switchToHost = () => {
-        localStorage.removeItem(LocalStorageKey.IsPlayer);
-        emitLeaveSession(true);
-    };
-
     return (
         <Box>
             {isCreating ? (
                 <PlayerBackButton label={"Back"} isDisabled={isLoading} onClick={goBack} />
             ) : (
-                !isMobile && <PlayerBackButton label={"Host on a big screen"} onClick={switchToHost} />
+                canGoHome && <PlayerBackButton label={"Back"} isDisabled={isLoading} onClick={goHome} />
             )}
 
             <Heading fontSize={"3em"} className={"logo-text"}>
@@ -243,7 +243,7 @@ export default function PlayerLobby() {
             </form>
 
             {/* anyone who scanned a QR code already knows what they're here for */}
-            {!joinSessionName && !isCreating && (
+            {!joinCode && !isCreating && (
                 <Stack direction={"column"} marginTop={"2em"} gap={"0.6em"}>
                     <Text className={"muted-text"}>Don't have a code? All you need is your phone</Text>
                     <Button onClick={() => updateIsCreating(true)} className={"secondary-button"} width={"100%"}>
@@ -256,7 +256,7 @@ export default function PlayerLobby() {
             )}
 
             {/* the same goes for this */}
-            {isMobile && !joinSessionName && !isCreating && (
+            {isMobile && !joinCode && !isCreating && (
                 <Text className={"muted-text"} marginTop={"1.5em"} fontSize={"0.9em"}>
                     Have a TV? Open <b>{window.location.host}</b> on it to play on the big screen
                 </Text>

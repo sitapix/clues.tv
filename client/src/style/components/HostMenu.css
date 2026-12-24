@@ -71,8 +71,7 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
 }
 
 /* these are on top of the background instead of a panel */
-#lobby-footer,
-#lobby-join-instead {
+#lobby-footer {
     --focus-ring: white;
 }
 

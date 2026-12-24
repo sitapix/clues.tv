@@ -83,6 +83,25 @@ describe("game", { concurrency: true }, () => {
         assert.equal(await didSpectate(host.sessionName), true);
     });
 
+    test("someone who watched a game before joining it comes back as a player", async () => {
+        const { host } = await createGame();
+        const viewer = new Client();
+        const { clientID } = viewer;
+        await new Promise(resolve => viewer.socket.emit(HostSocket.AttemptSpectate, host.sessionName, clientID, resolve));
+        await viewer.socket.emitWithAck(HostSocket.LeaveSession);
+        viewer.socket.disconnect();
+
+        const refresh = () => Object.assign(new Client(), { clientID });
+        const player = refresh();
+        await player.socket.emitWithAck(PlayerSocket.Connect, host.sessionName, clientID, "ann").catch(() => {});
+        player.socket.disconnect();
+
+        const samePlayer = refresh();
+        const result = await samePlayer.socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, clientID);
+        assert.equal(result, AttemptReconnectResult.PlayerSuccess);
+        await until(() => samePlayer.me?.name === "ann", "they're still playing");
+    });
+
     test("practice buzzes light up a name in the lobby, and do nothing after that", async () => {
         const { host, players } = await createGame("ann", "bob");
         const buzzedIDs: string[] = [];

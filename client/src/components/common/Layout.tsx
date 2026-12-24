@@ -34,7 +34,8 @@ export default function Layout() {
 
     return (
         <SessionContext.Provider value={session}>
-            {!isOffline && <ConnectionStatus />}
+            {/* until they pick something, it doesn't matter whether we're connected */}
+            {!isOffline && !session.isAtHome && <ConnectionStatus />}
             <main>
                 {isPlayer ? <PlayerLayout /> : <HostLayout />}
                 <PauseScreen />

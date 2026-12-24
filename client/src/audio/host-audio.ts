@@ -104,7 +104,7 @@ function useActionWindowSounds(hasCountdown: boolean) {
     }, [isCountingDown, closeTimeMs]);
 }
 
-export function useHostAudio(sessionState: SessionState, clueBonus: TriviaClueBonus | undefined) {
+export function useHostAudio(sessionState: SessionState, clueBonus: TriviaClueBonus | undefined, isAtHome: boolean = false) {
     // keep this in sync with whether audio is actually playing, so that nobody's told to turn on the sound while it's on
     const [isMuted, setIsMuted] = useState(true);
     const music = useMusic(sessionState, clueBonus);
@@ -113,6 +113,9 @@ export function useHostAudio(sessionState: SessionState, clueBonus: TriviaClueBo
 
     useEffect(startServerAudio, []);
     useEffect(() => subscribeToMuteState(setIsMuted), []);
+
+    // nobody asked for any music yet. the first click still turns on the sound, so it starts as soon as there's a lobby
+    useEffect(() => setMusicPaused(isAtHome), [isAtHome]);
 
     useEffect(() => {
         const isGameOver = sessionState === SessionState.GameOver;

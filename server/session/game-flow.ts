@@ -377,6 +377,8 @@ export class GameFlow {
 
         if (session.isPhonesOnly) {
             session.connectPlayerAsHost(playerID, clientID);
+        } else {
+            session.forgetViewer(clientID);
         }
 
         // if this player was already in this session (i.e. they left and came back) let them pick up where they left off instead of starting over

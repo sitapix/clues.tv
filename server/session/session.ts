@@ -188,6 +188,15 @@ export class Session {
         }
     }
 
+    // someone who used to watch is a player now. otherwise, they'd be back to watching as soon as they reconnect
+    forgetViewer(clientID: string) {
+        for (const [hostID, host] of Object.entries(this.hosts)) {
+            if (host.clientID === clientID && !host.connected && hostID !== this.creatorSocketID) {
+                delete this.hosts[hostID];
+            }
+        }
+    }
+
     attemptReconnectHost(newHostID: SocketID, clientID: string) {
         const oldHostEntry = Object.entries(this.hosts).find(([_, host]) => host.clientID === clientID);
         if (!oldHostEntry) {
