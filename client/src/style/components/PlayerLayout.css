@@ -525,6 +525,36 @@
     border-block-start: 1px solid var(--phone-surface);
 }
 
+.all-play-answers {
+    display: grid;
+    grid-template-columns: auto fit-content(40%) minmax(0, 1fr);
+    align-items: baseline;
+    gap: 0.3em 0.6em;
+    list-style: none;
+    line-height: 1.25;
+    text-align: left;
+}
+
+.all-play-answer {
+    display: contents;
+}
+
+.all-play-answer .score-change {
+    align-self: start;
+    margin-block-start: 0.15em;
+}
+
+.all-play-answer-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.all-play-answer-response {
+    font-weight: bold;
+    overflow-wrap: anywhere;
+}
+
 /* what someone just won or lost */
 .score-change {
     flex-shrink: 0;
