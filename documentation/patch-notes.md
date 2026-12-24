@@ -3,8 +3,10 @@
 
 ## _Unreleased_
 
+## _Version 2.0.0_
+
 ### A new name
-- jparty! is now called Clues!, and it's moving to clues.tv
+- jparty! is now called Clues!, and you can play it at clues.tv
 - The second round is "Double Trouble!", the last one is "Final Clue!", and the hidden wagers are "Wild Wagers"
 - There's a new logo and icon
 - There's new music in the menu, and while everyone answers the final clue
