@@ -3,6 +3,8 @@
 
 ## _Unreleased_
 
+## _Version 2.0.1_
+
 ### On your phone
 - The background goes all the way to the edges on an iPhone, including behind Safari's bars
 - The page stays where it is when the keyboard opens
