@@ -1,4 +1,4 @@
-import { Button, Select, Tabs, TabList, TabPanel, TabPanels, Tab, useDisclosure } from "@chakra-ui/react";
+import { Button, Flex, Heading, Select, Tabs, TabList, TabPanel, TabPanels, Tab, useDisclosure } from "@chakra-ui/react";
 import { getEnumName, getEnumValues, isEnumValue, PlayerState } from "jparty-shared";
 import { useState } from "react";
 
@@ -8,7 +8,9 @@ import SoloSoundSettings from "./SoloSoundSettings";
 import FitScreen from "../common/FitScreen";
 import MenuPanel_Credits from "../common/MenuPanel_Credits";
 import MenuPanel_Debug from "../common/MenuPanel_Debug";
+import { useBackButton } from "../../misc/back-button";
 import { DebugCommand, handleDebugCommand } from "../../misc/debug-command";
+import { emitLeaveSession } from "../../misc/leave-session";
 import { Layer } from "../../misc/ui-constants";
 import { useSession } from "../../session/session-context";
 
@@ -16,6 +18,10 @@ export default function PlayerMenu() {
     const context = useSession();
     const { isOpen, onOpen, onClose } = useDisclosure();
     const [tabIndex, setTabIndex] = useState(0);
+    const [isAskingToLeave, setIsAskingToLeave] = useState(false);
+
+    // a game is easy to leave by accident, and everyone else would have to wait. so make sure that they meant it
+    useBackButton(context.isPlayer && !!context.sessionName, () => setIsAskingToLeave(true), true);
 
     const debugPlayerStateSelect = (
         <Select
@@ -91,6 +97,26 @@ export default function PlayerMenu() {
                     </TabPanels>
                 </PlayerSheet>
             </Tabs>
+
+            <PlayerSheet
+                label={"Leave this game?"}
+                isOpen={isAskingToLeave}
+                onClose={() => setIsAskingToLeave(false)}
+                header={
+                    <Heading as={"h2"} className={"title-text"} fontSize={"1.4em"}>
+                        Leave this game?
+                    </Heading>
+                }
+            >
+                <Flex className={"player-sheet-body"} direction={"column"} gap={"0.75em"} paddingTop={"1em"}>
+                    <Button onClick={() => setIsAskingToLeave(false)} className={"primary-button"} size={"lg"} flexShrink={0}>
+                        Keep playing
+                    </Button>
+                    <Button onClick={() => emitLeaveSession(!context.isSolo)} className={"danger-button"} size={"lg"} flexShrink={0}>
+                        Leave game
+                    </Button>
+                </Flex>
+            </PlayerSheet>
         </>
     );
 }

@@ -22,7 +22,7 @@ export function canHostOverturnDecision(info: TriviaClueDecisionInfo) {
     return info.decision !== TriviaClueDecision.NeedsMoreDetail;
 }
 
-// players may only vote to reverse a decision once, and final wagers stand
+// players may only vote to reverse a decision once, and final wagers stand. there's nothing to argue about if they didn't answer
 export function canReverseDecision(info: TriviaClueDecisionInfo) {
-    return !info.isReversal && info.decision !== TriviaClueDecision.NeedsMoreDetail && info.clue.bonus !== TriviaClueBonus.AllWager;
+    return !!info.response && !info.isReversal && info.decision !== TriviaClueDecision.NeedsMoreDetail && info.clue.bonus !== TriviaClueBonus.AllWager;
 }

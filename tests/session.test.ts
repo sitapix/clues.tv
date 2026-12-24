@@ -77,7 +77,13 @@ function createRound(...categories: TriviaCategory[]) {
 }
 
 function createPlayers(...names: string[]): SessionPlayers {
-    return Object.fromEntries(names.map(name => [name, new Player(`client-${name}`, name)]));
+    const players = Object.fromEntries(names.map(name => [name, new Player(`client-${name}`, name)]));
+
+    for (const player of Object.values(players)) {
+        player.responses[PlayerResponseType.Clue] = "something";
+    }
+
+    return players;
 }
 
 // ==================
@@ -125,6 +131,17 @@ describe("rulings", () => {
         assert.equal(ann.score, 0);
         assert.equal(rule(ann, category, clue, TriviaClueDecision.NeedsMoreDetail), TriviaClueDecision.Incorrect);
         assert.equal(ann.score, -200);
+    });
+
+    test("there's nothing to vote on if they didn't answer, but the host can still fix it", () => {
+        const players = createPlayers("ann");
+        const clue = createClue();
+        players.ann.responses[PlayerResponseType.Clue] = "";
+        rule(players.ann, createCategory(clue), clue, TriviaClueDecision.Incorrect);
+
+        assert.ok(!canReverseDecision(players.ann.clueDecisionInfo!));
+        assert.ok(!reverse(players, "ann"));
+        assert.ok(overturnRuling(players.ann, clue.id));
     });
 
     test("the final wagers stand", () => {

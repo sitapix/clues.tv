@@ -14,7 +14,9 @@ import { type FormEvent, useEffect, useState } from "react";
 import PlayerBackButton from "./PlayerBackButton";
 import { MAX_PLAYER_NAME_LENGTH, PlayerNameLabel } from "./PlayerLobby";
 import { prepareVoice } from "../../audio/voice";
+import { useBackButton } from "../../misc/back-button";
 import { getClientID } from "../../misc/client-utils";
+import { GAME_PRESETS } from "../../misc/game-presets";
 import { socket } from "../../misc/socket";
 import { LocalStorageKey } from "../../misc/ui-constants";
 import { useSession } from "../../session/session-context";
@@ -29,11 +31,6 @@ const BOT_LEVELS = [
     { level: BotLevel.Hard, name: "Hard", description: "TV contestant" }
 ];
 
-const PRESETS = [
-    { preset: TriviaGameSettingsPreset.Normal, name: "Normal", description: "Standard rules" },
-    { preset: TriviaGameSettingsPreset.Party, name: "Party", description: "Short and easy" }
-];
-
 // the show has three players
 const DEFAULT_SETUP: SoloSetupOptions = { numBots: 2, botLevel: BotLevel.Easy, preset: TriviaGameSettingsPreset.Normal };
 
@@ -45,7 +42,7 @@ function loadSetup(): SoloSetupOptions {
         return {
             numBots: Number.isInteger(numBots) && numBots >= 0 && numBots <= MAX_BOTS ? numBots : DEFAULT_SETUP.numBots,
             botLevel: isEnumValue(BotLevel, botLevel) ? botLevel : DEFAULT_SETUP.botLevel,
-            preset: PRESETS.some(option => option.preset === preset) ? preset : DEFAULT_SETUP.preset
+            preset: GAME_PRESETS.some(option => option.preset === preset) ? preset : DEFAULT_SETUP.preset
         };
     } catch {
         return DEFAULT_SETUP;
@@ -61,6 +58,15 @@ export default function SoloSetup() {
     const [didTimeOut, setDidTimeOut] = useState(false);
 
     const canStart = !!playerName.trim();
+
+    const goBack = () => {
+        if (!isStarting) {
+            setSettingUpSolo(false);
+        }
+    };
+
+    // there's nowhere to go back to if the next solo game couldn't start
+    useBackButton(context.isSettingUpSolo, goBack);
 
     // the host starts talking right away, so have a voice ready
     useEffect(() => {
@@ -100,8 +106,7 @@ export default function SoloSetup() {
 
     return (
         <Box>
-            {/* there's nowhere to go back to if the next solo game couldn't start */}
-            {context.isSettingUpSolo && <PlayerBackButton label={"Back"} isDisabled={isStarting} onClick={() => setSettingUpSolo(false)} />}
+            {context.isSettingUpSolo && <PlayerBackButton label={"Back"} isDisabled={isStarting} onClick={goBack} />}
 
             <Heading fontSize={"2em"} className={"logo-text"}>
                 Play solo
@@ -165,7 +170,7 @@ export default function SoloSetup() {
                             Game
                         </Text>
                         <Flex className={"choices"}>
-                            {PRESETS.map(({ preset, name, description }) => (
+                            {GAME_PRESETS.map(({ preset, name, description }) => (
                                 <ChoiceButton key={preset} isSelected={setup.preset === preset} onClick={() => update({ preset })}>
                                     {name}
                                     <span className={"choice-description"}>{description}</span>

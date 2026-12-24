@@ -2,6 +2,8 @@ import { Flex, IconButton, Modal, ModalContent } from "@chakra-ui/react";
 import type { ReactNode } from "react";
 import { FaTimes } from "react-icons/fa";
 
+import { useBackButton } from "../../misc/back-button";
+
 interface PlayerSheetProps {
     label: string;
     header: ReactNode;
@@ -12,6 +14,8 @@ interface PlayerSheetProps {
 
 // covers the whole phone, because a window inside of a screen this small only wastes space
 export default function PlayerSheet({ label, header, isOpen, onClose, children }: PlayerSheetProps) {
+    useBackButton(isOpen, onClose);
+
     return (
         <Modal motionPreset={"none"} size={"full"} isOpen={isOpen} onClose={onClose}>
             <ModalContent aria-label={label} className={"player-screen player-sheet"}>

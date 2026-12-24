@@ -40,6 +40,10 @@ Environment variables are set by a .env file at the roots of the server and clie
 - Anything about the current clue comes from the [clue view](../client/src/session/clue-view.ts), and anything about buzzing or responding on time comes from the client's [action window](../client/src/session/action-window.ts)
 - All events from the server come in through [server-events](../client/src/session/server-events.ts). An offline client gets them from its debug commands instead
 
+## _Back Button_
+- Everything is on the same page, so the browser's back button would leave the site. Anything that can be closed calls `useBackButton` (see [back-button](../client/src/misc/back-button.ts)) while it's open. A game is always underneath all of those, and it asks before you leave
+- All of them share one spare entry in the browser's history, see [BackStack](../client/src/misc/back-stack.ts)
+
 ## _Client Animations_
 - Client animations are mostly built with an external tool. That is CSSTransitions of React Transition Group
 - We use this tool to trigger specific CSS animations when certain client state changes. The best example of this are the SwitchTransitions set up for HostLayout and PlayerLayout. These are keyed on session state, and thus performs a specific animation as we leave one state, and a specific animation as we enter another state

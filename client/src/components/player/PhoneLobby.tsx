@@ -1,5 +1,5 @@
 import { Box, Button, Flex, Heading, Text, useDisclosure } from "@chakra-ui/react";
-import { BotLevel, HostSocket, MAX_BOTS, type Player, PlayerSocket, TriviaGameSettingsPreset } from "jparty-shared";
+import { BotLevel, HostSocket, MAX_BOTS, type Player, PlayerSocket } from "jparty-shared";
 import { useState } from "react";
 import { FaTimes } from "react-icons/fa";
 
@@ -7,6 +7,7 @@ import PhoneInvite from "./PhoneInvite";
 import PlayerSheet from "./PlayerSheet";
 import FitScreen from "../common/FitScreen";
 import { formatPlayerName } from "../../misc/client-utils";
+import { GAME_PRESETS } from "../../misc/game-presets";
 import { socket } from "../../misc/socket";
 import { useSession } from "../../session/session-context";
 import { retryGamePreview, selectGameSettingsPreset } from "../../session/session-store";
@@ -18,11 +19,6 @@ const BOT_LEVELS = [
     { level: BotLevel.Easy, name: "Easy" },
     { level: BotLevel.Medium, name: "Medium" },
     { level: BotLevel.Hard, name: "Hard" }
-];
-
-const PRESETS = [
-    { preset: TriviaGameSettingsPreset.Normal, name: "Normal", description: "Standard rules" },
-    { preset: TriviaGameSettingsPreset.Party, name: "Party", description: "Short and easy" }
 ];
 
 interface PhoneLobbyProps {
@@ -113,7 +109,7 @@ export default function PhoneLobby({ player, setIsEditingSignature }: PhoneLobby
                             Game
                         </Text>
                         <Flex className={"choices"}>
-                            {PRESETS.map(({ preset, name, description }) => (
+                            {GAME_PRESETS.map(({ preset, name, description }) => (
                                 <ChoiceButton key={preset} isSelected={gameSettingsPreset === preset} onClick={() => selectGameSettingsPreset(preset)}>
                                     {name}
                                     <span className={"choice-description"}>{description}</span>

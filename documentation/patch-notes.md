@@ -13,6 +13,11 @@
 ---
 
 ### Nobody gets stuck
+- The back button goes back, instead of leaving the site. It closes whatever's open, and asks before you leave a game
+- Tapping on the game code selects all of it, so you can type a new one right away. An error goes away as soon as you start fixing it
+- "Normal" and "Party" say about how long they take
+- "Wrong call?" is only there if someone answered
+- When a game ends without you, your phone says so until you've seen it
 - When a game is over, whoever could start it can also play again from their phone. Everyone else's phone says who that is
 - The last clue on your phone comes with its correct answer, even if there's a TV. The host sees it too when they're fixing a score
 - If whoever's picking a clue walks away, their phone gets a nudge, and then someone else gets to pick

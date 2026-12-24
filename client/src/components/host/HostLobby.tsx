@@ -23,6 +23,7 @@ import Signature from "../common/Signature";
 import { formatPlayerName, getClientID } from "../../misc/client-utils";
 import { emitLeaveSession } from "../../misc/leave-session";
 import { useJoinOrigin } from "../../misc/join-origin";
+import { GAME_PRESETS } from "../../misc/game-presets";
 import { socket } from "../../misc/socket";
 import { LocalStorageKey } from "../../misc/ui-constants";
 import { onServerEvent } from "../../session/server-events";
@@ -154,7 +155,10 @@ function JoinForm({ ownSessionName, endsGameForOthers, onCancel }: JoinFormProps
                     aria-label={"Code of the game to join"}
                     placeholder={`Have a ${SESSION_NAME_LENGTH}-letter code?`}
                     value={sessionName}
-                    onChange={setSessionName}
+                    onChange={newSessionName => {
+                        setSessionName(newSessionName);
+                        setError("");
+                    }}
                     autoFocus={!!onCancel}
                     enterKeyHint={"go"}
                     size={"sm"}
@@ -248,9 +252,6 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
             <span className={"choice-description"}>{description}</span>
         </ChoiceButton>
     );
-
-    const PresetButton = (preset: TriviaGameSettingsPreset, name: string, description: string) =>
-        ModeButton(name, description, gameSettingsPreset === preset, () => selectGameSettingsPreset(preset));
 
     return (
         <Box id={"host-lobby"} className={"host-panel"}>
@@ -347,8 +348,9 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
 
                         <Flex id={"game-choices"}>
                             <Flex className={"choices"} role={"group"} aria-label={"Game"}>
-                                {PresetButton(TriviaGameSettingsPreset.Normal, "Normal", "Standard rules")}
-                                {PresetButton(TriviaGameSettingsPreset.Party, "Party", "Short and easy")}
+                                {GAME_PRESETS.map(({ preset, name, description }) =>
+                                    ModeButton(name, description, gameSettingsPreset === preset, () => selectGameSettingsPreset(preset))
+                                )}
                                 {ModeButton(
                                     "Custom",
                                     isCustomGame && !context.isSpectator ? "Change settings" : "Your own rules",

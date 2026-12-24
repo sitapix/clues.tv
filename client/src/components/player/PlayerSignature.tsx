@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FaRedo, FaTrash, FaUndo } from "react-icons/fa";
 import { ReactSketchCanvas, type ReactSketchCanvasRef } from "react-sketch-canvas";
 
+import { useBackButton } from "../../misc/back-button";
 import { socket } from "../../misc/socket";
 
 const INK_COLOR = "#f2f6ff";
@@ -19,6 +20,8 @@ interface PlayerSignatureProps {
 }
 
 export default function PlayerSignature({ player, setIsEditingSignature }: PlayerSignatureProps) {
+    useBackButton(true, () => setIsEditingSignature(false));
+
     const canvasRef = useRef<ReactSketchCanvasRef>(null);
     const didLoadSignatureRef = useRef(false);
 
