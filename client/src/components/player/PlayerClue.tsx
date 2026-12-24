@@ -6,25 +6,25 @@ import { useClueView, useSession } from "../../session/session-context";
 
 // the same clue that's on the big screen, so that nobody has to look back and forth
 export default function PlayerClue() {
-    const { sessionState, spotlightResponderID, ownPlayerID, isSolo, showCorrectAnswer } = useSession();
+    const { sessionState, spotlightResponderID, ownPlayerID, hasBigScreen, showCorrectAnswer } = useSession();
     const { triviaCategory, triviaClue, isPlaying, isLastClue, spotlightResponder, spotlightDecision, canStillBuzz } = useClueView();
 
     if ((!isPlaying && !isLastClue) || !triviaCategory || !triviaClue) {
         return null;
     }
 
-    // these are normally on the big screen, but nobody has one of those in a solo game
+    // these are normally on the big screen, but not every game has one of those
     const isRevealing = sessionState === SessionState.ReadingClueDecision;
     const showAnswer =
-        isSolo &&
+        !hasBigScreen &&
         showCorrectAnswer &&
         !!triviaClue.answer &&
         (isLastClue || isRevealing || sessionState === SessionState.WaitingForClueDecision) &&
         (isLastClue || triviaClue.isAllPlayClue() || !spotlightResponder || (isRevealing && !!spotlightDecision));
 
     // everyone answers an all play clue at once, so those are revealed somewhere else
-    const isBotAnswering =
-        isSolo &&
+    const isSomeoneAnswering =
+        !hasBigScreen &&
         !isLastClue &&
         spotlightResponder &&
         spotlightResponderID !== ownPlayerID &&
@@ -33,7 +33,7 @@ export default function PlayerClue() {
 
     // it's about to be listed with everyone else's answers (see PlayerDecisions), unless we're still looking at our buzzer
     const isListed = isRevealing && !!spotlightDecision && spotlightDecision.decision !== TriviaClueDecision.NeedsMoreDetail && !canStillBuzz(ownPlayerID);
-    const botResponse = isBotAnswering && !isListed && spotlightResponder.responses[PlayerResponseType.Clue];
+    const otherResponse = isSomeoneAnswering && !isListed && spotlightResponder.responses[PlayerResponseType.Clue];
 
     return (
         <Box className={`player-clue ${showAnswer || isLastClue ? "revealed" : ""} ${isLastClue ? "last" : ""}`}>
@@ -48,9 +48,9 @@ export default function PlayerClue() {
             {/* we won't know what it says until it's being read */}
             {triviaClue.question && <Text className={"player-clue-question show-text"}>{triviaClue.question}</Text>}
 
-            {botResponse && (
+            {otherResponse && (
                 <Text className={"player-clue-response"}>
-                    {formatPlayerName(spotlightResponder.name)}: "{botResponse}"
+                    {formatPlayerName(spotlightResponder.name)}: "{otherResponse}"
                 </Text>
             )}
 

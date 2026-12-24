@@ -11,7 +11,7 @@ import {
     type UntrustedEventArgs
 } from "jparty-shared";
 
-import { enterRoom, getSocketGame, leaveRoom, runSafely } from "./client-connections.js";
+import { enterRoom, getSocketGame, leaveAsPlayer, leaveRoom, runSafely } from "./client-connections.js";
 import type { GameFlow } from "./game-flow.js";
 import { getGame } from "./sessions.js";
 import type { GameSocket } from "./sockets.js";
@@ -80,11 +80,10 @@ function handleConnect(
 }
 
 function leaveGame(socket: GameSocket, game: GameFlow) {
-    leaveRoom(socket, game.session.name);
-
     if (game.session.players[socket.id] && !game.session.isSolo) {
-        game.leave(socket.id);
+        leaveAsPlayer(socket, game);
     } else {
+        leaveRoom(socket, game.session.name);
         game.disconnectHost(socket.id);
     }
 }

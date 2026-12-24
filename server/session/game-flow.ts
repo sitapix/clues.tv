@@ -31,6 +31,9 @@ const BOARD_FILL_VOICE_DELAY_MS = 1500;
 
 const MAX_CLUE_SELECTION_NUDGES = 2;
 
+// phones come and go all the time. give the host's a chance to come back before someone else's takes over
+const HAND_OVER_DELAY_MS = 5000;
+
 const DEFAULT_ERROR_MESSAGE = "Something went wrong. Please try again";
 const GAME_IN_PROGRESS_ERROR_MESSAGE = "Something went wrong with that clue. Let's move on";
 
@@ -48,6 +51,8 @@ export class GameFlow {
 
     // how many times in a row someone else got to pick because nobody was picking
     private numSelectionsPassed = 0;
+
+    private handOverTimeout: NodeJS.Timeout | undefined;
 
     constructor(
         readonly session: Session,
@@ -119,6 +124,7 @@ export class GameFlow {
 
     // nothing happens in this game after this
     close() {
+        clearTimeout(this.handOverTimeout);
         this.bots.close();
         this.stage.close();
         this.session.endGame();
@@ -209,6 +215,29 @@ export class GameFlow {
         this.setPaused(PauseReason.HostDisconnected, !this.session.isCreatorConnected);
     }
 
+    // the only thing that makes the host's phone special is that it's in charge, so any other phone can do its job
+    private handOver() {
+        const { session, broadcast } = this;
+
+        clearTimeout(this.handOverTimeout);
+        this.handOverTimeout = undefined;
+
+        if (!session.isPhonesOnly || session.isCreatorConnected || !session.passCreator()) {
+            return;
+        }
+
+        broadcast.spectatorStatus();
+        broadcast.message(session.creatorSocketID, "You're the host now, so the sound comes from your phone");
+        broadcast.state();
+        this.updateHostDisconnectedPause();
+    }
+
+    private startHandOver() {
+        clearTimeout(this.handOverTimeout);
+        this.handOverTimeout = setTimeout(() => this.run(() => this.handOver()), HAND_OVER_DELAY_MS);
+        this.handOverTimeout.unref();
+    }
+
     // ==================
     // clients coming and going
     // ==================
@@ -240,6 +269,10 @@ export class GameFlow {
     joinAsPlayer(playerID: SocketID, clientID: string, playerName: string) {
         const { session } = this;
 
+        if (session.isPhonesOnly) {
+            session.connectPlayerAsHost(playerID, clientID);
+        }
+
         // if this player was already in this session (i.e. they left and came back) let them pick up where they left off instead of starting over
         const isNewPlayer = session.attemptReconnectPlayer(playerID, clientID) === AttemptReconnectResult.InvalidClientID;
         const existingPlayer = session.players[playerID];
@@ -260,6 +293,11 @@ export class GameFlow {
         // there's definitely someone here now
         this.numSelectionsPassed = 0;
 
+        // the host left while there was nobody else to take over
+        if (!this.handOverTimeout) {
+            this.handOver();
+        }
+
         // check if this player needs to become the game starter
         session.promptGameStarter();
 
@@ -276,6 +314,17 @@ export class GameFlow {
     }
 
     disconnectPlayer(playerID: SocketID) {
+        const { session } = this;
+
+        if (session.isPhonesOnly) {
+            session.disconnectHost(playerID);
+            this.updateHostDisconnectedPause();
+
+            if (playerID === session.creatorSocketID) {
+                this.startHandOver();
+            }
+        }
+
         const wasClueSelector = playerID === this.session.clueSelectorID;
         this.session.disconnectPlayer(playerID);
         this.handlePlayerDisconnected(wasClueSelector);
@@ -285,6 +334,11 @@ export class GameFlow {
     removePlayer(playerID: SocketID) {
         const wasClueSelector = playerID === this.session.clueSelectorID;
         this.session.removePlayer(playerID);
+
+        if (this.session.isPhonesOnly) {
+            delete this.session.hosts[playerID];
+        }
+
         this.handlePlayerDisconnected(wasClueSelector);
     }
 
@@ -305,6 +359,12 @@ export class GameFlow {
 
         this.disconnectPlayer(playerID);
         this.session.deletePlayer(playerID);
+
+        if (this.session.isPhonesOnly) {
+            delete this.session.hosts[playerID];
+            this.handOver();
+        }
+
         this.broadcast.state();
     }
 
@@ -522,7 +582,7 @@ export class GameFlow {
 
         stage.animatePositionChanges();
 
-        // don't interrupt a clue for this. the big screen already says what happened
+        // don't interrupt a clue for this. everyone can already see what happened
         const responder = session.players[responderID];
         if (responder && session.isWaitingForClueSelection && !session.isPaused) {
             stage.playVoiceLine(VoiceLineType.RulingReversed, 0, { name: responder.name });

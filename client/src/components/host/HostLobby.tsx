@@ -23,6 +23,7 @@ import SessionNameInput from "../common/SessionNameInput";
 import Signature from "../common/Signature";
 import { formatPlayerName, getClientID } from "../../misc/client-utils";
 import { emitLeaveSession } from "../../misc/leave-session";
+import { useJoinOrigin } from "../../misc/join-origin";
 import { socket } from "../../misc/socket";
 import { LocalStorageKey } from "../../misc/ui-constants";
 import { onServerEvent } from "../../session/server-events";
@@ -239,19 +240,7 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
         return onServerEvent(HostServerSocket.PracticeBuzz, handlePracticeBuzz);
     }, []);
 
-    // "localhost" only means something to this computer. everyone else needs its address on the local network
-    const [joinOrigin, setJoinOrigin] = useState(window.location.origin);
-
-    useEffect(() => {
-        if (!["localhost", "127.0.0.1"].includes(window.location.hostname)) {
-            return;
-        }
-
-        fetch("/api/lan-address")
-            .then(response => response.json())
-            .then(({ address }) => address && setJoinOrigin(`${window.location.protocol}//${address}:${window.location.port}`))
-            .catch(() => {});
-    }, []);
+    const joinOrigin = useJoinOrigin();
 
     const closeSpectate = () => {
         setIsSpectateOpen(false);

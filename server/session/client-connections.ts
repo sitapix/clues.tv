@@ -1,7 +1,7 @@
 import { AttemptReconnectResult, type ClientSocket, getEnumName, ServerSocket, ServerSocketMessage, type UntrustedEventArgs } from "jparty-shared";
 
 import type { GameFlow } from "./game-flow.js";
-import { getGame } from "./sessions.js";
+import { deleteSession, getGame } from "./sessions.js";
 import type { GameSocket } from "./sockets.js";
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 
@@ -51,6 +51,22 @@ export function joinAsHost(socket: GameSocket, game: GameFlow) {
     game.welcomeHost(socket.id);
 
     debugLog(LogCategory.ClientConnection, `host socket ID (${socket.id}) joined session: ${game.session.name}`, LogVerbosity.VeryVerbose);
+}
+
+// this player left on purpose
+export function leaveAsPlayer(socket: GameSocket, game: GameFlow) {
+    const { session } = game;
+
+    leaveRoom(socket, session.name);
+    game.leave(socket.id);
+
+    // nobody's left to host this one. anyone who only lost their connection might still come back to it
+    const isAbandoned = !Object.values(session.players).some(player => !player.botLevel && !player.queuedForDeletion && !player.removed);
+
+    if (session.isPhonesOnly && isAbandoned) {
+        game.broadcast.toEveryone(ServerSocket.CancelGame);
+        deleteSession(session.name);
+    }
 }
 
 export function handleDisconnect(socket: GameSocket) {
@@ -117,13 +133,12 @@ function attemptReconnect(socket: GameSocket, sessionName: unknown, clientID: un
     const hostResult = session.attemptReconnectHost(socket.id, clientID);
 
     if (hostResult !== AttemptReconnectResult.InvalidClientID) {
-        if (session.isSolo) {
-            session.attemptReconnectPlayer(socket.id, clientID);
-        }
+        // without a big screen, everyone who's playing is both of these
+        const isPlaying = !session.hasBigScreen && session.attemptReconnectPlayer(socket.id, clientID) !== AttemptReconnectResult.InvalidClientID;
 
         joinAsHost(socket, game);
 
-        if (session.isSolo) {
+        if (isPlaying) {
             game.welcomePlayer(socket.id);
         }
 

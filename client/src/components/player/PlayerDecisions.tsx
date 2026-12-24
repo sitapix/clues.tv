@@ -51,11 +51,15 @@ export default function PlayerDecisions({ collapsed }: PlayerDecisionsProps) {
     });
 
     // only the host can change anything once the game is over
-    if ((!decidedPlayers.length && !(collapsed && isLastClue && context.isSolo)) || context.sessionState === SessionState.GameOver) {
+    if ((!decidedPlayers.length && !(collapsed && isLastClue && !context.hasBigScreen)) || context.sessionState === SessionState.GameOver) {
         return null;
     }
 
     const decisions = decidedPlayers.map(([playerID, player]) => <ClueDecisionInfo key={player.clientID} playerID={playerID} alwaysShowChange={!!collapsed} />);
+
+    // nobody would know that there's a vote going on if it was only behind the button
+    const { appeal } = context;
+    const vote = collapsed && !context.hasBigScreen && appeal && !appeal.isOverturned && appeal.numVotes > 0;
 
     if (!collapsed && decidedPlayers.length <= MAX_INLINE_DECISIONS) {
         return <Box>{decisions}</Box>;
@@ -64,7 +68,11 @@ export default function PlayerDecisions({ collapsed }: PlayerDecisionsProps) {
     return (
         <>
             <Button onClick={onOpen} className={"secondary-button"} flexShrink={0}>
-                {collapsed ? "Last answer" : `See all ${decidedPlayers.length} answers`}
+                {vote
+                    ? `Wrong call? ${appeal.numVotes} of ${appeal.numVotesNeeded} votes`
+                    : collapsed
+                      ? "Last answer"
+                      : `See all ${decidedPlayers.length} answers`}
             </Button>
 
             <PlayerSheet

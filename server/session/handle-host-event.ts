@@ -24,7 +24,7 @@ import {
 } from "jparty-shared";
 
 import { SocketAudience } from "./audience.js";
-import { getSocketGame, joinAsHost, leaveRoom, runSafely } from "./client-connections.js";
+import { getSocketGame, joinAsHost, leaveAsPlayer, leaveRoom, runSafely } from "./client-connections.js";
 import type { GameFlow } from "./game-flow.js";
 import { createSession, deleteSession, getGame } from "./sessions.js";
 import type { GameSocket } from "./sockets.js";
@@ -132,6 +132,41 @@ async function handleStartSolo(
     callback(await game.start(socket.id));
 }
 
+function handleCreatePhoneGame(
+    socket: GameSocket,
+    ...[clientID, untrustedPlayerName, voiceSpeed, untrustedCallback]: UntrustedEventArgs<typeof HostSocket.CreatePhoneGame>
+) {
+    const callback = typeof untrustedCallback === "function" ? untrustedCallback : () => {};
+
+    if (!clientID || typeof clientID !== "string") {
+        callback(false);
+        return undefined;
+    }
+
+    const playerName = formatNameText(`${untrustedPlayerName}`);
+    const nameValidationResults = validatePlayerName(playerName);
+
+    if (!nameValidationResults.isValid) {
+        callback(false, `That name can't be used: ${nameValidationResults.invalidReason}`);
+        return undefined;
+    }
+
+    const previousGame = getSocketGame(socket);
+    if (previousGame) {
+        handleLeaveSession(socket, previousGame);
+    }
+
+    const game = createGame(socket, clientID);
+    game.session.isPhonesOnly = true;
+    game.session.voiceSpeed = clampVoiceSpeed(voiceSpeed);
+
+    joinAsHost(socket, game);
+    game.joinAsPlayer(socket.id, clientID, playerName);
+    callback(true);
+
+    return rollGame(socket, game);
+}
+
 // joining someone else's game means leaving our own, so it's worth making sure that it exists first
 function handleCheckSessionName(...[untrustedSessionName, callback]: UntrustedEventArgs<typeof HostSocket.CheckSessionName>) {
     const game = getGame(formatText(`${untrustedSessionName}`.toLowerCase()));
@@ -181,6 +216,17 @@ function handleLeaveSession(socket: GameSocket, game: GameFlow, ...[callback]: U
     const { session } = game;
 
     debugLog(LogCategory.ClientConnection, `socket ID (${socket.id}) is leaving session: ${session.name}`, LogVerbosity.Verbose);
+
+    // everyone else can keep playing without them
+    if (session.isPhonesOnly && session.players[socket.id]) {
+        leaveAsPlayer(socket, game);
+
+        if (typeof callback === "function") {
+            callback();
+        }
+
+        return;
+    }
 
     leaveRoom(socket, session.name);
     session.disconnectHost(socket.id);
@@ -350,7 +396,8 @@ function isPlayerID({ session }: GameFlow, playerID: unknown): playerID is Socke
 }
 
 function handleRemovePlayer(socket: GameSocket, game: GameFlow, ...[playerID]: UntrustedEventArgs<typeof HostSocket.RemovePlayer>) {
-    if (!isPlayerID(game, playerID)) {
+    // leaving is the only way for a host who's playing to get out of their own game
+    if (!isPlayerID(game, playerID) || playerID === socket.id) {
         return;
     }
 
@@ -422,6 +469,7 @@ type CreatorEvent = Exclude<
     HostSocket,
     | typeof HostSocket.Connect
     | typeof HostSocket.StartSolo
+    | typeof HostSocket.CreatePhoneGame
     | typeof HostSocket.CheckSessionName
     | typeof HostSocket.AttemptSpectate
     | typeof HostSocket.LeaveSession
@@ -457,6 +505,10 @@ export default function handleHostEvent(socket: GameSocket, event: HostSocket, .
 
         if (event === HostSocket.StartSolo) {
             return handleStartSolo(socket, ...args);
+        }
+
+        if (event === HostSocket.CreatePhoneGame) {
+            return handleCreatePhoneGame(socket, ...args);
         }
 
         if (event === HostSocket.CheckSessionName) {

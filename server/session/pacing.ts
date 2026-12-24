@@ -17,8 +17,8 @@ const MIN_ANNOUNCEMENT_DURATION_MS_OVERRIDES: { [key in SessionAnnouncement]?: n
 // an all play reveal puts everyone's decisions on screen at once. this warrants extra reading time
 const ALL_PLAY_DECISION_READING_PAD_MS = 2000;
 
-// a solo game only has one screen, and the answer makes way for the board as soon as this is over
-const MIN_SOLO_ANSWER_DURATION_MS = 5000;
+// a phone only has room for one thing at a time, and the answer makes way for the board as soon as this is over
+const MIN_PHONE_ANSWER_DURATION_MS = 5000;
 
 const FINAL_REVEAL_STEP_DURATION_MS = 2000;
 const FINAL_REVEAL_DECISION_DURATION_MS = 3000;
@@ -52,7 +52,7 @@ function getMinRevealDurationMs(session: Session) {
     }
 
     const durationMs = session.triviaGame ? session.triviaGame.settings.revealDecisionDurationSec * 1000 : DEFAULT_DURATION_MS;
-    return session.isSolo && session.displayingCorrectAnswer ? Math.max(durationMs, MIN_SOLO_ANSWER_DURATION_MS) : durationMs;
+    return !session.hasBigScreen && session.displayingCorrectAnswer ? Math.max(durationMs, MIN_PHONE_ANSWER_DURATION_MS) : durationMs;
 }
 
 // these wait for the host to finish talking

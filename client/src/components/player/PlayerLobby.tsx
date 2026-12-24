@@ -1,5 +1,5 @@
 import { Box, Button, Flex, FormControl, FormErrorMessage, FormLabel, Heading, Input, Stack, Text } from "@chakra-ui/react";
-import { PlayerSocket, SESSION_NAME_LENGTH } from "jparty-shared";
+import { clampVoiceSpeed, HostSocket, PlayerSocket, SESSION_NAME_LENGTH } from "jparty-shared";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { isMobile } from "react-device-detect";
 
@@ -47,7 +47,10 @@ export default function PlayerLobby() {
     // anyone who scanned the QR code already told us which game they want to join
     const [showSessionName, setShowSessionName] = useState(!joinSessionName);
 
-    const canSubmit = !!sessionName.trim() && !!playerName.trim();
+    // starting a game of their own only takes a name
+    const [isCreating, setIsCreating] = useState(false);
+
+    const canSubmit = (isCreating || !!sessionName.trim()) && !!playerName.trim();
 
     useEffect(() => {
         if (!isQAPlayer || !qaSessionName || !qaPlayerName || didQAAutoJoinRef.current || localStorage[LocalStorageKey.SessionName]) {
@@ -59,7 +62,31 @@ export default function PlayerLobby() {
         socket.emit(PlayerSocket.Connect, qaSessionName, getClientID(), qaPlayerName, () => {});
     }, []);
 
-    const emitConnect = (e: FormEvent) => {
+    const emitCreatePhoneGame = () => {
+        const voiceSpeed = clampVoiceSpeed(parseFloat(localStorage[LocalStorageKey.SoloVoiceSpeed]));
+
+        socket
+            .timeout(CONNECT_TIMEOUT_MS)
+            .emit(HostSocket.CreatePhoneGame, getClientID(), playerName.trim(), voiceSpeed, (timeoutError: Error | null, success: boolean, message = "") => {
+                setIsLoading(false);
+                setErrorMessage(message);
+
+                if (timeoutError) {
+                    setError(LobbyError.Timeout);
+                } else if (success) {
+                    localStorage.setItem(LocalStorageKey.PlayerName, playerName.trim());
+                } else {
+                    setError(LobbyError.PlayerName);
+                }
+            });
+    };
+
+    const updateIsCreating = (newIsCreating: boolean) => {
+        setIsCreating(newIsCreating);
+        setError(undefined);
+    };
+
+    const handleSubmit = (e: FormEvent) => {
         e.preventDefault();
 
         if (!canSubmit || isLoading) {
@@ -68,6 +95,11 @@ export default function PlayerLobby() {
 
         setIsLoading(true);
         setError(undefined);
+
+        if (isCreating) {
+            emitCreatePhoneGame();
+            return;
+        }
 
         socket
             .timeout(CONNECT_TIMEOUT_MS)
@@ -102,13 +134,19 @@ export default function PlayerLobby() {
 
     return (
         <Box>
-            {!isMobile && <PlayerBackButton label={"Host a game"} onClick={switchToHost} />}
+            {isCreating ? (
+                <PlayerBackButton label={"Back"} isDisabled={isLoading} onClick={() => updateIsCreating(false)} />
+            ) : (
+                !isMobile && <PlayerBackButton label={"Host on a big screen"} onClick={switchToHost} />
+            )}
 
             <Heading fontSize={"3em"} className={"logo-text"}>
                 jparty!
             </Heading>
             <Text>
-                {showSessionName ? (
+                {isCreating ? (
+                    "Everyone plays on their own phone. You'll get a code to share"
+                ) : showSessionName ? (
                     "Enter the game code from the host's screen"
                 ) : (
                     <>
@@ -117,9 +155,9 @@ export default function PlayerLobby() {
                 )}
             </Text>
 
-            <form onSubmit={emitConnect}>
+            <form onSubmit={handleSubmit}>
                 <Stack direction={"column"} gap={"1em"} marginTop={"1em"}>
-                    {showSessionName && (
+                    {showSessionName && !isCreating && (
                         <FormControl isInvalid={error === LobbyError.SessionName}>
                             <FormLabel>Game code</FormLabel>
                             <SessionNameInput
@@ -152,8 +190,15 @@ export default function PlayerLobby() {
                         <FormErrorMessage className={"error-text"}>{errorMessage}</FormErrorMessage>
                     </FormControl>
 
-                    <Button type={"submit"} isDisabled={!canSubmit} isLoading={isLoading} loadingText={"Joining"} className={"primary-button"} size={"lg"}>
-                        Join game
+                    <Button
+                        type={"submit"}
+                        isDisabled={!canSubmit}
+                        isLoading={isLoading}
+                        loadingText={isCreating ? "Getting ready" : "Joining"}
+                        className={"primary-button"}
+                        size={"lg"}
+                    >
+                        {isCreating ? "Get a code" : "Join game"}
                     </Button>
                     {error === LobbyError.Timeout && (
                         <Text role={"alert"} className={"error-text"}>
@@ -164,21 +209,22 @@ export default function PlayerLobby() {
             </form>
 
             {/* anyone who scanned a QR code already knows what they're here for */}
-            {!joinSessionName && (
-                <Box marginTop={"2em"}>
-                    <Text className={"muted-text"} marginBottom={"0.6em"}>
-                        Nobody around? You don't need a big screen for this
-                    </Text>
+            {!joinSessionName && !isCreating && (
+                <Stack direction={"column"} marginTop={"2em"} gap={"0.6em"}>
+                    <Text className={"muted-text"}>Don't have a code? All you need is your phone</Text>
+                    <Button onClick={() => updateIsCreating(true)} className={"secondary-button"} width={"100%"}>
+                        Start a game with friends
+                    </Button>
                     <Button onClick={() => setSettingUpSolo(true)} className={"secondary-button"} width={"100%"}>
                         Play solo
                     </Button>
-                </Box>
+                </Stack>
             )}
 
             {/* the same goes for this */}
-            {isMobile && !joinSessionName && (
+            {isMobile && !joinSessionName && !isCreating && (
                 <Text className={"muted-text"} marginTop={"1.5em"} fontSize={"0.9em"}>
-                    Playing with friends? Open <b>{window.location.host}</b> on a computer or TV to host a game
+                    Have a TV? Open <b>{window.location.host}</b> on it to play on the big screen
                 </Text>
             )}
         </Box>

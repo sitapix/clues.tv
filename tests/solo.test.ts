@@ -18,52 +18,14 @@ import {
 } from "jparty-shared";
 
 import "./no-services";
+import { connect, getLast, reset, sent } from "./fake-sockets";
 import { getSocketGame, handleAttemptReconnect, handleDisconnect } from "../server/session/client-connections";
 import handleHostEvent from "../server/session/handle-host-event";
 import handlePlayerEvent from "../server/session/handle-player-event";
-import { deleteSession, getGame } from "../server/session/sessions";
+import { getGame } from "../server/session/sessions";
 import type { GameSocket } from "../server/session/sockets";
 
 console.log = () => {};
-
-// what everyone was sent, by socket ID. there's no real server here, so rooms are only sets of IDs
-let sent: { id: string; event: string; args: unknown[] }[] = [];
-const rooms = new Map<string, Set<string>>();
-const sockets = new Map<string, GameSocket>();
-
-const emitTo = (ids: Iterable<string>) => ({
-    emit: (event: string, ...args: unknown[]) => {
-        for (const id of ids) {
-            sent.push({ id, event, args });
-        }
-    }
-});
-
-const namespace = {
-    sockets,
-    to: (ids: string[]) => emitTo(ids),
-    in: (room: string) => ({
-        ...emitTo(rooms.get(room) ?? []),
-        except: (ids: string[]) => emitTo([...(rooms.get(room) ?? [])].filter(id => !ids.includes(id)))
-    })
-};
-
-function connect(id: string) {
-    const socket = {
-        id,
-        connected: true,
-        data: {},
-        nsp: namespace,
-        emit: (event: string, ...args: unknown[]) => sent.push({ id, event, args }),
-        join: (room: string) => rooms.set(room, (rooms.get(room) ?? new Set()).add(id)),
-        leave: (room: string) => rooms.get(room)?.delete(id)
-    } as unknown as GameSocket;
-
-    sockets.set(id, socket);
-    return socket;
-}
-
-const getLast = (id: string, event: string) => sent.filter(message => message.id === id && message.event === event).at(-1)?.args;
 
 const startSolo = (socket: GameSocket, setup: Partial<SoloSetup> = {}, name = "Sam") =>
     new Promise<boolean>(resolve =>
@@ -82,13 +44,7 @@ const reconnect = (socket: GameSocket, sessionName: string, clientID = "client-s
 
 describe("solo", () => {
     afterEach(() => {
-        for (const room of rooms.keys()) {
-            deleteSession(room);
-        }
-
-        rooms.clear();
-        sockets.clear();
-        sent = [];
+        reset();
     });
 
     for (const numBots of [0, 2, MAX_BOTS]) {
@@ -187,7 +143,7 @@ describe("solo", () => {
         session.state = SessionState.ClueResponse;
         session.players.phone.responses[PlayerResponseType.Clue] = "mine";
         session.players[botID].responses[PlayerResponseType.Clue] = "secret";
-        sent = [];
+        sent.length = 0;
         broadcast.state();
 
         const updates = sent.filter(({ event }) => event === ServerSocket.UpdateSessionPlayers);

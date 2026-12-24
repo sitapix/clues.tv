@@ -4,7 +4,7 @@ import { useHostAudio } from "../../audio/host-audio";
 import { stopMusic } from "../../audio/music";
 import { useClueView, useSession } from "../../session/session-context";
 
-// without a big screen, the host's voice has to come from here instead
+// without a big screen, the host's voice has to come from a phone instead. it's only ever one of them, otherwise they'd all echo each other
 export default function SoloAudio() {
     const { sessionState } = useSession();
     const { triviaClue } = useClueView();

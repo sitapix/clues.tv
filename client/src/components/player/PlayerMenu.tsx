@@ -53,7 +53,7 @@ export default function PlayerMenu() {
                     header={
                         <TabList className={"player-sheet-tabs"}>
                             <Tab>Settings</Tab>
-                            {context.isSolo && <Tab>Sound</Tab>}
+                            {context.isPhoneHost && <Tab>Sound</Tab>}
                             <Tab>Credits</Tab>
                             {context.debugMode && <Tab>Debug</Tab>}
                         </TabList>
@@ -65,7 +65,7 @@ export default function PlayerMenu() {
                                 <PlayerSettings />
                             </FitScreen>
                         </TabPanel>
-                        {context.isSolo && (
+                        {context.isPhoneHost && (
                             <TabPanel>
                                 <FitScreen>
                                     <SoloSoundSettings />

@@ -361,7 +361,7 @@ export class ClueFlow {
 
         this.playDecisionSound(decision);
         stage.animatePositionChanges();
-        broadcast.toHosts(HostServerSocket.RevealClueDecision, session.displayingCorrectAnswer);
+        broadcast.answer();
 
         const voiceLineType = session.displayingCorrectAnswer && isIncorrect ? VoiceLineType.ShowCorrectAnswerAfterMiss : VoiceLineType.RevealClueDecision;
         stage.playVoiceLine(voiceLineType, isIncorrect ? MISS_VOICE_DELAY_MS : 0);
@@ -375,7 +375,7 @@ export class ClueFlow {
 
     private revealCorrectAnswer() {
         this.session.displayingCorrectAnswer = true;
-        this.broadcast.toHosts(HostServerSocket.RevealClueDecision, true);
+        this.broadcast.answer();
     }
 
     // nobody responded to this clue, so we have to say it ourselves
@@ -396,7 +396,7 @@ export class ClueFlow {
         const responders = this.getResponders();
         const rulings = responders.map(async responder => this.ruleOnResponse(responder, await this.judge(responder)));
 
-        broadcast.toHosts(HostServerSocket.RevealClueDecision, true);
+        broadcast.answer();
         stage.playVoiceLine(VoiceLineType.ShowCorrectAnswer, VOICE_DELAY_MS);
 
         await Promise.all([...rulings, stage.wait(SessionTimeoutType.ReadingClueDecision)]);

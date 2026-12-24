@@ -12,7 +12,7 @@ import { useClueView, useSession } from "../../session/session-context";
 
 import "../../style/components/PlayerClueSelection.css";
 
-// the entire board fits on a phone, so any clue is only one tap away. in a solo game it's also here while someone else is picking
+// the entire board fits on a phone, so any clue is only one tap away. without a big screen, it's also here while someone else is picking
 export default function PlayerClueSelection() {
     const {
         sessionPlayers,

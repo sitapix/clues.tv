@@ -80,8 +80,14 @@ Environment variables are set by a .env file at the roots of the server and clie
 
 ## _Solo games_
 - In a solo game, one client is both the host and the only person playing. It's in the session's list of hosts and its list of players, with the same socket ID, so it gets everything that either of them would (see `isSolo` in [Session](../server/session/session.ts))
-- It's drawn with the player's screens. Anything that's normally only on the big screen is added to those when `isSolo` is set
+- It's drawn with the player's screens. Anything that's normally only on the big screen is added to those when `hasBigScreen` isn't set
 - Nobody else can join or watch one
+
+## _Games without a big screen_
+- These work like a solo game that other people can join (see `isPhonesOnly` in [Session](../server/session/session.ts)). Every player is also in the list of hosts, so every phone gets what a big screen would
+- The session's creator is the only one who's in charge, and the only one whose phone makes any noise. Everyone else counts as a spectator who happens to be playing
+- If the creator disconnects, the game pauses for five seconds and then someone else becomes the creator (see `handOver` in [GameFlow](../server/session/game-flow.ts)). If they left on purpose, there's no wait
+- The correct answer isn't sent to anyone until it's revealed, because everyone who gets it is also playing
 
 ## _[Bots](../server/session/bots.ts)_
 - Bots are players without a phone. They react to the same updates that clients get, and act by calling the same functions, so the game never treats them differently

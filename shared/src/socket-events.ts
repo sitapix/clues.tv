@@ -26,6 +26,7 @@ export interface ServerToClientEvents {
     [ServerSocket.EnableDebugMode]: () => void;
     [ServerSocket.UpdateSpectatorStatus]: (isSpectator: boolean) => void;
     [ServerSocket.UpdateSoloStatus]: (isSolo: boolean) => void;
+    [ServerSocket.UpdateBigScreenStatus]: (hasBigScreen: boolean) => void;
     [ServerSocket.Message]: (message: ServerSocketMessage) => void;
     [ServerSocket.CancelGame]: (serverCrashed?: boolean) => void;
     [ServerSocket.UpdateSessionName]: (sessionName: string) => void;
@@ -67,6 +68,13 @@ export interface ClientToServerEvents extends Record<CheatSocket, () => void> {
     [HostSocket.Connect]: (clientID: string) => void;
     // one device is both the big screen and the player, so this does everything from creating a session to starting its game
     [HostSocket.StartSolo]: (clientID: string, playerName: string, setup: SoloSetup, callback: (success: boolean) => void) => void;
+    // a game that's only played on phones. whoever creates it is its first player
+    [HostSocket.CreatePhoneGame]: (
+        clientID: string,
+        playerName: string,
+        voiceSpeed: number,
+        callback: (success: boolean, errorMessage?: string) => void
+    ) => void;
     [HostSocket.UpdateGameSettingsPreset]: (preset: TriviaGameSettingsPreset) => void;
     [HostSocket.UpdateClueYearRange]: (minClueYear: number, maxClueYear: number) => void;
     [HostSocket.UpdateVoiceType]: (voiceType: VoiceType) => void;
