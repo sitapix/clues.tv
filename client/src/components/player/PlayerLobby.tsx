@@ -5,6 +5,7 @@ import { isMobile } from "react-device-detect";
 
 import PlayerBackButton from "./PlayerBackButton";
 import SessionNameInput from "../common/SessionNameInput";
+import { useBackButton } from "../../misc/back-button";
 import { getClientID, joinSessionName } from "../../misc/client-utils";
 import { emitLeaveSession } from "../../misc/leave-session";
 import { isQAPlayer, qaPlayerName, qaSessionName } from "../../misc/qa-dashboard";
@@ -43,6 +44,7 @@ export default function PlayerLobby() {
     // the server knows exactly what's wrong
     const [errorMessage, setErrorMessage] = useState("");
     const didQAAutoJoinRef = useRef(false);
+    const sessionNameRef = useRef<HTMLInputElement>(null);
 
     // anyone who scanned the QR code already told us which game they want to join
     const [showSessionName, setShowSessionName] = useState(!joinSessionName);
@@ -61,6 +63,14 @@ export default function PlayerLobby() {
         didQAAutoJoinRef.current = true;
         socket.emit(PlayerSocket.Connect, qaSessionName, getClientID(), qaPlayerName, () => {});
     }, []);
+
+    // take them right to what they need to fix. it could already be focused, which wouldn't select it again
+    useEffect(() => {
+        if (error === LobbyError.SessionName) {
+            sessionNameRef.current?.focus();
+            sessionNameRef.current?.select();
+        }
+    }, [error]);
 
     const emitCreatePhoneGame = () => {
         const voiceSpeed = clampVoiceSpeed(parseFloat(localStorage[LocalStorageKey.SoloVoiceSpeed]));
@@ -84,6 +94,29 @@ export default function PlayerLobby() {
     const updateIsCreating = (newIsCreating: boolean) => {
         setIsCreating(newIsCreating);
         setError(undefined);
+    };
+
+    const goBack = () => {
+        if (!isLoading) {
+            updateIsCreating(false);
+        }
+    };
+
+    useBackButton(isCreating, goBack);
+
+    // an error is only about what they typed last time
+    const updateSessionName = (newSessionName: string) => {
+        setSessionName(newSessionName);
+        setError(undefined);
+    };
+
+    const updatePlayerName = (newPlayerName: string) => {
+        setPlayerName(newPlayerName);
+
+        // there could still be something wrong with the code
+        if (error !== LobbyError.SessionName) {
+            setError(undefined);
+        }
     };
 
     const handleSubmit = (e: FormEvent) => {
@@ -135,7 +168,7 @@ export default function PlayerLobby() {
     return (
         <Box>
             {isCreating ? (
-                <PlayerBackButton label={"Back"} isDisabled={isLoading} onClick={() => updateIsCreating(false)} />
+                <PlayerBackButton label={"Back"} isDisabled={isLoading} onClick={goBack} />
             ) : (
                 !isMobile && <PlayerBackButton label={"Host on a big screen"} onClick={switchToHost} />
             )}
@@ -162,7 +195,8 @@ export default function PlayerLobby() {
                             <FormLabel>Game code</FormLabel>
                             <SessionNameInput
                                 value={sessionName}
-                                onChange={setSessionName}
+                                onChange={updateSessionName}
+                                inputRef={sessionNameRef}
                                 placeholder={`Enter ${SESSION_NAME_LENGTH}-letter code`}
                                 size={"lg"}
                                 autoFocus={!sessionName}
@@ -176,7 +210,7 @@ export default function PlayerLobby() {
                         <PlayerNameLabel playerName={playerName} />
                         <Input
                             value={playerName}
-                            onChange={e => setPlayerName(e.target.value)}
+                            onChange={e => updatePlayerName(e.target.value)}
                             placeholder={"Enter your name"}
                             size={"lg"}
                             maxLength={MAX_PLAYER_NAME_LENGTH}

@@ -9,6 +9,7 @@ import HostPlayers from "./HostPlayers";
 import HostSoundSettings from "./HostSoundSettings";
 import MenuPanel_Credits from "../common/MenuPanel_Credits";
 import MenuPanel_Debug from "../common/MenuPanel_Debug";
+import { useBackButton } from "../../misc/back-button";
 import { useFullscreen } from "../../misc/fullscreen";
 import { emitLeaveSession } from "../../misc/leave-session";
 import { socket } from "../../misc/socket";
@@ -47,6 +48,15 @@ export default function HostMenu({ section, setSection }: HostMenuProps) {
 
     const isLobby = context.sessionState === SessionState.Lobby;
     const isInGame = !isLobby && context.sessionState !== SessionState.GameOver;
+
+    const askToLeave = () => {
+        setSection(HostMenuSection.Players);
+        setIsConfirmingLeave(true);
+    };
+
+    // there's nothing to lose in the lobby yet
+    useBackButton(isInGame, askToLeave, true);
+    useBackButton(section !== undefined, handleClose);
 
     const emitPause = () => {
         socket.emit(HostSocket.UpdatePaused, true);
