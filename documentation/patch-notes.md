@@ -13,6 +13,8 @@
 ---
 
 ### Nobody gets stuck
+- When a game is over, whoever could start it can also play again from their phone. Everyone else's phone says who that is
+- The last clue on your phone comes with its correct answer, even if there's a TV. The host sees it too when they're fixing a score
 - If whoever's picking a clue walks away, their phone gets a nudge, and then someone else gets to pick
 - Game codes are always four letters that are easy to read from the couch, and they're never a word. Letters that can't be in one don't do anything when you type them
 - Typing the wrong code into the lobby doesn't close your own game anymore

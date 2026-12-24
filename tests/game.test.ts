@@ -712,8 +712,16 @@ describe("game", { concurrency: true }, () => {
         await skipUntil(host, () => host.sessionState === SessionState.GameOver, "game over");
         assert.equal(players[0].me.score, 800);
 
+        // only whoever started this game can start another one from their phone
+        const starter = players.find(({ me }) => me.state === PlayerState.PromptStartGame)!;
+        const notStarter = players.find(player => player !== starter);
+        assert.ok(starter);
+        notStarter?.socket.emit(PlayerSocket.PlayAgain);
+        await wait(100);
+        assert.equal(host.sessionState, SessionState.GameOver);
+
         // the game over announcement is still up. it used to start a new game by itself
-        host.socket.emit(HostSocket.PlayAgain);
+        starter.socket.emit(PlayerSocket.PlayAgain);
         await until(() => host.sessionState === SessionState.Lobby, "back to the lobby");
         await wait(300);
         host.socket.emit(CheatSocket.SkipTimeout);

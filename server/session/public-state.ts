@@ -54,11 +54,19 @@ function getPublicResponses(player: Player): PlayerResponses {
     };
 }
 
-// this player already responded, but there might be other players who haven't yet. so this describes the clue without giving away its answer,
-// or the client IDs of whoever got it right
-function getPublicClueDecisionInfo(info: TriviaClueDecisionInfo): Serialized<TriviaClueDecisionInfo> {
+// once a clue is over, its answer isn't a secret anymore
+function isDecidedAnswerRevealed(session: Session, info: TriviaClueDecisionInfo) {
+    const isClueOver = session.state === SessionState.PromptClueSelection || session.state === SessionState.GameOver;
+    return isClueOver || session.isAnswerRevealed || info.clue.id !== session.getCurrentClue()?.id;
+}
+
+// this player already responded, but there might be other players who haven't yet. so this describes the clue without giving away its answer
+// too early, or the client IDs of whoever got it right
+function getPublicClueDecisionInfo(session: Session, info: TriviaClueDecisionInfo): Serialized<TriviaClueDecisionInfo> {
     const { id, question, value, difficulty, year, bonus, completed } = info.clue;
-    return { ...info, clue: { id, question, answer: "", value, difficulty, year, bonus, completed } };
+    const answer = isDecidedAnswerRevealed(session, info) ? info.clue.answer : "";
+
+    return { ...info, clue: { id, question, answer, value, difficulty, year, bonus, completed } };
 }
 
 // optionally specify a viewer, who's allowed to see their own response
@@ -76,8 +84,8 @@ export function getPublicPlayers(session: Session, viewerID?: SocketID) {
             signatureImageBase64: "",
             signatureCanvasPath: [],
             responses: hideResponse ? getPublicResponses(player) : player.responses,
-            clueDecisionInfo: player.clueDecisionInfo && getPublicClueDecisionInfo(player.clueDecisionInfo),
-            previousClueDecisionInfo: player.previousClueDecisionInfo && getPublicClueDecisionInfo(player.previousClueDecisionInfo),
+            clueDecisionInfo: player.clueDecisionInfo && getPublicClueDecisionInfo(session, player.clueDecisionInfo),
+            previousClueDecisionInfo: player.previousClueDecisionInfo && getPublicClueDecisionInfo(session, player.previousClueDecisionInfo),
 
             // wager limits are only relevant to the player who's wagering
             maxWager: player.state === PlayerState.PromptWager ? player.maxWager : 0
@@ -116,9 +124,10 @@ export function getPublicRound(session: Session, isHost: boolean) {
                 clue.question = "";
             }
 
-            // the host displays the correct answer. players never need it, unless their phone is all there is. in that case, it isn't sent until
-            // everyone gets to see it
-            if (!showDetails || !isHost || (!session.hasBigScreen && !session.isAnswerRevealed)) {
+            // a big screen gets the correct answer ahead of time. anyone who's playing has to wait until everyone gets to see it
+            const isBigScreen = isHost && session.hasBigScreen;
+
+            if (!showDetails || (!isBigScreen && !session.isAnswerRevealed)) {
                 clue.answer = "";
             }
         }

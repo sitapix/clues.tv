@@ -79,10 +79,10 @@ export class Broadcast {
 
     // call this whenever the correct answer to the current clue goes up, or comes down
     answer() {
-        const { hasBigScreen, isAnswerRevealed } = this.session;
+        const { isAnswerRevealed } = this.session;
 
-        // a big screen has known what it is all along
-        if (!hasBigScreen && isAnswerRevealed) {
+        // a big screen has known what it is all along, but nobody's phone has
+        if (isAnswerRevealed) {
             this.round();
         }
 

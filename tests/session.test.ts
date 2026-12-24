@@ -537,8 +537,9 @@ describe("time", () => {
             assert.equal(ann.clueDecisionInfo, undefined, "this clue is still up for grabs");
             assert.equal(session.getAppeal(), undefined);
 
+            // that clue is over, so whoever's fixing this gets to see what the answer was
             const publicInfo = getPublicPlayers(session).ann.previousClueDecisionInfo;
-            assert.equal(publicInfo?.clue.answer, "");
+            assert.equal(publicInfo?.clue.answer, rounds[0].categories[0].clues[0].answer);
             assert.ok(!publicInfo?.clue.correctClientIDs);
 
             game.overturnRuling("ann", clueID);
@@ -655,18 +656,69 @@ describe("time", () => {
             await skipUntil(() => session.state === SessionState.PromptClueSelection);
         });
 
-        test("nobody ever finds out someone else's client ID, or the answer", async () => {
-            const { session, audience, selectClue, skipUntil, buzzAndRespond } = createGame();
+        test("nobody ever finds out someone else's client ID, or the answer before it's revealed", async () => {
+            const { session, audience, rounds, selectClue, skipUntil, buzzAndRespond } = createGame();
+            const { answer } = rounds[0].categories[0].clues[0];
+            const getPhoneAnswer = () => (audience.last(ServerSocket.UpdateTriviaRound)![0] as TriviaRound).categories[0].clues[0].answer;
+
             selectClue(0);
-            await buzzAndRespond("ann", TriviaClueDecision.Correct);
+            await buzzAndRespond("ann", TriviaClueDecision.Incorrect);
+            assert.ok(session.players.ann.clueDecisionInfo);
+            assert.ok(!JSON.stringify(audience.events.filter(({ event }) => event === ServerSocket.UpdateSessionPlayers)).includes(answer));
+            assert.equal(getPhoneAnswer(), "", "bob can still answer");
+
+            await buzzAndRespond("bob", TriviaClueDecision.Correct);
+            assert.equal(getPhoneAnswer(), answer);
             await skipUntil(() => session.state === SessionState.PromptClueSelection);
+            assert.equal(getPublicPlayers(session).ann.clueDecisionInfo?.clue.answer, answer);
 
             const updates = audience.events.filter(({ event }) => event === ServerSocket.UpdateSessionPlayers);
             assert.ok(updates.some(({ args }) => (args[0] as SessionPlayers).ann.clueDecisionInfo));
 
             const everything = JSON.stringify(updates);
             assert.ok(!everything.includes("client-ann"));
-            assert.ok(!everything.includes(session.triviaGame!.rounds[0].categories[0].clues[0].answer));
+        });
+
+        test("nobody's phone gets the final answer while the last round's answer is still up", async () => {
+            const { session, audience, rounds, selectClue, skipUntil, buzzAndRespond, openWindow, respond } = createGame();
+            const finalClue = createClue(TriviaClueBonus.AllWager);
+            session.triviaGame!.rounds.splice(0, 2, createRound(createCategory(rounds[0].categories[0].clues[0])), createRound(createCategory(finalClue)));
+
+            const getAnswer = () => (audience.last(ServerSocket.UpdateTriviaRound)![0] as TriviaRound).categories[0].clues[0].answer;
+
+            selectClue(0);
+            await buzzAndRespond("ann", TriviaClueDecision.Correct);
+            assert.ok(session.displayingCorrectAnswer);
+
+            await openWindow(PlayerState.PromptWager, "ann");
+            assert.equal(getAnswer(), "");
+            await respond("ann", TriviaClueDecision.Correct);
+            assert.equal(getAnswer(), "");
+            await skipUntil(() => session.displayingCorrectAnswer);
+            assert.equal(getAnswer(), finalClue.answer);
+        });
+
+        test("someone can always play again from their phone", async () => {
+            const { session, game } = createGame();
+            const getStarters = () => Object.keys(session.players).filter(id => session.players[id].state === PlayerState.PromptStartGame);
+
+            const starterID = session.gameStarterID;
+            const otherID = starterID === "ann" ? "bob" : "ann";
+            session.endGame();
+            assert.deepEqual(getStarters(), [starterID]);
+
+            // whoever asked for another game shouldn't have to wait for someone else to start it. this used to be random, so try it a few times
+            for (let i = 0; i < 10; i++) {
+                game.playAgain();
+                assert.deepEqual(getStarters(), [starterID]);
+                session.endGame();
+            }
+
+            game.disconnectPlayer(starterID);
+            assert.deepEqual(getStarters(), [otherID]);
+
+            game.playAgain();
+            assert.deepEqual(getStarters(), [otherID]);
         });
 
         test("the host can fix the final clue after the game is over", async () => {

@@ -374,7 +374,7 @@ async function handleStartGame(socket: GameSocket, game: GameFlow, ...[callback]
     }
 }
 
-function handlePlayAgain(socket: GameSocket, game: GameFlow) {
+export function handlePlayAgain(socket: GameSocket, game: GameFlow) {
     if (game.session.state !== SessionState.GameOver) {
         return undefined;
     }

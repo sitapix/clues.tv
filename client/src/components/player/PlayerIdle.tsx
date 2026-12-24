@@ -51,6 +51,9 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
     const isLobby = context.sessionState === SessionState.Lobby;
     const isGameOver = context.sessionState === SessionState.GameOver;
 
+    // with a big screen, whoever could start the first game can start another one from their phone
+    const canPlayAgain = isPhoneHost || (hasBigScreen && !!promptStartGame);
+
     // there's nothing to do until the next clue, so the least we can do is show how everyone's doing
     const isScoreboardLive = !isLobby && !isGameOver && !isPlaying && !isAlone;
 
@@ -70,6 +73,8 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
             setIsLoading(false);
         });
     };
+
+    const gameStarter = Object.values(context.sessionPlayers).find(player => player.state === PlayerState.PromptStartGame);
 
     // a player who isn't being asked to do anything should still be able to tell what's going on
     const getStatus = (): PlayerStatusInfo => {
@@ -99,7 +104,6 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
                     return { title: "You're in!", detail: "Start the game once everyone's here" };
                 }
 
-                const gameStarter = players.find(player => player.state === PlayerState.PromptStartGame);
                 return { title: "You're in!", detail: `Waiting for ${gameStarter ? `${formatPlayerName(gameStarter.name)} to start` : "the game to start"}` };
             }
             case SessionState.ReadingCategoryNames: {
@@ -286,15 +290,15 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
                 </Stack>
             )}
 
-            {!hasBigScreen && !isPhoneHost && context.sessionState === SessionState.GameOver && (
+            {isGameOver && !canPlayAgain && (
                 <Text className={"muted-text"} marginTop={"1em"}>
-                    The host can start another game
+                    {hasBigScreen && gameStarter ? formatPlayerName(gameStarter.name) : "The host"} can start another game
                 </Text>
             )}
 
-            {isPhoneHost && context.sessionState === SessionState.GameOver && (
+            {isGameOver && canPlayAgain && (
                 <Stack direction={"column"} marginTop={"1em"} gap={"0.75em"}>
-                    <Button onClick={() => socket.emit(HostSocket.PlayAgain)} className={"primary-button"} size={"lg"}>
+                    <Button onClick={() => socket.emit(isPhoneHost ? HostSocket.PlayAgain : PlayerSocket.PlayAgain)} className={"primary-button"} size={"lg"}>
                         Play again
                     </Button>
                     {/* everyone else goes back to the lobby first, which already has all of this */}

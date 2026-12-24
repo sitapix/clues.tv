@@ -13,6 +13,7 @@ import {
 
 import { enterRoom, getSocketGame, leaveAsPlayer, leaveRoom, runSafely } from "./client-connections.js";
 import type { GameFlow } from "./game-flow.js";
+import { handlePlayAgain as playAgain } from "./handle-host-event.js";
 import { getGame } from "./sessions.js";
 import type { GameSocket } from "./sockets.js";
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
@@ -124,6 +125,11 @@ async function handleStartGame(socket: GameSocket, game: GameFlow, ...[callback]
     }
 }
 
+// nobody should have to get up and walk over to the big screen
+function handlePlayAgain(socket: GameSocket, game: GameFlow) {
+    return game.session.gameStarterID === socket.id ? playAgain(socket, game) : undefined;
+}
+
 // lights up this player's name in the lobby
 function handlePracticeBuzz(socket: GameSocket, game: GameFlow) {
     if (game.session.state === SessionState.Lobby) {
@@ -181,6 +187,7 @@ const handlers: { [E in GameEvent]: (socket: GameSocket, game: GameFlow, ...args
     [PlayerSocket.LeaveSession]: handleLeaveSession,
     [PlayerSocket.UpdateSignature]: handleUpdateSignature,
     [PlayerSocket.StartGame]: handleStartGame,
+    [PlayerSocket.PlayAgain]: handlePlayAgain,
     [PlayerSocket.PracticeBuzz]: handlePracticeBuzz,
     [PlayerSocket.ResponseWindowArrived]: handleResponseWindowArrived,
     [PlayerSocket.SelectClue]: handleSelectClue,

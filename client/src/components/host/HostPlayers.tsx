@@ -42,10 +42,18 @@ function ScoreFixer({ playerID, player }: { playerID: SocketID; player: Player }
         <Box className={"score-fixer"}>
             {infos.map(info => (
                 <Flex key={info.clue.id} className={"score-fixer-row"}>
-                    <Text flex={1} minWidth={0} overflowWrap={"anywhere"}>
-                        {info === previousClueDecisionInfo && "Earlier: "}
-                        {info.response ? `Said "${info.response}"` : "Didn't answer"}, ruled <b>{info.decision}</b>
-                    </Text>
+                    <Box flex={1} minWidth={0} overflowWrap={"anywhere"}>
+                        <Text>
+                            {info === previousClueDecisionInfo && "Earlier: "}
+                            {info.response ? `Said "${info.response}"` : "Didn't answer"}, ruled <b>{info.decision}</b>
+                        </Text>
+                        {/* it's still a secret if someone else might get to answer */}
+                        {info.clue.answer && (
+                            <Text>
+                                Correct answer: <b>{info.clue.answer}</b>
+                            </Text>
+                        )}
+                    </Box>
                     <Button
                         onClick={() => socket.emit(HostSocket.OverturnRuling, playerID, info.clue.id)}
                         className={"primary-button"}
