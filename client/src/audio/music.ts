@@ -193,7 +193,7 @@ export function subscribeToMuteState(listener: (muted: boolean) => void) {
 
 const BASE_VOLUME = 0.5;
 
-// how loud each file is, so that they can all play equally loud. to measure one: ffmpeg -i <file> -af ebur128 -f null -
+// how loud each file is, so that no track is louder than it should be. to measure one: ffmpeg -i <file> -af ebur128 -f null -
 const MUSIC_LOUDNESS_LUFS: { [key in AudioType]?: number } = {
     [AudioType.LobbyMusic]: -21.5,
     [AudioType.GameMusic]: -9.5,
@@ -203,8 +203,12 @@ const MUSIC_LOUDNESS_LUFS: { [key in AudioType]?: number } = {
 };
 const TARGET_LOUDNESS_LUFS = -21.8;
 
+// people are reading and thinking during the game, so its music is a little quieter
+const GAME_MUSIC_OFFSET_DB = -3;
+
 function getLoudnessGain(audioType: AudioType) {
-    return 10 ** ((TARGET_LOUDNESS_LUFS - (MUSIC_LOUDNESS_LUFS[audioType] ?? TARGET_LOUDNESS_LUFS)) / 20);
+    const offsetDb = GAME_MUSIC_ROTATION.includes(audioType) ? GAME_MUSIC_OFFSET_DB : 0;
+    return 10 ** ((TARGET_LOUDNESS_LUFS + offsetDb - (MUSIC_LOUDNESS_LUFS[audioType] ?? TARGET_LOUDNESS_LUFS)) / 20);
 }
 
 const MUSIC_VOLUME_TIME_CONSTANT_SEC = 0.02;
