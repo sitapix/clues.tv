@@ -59,6 +59,7 @@ Clues! is written in TypeScript. There are a few parts to it:
 | `shared` | Types and constants that both of them use |
 | `worker` | Runs the same game on Cloudflare |
 | `tests` | Unit tests, and real games against a real server and a real worker |
+| `tools` | Scripts for working on the game |
 
 Read the [overview](documentation/overview.md) for how it all works, and the [glossary](GLOSSARY.md) for what our words mean.
 
@@ -93,6 +94,19 @@ npm test
 ```
 
 If players would notice your change, add it to the [patch notes](documentation/patch-notes.md).
+
+### Releases
+
+Every pull request gets checked by GitHub Actions. Once it's merged into `main`, it goes on the test site.
+
+To release what's on `main`:
+
+1. Run `npm run prepare-release 1.2.0` with the new version. It updates the version everywhere, and moves the unreleased patch notes into it
+2. Merge that into `main` with a pull request, and try it on the test site
+3. Tag it: `git switch main && git pull && git tag v1.2.0 && git push origin v1.2.0`
+4. Approve it on the Actions page. Once the real site is updated, the patch notes get published as a GitHub release
+
+To go back to an earlier version, run the Release workflow again and choose that version's tag. Games that are being played should keep going, but they might skip back to the last clue. If the two versions have a different `CHECKPOINT_VERSION`, those games end.
 
 ## Credits
 

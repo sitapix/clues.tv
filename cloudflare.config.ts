@@ -12,6 +12,7 @@ export default defineConfig(({ mode }) => ({
         // you have to sign in to open the test worker, but cloudflare access only knows about this one address. so there can't be any others
         workersDev: mode === "test",
         previewUrls: false,
+        domains: mode === "test" ? [] : ["clues.tv"],
         compatibilityDate: "2026-12-17",
         compatibilityFlags: ["nodejs_compat"],
         entrypoint: "worker/index.ts",

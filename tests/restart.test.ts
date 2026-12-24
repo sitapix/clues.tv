@@ -82,7 +82,8 @@ describe("restarting a room", { concurrency: true }, () => {
         assert.equal(getNumCompleted(host), numCompleted);
         assert.ok(host.round!.categories[categoryIndex].clues[clueIndex].completed);
         assert.equal(getSelector(players), players[1], "it's still bob's turn");
-        assert.ok(!host.pauseReason);
+        // bob might find out before the host does
+        await until(() => !host.pauseReason, "the game isn't paused anymore");
 
         // and the game goes on
         await openTossup(host, players.slice().reverse());
@@ -240,7 +241,7 @@ describe("restarting a room", { concurrency: true }, () => {
         await until(() => !Object.values(host.players).find(player => player.name === "cat")?.connected, "cat is gone");
         await restart(host, players);
         await until(isSelecting(players), "someone can select a clue");
-        assert.ok(!host.pauseReason);
+        await until(() => !host.pauseReason, "the game isn't paused anymore");
 
         // cat finds out about everything as soon as they're back
         cat.socket.connect();

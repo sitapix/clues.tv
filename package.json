@@ -26,6 +26,7 @@
         "build-clues": "tsx server/api-requests/build-clue-edition.ts",
         "load-clues:local": "tsx server/api-requests/load-clue-edition.ts",
         "dev:worker": "npm --prefix client run build:worker && cf dev --mode debug",
+        "prepare-release": "node tools/release.ts prepare",
         "predeploy:test": "git diff --quiet HEAD || (echo Commit your changes first, so that we always know what is on the test site && exit 1)",
         "deploy:test": "npm run typecheck && npm --prefix client run build:worker && cf deploy --mode test"
     },
