@@ -93,6 +93,7 @@ export const PlayerSocket = {
     LeaveSession: "player_leave_session",
     UpdateSignature: "player_update_signature",
     StartGame: "player_start_game",
+    PlayAgain: "player_play_again",
     SelectClue: "player_select_clue",
     PracticeBuzz: "player_practice_buzz",
     Buzz: "player_buzz",

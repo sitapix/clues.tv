@@ -128,7 +128,6 @@ export class Session {
         this.currentVoiceLineFinished = true;
         this.currentVoiceLineHeld = false;
 
-        this.gameStarterID = "";
         this.previousClueSelectorClientID = "";
         this.clueSelectorID = "";
         this.roundIndex = 0;
@@ -255,15 +254,20 @@ export class Session {
     // =================
     // player logistics
     // =================
+    // they get to start the first game, and to play again after each one. it's the same person every time, for as long as they're here
     promptGameStarter() {
-        if (this.gameStarterID || this.state !== SessionState.Lobby) {
+        if (this.isGameInProgress) {
             return;
         }
 
-        // without a big screen, this is always up to whoever created the game
-        const connectedPeopleIDs = this.getConnectedPeopleIDs().filter(playerID => !this.isPhonesOnly || playerID === this.creatorSocketID);
-        if (connectedPeopleIDs.length) {
-            this.gameStarterID = getRandomChoice(connectedPeopleIDs);
+        if (!this.players[this.gameStarterID]?.connected) {
+            this.gameStarterID = "";
+
+            // without a big screen, this is always up to whoever created the game
+            const connectedPeopleIDs = this.getConnectedPeopleIDs().filter(playerID => !this.isPhonesOnly || playerID === this.creatorSocketID);
+            if (connectedPeopleIDs.length) {
+                this.gameStarterID = getRandomChoice(connectedPeopleIDs);
+            }
         }
 
         const gameStarter = this.players[this.gameStarterID];
@@ -636,6 +640,8 @@ export class Session {
                 delete this.players[playerID];
             }
         }
+
+        this.promptGameStarter();
     }
 
     readCategoryNames() {

@@ -13,14 +13,15 @@ export default function PlayerClue() {
         return null;
     }
 
-    // these are normally on the big screen, but not every game has one of those
+    // the big screen gets to reveal the answer first, but not every game has one of those
     const isRevealing = sessionState === SessionState.ReadingClueDecision;
-    const showAnswer =
+    const isRevealedHere =
         !hasBigScreen &&
         showCorrectAnswer &&
-        !!triviaClue.answer &&
-        (isLastClue || isRevealing || sessionState === SessionState.WaitingForClueDecision) &&
-        (isLastClue || triviaClue.isAllPlayClue() || !spotlightResponder || (isRevealing && !!spotlightDecision));
+        (isRevealing || sessionState === SessionState.WaitingForClueDecision) &&
+        (triviaClue.isAllPlayClue() || !spotlightResponder || (isRevealing && !!spotlightDecision));
+
+    const showAnswer = !!triviaClue.answer && (isLastClue || isRevealedHere);
 
     // everyone answers an all play clue at once, so those are revealed somewhere else
     const isSomeoneAnswering =

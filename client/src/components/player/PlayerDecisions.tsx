@@ -51,7 +51,7 @@ export default function PlayerDecisions({ collapsed }: PlayerDecisionsProps) {
     });
 
     // only the host can change anything once the game is over
-    if ((!decidedPlayers.length && !(collapsed && isLastClue && !context.hasBigScreen)) || context.sessionState === SessionState.GameOver) {
+    if ((!decidedPlayers.length && !(collapsed && isLastClue)) || context.sessionState === SessionState.GameOver) {
         return null;
     }
 

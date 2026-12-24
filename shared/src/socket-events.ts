@@ -104,6 +104,7 @@ export interface ClientToServerEvents extends Record<CheatSocket, () => void> {
     [PlayerSocket.LeaveSession]: (callback: () => void) => void;
     [PlayerSocket.UpdateSignature]: (imageBase64: string, canvasPath: SignaturePath[]) => void;
     [PlayerSocket.StartGame]: (callback: (success: boolean) => void) => void;
+    [PlayerSocket.PlayAgain]: () => void;
     [PlayerSocket.SelectClue]: (categoryIndex: number, clueIndex: number) => void;
     [PlayerSocket.PracticeBuzz]: () => void;
     // how long it took them to buzz in once the buzzers were open, as far as they could tell
