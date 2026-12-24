@@ -26,7 +26,7 @@ import { GAME_PRESETS } from "../../misc/game-presets";
 import { socket } from "../../misc/socket";
 import { onServerEvent } from "../../session/server-events";
 import { useSession } from "../../session/session-context";
-import { selectClueYearRange, selectGameSettingsPreset, setSettingUpSolo, retryGamePreview } from "../../session/session-store";
+import { selectClueYearRange, selectGameSettingsPreset, retryGamePreview } from "../../session/session-store";
 
 import "../../style/components/HostLobby.css";
 
@@ -302,11 +302,6 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
                             >
                                 {numPeople ? "Start game" : numBots ? "Join on your phone to play" : "Waiting for players"}
                             </Button>
-                            {!numPeople && (
-                                <Button onClick={() => setSettingUpSolo(true)} className={"secondary-button"} size={"lg"}>
-                                    Play solo on this computer
-                                </Button>
-                            )}
                         </Flex>
                     )}
                 </Box>

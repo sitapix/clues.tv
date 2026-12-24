@@ -2,10 +2,13 @@ import { Box, Button, Flex, FormControl, Heading, Input, Stack, Text } from "@ch
 import {
     BotLevel,
     clampVoiceSpeed,
+    getPresetGameSettings,
     HostSocket,
+    isClueYearRangeValid,
     isEnumValue,
     MAX_BOTS,
     type SoloSetup as SoloSetupOptions,
+    TriviaGameSettings,
     TriviaGameSettingsPreset,
     VoiceType
 } from "clues-shared";
@@ -21,7 +24,7 @@ import { socket } from "../../misc/socket";
 import { LocalStorageKey } from "../../misc/ui-constants";
 import { useSession } from "../../session/session-context";
 import { setSettingUpSolo } from "../../session/session-store";
-import { ChoiceButton } from "../host/HostControls";
+import { ChoiceButton, ClueYearSlider } from "../host/HostControls";
 
 const START_TIMEOUT_MS = 30000;
 
@@ -31,22 +34,43 @@ const BOT_LEVELS = [
     { level: BotLevel.Hard, name: "Hard", description: "TV contestant" }
 ];
 
+type Setup = Required<Omit<SoloSetupOptions, "voiceSpeed">>;
+
+function getPresetClueYears(preset: TriviaGameSettingsPreset) {
+    const { minClueYear, maxClueYear } = getPresetGameSettings(preset);
+    return { minClueYear, maxClueYear };
+}
+
 // the show has three players
-const DEFAULT_SETUP: SoloSetupOptions = { numBots: 2, botLevel: BotLevel.Easy, preset: TriviaGameSettingsPreset.Normal };
+const DEFAULT_SETUP: Setup = {
+    numBots: 2,
+    botLevel: BotLevel.Easy,
+    preset: TriviaGameSettingsPreset.Normal,
+    ...getPresetClueYears(TriviaGameSettingsPreset.Normal)
+};
 
 // most people want the same thing as last time
-function loadSetup(): SoloSetupOptions {
+function loadSetup(): Setup {
     try {
-        const { numBots, botLevel, preset } = JSON.parse(localStorage[LocalStorageKey.SoloSetup]);
+        const saved = JSON.parse(localStorage[LocalStorageKey.SoloSetup]);
+        const { numBots, botLevel, minClueYear, maxClueYear = TriviaGameSettings.MAX_CLUE_YEAR } = saved;
+        const preset = GAME_PRESETS.some(option => option.preset === saved.preset) ? saved.preset : DEFAULT_SETUP.preset;
 
         return {
             numBots: Number.isInteger(numBots) && numBots >= 0 && numBots <= MAX_BOTS ? numBots : DEFAULT_SETUP.numBots,
             botLevel: isEnumValue(BotLevel, botLevel) ? botLevel : DEFAULT_SETUP.botLevel,
-            preset: GAME_PRESETS.some(option => option.preset === preset) ? preset : DEFAULT_SETUP.preset
+            preset,
+            ...(isClueYearRangeValid(minClueYear, maxClueYear) ? { minClueYear, maxClueYear } : getPresetClueYears(preset))
         };
     } catch {
         return DEFAULT_SETUP;
     }
+}
+
+function saveSetup(setup: Setup) {
+    // "up to now" should still mean that next year
+    const maxClueYear = setup.maxClueYear === TriviaGameSettings.MAX_CLUE_YEAR ? undefined : setup.maxClueYear;
+    localStorage.setItem(LocalStorageKey.SoloSetup, JSON.stringify({ ...setup, maxClueYear }));
 }
 
 // everything there is to decide before playing alone
@@ -73,7 +97,7 @@ export default function SoloSetup() {
         prepareVoice(VoiceType.LocalFeminine).catch(console.error);
     }, []);
 
-    const update = (changes: Partial<SoloSetupOptions>) => setSetup(current => ({ ...current, ...changes }));
+    const update = (changes: Partial<Setup>) => setSetup(current => ({ ...current, ...changes }));
 
     const emitStartSolo = (e: FormEvent) => {
         e.preventDefault();
@@ -86,7 +110,7 @@ export default function SoloSetup() {
         setDidTimeOut(false);
 
         localStorage.setItem(LocalStorageKey.PlayerName, playerName.trim());
-        localStorage.setItem(LocalStorageKey.SoloSetup, JSON.stringify(setup));
+        saveSetup(setup);
 
         // the host starts talking right away, so this can't wait until the game has started
         const voiceSpeed = clampVoiceSpeed(parseFloat(localStorage[LocalStorageKey.SoloVoiceSpeed]));
@@ -171,12 +195,24 @@ export default function SoloSetup() {
                         </Text>
                         <Flex className={"choices"}>
                             {GAME_PRESETS.map(({ preset, name, description }) => (
-                                <ChoiceButton key={preset} isSelected={setup.preset === preset} onClick={() => update({ preset })}>
+                                <ChoiceButton
+                                    key={preset}
+                                    isSelected={setup.preset === preset}
+                                    onClick={() => update({ preset, ...getPresetClueYears(preset) })}
+                                >
                                     {name}
                                     <span className={"choice-description"}>{description}</span>
                                 </ChoiceButton>
                             ))}
                         </Flex>
+
+                        <Box marginTop={"0.75em"}>
+                            <ClueYearSlider
+                                minClueYear={setup.minClueYear}
+                                maxClueYear={setup.maxClueYear}
+                                onChangeEnd={(minClueYear, maxClueYear) => update({ minClueYear, maxClueYear })}
+                            />
+                        </Box>
                     </Box>
 
                     <Button type={"submit"} isDisabled={!canStart} isLoading={isStarting} loadingText={"Starting"} className={"primary-button"} size={"lg"}>

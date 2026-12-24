@@ -402,26 +402,29 @@
     box-shadow: inset 0 0 0 3px var(--jeopardy-yellow);
 }
 
-.player-sheet .setting .chakra-slider__track {
+.player-screen .setting .chakra-slider__track {
     height: 0.4em;
     border-radius: 1em;
     background-color: var(--phone-surface);
 }
 
-.player-sheet .setting .chakra-slider__filled-track {
+.player-screen .setting .chakra-slider__filled-track {
     background-color: var(--jeopardy-yellow);
 }
 
-.player-sheet .setting .chakra-slider__thumb {
+.player-screen .setting .chakra-slider__thumb {
     height: 1.75em;
     width: 1.75em;
+    /* everything else shrinks to fit on a small phone, but this still has to be big enough for a thumb */
+    min-height: 28px;
+    min-width: 28px;
 }
 
 .player-sheet .setting {
     margin-block-end: 1em;
 }
 
-.player-sheet .setting-value {
+.player-screen .setting-value {
     color: var(--phone-muted);
 }
 
@@ -721,7 +724,7 @@
 goes on the right. older browsers keep everything in one column */
 @supports selector(:has(a)) {
     @media (orientation: landscape) and (max-height: 500px) {
-        .player-screen > .fit-screen:has(.buzzer-screen, .response-screen, .clue-selection, .signature-editor, .idle-screen:not(.centered)) {
+        .player-screen > .fit-screen:has(.buzzer-screen, .response-screen, .clue-selection, .signature-editor, .phone-lobby, .idle-screen:not(.centered)) {
             max-width: 52em;
         }
 
@@ -729,6 +732,13 @@ goes on the right. older browsers keep everything in one column */
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             grid-template-rows: auto 1fr;
+            align-items: start;
+            column-gap: 1.25em;
+        }
+
+        .player-screen .phone-lobby {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
             align-items: start;
             column-gap: 1.25em;
         }

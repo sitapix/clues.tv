@@ -76,6 +76,17 @@ describe("solo", () => {
         assert.equal(getSocketGame(newSocket)!.session.voiceSpeed, 1);
     });
 
+    test("the clues come from the years that they picked, or the ones that come with the preset", async () => {
+        const socket = connect("phone");
+        await startSolo(socket, { minClueYear: 2003, maxClueYear: 2008 });
+        const { settings } = getSocketGame(socket)!.session.preparation;
+        assert.deepEqual([settings.minClueYear, settings.maxClueYear], [2003, 2008]);
+
+        const otherSocket = connect("other phone");
+        await startSolo(otherSocket);
+        assert.equal(getSocketGame(otherSocket)!.session.preparation.settings.minClueYear, 2020);
+    });
+
     test("nothing starts with a setup that doesn't make sense", async () => {
         const socket = connect("phone");
 
@@ -84,7 +95,10 @@ describe("solo", () => {
             { numBots: 1.5 },
             { numBots: MAX_BOTS + 1 },
             { botLevel: "genius" as BotLevel },
-            { preset: TriviaGameSettingsPreset.Custom }
+            { preset: TriviaGameSettingsPreset.Custom },
+            { minClueYear: 2015, maxClueYear: 2005 },
+            { minClueYear: 1900, maxClueYear: 2005 },
+            { minClueYear: 2015 }
         ]) {
             assert.equal(await startSolo(socket, setup), false);
         }

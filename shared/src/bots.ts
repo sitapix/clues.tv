@@ -16,5 +16,8 @@ export interface SoloSetup {
     numBots: number;
     botLevel: BotLevel;
     preset: TriviaGameSettingsPreset;
+    // otherwise, the ones that come with the preset
+    minClueYear?: number;
+    maxClueYear?: number;
     voiceSpeed?: number;
 }

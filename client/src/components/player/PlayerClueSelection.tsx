@@ -65,7 +65,14 @@ export default function PlayerClueSelection() {
 
         if (announcementMessage) {
             const isFound = announcement === SessionAnnouncement.ClueBonusWager && pickerName;
-            return { title: announcementMessage, detail: isFound ? `${pickerName} found it` : SESSION_ANNOUNCEMENT_DETAILS[announcement] };
+
+            if (isFound) {
+                return { title: announcementMessage, detail: `${pickerName} found it` };
+            }
+
+            // there's only room for one line above the board. they'll hear about wrong guesses when it's time to answer
+            const isAllPlay = announcement === SessionAnnouncement.ClueBonusAllPlay;
+            return { title: announcementMessage, detail: isAllPlay ? "Everyone answers, no buzzing" : SESSION_ANNOUNCEMENT_DETAILS[announcement] };
         }
 
         // the board already says which one it was. we wouldn't know who picked it if we only just got here

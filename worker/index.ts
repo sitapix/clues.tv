@@ -71,6 +71,11 @@ export default {
             return name === null ? createRoom(request, env) : joinRoom(request, env, name.toLowerCase());
         }
 
+        // the client asks for this when it's open on "localhost". only this computer can reach a worker that's running on it, so there isn't another address
+        if (url.pathname === "/api/lan-address") {
+            return Response.json({});
+        }
+
         const [, roomName] = /^\/api\/rooms\/([^/]+)$/.exec(url.pathname) ?? [];
 
         if (roomName !== undefined) {

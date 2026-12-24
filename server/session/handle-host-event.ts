@@ -70,7 +70,8 @@ async function handleStartSolo(
     ...[clientID, untrustedPlayerName, untrustedSetup, untrustedCallback]: UntrustedEventArgs<typeof HostSocket.StartSolo>
 ) {
     const callback = typeof untrustedCallback === "function" ? untrustedCallback : () => {};
-    const { numBots, botLevel, preset, voiceSpeed } = (untrustedSetup ?? {}) as Record<string, unknown>;
+    const { numBots, botLevel, preset, minClueYear, maxClueYear, voiceSpeed } = (untrustedSetup ?? {}) as Record<string, unknown>;
+    const hasClueYears = minClueYear !== undefined || maxClueYear !== undefined;
 
     if (
         !clientID ||
@@ -80,7 +81,8 @@ async function handleStartSolo(
         numBots < 0 ||
         numBots > MAX_BOTS ||
         !isEnumValue(BotLevel, botLevel) ||
-        (preset !== TriviaGameSettingsPreset.Normal && preset !== TriviaGameSettingsPreset.Party)
+        (preset !== TriviaGameSettingsPreset.Normal && preset !== TriviaGameSettingsPreset.Party) ||
+        (hasClueYears && (typeof minClueYear !== "number" || typeof maxClueYear !== "number" || !isClueYearRangeValid(minClueYear, maxClueYear)))
     ) {
         callback(false);
         return;
@@ -100,6 +102,10 @@ async function handleStartSolo(
     session.isSolo = true;
     session.voiceSpeed = clampVoiceSpeed(voiceSpeed);
     session.preparation.usePreset(preset);
+
+    if (typeof minClueYear === "number" && typeof maxClueYear === "number") {
+        session.preparation.useClueYears(minClueYear, maxClueYear);
+    }
 
     // this is the only part that could go wrong, so nobody goes anywhere until it's done
     try {
