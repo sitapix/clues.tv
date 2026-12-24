@@ -42,7 +42,7 @@
 /* boxes that are on top of a card need to stand out from it */
 .clue-card .box.screen,
 #desktop-timer-wrapper {
-    background-color: var(--jeopardy-navy);
+    background-color: var(--clues-navy);
 }
 
 .correct-answer-appear,

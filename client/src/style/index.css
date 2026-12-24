@@ -17,18 +17,18 @@ body {
 
 .box,
 .mobile-box {
-    --focus-ring: var(--jeopardy-bright-blue);
+    --focus-ring: var(--clues-bright-blue);
     color: black;
 }
 
-/* anything that would be on one of the show's monitors */
+/* anything that looks like a monitor on the board */
 .screen {
     --focus-ring: white;
-    background-color: var(--jeopardy-blue);
+    background-color: var(--clues-blue);
     color: white;
 }
 
-/* the hard drop shadow that the show has used since the 80s. every element needs its own, otherwise large text would inherit a tiny shadow */
+/* a hard drop shadow. every element needs its own, otherwise large text would inherit a tiny shadow */
 .screen,
 .screen * {
     text-shadow: 0.04em 0.06em 0 black;
@@ -62,7 +62,7 @@ body {
 
 .gold-text,
 .dollar-value {
-    color: var(--jeopardy-yellow);
+    color: var(--clues-yellow);
 }
 
 .screen .category-text,
@@ -83,7 +83,7 @@ body {
 }
 
 .mobile-box .logo-text {
-    color: var(--jeopardy-blue);
+    color: var(--clues-blue);
 }
 
 .empty-signature {

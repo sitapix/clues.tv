@@ -20,9 +20,8 @@ interface BotSkill {
     strategyRate: number;
 }
 
-// a hard bot is as good as a typical contestant on the show: three of them together play a game that looks like a real one. across 9,336 real games,
-// a player responded to 19 clues and got 86% of them right, and all three of them got 50 right between them.
-// the other two are meant for people who aren't on the show
+// a hard bot is as good as a real contestant: in a game with three of them, each one responds to about 19 clues and gets 86% of them right, and they get
+// about 50 right between them. the other two are meant for everyone else
 const BOT_SKILLS: Record<BotLevel, BotSkill> = {
     [BotLevel.Easy]: { knowledge: -1.6, guessRate: 0.09, reactionTimeMs: 2200, huntRate: 0, boldness: 0.3, strategyRate: 0 },
     [BotLevel.Medium]: { knowledge: -0.5, guessRate: 0.1, reactionTimeMs: 1300, huntRate: 0.15, boldness: 0.45, strategyRate: 0.5 },

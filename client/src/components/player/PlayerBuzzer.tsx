@@ -13,7 +13,7 @@ import "../../style/components/PlayerBuzzer.css";
 
 const TOO_SOON_DURATION_MS = 800;
 
-// same rule as the show: anyone who buzzes too early has to wait for a quarter of a second
+// anyone who buzzes too early has to wait for a quarter of a second
 const TOO_SOON_LOCKOUT_MS = 250;
 
 const BUZZ_CONFIRMATION_TIMEOUT_MS = 1200;

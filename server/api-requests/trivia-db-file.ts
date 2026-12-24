@@ -51,28 +51,28 @@ const CREATE_TABLES_SQL = `
     CREATE INDEX IF NOT EXISTS final_clues_by_year ON final_clues (year);
 `;
 
-export interface ScrapedClue {
+export interface NewClue {
     question: string;
     answer: string;
     difficulty: TriviaClueDifficulty;
     year: number;
 }
 
-export interface ScrapedCategory {
+export interface NewCategory {
     name: string;
-    clues: ScrapedClue[];
+    clues: NewClue[];
 }
 
-export interface ScrapedFinalClue {
+export interface NewFinalClue {
     categoryName: string;
     question: string;
     answer: string;
     year: number;
 }
 
-export interface ScrapedGame {
-    categories: ScrapedCategory[];
-    finalClue: ScrapedFinalClue | undefined;
+export interface NewGame {
+    categories: NewCategory[];
+    finalClue: NewFinalClue | undefined;
 }
 
 // games only ever read clues
@@ -101,7 +101,7 @@ function getNormalizedKey(text: string) {
 }
 
 // adds every clue that we don't already have. if anything goes wrong, then none of them are saved
-export function saveScrapedGames(db: DatabaseSync, games: ScrapedGame[]) {
+export function saveGames(db: DatabaseSync, games: NewGame[]) {
     const counts = { newCategories: 0, newClues: 0, newFinalClues: 0, duplicates: 0 };
 
     const insertCategory = db.prepare("INSERT INTO categories (name, name_key) VALUES (?, ?) ON CONFLICT DO NOTHING");

@@ -1,6 +1,6 @@
 # Clues!
 
-Clues! is a free trivia game in the style of _Jeopardy!_ The board goes on a TV or a computer, and everyone buzzes in and answers on their own phone. There's nothing to install on the phones, and nobody has to sign up.
+Clues! is a free couch co-op trivia game. The board goes on a TV or a computer, and everyone buzzes in and answers on their own phone. There's nothing to install on the phones, and nobody has to sign up.
 
 <p>
     <img src="documentation/images/board.png" height="330" alt="The board on a TV, with six categories and the scores of three players">
@@ -33,24 +33,7 @@ npm run prod
 
 Open http://localhost:3000 on your computer or TV and choose "Host a game". Then scan the QR code with any phone that's on the same wifi.
 
-The game works without any more setup, but every clue is a placeholder until you add real ones.
-
-### Add real clues
-
-1. Download `combined_season1-42.tsv` from [jeopardy_clue_dataset](https://github.com/jwolle1/jeopardy_clue_dataset)
-2. Import it into `data/trivia.db`:
-   ```bash
-   npm run import-clue-dataset -- path/to/combined_season1-42.tsv
-   ```
-3. Restart the server
-
-The dataset's author asks that it isn't used for anything public, so keep these games to yourself.
-
-To add newer games from [J! Archive](https://j-archive.com) later on, use the command below and then restart the server. It waits 20 seconds between games, because their robots.txt asks for that. It's safe to stop it and run it again.
-
-```bash
-npm run update-trivia-db -- --write
-```
+The game works without any more setup, but every clue is a placeholder unless there's a clue database at `data/trivia.db`. That's a SQLite file, and its tables are in [trivia-db-file.ts](server/api-requests/trivia-db-file.ts).
 
 ### Settings
 
@@ -113,10 +96,8 @@ If players would notice your change, add it to the [patch notes](documentation/p
 
 ## Credits
 
-Clues! started out as [jparty!](https://github.com/iRedlon/jparty) by Isaac Redlon, with additional programming by Theodore Redlon. [@snzow](https://github.com/snzow) contributed too. The clues come from [J! Archive](https://j-archive.com). Everything else, like the music, fonts and voices, is listed in the menu under Credits.
+Clues! started out as [jparty!](https://github.com/iRedlon/jparty) by Isaac Redlon, with additional programming by Theodore Redlon. [@snzow](https://github.com/snzow) contributed too. Everything else, like the music, fonts and voices, is listed in the menu under Credits.
 
 ## License
 
-The code is open source under the [MIT License](LICENSE). It doesn't cover third-party assets, like the clues and the music, which have their own terms.
-
-Clues! is fan-made. It is not affiliated with, endorsed by, or sponsored by Jeopardy Productions, Inc. or Sony Pictures Entertainment. _Jeopardy!_ is a registered trademark of Jeopardy Productions, Inc.
+The code is open source under the [MIT License](LICENSE). It doesn't cover third-party assets, like the music and the fonts, which have their own terms.

@@ -89,7 +89,7 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
             return { title: announcementMessage, detail: SESSION_ANNOUNCEMENT_DETAILS[announcement] ?? (hasBigScreen ? "Watch the big screen" : undefined) };
         }
 
-        // same rule as the show: nobody can wager money that they don't have
+        // nobody can wager money that they don't have
         const isFinalClueLive =
             triviaClue?.bonus === TriviaClueBonus.AllWager &&
             (context.sessionState === SessionState.ReadingClue || context.sessionState === SessionState.WagerResponse);

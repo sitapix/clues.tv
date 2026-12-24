@@ -15,7 +15,7 @@ after(() => rmSync(directory, { recursive: true, force: true }));
 
 // the database gets opened as soon as it's imported, so it needs to exist first
 process.env.TRIVIA_DB_PATH = path.join(directory, "trivia.db");
-const { openTriviaDatabaseForUpdate, saveScrapedGames, TRIVIA_DB_PATH } = await import("../server/api-requests/trivia-db-file");
+const { openTriviaDatabaseForUpdate, saveGames, TRIVIA_DB_PATH } = await import("../server/api-requests/trivia-db-file");
 
 function getCategory(name: string, year: number, difficulties: TriviaClueDifficulty[] = DIFFICULTIES) {
     return { name, clues: difficulties.map(difficulty => ({ question: `${name} ${year} #${difficulty}`, answer: `${name} answer`, difficulty, year })) };
@@ -30,8 +30,8 @@ const games = [
 ];
 
 const db = openTriviaDatabaseForUpdate(TRIVIA_DB_PATH);
-const firstCounts = saveScrapedGames(db, games);
-const secondCounts = saveScrapedGames(db, games);
+const firstCounts = saveGames(db, games);
+const secondCounts = saveGames(db, games);
 
 const { getGameGenerationErrorMessage, getKnownAnswers, getRandomCategorySchema, getRandomFinalClueSchema, getSimilarAnswers, isUsingTestClues } = await import(
     "../server/api-requests/trivia-db"
@@ -48,7 +48,7 @@ test("a failed save doesn't leave anything behind", () => {
     const clueCount = getClueCount();
 
     const badClue = { question: "bad", answer: "bad", difficulty: 1 as const, year: "not a year" as unknown as number };
-    assert.throws(() => saveScrapedGames(db, [{ categories: [getCategory("NEW", 2020), { name: "BAD", clues: [badClue] }], finalClue: undefined }]));
+    assert.throws(() => saveGames(db, [{ categories: [getCategory("NEW", 2020), { name: "BAD", clues: [badClue] }], finalClue: undefined }]));
 
     assert.equal(getClueCount(), clueCount);
 });
@@ -112,7 +112,7 @@ test("similar answers come from clues that mention the same thing", () => {
 test("similar answers come from the same category if they can", () => {
     const getClue = (question: string, answer: string) => ({ question, answer, difficulty: DIFFICULTIES[0]!, year: 2020 });
 
-    saveScrapedGames(db, [
+    saveGames(db, [
         {
             categories: [
                 { name: "HOLIDAYS", clues: [getClue("In May, Americans honor this one", "Mothers"), getClue("Thermometers measure temperature", "a fever")] },

@@ -30,7 +30,7 @@ export default function PlayerSettings() {
                     onChangeEnd={updateUIScale}
                 >
                     <SliderTrack height={"0.4em"} borderRadius={"1em"} backgroundColor={"var(--phone-surface)"}>
-                        <SliderFilledTrack backgroundColor={"var(--jeopardy-yellow)"} />
+                        <SliderFilledTrack backgroundColor={"var(--clues-yellow)"} />
                     </SliderTrack>
                     <SliderThumb boxSize={"1.75em"} />
                 </Slider>

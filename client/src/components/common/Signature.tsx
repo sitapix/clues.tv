@@ -1,7 +1,7 @@
 import { Center } from "@chakra-ui/react";
 import type { Player } from "clues-shared";
 
-// written in white on a blue screen, like the front of the show's podiums. this fills up whatever it's inside of.
+// written in white on a blue screen, like the front of a quiz show podium. this fills up whatever it's inside of.
 // not everyone takes the time to draw a signature. the first letter of their name works well enough until they do
 export default function Signature({ player }: { player: Player }) {
     return (

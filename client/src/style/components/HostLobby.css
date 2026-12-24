@@ -18,7 +18,7 @@
 }
 
 #lobby-header .logo-text {
-    color: var(--jeopardy-gold);
+    color: var(--clues-gold);
 }
 
 #lobby-header p {
@@ -158,7 +158,7 @@
 .lobby-player > .lobby-player-buzz {
     position: absolute;
     inset: 0;
-    background-color: var(--jeopardy-yellow);
+    background-color: var(--clues-yellow);
     border-radius: var(--phone-radius);
     animation: practice-buzz 0.8s ease-out both;
 }

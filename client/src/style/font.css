@@ -1,5 +1,5 @@
-/* the show and the app have different voices, so that nobody mistakes one of our messages for a clue.
-the show: Merriweather for clues, answers and announcements, Oswald for category names and scores, and Anton for the board's dollar values.
+/* the game and the app have different voices, so that nobody mistakes one of our messages for a clue.
+the game: Merriweather for clues, answers and announcements, Oswald for category names and scores, and Anton for the board's dollar values.
 the app: Archivo for everything else (see theme.ts) */
 
 /* only used for the name of the game */
@@ -26,7 +26,7 @@ the app: Archivo for everything else (see theme.ts) */
     text-transform: uppercase;
 }
 
-/* the show's category names are lighter and wider than its dollar values */
+/* category names are lighter and wider than dollar values */
 .category-text {
     font-family: "Oswald", sans-serif !important;
     font-weight: 700 !important;
@@ -36,7 +36,7 @@ the app: Archivo for everything else (see theme.ts) */
     -webkit-text-stroke: 0.015em currentColor;
 }
 
-/* the closest free match for the heavy, narrow numbers on the show's board.
+/* heavy, narrow numbers for the board.
 all of these proportions were measured from a picture of it: Anton has the right shapes, but it's a little too wide and too thin */
 .dollar-value {
     display: inline-block;

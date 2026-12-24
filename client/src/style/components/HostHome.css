@@ -17,7 +17,7 @@
 }
 
 #home-header .logo-text {
-    color: var(--jeopardy-gold);
+    color: var(--clues-gold);
     font-size: 6em;
     text-shadow: 3px 3px black;
 }

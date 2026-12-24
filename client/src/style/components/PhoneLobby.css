@@ -11,7 +11,7 @@
 }
 
 .phone-lobby-code {
-    color: var(--jeopardy-yellow);
+    color: var(--clues-yellow);
     font-weight: 800;
     line-height: 1.1;
     letter-spacing: 0.08em;

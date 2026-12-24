@@ -35,7 +35,7 @@
 
 .crown {
     flex-shrink: 0;
-    color: var(--jeopardy-yellow);
+    color: var(--clues-yellow);
 }
 
 .muted-text {
@@ -47,7 +47,7 @@
 }
 
 .player-screen .logo-text {
-    color: var(--jeopardy-yellow);
+    color: var(--clues-yellow);
 }
 
 .player-screen .section-label {
@@ -131,7 +131,7 @@
 }
 
 .player-screen button.primary-button {
-    background-color: var(--jeopardy-yellow);
+    background-color: var(--clues-yellow);
     color: var(--ink);
     border-radius: var(--phone-radius);
 }
@@ -162,7 +162,7 @@
 
 .player-screen input:focus,
 .player-screen input:focus-visible {
-    border-color: var(--jeopardy-yellow);
+    border-color: var(--clues-yellow);
     box-shadow: none;
 }
 
@@ -296,7 +296,7 @@
     flex-shrink: 0;
     padding: 0.7em 1em 0.8em;
     text-align: start;
-    background-color: var(--jeopardy-blue);
+    background-color: var(--clues-blue);
     border-radius: var(--phone-radius);
     overflow: hidden;
 }
@@ -333,7 +333,7 @@
     margin: 0.7em -1em -0.8em;
     padding: 0.5em 1em 0.6em;
     color: var(--ink);
-    background-color: var(--jeopardy-yellow);
+    background-color: var(--clues-yellow);
     animation: answer-pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
 
@@ -368,7 +368,7 @@
 .player-clue.last .player-clue-answer {
     background-color: transparent;
     border-block-start: 2px solid var(--phone-outline);
-    color: var(--jeopardy-yellow);
+    color: var(--clues-yellow);
     animation: none;
 }
 
@@ -399,7 +399,7 @@
 }
 
 .player-screen .choice-button[aria-pressed="true"] {
-    box-shadow: inset 0 0 0 3px var(--jeopardy-yellow);
+    box-shadow: inset 0 0 0 3px var(--clues-yellow);
 }
 
 .player-screen .setting .chakra-slider__track {
@@ -409,7 +409,7 @@
 }
 
 .player-screen .setting .chakra-slider__filled-track {
-    background-color: var(--jeopardy-yellow);
+    background-color: var(--clues-yellow);
 }
 
 .player-screen .setting .chakra-slider__thumb {
@@ -656,7 +656,7 @@
 .player-sheet-tabs button[aria-selected="true"] {
     color: white;
     font-weight: bold;
-    border-color: var(--jeopardy-yellow);
+    border-color: var(--clues-yellow);
 }
 
 .setting-row {
@@ -692,7 +692,7 @@
 }
 
 .theme-swatch[aria-pressed="true"] .theme-swatch-color {
-    border: 3px solid var(--jeopardy-yellow);
+    border: 3px solid var(--clues-yellow);
 }
 
 .player-sheet textarea {
@@ -703,7 +703,7 @@
 }
 
 .player-sheet textarea:focus-visible {
-    border-color: var(--jeopardy-yellow);
+    border-color: var(--clues-yellow);
     box-shadow: none;
 }
 

@@ -23,7 +23,7 @@
 }
 
 #mobile-timer-wrapper.low {
-    background-color: var(--jeopardy-yellow);
+    background-color: var(--clues-yellow);
 }
 
 /* there's other gold on screen while they're typing, so it needs more than a color */

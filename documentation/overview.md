@@ -71,22 +71,20 @@ Environment variables are set by a .env file at the roots of the server and clie
 - All server logging flows through a single custom function: "debugLog". This is so that each log can be labelled by the system its a part of (i.e. connection, clue decision, game generation) and can be chosen to be logged or not depending on the current log level (which is ultimately set by an environment variable: LOG_LEVEL)
 
 ## _[Trivia Database](../server/api-requests/generate-trivia-game.ts)_
-- Clues! has its own database for trivia clues. It holds three tables: "categories", the "clues" that belong to them, and "final_clues" for final jeopardy
+- Clues! has its own database for trivia clues. It holds three tables: "categories", the "clues" that belong to them, and "final_clues" for the Final Clue
 - For example: within "categories" we have one called "Solar System". Within "Solar System" we have clues including one of difficulty=1 (easiest) which is "The Earth orbits around this star"
 - The database is a single SQLite file. The server only reads from it, and only opens it when it starts. Without one, every clue is a placeholder
 - `TRIVIA_DB_PATH` chooses which file all of this reads and writes. It defaults to "data/trivia.db", which isn't checked into git
 - A worker can't open that file, so it reads its clues from a D1 database instead. `npm run build-clues` turns our database into `data/clue-edition.sql` (only clues from 2000 onward that don't need a picture or a video), and `npm run load-clues:local` loads that into the database that `npm run dev:worker` uses. Without it, games on a worker are made of test clues
 - [cloudflare.config.ts](../cloudflare.config.ts) describes the worker and everything that it needs from Cloudflare, and [wrangler.config.ts](../wrangler.config.ts) is only about how it gets built
-- [import-clue-dataset](../server/api-requests/import-clue-dataset.ts) fills it with clues, using a dataset that somebody else already put together
-- [update-trivia-db](../server/api-requests/trivia-db-utils.ts) adds newer games from j-archive.com. It saves as it goes and skips any clue that we already have, so it's safe to stop and run again
 
 ## _Buzz Tossup_
-- The fastest reaction wins, the same way it does on the show. A phone on a slow connection isn't at a disadvantage, because everyone's buzzers open at the same instant and each phone reports how long its player took to react
+- The fastest reaction wins. A phone on a slow connection isn't at a disadvantage, because everyone's buzzers open at the same instant and each phone reports how long its player took to react
 - A reaction time comes from a player's device, so the server doesn't take its word for it. It's limited to what that player's measured connection speed can explain
 - Once the first buzz arrives, the server waits 300ms for any faster ones that are still on their way
 - If the best reactions are within 40ms of each other, it's too close to call. That's a "buzz tossup", and it's settled by a weighted random selection between only those players
 - All players start with an equal weight of 1. Winning a buzz tossup halves a player's weight, while losing one doubles it. Thus everyone should win around the same number of buzz tossups
-- Buzzing too early locks a player out for a quarter of a second, which is another rule from the show
+- Buzzing too early locks a player out for a quarter of a second
 - The server confirms every buzz. If a phone doesn't hear back, it tells its player to tap again
 
 ## _Solo games_
@@ -103,9 +101,9 @@ Environment variables are set by a .env file at the roots of the server and clie
 ## _[Bots](../server/session/bots.ts)_
 - Bots are players without a phone. They react to the same updates that clients get, and act by calling the same functions, so the game never treats them differently
 - A bot decides whether it knows a clue once, based on its level, its best and worst categories, the clue's row, and how hard that clue happens to be for everyone. All of these numbers live in [bot-brain](../server/session/bot-brain.ts)
-- Hard bots are tuned to match real contestants: across 9,336 games of the show, a player responded to 19 clues and got 86% of them right, and all three players got 50 right between them
+- Hard bots are tuned so that three of them play a believable game: each one responds to about 19 clues and gets 86% of them right, and they get about 50 right between them
 - A wrong answer comes from another clue that's asking for the same kind of thing, i.e. a different "river in Europe"
-- [Wagers](../server/session/bot-wagers.ts) use the same strategies as the show. Hard bots always think it through, medium bots do about half of the time, and easy bots go with their gut
+- [Wagers](../server/session/bot-wagers.ts) use the strategies that good players do. Hard bots always think it through, medium bots do about half of the time, and easy bots go with their gut
 - They already know whether they're right, so their answers never go to OpenAI
 - They can't start a game or vote to reverse a ruling, and they won't pick a clue unless there's a person here to play it
 

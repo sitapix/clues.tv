@@ -22,7 +22,7 @@
 }
 
 .host-score.spotlight {
-    border-color: var(--jeopardy-yellow);
+    border-color: var(--clues-yellow);
 }
 
 .host-score-name {
@@ -33,7 +33,7 @@
 }
 
 .host-score-value {
-    color: var(--jeopardy-yellow);
+    color: var(--clues-yellow);
     font-size: 1.35em;
     white-space: nowrap;
 }
