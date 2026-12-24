@@ -191,14 +191,21 @@ export function subscribeToMuteState(listener: (muted: boolean) => void) {
     };
 }
 
-const DEFAULT_BASE_VOLUME = 0.5;
+const BASE_VOLUME = 0.5;
 
-// override per-track if a particular mp3 is unusually loud or quiet
-const baseVolumeOverrides: { [key in AudioType]?: number } = {
-    [AudioType.GameMusic]: 0.05625,
-    [AudioType.GameMusic2]: 0.05625,
-    [AudioType.GameMusic3]: 0.05625
+// how loud each file is, so that they can all play equally loud. to measure one: ffmpeg -i <file> -af ebur128 -f null -
+const MUSIC_LOUDNESS_LUFS: { [key in AudioType]?: number } = {
+    [AudioType.LobbyMusic]: -21.5,
+    [AudioType.GameMusic]: -9.5,
+    [AudioType.GameMusic2]: -9.2,
+    [AudioType.GameMusic3]: -10.4,
+    [AudioType.ThinkingMusic]: -21.8
 };
+const TARGET_LOUDNESS_LUFS = -21.8;
+
+function getLoudnessGain(audioType: AudioType) {
+    return 10 ** ((TARGET_LOUDNESS_LUFS - (MUSIC_LOUDNESS_LUFS[audioType] ?? TARGET_LOUDNESS_LUFS)) / 20);
+}
 
 const MUSIC_VOLUME_TIME_CONSTANT_SEC = 0.02;
 
@@ -219,7 +226,7 @@ function connectMusic(audioType: AudioType, musicAudio: HTMLAudioElement) {
 }
 
 function applyMusicVolume(audioType: AudioType) {
-    const volume = getEffectiveVolume(VolumeType.Music, (baseVolumeOverrides[audioType] ?? DEFAULT_BASE_VOLUME) * (musicFadeLevels[audioType] ?? 0));
+    const volume = getEffectiveVolume(VolumeType.Music, BASE_VOLUME * (musicFadeLevels[audioType] ?? 0)) * getLoudnessGain(audioType);
     musicGains.get(audioType)?.gain.setTargetAtTime(volume, getAudioContext().currentTime, MUSIC_VOLUME_TIME_CONSTANT_SEC);
 }
 
