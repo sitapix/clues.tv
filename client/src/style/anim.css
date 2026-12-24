@@ -166,9 +166,59 @@
     }
 }
 
+/* the same colors with --phone-tint mixed in (see PHONE_BACKGROUND_THEME_COLORS), without the ones that nobody could tell apart */
+@keyframes kaleidoscope-cycle-phone {
+    0% {
+        background-color: #4c1f47;
+    }
+    5% {
+        background-color: #612028;
+    }
+    12% {
+        background-color: #5f2c1b;
+    }
+    20% {
+        background-color: #613f17;
+    }
+    27% {
+        background-color: #284228;
+    }
+    37% {
+        background-color: #0f475e;
+    }
+    45% {
+        background-color: #163c67;
+    }
+    53% {
+        background-color: #0f475b;
+    }
+    62% {
+        background-color: #2b4228;
+    }
+    69% {
+        background-color: #613f17;
+    }
+    82% {
+        background-color: #61202e;
+    }
+    92% {
+        background-color: #362257;
+    }
+    100% {
+        background-color: #4c1f47;
+    }
+}
+
 .kaleidoscope-background,
-.kaleidoscope-canvas {
+.kaleidoscope-canvas,
+.kaleidoscope-canvas body {
     animation: kaleidoscope-cycle 28s linear -2s infinite;
+}
+
+.phone-canvas .kaleidoscope-background,
+.kaleidoscope-canvas.phone-canvas,
+.kaleidoscope-canvas.phone-canvas body {
+    animation-name: kaleidoscope-cycle-phone;
 }
 
 .kaleidoscope-background {
@@ -179,4 +229,10 @@
 .solid-background {
     position: fixed;
     inset: 0;
+}
+
+/* safari's bars get stuck on the first color of anything that's fixed. without that, they follow the page instead, and it already has the same color */
+.phone-canvas :is(.solid-background, .kaleidoscope-background) {
+    position: absolute;
+    overflow: hidden;
 }
