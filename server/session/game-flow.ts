@@ -24,7 +24,7 @@ import type { Session } from "./session.js";
 import { Stage } from "./stage.js";
 import { didClueSelectorClearCategory } from "./voice-lines.js";
 import { getClueDecision } from "../api-requests/clue-decision.js";
-import { getGameGenerationErrorMessage } from "../api-requests/trivia-db.js";
+import { getGameGenerationErrorMessage } from "#trivia-db";
 import { formatDebugLog } from "../misc/log.js";
 
 // gives the board time to fill up before the first category is read. the first round doesn't need this, because we welcome everyone to the game first

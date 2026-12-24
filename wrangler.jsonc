@@ -9,6 +9,8 @@
     "durable_objects": {
         "bindings": [{ "name": "ROOMS", "class_name": "Room" }]
     },
+    // every clue, built from the database in /data (see server/api-requests/clue-edition.ts). without them, games are made of test clues
+    "d1_databases": [{ "binding": "CLUES", "database_name": "clues" }],
     "exports": {
         "Room": { "type": "durable-object", "storage": "sqlite" }
     }

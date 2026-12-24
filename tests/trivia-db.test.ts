@@ -54,7 +54,7 @@ test("a failed save doesn't leave anything behind", () => {
 });
 
 test("categories only include clues from the chosen years", async () => {
-    assert.equal(isUsingTestClues, false);
+    assert.equal(isUsingTestClues(), false);
 
     for (let i = 0; i < 50; i++) {
         const category = await getRandomCategorySchema(2015, 2025, DIFFICULTIES);
@@ -83,8 +83,8 @@ test("final clues come from the chosen years", async () => {
 
 test("known answers include final clues", async () => {
     const knownAnswers = await getKnownAnswers();
-    assert.ok(knownAnswers.has("twain"));
-    assert.ok(knownAnswers.has("bothanswer"));
+    assert.ok(knownAnswers?.has("twain"));
+    assert.ok(knownAnswers?.has("bothanswer"));
 });
 
 test("a database problem isn't mistaken for a lack of clues", () => {

@@ -5,6 +5,10 @@ import { createTestHarness } from "wrangler";
 // the worker's own types don't mix with node's, so this is only the part that we need (see worker/room.ts)
 interface Env {
     ROOMS: { getByName(name: string): { crash(): Promise<void> } };
+    CLUES: {
+        prepare(sql: string): { all(): Promise<{ results: Record<string, unknown>[] }> };
+        batch(statements: unknown[]): Promise<unknown>;
+    };
 }
 
 export type RoomServer = Awaited<ReturnType<typeof startRoomServer>>;
@@ -33,6 +37,18 @@ export async function startRoomServer() {
             await ROOMS.getByName(name)
                 .crash()
                 .catch(() => {});
+        },
+
+        // the database starts out empty, no matter which clues this computer has. this has to happen before anyone shows up
+        async loadClues(statements: string[]) {
+            const { CLUES } = (await worker.getEnv()) as Env;
+            const { results } = await CLUES.prepare("SELECT name FROM sqlite_schema WHERE name IN ('edition', 'categories')").all();
+
+            if (results.length) {
+                throw new Error("this database already has clues in it");
+            }
+
+            await CLUES.batch(statements.map(statement => CLUES.prepare(statement)));
         },
 
         // when nothing's going on, a room gets removed from memory without anyone losing their connection. this waits until it's able to

@@ -15,7 +15,7 @@ import {
 import type { Audience } from "./audience.js";
 import { getPublicPlayers, getPublicRound, shouldHideResponses } from "./public-state.js";
 import type { Session } from "./session.js";
-import { isUsingTestClues } from "../api-requests/trivia-db.js";
+import { isUsingTestClues } from "#trivia-db";
 
 // tells clients about the current state of a session. every update knows who's allowed to see it, and which order its parts need to arrive in
 export class Broadcast {
@@ -187,7 +187,7 @@ export class Broadcast {
         this.toClient(hostID, HostServerSocket.UpdateVoiceSpeed, session.voiceSpeed);
         this.toClient(hostID, ServerSocket.UpdateSpectatorStatus, hostID !== session.creatorSocketID);
 
-        this.toClient(hostID, HostServerSocket.UpdateTestCluesStatus, isUsingTestClues);
+        this.toClient(hostID, HostServerSocket.UpdateTestCluesStatus, isUsingTestClues());
         this.gameSettingsTo(hostID);
         this.toClient(hostID, HostServerSocket.UpdateReadingCategoryIndex, session.readingCategoryIndex);
 

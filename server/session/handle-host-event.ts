@@ -28,7 +28,7 @@ import { getSocketGame, joinAsHost, leaveAsPlayer, leaveRoom, runSafely } from "
 import type { GameFlow } from "./game-flow.js";
 import { createSession, deleteSession, getGame } from "./sessions.js";
 import type { GameSocket } from "./sockets.js";
-import { getGameGenerationErrorMessage } from "../api-requests/trivia-db.js";
+import { getGameGenerationErrorMessage } from "#trivia-db";
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 import { formatNameText, formatText, validatePlayerName } from "../misc/text-utils.js";
 

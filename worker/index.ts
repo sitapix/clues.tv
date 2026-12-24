@@ -7,6 +7,7 @@ export { Room } from "./room.js";
 
 export interface Env {
     ROOMS: DurableObjectNamespace<Room>;
+    CLUES: D1Database;
 }
 
 const MAX_CREATE_ATTEMPTS = 10;

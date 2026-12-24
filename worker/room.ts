@@ -9,6 +9,7 @@ import { handleEvent } from "../server/session/handle-event.js";
 import { deleteSession, forgetGame, getGame, openGame } from "../server/session/sessions.js";
 import { debugLog, LogCategory, LogVerbosity } from "../server/misc/log.js";
 import { type Env, isSessionName } from "./index.js";
+import { prepareClues } from "./trivia-db.js";
 import { createNamespace, type Frame, RoomSocket, type SocketAttachment } from "./room-socket.js";
 
 const MAX_CONNECTIONS = 100;
@@ -86,6 +87,9 @@ export class Room extends DurableObject<Env> {
     // ==================
     override async fetch(request: Request) {
         const isNew = request.headers.has("X-New-Room");
+
+        // a host gets told right away if these aren't real clues
+        await prepareClues();
 
         if (isNew && (this.game || this.sockets.size)) {
             return new Response("This room is taken", { status: 409 });

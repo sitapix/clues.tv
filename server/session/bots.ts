@@ -17,7 +17,7 @@ import {
 
 import { BotBrain } from "./bot-brain.js";
 import type { GameFlow } from "./game-flow.js";
-import { getSimilarAnswers } from "../api-requests/trivia-db.js";
+import { getSimilarAnswers, prepareSimilarAnswers } from "#trivia-db";
 import { checkAnswer } from "../misc/answer-checker.js";
 import { formatClueResponse } from "../misc/text-utils.js";
 
@@ -79,6 +79,7 @@ function getTypedAnswer(answer: string) {
 export class Bots {
     private brains = new WeakMap<Player, BotBrain>();
     private pendingActions = new Map<SocketID, PendingAction>();
+    private preparedClue: TriviaClue | undefined;
 
     constructor(private game: GameFlow) {}
 
@@ -118,6 +119,8 @@ export class Bots {
         const { session, clue } = this.game;
         const { actionWindow } = session;
 
+        this.prepareWrongAnswers();
+
         // these don't need any time to get here. do this first, because it might change when the window opens
         for (const [botID] of this.entries) {
             clue.confirmWindow(botID, actionWindow.id);
@@ -135,6 +138,18 @@ export class Bots {
             if (!promptedBotIDs.has(botID)) {
                 this.cancel(botID);
             }
+        }
+    }
+
+    // there's plenty of time for this while the clue is being read
+    private prepareWrongAnswers() {
+        const { session } = this.game;
+        const category = session.getCurrentCategory();
+        const clue = session.getCurrentClue();
+
+        if (category && clue && clue !== this.preparedClue && this.entries.length) {
+            this.preparedClue = clue;
+            prepareSimilarAnswers(category.id, clue).catch(e => console.error(e));
         }
     }
 
