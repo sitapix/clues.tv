@@ -6,6 +6,7 @@ import {
     IRREGULAR_PLURALS,
     AWARDS,
     DECADES,
+    EITHER_ANSWERS,
     EXPRESSION_WORDS,
     FILLER_WORDS,
     FIRST_NAMES,
@@ -262,18 +263,22 @@ function getAlternatives(main: string, aside: string) {
     return (isAbbreviation && isExpanded) || (main.trim() && /^an? \w/.test(aside)) ? [aside] : [];
 }
 
-// i.e. "Kenya or Tanzania", and "a gun or a pistol"
+// i.e. "Kenya or Tanzania", "a gun or a pistol", and "a quill or pen"
 function getSides(main: string) {
     const sides = main.split(/,? or /).map(side => side.trim());
     const [first = "", second = ""] = sides;
+
+    if (EITHER_ANSWERS.has(main.trim().toLowerCase())) {
+        return sides;
+    }
 
     if (sides.length !== 2 || EXPRESSION_WORDS.test(main) || /["?!]/.test(main) || sides.some(side => side.split(" ").length > 4)) {
         return [];
     }
 
     const areNames = sides.every(side => /^(?:the )?[A-Z]/.test(side));
-    const haveArticles = /^(?:an?|the) /.test(first) && /^(?:an?|the) /.test(second);
-    return areNames || haveArticles ? sides : [];
+    const isEitherThing = /^(?:an?|the) /.test(first) && /^[a-z]/.test(second);
+    return areNames || isEitherThing ? sides : [];
 }
 
 function getRomanNumeral(text: string) {

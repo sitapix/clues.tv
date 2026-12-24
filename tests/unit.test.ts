@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import type { NetworkInterfaceInfo } from "node:os";
 import { test } from "node:test";
@@ -124,6 +125,19 @@ test("abbreviations are spoken as words", () => {
     for (const [text, spokenText] of Object.entries(spokenTexts)) {
         assert.equal(formatSpokenVoiceLine(text, VoiceLineType.ReadClue), spokenText);
     }
+});
+
+test("the local voice says names the same way when they own something", async () => {
+    const frontend = new URL("../client/public/voices/heart/frontend/", import.meta.url);
+    const { parsePlx2 } = await import(new URL("plx2.mjs", frontend).href);
+    const lexicon = parsePlx2(readFileSync(new URL("us.plx2", frontend)));
+
+    for (const [word, ending] of Object.entries({ Chicago: "z", China: "z", Europe: "s", Smith: "s", here: "z" })) {
+        assert.equal(lexicon.get(`${word}'s`), lexicon.get(word) + ending);
+    }
+
+    // these aren't said like the word that they start with
+    assert.equal(lexicon.get("it's"), "ɪts");
 });
 
 test("local voice text is spelled out", () => {
@@ -541,6 +555,9 @@ test("any of the answers that a clue would accept are enough", () => {
         "James I (also known as James VI of Scotland)": ["james vi of scotland"],
         "Kenya or Tanzania": ["kenya", "tanzania"],
         "a gun or a pistol": ["gun", "pistol"],
+        "a quill or pen": ["quill", "a pen"],
+        "rabbit or hare": ["rabbit", "hare"],
+        "Joni Mitchell": ["mitchell"],
         "E(lectronic) A(rts)": ["electronic arts"],
         "2 of (Athos, Porthos & Aramis)": ["porthos and aramis"],
         "(2 of) France, Italy & the UK": ["italy and the uk"],
@@ -552,7 +569,13 @@ test("any of the answers that a clue would accept are enough", () => {
         X: ["the letter x"]
     });
 
-    assertDecisions(TriviaClueDecision.NeedsMoreDetail, { "Truth or Dare": ["truth"], "King Arthur": ["arthur"], "Ken Griffey, Jr.": ["ken griffey senior"] });
+    assertDecisions(TriviaClueDecision.NeedsMoreDetail, {
+        "Truth or Dare": ["truth"],
+        "sink or swim": ["sink"],
+        "heads or tails": ["heads"],
+        "King Arthur": ["arthur"],
+        "Ken Griffey, Jr.": ["ken griffey senior"]
+    });
     assertDecisions(TriviaClueDecision.Incorrect, { X: ["the letter y"], "the rapist": ["therapist"], "to go up": ["going down"] });
 });
 
