@@ -32,8 +32,10 @@ export interface SessionSnapshot {
     pauseReason: PauseReason | undefined;
     // this client is the big screen and the only person playing, all at once. it gets everything that a host does
     isSolo: boolean;
+    // if there isn't one, phones show everything that would've been on it
+    hasBigScreen: boolean;
 
-    // these are only ever sent to hosts
+    // these are only ever sent to hosts. without a big screen, that's everyone
     isSpectator: boolean;
     showCorrectAnswer: boolean;
     // the decision that players are currently voting on
@@ -66,6 +68,7 @@ export const INITIAL_SESSION_SNAPSHOT: SessionSnapshot = {
     announcement: undefined,
     pauseReason: undefined,
     isSolo: false,
+    hasBigScreen: true,
     isSpectator: false,
     showCorrectAnswer: false,
     appeal: undefined,
@@ -127,6 +130,7 @@ export class SessionSnapshotBuilder {
         [ServerSocket.UpdateSessionName]: sessionName => this.update({ sessionName }),
         [ServerSocket.UpdateSpectatorStatus]: isSpectator => this.update({ isSpectator }),
         [ServerSocket.UpdateSoloStatus]: isSolo => this.update({ isSolo }),
+        [ServerSocket.UpdateBigScreenStatus]: hasBigScreen => this.update({ hasBigScreen }),
         [ServerSocket.UpdatePaused]: pauseReason => this.update({ pauseReason: pauseReason ?? undefined }),
 
         [ServerSocket.UpdateSpotlightResponderID]: spotlightResponderID => this.hold({ spotlightResponderID }),

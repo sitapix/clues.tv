@@ -36,7 +36,7 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
 
     // props stop updating while this is on its way out, which would leave us with an old player in a new state
     const player = context.sessionPlayers[context.ownPlayerID] || initialPlayer;
-    const { announcement, isSolo } = context;
+    const { announcement, isSolo, isPhoneHost, hasBigScreen } = context;
     const isAlone = Object.keys(context.sessionPlayers).length === 1;
     const { triviaClue, spotlightResponder, getDecision } = useClueView();
     const [isLoading, setIsLoading] = useState(false);
@@ -67,7 +67,7 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
         const announcementMessage = announcement !== undefined && SESSION_ANNOUNCEMENT_MESSAGES[announcement];
 
         if (announcementMessage && context.sessionState !== SessionState.GameOver) {
-            return { title: announcementMessage, detail: isSolo ? undefined : "Watch the big screen" };
+            return { title: announcementMessage, detail: hasBigScreen ? "Watch the big screen" : undefined };
         }
 
         // same rule as the show: nobody can wager money that they don't have
@@ -92,7 +92,7 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
                 const categories = context.triviaRound?.categories ?? [];
                 const readingCategory = categories[context.readingCategoryIndex];
 
-                if (isSolo) {
+                if (!hasBigScreen) {
                     return readingCategory
                         ? { title: readingCategory.name.toUpperCase(), detail: `Category ${context.readingCategoryIndex + 1} of ${categories.length}` }
                         : { title: "Here come the categories" };
@@ -112,7 +112,7 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
                 }
 
                 // the wager is on the big screen
-                const wager = isSolo && spotlightResponder?.responses[PlayerResponseType.Wager];
+                const wager = !hasBigScreen && spotlightResponder?.responses[PlayerResponseType.Wager];
 
                 return {
                     title: spotlightName ? `This one's for ${spotlightName}` : "Get ready",
@@ -272,14 +272,23 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
                 </Stack>
             )}
 
-            {isSolo && context.sessionState === SessionState.GameOver && (
+            {!hasBigScreen && !isPhoneHost && context.sessionState === SessionState.GameOver && (
+                <Text className={"muted-text"} marginTop={"1em"}>
+                    The host can start another game
+                </Text>
+            )}
+
+            {isPhoneHost && context.sessionState === SessionState.GameOver && (
                 <Stack direction={"column"} marginTop={"1em"} gap={"0.75em"}>
                     <Button onClick={() => socket.emit(HostSocket.PlayAgain)} className={"primary-button"} size={"lg"}>
                         Play again
                     </Button>
-                    <Button onClick={() => setSettingUpSolo(true)} className={"secondary-button"}>
-                        Change the bots or the game
-                    </Button>
+                    {/* everyone else goes back to the lobby first, which already has all of this */}
+                    {isSolo && (
+                        <Button onClick={() => setSettingUpSolo(true)} className={"secondary-button"}>
+                            Change the bots or the game
+                        </Button>
+                    )}
                 </Stack>
             )}
 

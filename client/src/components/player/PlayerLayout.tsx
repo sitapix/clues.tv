@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { PiPauseFill } from "react-icons/pi";
 import { CSSTransition, SwitchTransition } from "react-transition-group";
 
+import PhoneLobby from "./PhoneLobby";
 import PlayerAnnouncer from "./PlayerAnnouncer";
 import PlayerBuzzer from "./PlayerBuzzer";
 import PlayerClueSelection from "./PlayerClueSelection";
@@ -38,7 +39,8 @@ const PlayerComponentState = {
     ClueSelection: 4,
     Buzzer: 5,
     Response: 6,
-    SoloSetup: 7
+    SoloSetup: 7,
+    PhoneLobby: 8
 } as const;
 
 type PlayerComponentState = (typeof PlayerComponentState)[keyof typeof PlayerComponentState];
@@ -116,9 +118,11 @@ export default function PlayerLayout() {
             return { component: <PlayerSignature player={player} setIsEditingSignature={setIsEditingSignature} />, state: PlayerComponentState.Signature };
         } else if (canStillBuzz) {
             return { component: <PlayerBuzzer />, state: PlayerComponentState.Buzzer };
-        } else if (context.isSolo && clueView.isBoardOpen) {
+        } else if (!context.hasBigScreen && clueView.isBoardOpen) {
             // there's no big screen, so this is the only place to see the board while someone else is picking
             return { component: <PlayerClueSelection />, state: PlayerComponentState.ClueSelection };
+        } else if (!context.hasBigScreen && context.sessionState === SessionState.Lobby) {
+            return { component: <PhoneLobby player={player} setIsEditingSignature={setIsEditingSignature} />, state: PlayerComponentState.PhoneLobby };
         } else if (isIdle) {
             return {
                 component: (
@@ -172,13 +176,13 @@ export default function PlayerLayout() {
     return (
         <>
             <Timer small />
-            {(context.isSolo || context.isSettingUpSolo) && <SoloAudio />}
+            {(context.isPhoneHost || context.isSettingUpSolo) && <SoloAudio />}
             <ServerMessageAlert />
             <PlayerAnnouncer />
 
             {/* everything that's always on screen lives in the same bar, so that it can never cover up what the player is trying to do */}
             <Flex id={"player-top-bar"} zIndex={Layer.Middle}>
-                {context.isSolo && isInGame && !context.pauseReason && (
+                {context.isPhoneHost && isInGame && !context.pauseReason && (
                     // there's a score next to this, so it can't take up much space
                     <Button onClick={() => socket.emit(HostSocket.UpdatePaused, true)} className={"menu-button"} aria-label={"Pause"} padding={0}>
                         <PiPauseFill />

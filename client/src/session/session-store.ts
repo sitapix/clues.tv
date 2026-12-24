@@ -33,6 +33,8 @@ export interface ClientSession extends SessionSnapshot {
     ownPlayerID: string;
     // are we choosing who to play against? this might be on top of a game that's already over
     isSettingUpSolo: boolean;
+    // are we playing and hosting at the same time? without a big screen, someone has to
+    isPhoneHost: boolean;
 }
 
 const builder = new SessionSnapshotBuilder(!isOffline);
@@ -48,7 +50,10 @@ function getOwnPlayerID() {
 }
 
 function createClientSession(): ClientSession {
-    return { ...builder.snapshot, debugMode, isPlayer, ownPlayerID: getOwnPlayerID(), isSettingUpSolo };
+    const { hasBigScreen, isSpectator } = builder.snapshot;
+    const isPhoneHost = isPlayer && !hasBigScreen && !isSpectator;
+
+    return { ...builder.snapshot, debugMode, isPlayer, ownPlayerID: getOwnPlayerID(), isSettingUpSolo, isPhoneHost };
 }
 
 let session = createClientSession();

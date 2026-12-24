@@ -1,0 +1,59 @@
+.phone-lobby {
+    flex: 1;
+    flex-direction: column;
+    gap: 1em;
+}
+
+.phone-lobby-code {
+    color: var(--jeopardy-yellow);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: 0.08em;
+}
+
+.phone-lobby-heading {
+    margin-bottom: 0.5em;
+    text-align: left;
+}
+
+.phone-lobby-players {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9.5em, 1fr));
+    gap: 0.4em;
+    list-style: none;
+}
+
+.phone-lobby-player {
+    align-items: center;
+    min-height: 2.75em;
+    padding-left: 0.75em;
+    text-align: left;
+    line-height: 1.2;
+    background-color: var(--phone-surface);
+    border-radius: var(--phone-radius);
+}
+
+.phone-lobby-remove {
+    display: flex;
+    flex-shrink: 0;
+    justify-content: center;
+    align-items: center;
+    height: 2.75em;
+    width: 2.75em;
+    color: var(--phone-muted);
+    touch-action: manipulation;
+}
+
+.phone-invite {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75em;
+}
+
+/* cameras need the white border around it */
+.phone-invite-code svg {
+    height: 11em;
+    width: 11em;
+    border-radius: var(--phone-radius);
+}

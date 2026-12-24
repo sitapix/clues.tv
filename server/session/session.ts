@@ -46,6 +46,10 @@ export class Session {
     // in a solo game, the creator is also the only person who's playing. they have the same socket ID and client ID as a host and as a player
     isSolo = false;
 
+    // there's no big screen, so every player is also a host: their phone gets everything that a big screen would. the creator is the only one who
+    // can change anything, and it's the only phone that makes any noise. someone else takes over if they leave (see GameFlow.handOver)
+    isPhonesOnly = false;
+
     state: SessionState = SessionState.Lobby;
 
     // the next game is prepared while we're still in the lobby. there's only a trivia game once it's being played
@@ -210,6 +214,44 @@ export class Session {
         return !!this.hosts[this.creatorSocketID]?.connected;
     }
 
+    get hasBigScreen() {
+        return !this.isSolo && !this.isPhonesOnly;
+    }
+
+    // everyone who's watching without playing
+    getSpectatingHostIDs(): SocketID[] {
+        return Object.keys(this.hosts).filter(hostID => !this.players[hostID]);
+    }
+
+    // a player who joins a game without a big screen needs to be a host too, whether they're new or they were here before
+    connectPlayerAsHost(playerID: SocketID, clientID: string) {
+        if (this.attemptReconnectHost(playerID, clientID) === AttemptReconnectResult.InvalidClientID) {
+            this.connectHost(playerID, clientID);
+        }
+    }
+
+    // whoever has been here the longest takes over. returns false if there isn't anyone
+    passCreator() {
+        const nextCreatorID = this.getConnectedPeopleIDs().find(playerID => this.hosts[playerID]?.connected);
+        if (!nextCreatorID) {
+            return false;
+        }
+
+        this.creatorSocketID = nextCreatorID;
+
+        // starting the game is up to them now
+        this.players[this.gameStarterID]?.setIdle();
+        this.gameStarterID = "";
+        this.promptGameStarter();
+        return true;
+    }
+
+    // can everyone see the correct answer to the current clue? for an all play clue, it goes up before the decisions do
+    get isAnswerRevealed() {
+        const isWaitingForAllPlayDecisions = this.state === SessionState.WaitingForClueDecision && this.getCurrentClue()?.bonus === TriviaClueBonus.AllPlay;
+        return this.displayingCorrectAnswer || isWaitingForAllPlayDecisions;
+    }
+
     // =================
     // player logistics
     // =================
@@ -218,7 +260,8 @@ export class Session {
             return;
         }
 
-        const connectedPeopleIDs = this.getConnectedPeopleIDs();
+        // without a big screen, this is always up to whoever created the game
+        const connectedPeopleIDs = this.getConnectedPeopleIDs().filter(playerID => !this.isPhonesOnly || playerID === this.creatorSocketID);
         if (connectedPeopleIDs.length) {
             this.gameStarterID = getRandomChoice(connectedPeopleIDs);
         }

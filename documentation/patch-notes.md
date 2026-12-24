@@ -3,6 +3,15 @@
 
 ## _Unreleased_
 
+### Play with friends without a TV
+- Start a game from your phone, and send your friends the code, a link, or let them scan your screen. Nobody needs a computer or a big screen
+- Everyone's phone shows the board, the correct answers, and what everyone else said
+- Whoever started the game is the host. They can add bots, choose the game, pause, and remove players, and the sound comes from their phone
+- If the host's phone disconnects, someone else's takes over after a few seconds. If the host leaves, it happens right away
+- The "Last answer" button says when there's a vote to overturn a ruling
+
+---
+
 ### Nobody gets stuck
 - If whoever's picking a clue walks away, their phone gets a nudge, and then someone else gets to pick
 - Game codes are always four letters that are easy to read from the couch, and they're never a word. Letters that can't be in one don't do anything when you type them

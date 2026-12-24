@@ -15,6 +15,7 @@ export const ServerSocket = {
     EnableDebugMode: "server_enable_debug_mode",
     UpdateSpectatorStatus: "server_update_spectator_status",
     UpdateSoloStatus: "server_update_solo_status",
+    UpdateBigScreenStatus: "server_update_big_screen_status",
     Message: "server_message",
     CancelGame: "server_cancel_game",
     UpdateSessionName: "server_update_session_name",
@@ -43,6 +44,7 @@ export type ClientSocket = (typeof ClientSocket)[keyof typeof ClientSocket];
 export const HostSocket = {
     Connect: "host_connect",
     StartSolo: "host_start_solo",
+    CreatePhoneGame: "host_create_phone_game",
     UpdateGameSettingsPreset: "host_update_game_settings_preset",
     UpdateClueYearRange: "host_update_clue_year_range",
     UpdateVoiceType: "host_update_voice_type",

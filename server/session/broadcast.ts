@@ -9,7 +9,6 @@ import {
     ServerSocketMessage,
     SessionState,
     type SocketID,
-    TriviaClueBonus,
     TriviaGameSettingsPreset
 } from "jparty-shared";
 
@@ -64,8 +63,8 @@ export class Broadcast {
         }
 
         // responses are a secret right now, but each player still needs to see their own
-        if (!this.session.isSolo) {
-            this.toHosts(ServerSocket.UpdateSessionPlayers, getPublicPlayers(this.session));
+        for (const hostID of this.session.getSpectatingHostIDs()) {
+            this.toClient(hostID, ServerSocket.UpdateSessionPlayers, getPublicPlayers(this.session));
         }
 
         for (const playerID of this.session.getConnectedPeopleIDs()) {
@@ -76,6 +75,25 @@ export class Broadcast {
     // the decision that players are voting on. there might not be one anymore
     appeal() {
         this.toHosts(HostServerSocket.UpdateAppeal, this.session.getAppeal());
+    }
+
+    // call this whenever the correct answer to the current clue goes up, or comes down
+    answer() {
+        const { hasBigScreen, isAnswerRevealed } = this.session;
+
+        // a big screen has known what it is all along
+        if (!hasBigScreen && isAnswerRevealed) {
+            this.round();
+        }
+
+        this.toHosts(HostServerSocket.RevealClueDecision, isAnswerRevealed);
+    }
+
+    // which one of the hosts is in charge
+    spectatorStatus() {
+        for (const hostID of Object.keys(this.session.hosts)) {
+            this.toClient(hostID, ServerSocket.UpdateSpectatorStatus, hostID !== this.session.creatorSocketID);
+        }
     }
 
     round() {
@@ -136,6 +154,7 @@ export class Broadcast {
 
         this.toClient(clientID, ServerSocket.UpdateSessionName, session.name);
         this.toClient(clientID, ServerSocket.UpdateSoloStatus, session.isSolo);
+        this.toClient(clientID, ServerSocket.UpdateBigScreenStatus, session.hasBigScreen);
         this.toClient(clientID, ServerSocket.UpdatePaused, session.pauseReason);
 
         if (session.getCurrentRound() && session.state !== SessionState.Lobby) {
@@ -176,10 +195,7 @@ export class Broadcast {
             this.toClient(hostID, HostServerSocket.UpdateGamePreview, session.preparation.previewCategoryNames);
         }
 
-        // the correct answer to an all play clue goes up before the decisions do
-        const isWaitingForAllPlayDecisions =
-            session.state === SessionState.WaitingForClueDecision && session.getCurrentClue()?.bonus === TriviaClueBonus.AllPlay;
-        this.toClient(hostID, HostServerSocket.RevealClueDecision, session.displayingCorrectAnswer || isWaitingForAllPlayDecisions);
+        this.toClient(hostID, HostServerSocket.RevealClueDecision, session.isAnswerRevealed);
         this.toClient(hostID, HostServerSocket.UpdateNumSubmittedResponders, session.getNumSubmittedResponders(), session.getNumActiveResponders());
         this.toClient(hostID, HostServerSocket.UpdateAppeal, session.getAppeal());
     }

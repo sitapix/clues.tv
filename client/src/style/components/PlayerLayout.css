@@ -225,7 +225,8 @@ one dark surface, one accent color, and nothing that's only there for decoration
     height: 2.4em;
     /* iphones zoom in on anything smaller than 16px */
     font-size: max(16px, 1.25em);
-    text-align: center;
+    /* never center a text box. the cursor would start out in the middle of the placeholder */
+    text-align: left;
 }
 
 .player-screen input::placeholder {
@@ -254,8 +255,6 @@ one dark surface, one accent color, and nothing that's only there for decoration
     height: 3rem;
     padding: 0 0.75em;
     font-size: max(16px, 1.15em);
-    /* otherwise the cursor starts out in the middle of the placeholder */
-    text-align: left;
 }
 
 .player-screen .response-row .primary-button {

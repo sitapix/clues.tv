@@ -116,8 +116,9 @@ export function getPublicRound(session: Session, isHost: boolean) {
                 clue.question = "";
             }
 
-            // the host displays the correct answer. players never need it
-            if (!showDetails || !isHost) {
+            // the host displays the correct answer. players never need it, unless their phone is all there is. in that case, it isn't sent until
+            // everyone gets to see it
+            if (!showDetails || !isHost || (!session.hasBigScreen && !session.isAnswerRevealed)) {
                 clue.answer = "";
             }
         }
