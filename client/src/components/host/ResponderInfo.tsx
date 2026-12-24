@@ -92,6 +92,15 @@ export default function ResponderInfo({
                 </Heading>
             </Box>
         );
+    } else if (context.sessionState === SessionState.ReadingClue && triviaClue.bonus === TriviaClueBonus.AllPlay) {
+        responderInfoState = "all-play-prompt";
+        responderInfoBox = (
+            <Box className={"box screen submitted-responders-box"}>
+                <Heading className={"title-text"} fontSize={"1.75em"}>
+                    All Play: everyone answers
+                </Heading>
+            </Box>
+        );
     } else if (showResponderInfo) {
         if (showSubmittedResponders) {
             responderInfoState = isWagerResponse ? "submitted-wager-responses" : "submitted-clue-responses";

@@ -11,7 +11,9 @@ const DEFAULT_DURATION_MS = 3000;
 const MIN_ANNOUNCEMENT_DURATION_MS = 3000;
 
 const MIN_ANNOUNCEMENT_DURATION_MS_OVERRIDES: { [key in SessionAnnouncement]?: number } = {
-    [SessionAnnouncement.ClueBonusAllWager]: 6000
+    [SessionAnnouncement.ClueBonusAllWager]: 6000,
+    // there are rules to read
+    [SessionAnnouncement.ClueBonusAllPlay]: 5000
 };
 
 // an all play reveal puts everyone's decisions on screen at once. this warrants extra reading time

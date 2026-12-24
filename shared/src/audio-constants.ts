@@ -184,9 +184,9 @@ export const SESSION_ANNOUNCEMENT_VOICE_LINES: Record<SessionAnnouncement, strin
         "The final clue. Just one more, and your wager decides it. The category is..."
     ],
     [SessionAnnouncement.ClueBonusAllPlay]: [
-        `All play! Everyone gets to respond in the category: "${VoiceLineVariable.CategoryName}"`,
-        `You found an all play for: "${VoiceLineVariable.CategoryName}"! Everyone can respond.`,
-        `That's an all play! Everyone get ready to respond in: "${VoiceLineVariable.CategoryName}".`
+        `All play! No buzzing, everyone answers this one. The category is: "${VoiceLineVariable.CategoryName}"`,
+        `You found an all play for: "${VoiceLineVariable.CategoryName}"! No need to buzz, everyone gets to answer.`,
+        `That's an all play! Leave your buzzers alone, everyone gets to answer. The category is: "${VoiceLineVariable.CategoryName}".`
     ],
     [SessionAnnouncement.FinalClue]: [
         "This is the final clue in the round.",

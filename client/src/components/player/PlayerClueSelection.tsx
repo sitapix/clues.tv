@@ -6,7 +6,7 @@ import PlayerDecisions from "./PlayerDecisions";
 import PlayerStatus, { type PlayerStatusInfo } from "./PlayerStatus";
 import { formatDollarValueString, formatPlayerName } from "../../misc/client-utils";
 import { socket } from "../../misc/socket";
-import { SESSION_ANNOUNCEMENT_MESSAGES } from "../../misc/ui-constants";
+import { SESSION_ANNOUNCEMENT_DETAILS, SESSION_ANNOUNCEMENT_MESSAGES } from "../../misc/ui-constants";
 import { onServerEvent } from "../../session/server-events";
 import { useClueView, useSession } from "../../session/session-context";
 
@@ -65,7 +65,7 @@ export default function PlayerClueSelection() {
 
         if (announcementMessage) {
             const isFound = announcement === SessionAnnouncement.ClueBonusWager && pickerName;
-            return { title: announcementMessage, detail: isFound ? `${pickerName} found it` : undefined };
+            return { title: announcementMessage, detail: isFound ? `${pickerName} found it` : SESSION_ANNOUNCEMENT_DETAILS[announcement] };
         }
 
         // the board already says which one it was. we wouldn't know who picked it if we only just got here

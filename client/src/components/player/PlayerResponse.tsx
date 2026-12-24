@@ -1,5 +1,5 @@
 import { Button, Flex, Input, Stack, Text } from "@chakra-ui/react";
-import { MAX_CLUE_RESPONSE_LENGTH, type Player, PlayerResponseType, PlayerSocket, SessionState, SessionTimeoutType } from "clues-shared";
+import { MAX_CLUE_RESPONSE_LENGTH, type Player, PlayerResponseType, PlayerSocket, SessionState, SessionTimeoutType, TriviaClueBonus } from "clues-shared";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import PlayerClue from "./PlayerClue";
@@ -7,7 +7,7 @@ import PlayerStatus from "./PlayerStatus";
 import { formatDollarValueString } from "../../misc/client-utils";
 import { socket } from "../../misc/socket";
 import { isActionWindowOpen, useIsActionWindowOpen } from "../../session/action-window";
-import { useSession } from "../../session/session-context";
+import { useClueView, useSession } from "../../session/session-context";
 
 interface PlayerResponseProps {
     player: Player;
@@ -16,6 +16,7 @@ interface PlayerResponseProps {
 
 export default function PlayerResponse({ player, responseType }: PlayerResponseProps) {
     const context = useSession();
+    const { triviaClue } = useClueView();
     const [response, setResponse] = useState("");
     const windowOpen = useIsActionWindowOpen(SessionTimeoutType.ResponseWindow);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -89,7 +90,9 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
         ? `Anything from ${formatDollarValueString(player.minWager)} to ${formatDollarValueString(player.maxWager)}`
         : player.playingAlong
           ? "Just for pride. Your score won't change"
-          : undefined;
+          : triviaClue?.bonus === TriviaClueBonus.AllPlay
+            ? "Wrong guesses are free"
+            : undefined;
 
     const wagerOptions = [
         { label: "Min", value: player.minWager },

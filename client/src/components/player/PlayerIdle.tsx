@@ -21,7 +21,7 @@ import { MAX_SCORE_TILES } from "./PlayerScoreTiles";
 import PlayerStatus, { type PlayerStatusInfo } from "./PlayerStatus";
 import { formatDollarValueString, formatOrdinal, formatPlayerName, getPlace } from "../../misc/client-utils";
 import { socket } from "../../misc/socket";
-import { SESSION_ANNOUNCEMENT_MESSAGES } from "../../misc/ui-constants";
+import { SESSION_ANNOUNCEMENT_DETAILS, SESSION_ANNOUNCEMENT_MESSAGES } from "../../misc/ui-constants";
 import { canKeepScreenAwake } from "../../misc/wake-lock";
 import { useClueView, useSession } from "../../session/session-context";
 import { setSettingUpSolo } from "../../session/session-store";
@@ -86,7 +86,7 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
         const announcementMessage = announcement !== undefined && SESSION_ANNOUNCEMENT_MESSAGES[announcement];
 
         if (announcementMessage && context.sessionState !== SessionState.GameOver) {
-            return { title: announcementMessage, detail: hasBigScreen ? "Watch the big screen" : undefined };
+            return { title: announcementMessage, detail: SESSION_ANNOUNCEMENT_DETAILS[announcement] ?? (hasBigScreen ? "Watch the big screen" : undefined) };
         }
 
         // same rule as the show: nobody can wager money that they don't have
@@ -126,7 +126,9 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
                 return { title: "Get ready" };
             case SessionState.ReadingClue: {
                 if (isSpotlight || triviaClue?.isAllPlayClue()) {
-                    return { title: "Get ready to type" };
+                    // this is where the buzzer would usually be
+                    const isAllPlay = triviaClue?.bonus === TriviaClueBonus.AllPlay;
+                    return { title: "Get ready to type", detail: isAllPlay ? "All Play: everyone answers, no buzzing" : undefined };
                 }
 
                 // the wager is on the big screen
@@ -230,7 +232,12 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
                     case TriviaClueDecision.Incorrect:
                         // a wrong answer doesn't always cost anything
                         return isOwnDecision
-                            ? { title: "Not quite", change: -shownInfo.clueValue, tone: "incorrect" }
+                            ? {
+                                  title: "Not quite",
+                                  detail: shownInfo.clue.bonus === TriviaClueBonus.AllPlay ? "No money lost" : undefined,
+                                  change: -shownInfo.clueValue,
+                                  tone: "incorrect"
+                              }
                             : { title: `${spotlightName} missed it`, change: -shownInfo.clueValue, tone: "neutral" };
                     default:
                         return isOwnDecision ? { title: "Be more specific", detail: "Get ready to answer again" } : { title: `${spotlightName} is answering` };
