@@ -119,11 +119,11 @@ export const HostReaction = {
 export type HostReaction = (typeof HostReaction)[keyof typeof HostReaction];
 
 export const WELCOME_VOICE_LINES = [
-    "Welcome to j-party! Let's begin.",
-    "It's time to play j-party! Let's get started.",
-    "Welcome to j-party! Let's get right into it.",
-    "Welcome to j-party! Let's get started.",
-    "This is j-party! Let's get started."
+    "Welcome to Clues! Let's begin.",
+    "It's time to play Clues! Let's get started.",
+    "Welcome to Clues! Let's get right into it.",
+    "Welcome to Clues! Let's get started.",
+    "This is Clues! Let's get started."
 ];
 
 export const READ_FIRST_CATEGORY_NAME_VOICE_LINES = [
@@ -179,9 +179,9 @@ export const SESSION_ANNOUNCEMENT_VOICE_LINES: Record<SessionAnnouncement, strin
         // FIRST/SECOND/LAST_WAGER_BONUS_VOICE_LINES are responsible for this
     ],
     [SessionAnnouncement.ClueBonusAllWager]: [
-        "It's time for final j-party! Get ready to wager. The category will be...",
-        "It's final j-party! Time to make a wager. The category is going to be...",
-        "Final j-party. One clue, and your wager decides it. The category is..."
+        "It's time for the final clue! Get ready to wager. The category will be...",
+        "It's the final clue! Time to make a wager. The category is going to be...",
+        "The final clue. Just one more, and your wager decides it. The category is..."
     ],
     [SessionAnnouncement.ClueBonusAllPlay]: [
         `All play! Everyone gets to respond in the category: "${VoiceLineVariable.CategoryName}"`,
@@ -205,24 +205,24 @@ export const SESSION_ANNOUNCEMENT_VOICE_LINES: Record<SessionAnnouncement, strin
         "Here comes the final round! Make it count."
     ],
     [SessionAnnouncement.GameOver]: [
-        `Congratulations ${VoiceLineVariable.LeaderName}! You're a j-party champion. Thanks for playing!`,
+        `Congratulations ${VoiceLineVariable.LeaderName}! You're a Clues champion. Thanks for playing!`,
         `Well played ${VoiceLineVariable.LeaderName}! You won! Thanks for playing!`,
         `${VoiceLineVariable.LeaderName} won the game! Great work! Thanks for playing!`,
-        `Your j-party champion is ${VoiceLineVariable.LeaderName}. You rock! Thanks for playing!`
+        `Your Clues champion is ${VoiceLineVariable.LeaderName}. You rock! Thanks for playing!`
     ]
 };
 
 // the second round, as long as its clues are really worth twice as much
 export const START_DOUBLE_ROUND_VOICE_LINES = [
-    "It's time for double j-party! All the clues are worth twice as much here.",
-    "We're headed to double j-party! Clue values are doubled, so there's plenty of money on the board."
+    "It's time for Double Trouble! All the clues are worth twice as much here.",
+    "We're headed to Double Trouble! Clue values are doubled, so there's plenty of money on the board."
 ];
 
 export const START_DOUBLE_ROUND_LEADER_VOICE_LINES = [
     `${VoiceLineVariable.LeaderName} is in the lead with ${VoiceLineVariable.LeaderScore}. Clue values will be doubled in the next round.`,
-    `${VoiceLineVariable.LeaderName} has the lead as we head to double j-party. All clue values are doubled in this round.`,
-    `It's time for double j-party! All the clues are worth twice as much here. ${VoiceLineVariable.LeaderName} has the lead with ${VoiceLineVariable.LeaderScore}.`,
-    `Well played everyone. We're headed to double j-party! There's plenty of money on the board to take the lead from ${VoiceLineVariable.LeaderName}.`
+    `${VoiceLineVariable.LeaderName} has the lead as we head to Double Trouble. All clue values are doubled in this round.`,
+    `It's time for Double Trouble! All the clues are worth twice as much here. ${VoiceLineVariable.LeaderName} has the lead with ${VoiceLineVariable.LeaderScore}.`,
+    `Well played everyone. We're headed to Double Trouble! There's plenty of money on the board to take the lead from ${VoiceLineVariable.LeaderName}.`
 ];
 
 export const START_ROUND_LEADER_VOICE_LINES = [
@@ -245,33 +245,33 @@ export const REVEAL_ALL_WAGER_CATEGORY_VOICE_LINE = `"${VoiceLineVariable.Catego
 export const INTRODUCE_ALL_WAGER_CLUE_VOICE_LINES = ["And here's your final clue...", "Here's your final clue...", "Now, here's your final clue..."];
 
 export const FIRST_WAGER_BONUS_VOICE_LINES = [
-    `${VoiceLineVariable.ClueSelectorName} found our first daily double in "${VoiceLineVariable.CategoryName}"! Best of luck.`,
-    `And there's the first daily double. ${VoiceLineVariable.ClueSelectorName} gets to wager on "${VoiceLineVariable.CategoryName}". Good luck.`,
-    `And that's our first daily double. Best of luck ${VoiceLineVariable.ClueSelectorName}.`,
-    `${VoiceLineVariable.ClueSelectorName} found the first daily double of the game in "${VoiceLineVariable.CategoryName}"! Good luck.`
+    `${VoiceLineVariable.ClueSelectorName} found our first Wild Wager in "${VoiceLineVariable.CategoryName}"! Best of luck.`,
+    `And there's the first Wild Wager. ${VoiceLineVariable.ClueSelectorName} gets to wager on "${VoiceLineVariable.CategoryName}". Good luck.`,
+    `And that's our first Wild Wager. Best of luck ${VoiceLineVariable.ClueSelectorName}.`,
+    `${VoiceLineVariable.ClueSelectorName} found the first Wild Wager of the game in "${VoiceLineVariable.CategoryName}"! Good luck.`
 ];
 
 export const SECOND_WAGER_BONUS_VOICE_LINES = [
-    `And there's the second daily double of the game. ${VoiceLineVariable.ClueSelectorName} gets to wager on "${VoiceLineVariable.CategoryName}". Good luck.`,
-    `${VoiceLineVariable.ClueSelectorName} found the second daily double of the game in "${VoiceLineVariable.CategoryName}"! Good luck.`
+    `And there's the second Wild Wager of the game. ${VoiceLineVariable.ClueSelectorName} gets to wager on "${VoiceLineVariable.CategoryName}". Good luck.`,
+    `${VoiceLineVariable.ClueSelectorName} found the second Wild Wager of the game in "${VoiceLineVariable.CategoryName}"! Good luck.`
 ];
 
 // for when there's exactly one more in this round
 export const SECOND_TO_LAST_WAGER_BONUS_VOICE_LINES = [
-    `${VoiceLineVariable.ClueSelectorName} found a daily double in "${VoiceLineVariable.CategoryName}"! Just one more left on the board. Best of luck.`,
-    `And that's another daily double! There's only one more left on the board. Best of luck ${VoiceLineVariable.ClueSelectorName}.`
+    `${VoiceLineVariable.ClueSelectorName} found a Wild Wager in "${VoiceLineVariable.CategoryName}"! Just one more left on the board. Best of luck.`,
+    `And that's another Wild Wager! There's only one more left on the board. Best of luck ${VoiceLineVariable.ClueSelectorName}.`
 ];
 
 export const ANOTHER_WAGER_BONUS_VOICE_LINES = [
-    `${VoiceLineVariable.ClueSelectorName} found another daily double in "${VoiceLineVariable.CategoryName}"! Best of luck.`,
-    `And there's another daily double. ${VoiceLineVariable.ClueSelectorName} gets to wager on "${VoiceLineVariable.CategoryName}". Good luck.`
+    `${VoiceLineVariable.ClueSelectorName} found another Wild Wager in "${VoiceLineVariable.CategoryName}"! Best of luck.`,
+    `And there's another Wild Wager. ${VoiceLineVariable.ClueSelectorName} gets to wager on "${VoiceLineVariable.CategoryName}". Good luck.`
 ];
 
 export const LAST_WAGER_BONUS_VOICE_LINES = [
-    `${VoiceLineVariable.ClueSelectorName} found the last daily double of the game in "${VoiceLineVariable.CategoryName}"! Best of luck.`,
-    `And there's our final daily double. ${VoiceLineVariable.ClueSelectorName} gets to wager on "${VoiceLineVariable.CategoryName}". Good luck.`,
-    `And that's our last daily double. Best of luck ${VoiceLineVariable.ClueSelectorName}.`,
-    `${VoiceLineVariable.ClueSelectorName} found the last daily double of the game in "${VoiceLineVariable.CategoryName}"! Good luck.`
+    `${VoiceLineVariable.ClueSelectorName} found the last Wild Wager of the game in "${VoiceLineVariable.CategoryName}"! Best of luck.`,
+    `And there's our final Wild Wager. ${VoiceLineVariable.ClueSelectorName} gets to wager on "${VoiceLineVariable.CategoryName}". Good luck.`,
+    `And that's our last Wild Wager. Best of luck ${VoiceLineVariable.ClueSelectorName}.`,
+    `${VoiceLineVariable.ClueSelectorName} found the last Wild Wager of the game in "${VoiceLineVariable.CategoryName}"! Good luck.`
 ];
 
 const WHERE_TO_NEXT_VOICE_LINE = `Where to next ${VoiceLineVariable.ClueSelectorName}?`;

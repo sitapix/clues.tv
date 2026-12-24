@@ -12,7 +12,7 @@ import {
     SliderTrack,
     Text
 } from "@chakra-ui/react";
-import { TriviaGameSettings } from "jparty-shared";
+import { TriviaGameSettings } from "clues-shared";
 import { type ReactNode, useEffect, useState } from "react";
 
 const SLIDER_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"]);

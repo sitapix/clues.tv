@@ -13,7 +13,7 @@ import {
     TriviaGameDifficulty,
     type TriviaGameSettings,
     TriviaGameSettingsPreset
-} from "jparty-shared";
+} from "clues-shared";
 import { QRCodeSVG } from "qrcode.react";
 import { type FormEvent, useEffect, useState } from "react";
 
@@ -257,10 +257,10 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
         <Box id={"host-lobby"} className={"host-panel"}>
             <Box id={"lobby-header"}>
                 <Heading className={"logo-text"} fontSize={"4.5em"}>
-                    jparty!
+                    Clues!
                 </Heading>
                 <Text className={"title-text"} fontSize={"1.4em"}>
-                    A free couch co-op Jeopardy! game
+                    A free couch co-op trivia game
                 </Text>
             </Box>
 

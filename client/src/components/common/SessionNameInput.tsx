@@ -1,5 +1,5 @@
 import { Input, type InputProps } from "@chakra-ui/react";
-import { parseSessionName } from "jparty-shared";
+import { parseSessionName } from "clues-shared";
 import type { Ref } from "react";
 
 interface SessionNameInputProps extends Omit<InputProps, "value" | "onChange"> {

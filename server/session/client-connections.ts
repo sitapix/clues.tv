@@ -1,4 +1,4 @@
-import { AttemptReconnectResult, type ClientSocket, getEnumName, ServerSocket, ServerSocketMessage, type UntrustedEventArgs } from "jparty-shared";
+import { AttemptReconnectResult, type ClientSocket, getEnumName, ServerSocket, ServerSocketMessage, type UntrustedEventArgs } from "clues-shared";
 
 import type { GameFlow } from "./game-flow.js";
 import { deleteSession, getGame } from "./sessions.js";

@@ -21,7 +21,7 @@ import {
     TriviaClueDecisionInfo,
     TriviaGameSettingsPreset,
     TriviaRound
-} from "jparty-shared";
+} from "clues-shared";
 
 import { getClueView } from "../client/src/session/clue-view";
 import { SessionSnapshotBuilder } from "../client/src/session/session-snapshot";

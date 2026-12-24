@@ -1,5 +1,5 @@
 import { Box, Button, Heading, useDisclosure } from "@chakra-ui/react";
-import { getSortedSessionPlayers, HostSocket, SessionState, TriviaClueBonus, TriviaClueDecision } from "jparty-shared";
+import { getSortedSessionPlayers, HostSocket, SessionState, TriviaClueBonus, TriviaClueDecision } from "clues-shared";
 import { useEffect } from "react";
 
 import ClueDecisionInfo from "./ClueDecisionInfo";

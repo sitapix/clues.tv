@@ -13,7 +13,7 @@ import {
     type TriviaClue,
     TriviaClueDecision,
     type TriviaGame
-} from "jparty-shared";
+} from "clues-shared";
 
 import { BotBrain } from "./bot-brain.js";
 import type { GameFlow } from "./game-flow.js";

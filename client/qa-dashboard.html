@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>jparty! QA</title>
+<title>Clues! QA</title>
 
 <style>
     :root { color-scheme: dark; }
@@ -133,7 +133,7 @@
 </head>
 <body>
     <div class="topbar">
-        <span class="logo">jparty! QA dashboard</span>
+        <span class="logo">Clues! QA dashboard</span>
         <span id="session-label" title="click to copy">waiting for session&hellip;</span>
         <label>players <input id="player-count" type="number" min="1" max="12"></label>
         <label>size <input id="player-scale" type="range" min="0.5" max="1" step="0.05"></label>
@@ -178,40 +178,40 @@
     const hostFontInput = $("#host-font-size");
     const playerFontInput = $("#player-font-size");
 
-    countInput.value = localStorage.getItem("jparty-qa-player-count") || "3";
-    scaleInput.value = localStorage.getItem("jparty-qa-player-scale") || "0.8";
-    hostFontInput.value = localStorage.getItem("jparty-qa-host-font-size-override") || "0";
-    playerFontInput.value = localStorage.getItem("jparty-qa-player-font-size") || "16";
+    countInput.value = localStorage.getItem("clues-qa-player-count") || "3";
+    scaleInput.value = localStorage.getItem("clues-qa-player-scale") || "0.8";
+    hostFontInput.value = localStorage.getItem("clues-qa-host-font-size-override") || "0";
+    playerFontInput.value = localStorage.getItem("clues-qa-player-font-size") || "16";
 
     let sessionName = "";
     let playerSeq = 0;
 
     function sendFontSize(frame, input) {
         if (frame.contentWindow) {
-            frame.contentWindow.postMessage({ type: "jparty-qa-font-size", fontSizePx: parseFloat(input.value) || 0 }, location.origin);
+            frame.contentWindow.postMessage({ type: "clues-qa-font-size", fontSizePx: parseFloat(input.value) || 0 }, location.origin);
         }
     }
 
     function sendCheat(frame, cheat) {
         if (frame.contentWindow) {
-            frame.contentWindow.postMessage({ type: "jparty-qa-cheat", cheat: cheat }, location.origin);
+            frame.contentWindow.postMessage({ type: "clues-qa-cheat", cheat: cheat }, location.origin);
         }
     }
 
     function sendLag(frame, lagMs) {
         if (frame.contentWindow) {
-            frame.contentWindow.postMessage({ type: "jparty-qa-lag", lagMs: lagMs }, location.origin);
+            frame.contentWindow.postMessage({ type: "clues-qa-lag", lagMs: lagMs }, location.origin);
         }
     }
 
     function applyHostFontSize() {
         sendFontSize(hostFrame, hostFontInput);
-        localStorage.setItem("jparty-qa-host-font-size-override", hostFontInput.value);
+        localStorage.setItem("clues-qa-host-font-size-override", hostFontInput.value);
     }
 
     function applyPlayerFontSizes() {
         document.querySelectorAll("#players .panel iframe").forEach((frame) => sendFontSize(frame, playerFontInput));
-        localStorage.setItem("jparty-qa-player-font-size", playerFontInput.value);
+        localStorage.setItem("clues-qa-player-font-size", playerFontInput.value);
     }
 
     function playerURL(name, clientID, rejoin) {
@@ -330,7 +330,7 @@
         }
 
         const data = event.data;
-        if (!data || (data.type !== "jparty-qa-session-name") || !data.sessionName || (data.sessionName === sessionName)) {
+        if (!data || (data.type !== "clues-qa-session-name") || !data.sessionName || (data.sessionName === sessionName)) {
             return;
         }
 
@@ -373,7 +373,7 @@
             panel.style.height = `${scaleBox.offsetHeight * scale}px`;
         });
 
-        localStorage.setItem("jparty-qa-player-scale", scaleInput.value);
+        localStorage.setItem("clues-qa-player-scale", scaleInput.value);
     }
 
     $("#add-player").addEventListener("click", addPlayer);
@@ -388,7 +388,7 @@
     hostFontInput.addEventListener("input", applyHostFontSize);
     playerFontInput.addEventListener("input", applyPlayerFontSizes);
     hostFrame.addEventListener("load", applyHostFontSize);
-    countInput.addEventListener("change", () => localStorage.setItem("jparty-qa-player-count", countInput.value));
+    countInput.addEventListener("change", () => localStorage.setItem("clues-qa-player-count", countInput.value));
     sessionLabel.addEventListener("click", () => { if (sessionName) navigator.clipboard.writeText(sessionName); });
     window.addEventListener("resize", applyHostScale);
 

@@ -1,5 +1,5 @@
 import dotenv from "dotenv";
-import { type TriviaClue, TriviaClueDecision } from "jparty-shared";
+import { type TriviaClue, TriviaClueDecision } from "clues-shared";
 import OpenAI from "openai";
 
 import { getKnownAnswers } from "./trivia-db.js";

@@ -1,5 +1,5 @@
 import { Box, Button, Flex, FormControl, FormErrorMessage, FormLabel, Heading, Input, Stack, Text } from "@chakra-ui/react";
-import { clampVoiceSpeed, HostSocket, PlayerSocket, SESSION_NAME_LENGTH } from "jparty-shared";
+import { clampVoiceSpeed, HostSocket, PlayerSocket, SESSION_NAME_LENGTH } from "clues-shared";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { isMobile } from "react-device-detect";
 
@@ -174,7 +174,7 @@ export default function PlayerLobby() {
             )}
 
             <Heading fontSize={"3em"} className={"logo-text"}>
-                jparty!
+                Clues!
             </Heading>
             <Text>
                 {isCreating ? (

@@ -1,4 +1,4 @@
-import { CheatSocket, isEnumValue } from "jparty-shared";
+import { CheatSocket, isEnumValue } from "clues-shared";
 
 import { LocalStorageKey } from "./ui-constants";
 import { applyUIScale } from "./ui-scale";
@@ -26,7 +26,7 @@ export function leaveQASession() {
 
 export function updateQASessionName(sessionName: string) {
     if (isQAHost && window.parent !== window) {
-        window.parent.postMessage({ type: "jparty-qa-session-name", sessionName: sessionName }, window.location.origin);
+        window.parent.postMessage({ type: "clues-qa-session-name", sessionName: sessionName }, window.location.origin);
     }
 }
 
@@ -140,8 +140,7 @@ if (isQAMode) {
     }
 
     // everything that the dashboard around us can ask for
-    type QAMessage =
-        { type: "jparty-qa-font-size"; fontSizePx: number } | { type: "jparty-qa-cheat"; cheat: unknown } | { type: "jparty-qa-lag"; lagMs: number };
+    type QAMessage = { type: "clues-qa-font-size"; fontSizePx: number } | { type: "clues-qa-cheat"; cheat: unknown } | { type: "clues-qa-lag"; lagMs: number };
 
     window.addEventListener("message", event => {
         if (event.origin !== window.location.origin) {
@@ -153,7 +152,7 @@ if (isQAMode) {
             return;
         }
 
-        if (data.type === "jparty-qa-font-size") {
+        if (data.type === "clues-qa-font-size") {
             applyUIScale();
 
             if (data.fontSizePx > 0) {
@@ -161,12 +160,12 @@ if (isQAMode) {
             }
         }
 
-        if (data.type === "jparty-qa-cheat" && isEnumValue(CheatSocket, data.cheat)) {
+        if (data.type === "clues-qa-cheat" && isEnumValue(CheatSocket, data.cheat)) {
             const { cheat } = data;
             import("./socket").then(({ socket }) => socket.emit(cheat));
         }
 
-        if (data.type === "jparty-qa-lag") {
+        if (data.type === "clues-qa-lag") {
             import("./socket").then(({ socket }) => applyQALag(socket as unknown as LaggySocket, data.lagMs));
         }
     });

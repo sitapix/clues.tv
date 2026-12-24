@@ -1,5 +1,5 @@
 import { Box, Text } from "@chakra-ui/react";
-import { SessionTimeoutType } from "jparty-shared";
+import { SessionTimeoutType } from "clues-shared";
 import { useEffect, useRef, useState } from "react";
 import { isMobile } from "react-device-detect";
 import { CSSTransition } from "react-transition-group";

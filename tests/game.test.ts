@@ -20,7 +20,7 @@ import {
     SessionState,
     type SessionTimeoutType,
     type TriviaRound
-} from "jparty-shared";
+} from "clues-shared";
 import { io as connect, type Socket } from "socket.io-client";
 
 import "./no-services";

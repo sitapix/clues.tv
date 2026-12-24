@@ -10,7 +10,7 @@ import {
     SessionState,
     type SocketID,
     TriviaGameSettingsPreset
-} from "jparty-shared";
+} from "clues-shared";
 
 import type { Audience } from "./audience.js";
 import { getPublicPlayers, getPublicRound, shouldHideResponses } from "./public-state.js";

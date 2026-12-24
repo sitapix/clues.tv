@@ -1,5 +1,5 @@
 import { Button, Select, Text } from "@chakra-ui/react";
-import { getEnumValues, isEnumValue, TriviaClueBonus, TriviaRoundSettings, TriviaRoundType } from "jparty-shared";
+import { getEnumValues, isEnumValue, TriviaClueBonus, TriviaRoundSettings, TriviaRoundType } from "clues-shared";
 
 import { SettingStepper } from "./HostControls";
 import { formatDollarValueString } from "../../misc/client-utils";

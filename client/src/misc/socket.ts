@@ -1,4 +1,4 @@
-import { ClientSocket, type ClientToServerEvents, ReservedEvent, type ServerToClientEvents } from "jparty-shared";
+import { ClientSocket, type ClientToServerEvents, ReservedEvent, type ServerToClientEvents } from "clues-shared";
 import { io, type Socket } from "socket.io-client";
 
 import { isOffline } from "./env";

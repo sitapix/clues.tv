@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import type { DatabaseSync } from "node:sqlite";
 
-import { getEnumValues, TriviaClueDifficulty } from "jparty-shared";
+import { getEnumValues, TriviaClueDifficulty } from "clues-shared";
 
 import { openTriviaDatabaseForUpdate, type ScrapedCategory, type ScrapedFinalClue, type ScrapedGame, saveScrapedGames, TRIVIA_DB_PATH } from "./trivia-db-file";
 import { debugLog, formatDebugLog, LogCategory, LogVerbosity } from "../misc/log";
@@ -10,7 +10,7 @@ import { formatText } from "../misc/text-utils";
 const J_ARCHIVE_BASE_URL = "https://j-archive.com";
 // j-archive.com/robots.txt asks for this long between requests
 const J_ARCHIVE_REQUEST_DELAY_MS = 20 * 1000;
-const J_ARCHIVE_USER_AGENT = "jparty-trivia-db-updater (jparty.io)";
+const J_ARCHIVE_USER_AGENT = "clues-trivia-db-updater (clues.tv)";
 
 const CLUE_DIFFICULTIES = getEnumValues(TriviaClueDifficulty);
 const FIRST_JEOPARDY_SEASON_YEAR = 1983;

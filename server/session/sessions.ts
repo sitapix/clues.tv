@@ -1,4 +1,4 @@
-import { ServerSocket, type SocketID, VoiceType } from "jparty-shared";
+import { ServerSocket, type SocketID, VoiceType } from "clues-shared";
 
 import type { Audience } from "./audience.js";
 import { GameFlow } from "./game-flow.js";

@@ -1,4 +1,4 @@
-import { CheatSocket } from "jparty-shared";
+import { CheatSocket } from "clues-shared";
 
 import { getSocketGame, runSafely } from "./client-connections.js";
 import type { GameFlow } from "./game-flow.js";

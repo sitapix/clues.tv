@@ -1,4 +1,4 @@
-import { getRandomChoice } from "jparty-shared";
+import { getRandomChoice } from "clues-shared";
 
 // a joke is only funny the first time. remember which ones each host has already heard, even if they start a new game
 const MAX_REMEMBERED_HOSTS = 1000;

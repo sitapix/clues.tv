@@ -1,5 +1,5 @@
 {
-    "name": "jparty-client",
+    "name": "clues-client",
     "version": "1.1.0",
     "author": "Isaac Redlon",
     "scripts": {
@@ -16,13 +16,14 @@
         "@fontsource-variable/archivo": "^5.3.1",
         "@fontsource-variable/merriweather": "^5.3.1",
         "@fontsource/anton": "^5.3.1",
+        "@fontsource/caprasimo": "^5.3.1",
         "@fontsource/oswald": "^5.3.1",
         "@types/node": "^26.6.12",
         "@types/react": "^19.3.4",
         "@types/react-dom": "^19.3.0",
         "@types/react-transition-group": "^4.4.12",
         "@vitejs/plugin-react": "^6.3.1",
-        "jparty-shared": "file:../shared",
+        "clues-shared": "file:../shared",
         "qrcode.react": "^4.2.0",
         "react": "^19.3.1",
         "react-device-detect": "^2.2.3",

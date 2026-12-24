@@ -1,5 +1,5 @@
 import { Alert, AlertIcon, AlertDescription, CloseButton } from "@chakra-ui/react";
-import { ServerSocket, type ServerSocketMessage } from "jparty-shared";
+import { ServerSocket, type ServerSocketMessage } from "clues-shared";
 import { useEffect, useRef, useState } from "react";
 
 import { socket } from "../../misc/socket";

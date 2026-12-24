@@ -23,12 +23,18 @@ const CREDITS: Credit[] = [
     },
     {
         label: "Fonts",
-        names: ["Bringbold Nineties (Zarma Type)", "Merriweather (Sorkin Type)", "Archivo (Omnibus-Type)", "Anton (Vernon Adams)", "Oswald (Vernon Adams)"]
+        names: [
+            "Caprasimo (The DocRepair Project, Phaedra Charles, Flavia Zimbardi)",
+            "Merriweather (Sorkin Type)",
+            "Archivo (Omnibus-Type)",
+            "Anton (Vernon Adams)",
+            "Oswald (Vernon Adams)"
+        ]
     }
 ];
 
 const DISCLAIMER =
-    "JPARTY! is fan-made. It is not affiliated with, endorsed by, or sponsored by Jeopardy Productions, Inc. or Sony Pictures Entertainment. Jeopardy! is a registered trademark of Jeopardy Productions, Inc.";
+    "Clues! is fan-made. It is not affiliated with, endorsed by, or sponsored by Jeopardy Productions, Inc. or Sony Pictures Entertainment. Jeopardy! is a registered trademark of Jeopardy Productions, Inc.";
 
 export default function MenuPanel_Credits() {
     return (

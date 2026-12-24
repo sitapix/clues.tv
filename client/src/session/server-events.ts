@@ -1,4 +1,4 @@
-import type { ServerEvent, ServerEventHandler, ServerEventHandlers } from "jparty-shared";
+import type { ServerEvent, ServerEventHandler, ServerEventHandlers } from "clues-shared";
 
 import { isOffline } from "../misc/env";
 import { onMockSocketEvent } from "../misc/mock-socket";

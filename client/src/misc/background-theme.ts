@@ -1,4 +1,4 @@
-import { isEnumValue } from "jparty-shared";
+import { isEnumValue } from "clues-shared";
 
 import { LocalStorageKey } from "./ui-constants";
 

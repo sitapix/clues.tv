@@ -1,5 +1,5 @@
 import { Box, Button, Select, Text } from "@chakra-ui/react";
-import { HostSocket, isEnumValue, MAX_VOICE_SPEED, MIN_VOICE_SPEED, SessionState, VoiceType, VolumeType } from "jparty-shared";
+import { HostSocket, isEnumValue, MAX_VOICE_SPEED, MIN_VOICE_SPEED, SessionState, VoiceType, VolumeType } from "clues-shared";
 import { useEffect, useRef, useState } from "react";
 import { GoMute, GoPlay, GoUnmute } from "react-icons/go";
 

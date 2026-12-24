@@ -1,4 +1,4 @@
-import { AudioType, HostServerSocket, type PauseReason, ServerSocket, SessionState, SessionTimeoutType, TriviaClueBonus, type VoiceType } from "jparty-shared";
+import { AudioType, HostServerSocket, type PauseReason, ServerSocket, SessionState, SessionTimeoutType, TriviaClueBonus, type VoiceType } from "clues-shared";
 import { useEffect, useEffectEvent, useState } from "react";
 
 import { resumeAudioContext } from "./audio-context";
@@ -17,7 +17,7 @@ const COUNTDOWN_SEC = 5;
 // there's no point in counting down a window that's barely longer than the countdown
 const MIN_COUNTDOWN_WINDOW_MS = 8000;
 
-const VOICE_PREVIEW_LINE = "Welcome to j-party! This is how I'll sound.";
+const VOICE_PREVIEW_LINE = "Welcome to Clues! This is how I'll sound.";
 
 function handleUpdatePaused(pauseReason: PauseReason | null | undefined) {
     setMusicPaused(!!pauseReason);

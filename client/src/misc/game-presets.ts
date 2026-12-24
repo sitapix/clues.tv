@@ -1,4 +1,4 @@
-import { getPresetGameSettings, TriviaGameSettingsPreset } from "jparty-shared";
+import { getPresetGameSettings, TriviaGameSettingsPreset } from "clues-shared";
 
 const getMinutes = (preset: TriviaGameSettingsPreset) => getPresetGameSettings(preset).getEstimatedGameDuration();
 

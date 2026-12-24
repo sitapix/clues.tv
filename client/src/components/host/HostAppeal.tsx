@@ -1,5 +1,5 @@
 import { Box, Text } from "@chakra-ui/react";
-import type { ClueAppeal } from "jparty-shared";
+import type { ClueAppeal } from "clues-shared";
 import { useEffect, useRef, useState } from "react";
 import { CSSTransition } from "react-transition-group";
 

@@ -1,5 +1,5 @@
 import { Box, Flex, Text } from "@chakra-ui/react";
-import { getSortedSessionPlayers, type Player, type SessionPlayers } from "jparty-shared";
+import { getSortedSessionPlayers, type Player, type SessionPlayers } from "clues-shared";
 
 import Signature from "../common/Signature";
 import { formatDollarValueString, formatOrdinal, formatPlayerName, getPlace, getScoreFontSize } from "../../misc/client-utils";

@@ -13,7 +13,7 @@ import {
     TriviaClueBonus,
     TriviaClueDecision,
     TriviaClueDecisionInfo
-} from "jparty-shared";
+} from "clues-shared";
 
 // a ruling is what happens to a player once we've decided whether their response was correct. this is the only place that knows what a decision
 // is worth. every ruling remembers exactly what it did, so reversing one never has to guess

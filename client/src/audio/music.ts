@@ -1,4 +1,4 @@
-import { AudioType, getEnumValues, VolumeType } from "jparty-shared";
+import { AudioType, getEnumValues, VolumeType } from "clues-shared";
 
 import { getAudioContext, getBackgroundOutput, isAudioContextRunning, onAudioContextStateChange } from "./audio-context";
 import { createAudio } from "./create-audio";

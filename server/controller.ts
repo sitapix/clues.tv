@@ -2,7 +2,7 @@ import compression from "compression";
 import dotenv from "dotenv";
 import express from "express";
 import { createServer } from "node:http";
-import { CheatSocket, ClientSocket, HostSocket, isEnumValue, PlayerSocket, ReservedEvent, ServerSocket } from "jparty-shared";
+import { CheatSocket, ClientSocket, HostSocket, isEnumValue, PlayerSocket, ReservedEvent, ServerSocket } from "clues-shared";
 import { networkInterfaces } from "node:os";
 import path from "node:path";
 import { Server } from "socket.io";

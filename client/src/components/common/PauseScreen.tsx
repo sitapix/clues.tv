@@ -1,5 +1,5 @@
 import { Button, Flex, Text } from "@chakra-ui/react";
-import { HostSocket, PauseReason, SessionState } from "jparty-shared";
+import { HostSocket, PauseReason, SessionState } from "clues-shared";
 import { useEffect, useState } from "react";
 
 import { socket } from "../../misc/socket";

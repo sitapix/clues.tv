@@ -12,6 +12,7 @@ import { applyUIScale } from "./misc/ui-scale";
 import { theme } from "./style/theme";
 
 import "@fontsource/anton/400.css";
+import "@fontsource/caprasimo/400.css";
 import "@fontsource/oswald/700.css";
 import "@fontsource-variable/archivo/wght.css";
 import "@fontsource-variable/archivo/wght-italic.css";

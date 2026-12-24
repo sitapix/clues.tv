@@ -13,7 +13,7 @@ import {
     VoiceLineType,
     type TriviaCluePosition,
     type TriviaGame
-} from "jparty-shared";
+} from "clues-shared";
 
 import type { Audience } from "./audience.js";
 import { Bots } from "./bots.js";

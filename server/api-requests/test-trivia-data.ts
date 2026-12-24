@@ -1,4 +1,4 @@
-import { createCluesByDifficulty, type TriviaCategorySchema, type TriviaFinalClueSchema } from "jparty-shared";
+import { createCluesByDifficulty, type TriviaCategorySchema, type TriviaFinalClueSchema } from "clues-shared";
 
 const NUM_TEST_CLUES_PER_DIFFICULTY = 10;
 

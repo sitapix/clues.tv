@@ -11,7 +11,7 @@ import {
     TriviaClueBonus,
     type TriviaClueDecisionInfo,
     TriviaRound
-} from "jparty-shared";
+} from "clues-shared";
 
 import type { Session } from "./session.js";
 

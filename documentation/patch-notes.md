@@ -3,6 +3,13 @@
 
 ## _Unreleased_
 
+### A new name
+- jparty! is now called Clues!, and it's moving to clues.tv
+- The second round is "Double Trouble!", the last one is "Final Clue!", and daily doubles are now "Wild Wagers"
+- There's a new logo and icon
+
+---
+
 ### Play with friends without a TV
 - Start a game from your phone, and send your friends the code, a link, or let them scan your screen. Nobody needs a computer or a big screen
 - Everyone's phone shows the board, the correct answers, and what everyone else said

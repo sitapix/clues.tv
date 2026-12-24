@@ -14,7 +14,7 @@ import {
     TriviaClueBonus,
     TriviaClueDecision,
     VoiceLineType
-} from "jparty-shared";
+} from "clues-shared";
 
 import type { Broadcast } from "./broadcast.js";
 import type { Session } from "./session.js";

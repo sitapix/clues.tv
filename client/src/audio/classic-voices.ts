@@ -1,4 +1,4 @@
-import { VoiceType } from "jparty-shared";
+import { VoiceType } from "clues-shared";
 
 import { LocalStorageKey } from "../misc/ui-constants";
 

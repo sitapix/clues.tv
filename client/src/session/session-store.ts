@@ -7,7 +7,7 @@ import {
     ServerSocket,
     SessionState,
     type TriviaGameSettingsPreset
-} from "jparty-shared";
+} from "clues-shared";
 import { useSyncExternalStore } from "react";
 import { isMobile } from "react-device-detect";
 

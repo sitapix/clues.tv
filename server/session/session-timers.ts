@@ -1,4 +1,4 @@
-import { getEnumName, SessionTimeoutType } from "jparty-shared";
+import { getEnumName, SessionTimeoutType } from "clues-shared";
 
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 

@@ -16,7 +16,7 @@ import {
     type TriviaGameSettings,
     type TriviaRoundSettings,
     TriviaRound
-} from "jparty-shared";
+} from "clues-shared";
 
 import { getRandomCategorySchema, getRandomFinalClueSchema } from "./trivia-db.js";
 import { debugLog, formatDebugLog, LogCategory, LogVerbosity } from "../misc/log.js";

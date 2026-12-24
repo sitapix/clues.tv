@@ -1,5 +1,5 @@
 import { Box, Button, Flex, Heading, Modal, ModalContent, ModalOverlay, Tab, TabList, TabPanel, TabPanels, Tabs, Text } from "@chakra-ui/react";
-import { HostSocket, isEnumValue, SessionState } from "jparty-shared";
+import { HostSocket, isEnumValue, SessionState } from "clues-shared";
 import { useState } from "react";
 import { GoGear, GoScreenFull, GoX } from "react-icons/go";
 

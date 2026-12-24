@@ -9,7 +9,7 @@ import {
     TriviaClueBonus,
     TriviaClueDecision,
     type TriviaClueDecisionInfo
-} from "jparty-shared";
+} from "clues-shared";
 import { useState } from "react";
 
 import Signature from "../common/Signature";

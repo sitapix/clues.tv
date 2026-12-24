@@ -1,4 +1,4 @@
-import { VolumeType } from "jparty-shared";
+import { VolumeType } from "clues-shared";
 
 import { LocalStorageKey } from "../../misc/ui-constants";
 import { VoiceSpeedSlider, VolumeSlider } from "../host/HostSoundSettings";

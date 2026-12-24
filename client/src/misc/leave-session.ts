@@ -1,4 +1,4 @@
-import { HostSocket, PlayerSocket } from "jparty-shared";
+import { HostSocket, PlayerSocket } from "clues-shared";
 
 import { leaveQASession } from "./qa-dashboard";
 import { socket } from "./socket";

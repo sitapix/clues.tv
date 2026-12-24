@@ -1,4 +1,4 @@
-import { BotLevel, type Player, TriviaClueBonus, type TriviaCategory, type TriviaClue, TriviaCluePosition, type TriviaRound } from "jparty-shared";
+import { BotLevel, type Player, TriviaClueBonus, type TriviaCategory, type TriviaClue, TriviaCluePosition, type TriviaRound } from "clues-shared";
 
 import { chooseCasualBonusWager, chooseCasualFinalWager, chooseStrategicBonusWager, chooseStrategicFinalWager } from "./bot-wagers.js";
 

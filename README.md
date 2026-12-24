@@ -1,6 +1,6 @@
 
-# [jparty!](https://jparty.io)
-### _a free couch co-op Jeopardy! game_
+# [Clues!](https://clues.tv)
+### _a free couch co-op trivia game_
 
 ## [Patch Notes](documentation/patch-notes.md)
 ## [Known Issues](documentation/known-issues.md)
@@ -67,7 +67,7 @@ npm run format
 # License and Disclaimer
 This project is open source under the [MIT License](LICENSE)
 
-jparty! is fan-made. It is not affiliated with, endorsed by, or sponsored by Jeopardy Productions, Inc. or Sony
+Clues! is fan-made. It is not affiliated with, endorsed by, or sponsored by Jeopardy Productions, Inc. or Sony
 Pictures Entertainment. _Jeopardy!_ is a registered trademark of Jeopardy Productions, Inc. The MIT License covers the code in this
 repository only; third-party assets (such as trivia clue data and music) remain subject to their own terms, as listed in the in-game
 credits

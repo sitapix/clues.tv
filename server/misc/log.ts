@@ -1,5 +1,5 @@
 import dotenv from "dotenv";
-import { getTimeStamp } from "jparty-shared";
+import { getTimeStamp } from "clues-shared";
 
 dotenv.config({ quiet: true });
 

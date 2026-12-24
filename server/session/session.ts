@@ -22,7 +22,7 @@ import {
     TriviaClueDecision,
     type TriviaGame,
     VoiceType
-} from "jparty-shared";
+} from "clues-shared";
 
 import { ActionWindow } from "./action-window.js";
 import { GamePreparation } from "./game-preparation.js";

@@ -1,4 +1,4 @@
-import { getVoiceDurationMs, SessionAnnouncement, SessionState, SessionTimeoutType, TriviaClueBonus } from "jparty-shared";
+import { getVoiceDurationMs, SessionAnnouncement, SessionState, SessionTimeoutType, TriviaClueBonus } from "clues-shared";
 
 import type { Session } from "./session.js";
 

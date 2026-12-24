@@ -15,7 +15,7 @@ import {
     TriviaGameSettings,
     TriviaGameSettingsPreset,
     VoiceLineType
-} from "jparty-shared";
+} from "clues-shared";
 
 import "./no-services";
 import { formatLocalVoiceText } from "../client/src/misc/local-voice-text";

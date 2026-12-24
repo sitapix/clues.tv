@@ -1,5 +1,5 @@
 import { Button, Flex, Heading, Select, Tabs, TabList, TabPanel, TabPanels, Tab, useDisclosure } from "@chakra-ui/react";
-import { getEnumName, getEnumValues, isEnumValue, PlayerState } from "jparty-shared";
+import { getEnumName, getEnumValues, isEnumValue, PlayerState } from "clues-shared";
 import { useState } from "react";
 
 import PlayerSettings from "./PlayerSettings";

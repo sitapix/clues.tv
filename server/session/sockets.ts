@@ -1,4 +1,4 @@
-import type { ServerToClientEvents, UntrustedClientToServerEvents } from "jparty-shared";
+import type { ServerToClientEvents, UntrustedClientToServerEvents } from "clues-shared";
 import type { DefaultEventsMap, Namespace, Server, Socket } from "socket.io";
 
 // what we remember about each connection

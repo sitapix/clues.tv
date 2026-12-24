@@ -1,4 +1,4 @@
-import { type Serialized, ServerSocketMessage } from "jparty-shared";
+import { type Serialized, ServerSocketMessage } from "clues-shared";
 
 const RELOAD_MESSAGE_KEY = "reloadMessage";
 

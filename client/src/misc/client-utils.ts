@@ -46,7 +46,7 @@ export function getClientID(): string {
     return clientID;
 }
 
-// session name prefilled by scanning the host lobby QR code (e.g. jparty.io/?join=bcdf)
+// session name prefilled by scanning the host lobby QR code (e.g. clues.tv/?join=bcdf)
 export const joinSessionName = new URLSearchParams(window.location.search).get("join") || "";
 
 if (joinSessionName) {

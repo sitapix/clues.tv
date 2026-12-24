@@ -46,7 +46,7 @@ import {
     VoiceLineType,
     VoiceLineVariable,
     WELCOME_VOICE_LINES
-} from "jparty-shared";
+} from "clues-shared";
 
 import type { VoiceLineSubject } from "./host-reactions.js";
 import type { Session } from "./session.js";

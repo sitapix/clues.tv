@@ -1,4 +1,4 @@
-import type { SessionTimeoutType, SocketID } from "jparty-shared";
+import type { SessionTimeoutType, SocketID } from "clues-shared";
 
 // a short period of time where players may buzz in or respond. it's scheduled a little ahead of time, so that it opens on every screen at once.
 // see "scheduled action windows" in documentation/overview.md

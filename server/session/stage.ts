@@ -8,7 +8,7 @@ import {
     SessionTimeoutType,
     type SocketID,
     VoiceLineType
-} from "jparty-shared";
+} from "clues-shared";
 
 import type { Broadcast } from "./broadcast.js";
 import type { VoiceLineSubject } from "./host-reactions.js";

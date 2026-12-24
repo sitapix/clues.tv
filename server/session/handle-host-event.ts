@@ -21,7 +21,7 @@ import {
     TriviaGameSettingsPreset,
     type UntrustedEventArgs,
     VoiceType
-} from "jparty-shared";
+} from "clues-shared";
 
 import { SocketAudience } from "./audience.js";
 import { getSocketGame, joinAsHost, leaveAsPlayer, leaveRoom, runSafely } from "./client-connections.js";

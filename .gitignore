@@ -156,6 +156,6 @@ sketch
 # trivia database
 /data/
 
-# jparty build folders
+# clues build folders
 **/build/*
 test.json

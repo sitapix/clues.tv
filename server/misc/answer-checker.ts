@@ -1,4 +1,4 @@
-import { TriviaClueDecision } from "jparty-shared";
+import { TriviaClueDecision } from "clues-shared";
 
 import { ALIASES, FULL_NAMES, RELATED, SHORTCUTS, TEAM_CITIES, TEAM_NICKNAMES } from "./answer-aliases.js";
 import {

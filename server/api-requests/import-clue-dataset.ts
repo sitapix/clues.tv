@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import { getEnumValues, TriviaClueDifficulty } from "jparty-shared";
+import { getEnumValues, TriviaClueDifficulty } from "clues-shared";
 
 import { openTriviaDatabaseForUpdate, type ScrapedGame, saveScrapedGames, TRIVIA_DB_PATH } from "./trivia-db-file";
 import { formatText } from "../misc/text-utils";
