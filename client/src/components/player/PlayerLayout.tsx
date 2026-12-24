@@ -1,5 +1,5 @@
 import { Box, Button, Flex, Spinner } from "@chakra-ui/react";
-import { HostSocket, type Player, PlayerResponseType, PlayerState, ServerSocket, SessionState } from "jparty-shared";
+import { HostSocket, type Player, PlayerResponseType, PlayerState, ServerSocket, SessionState } from "clues-shared";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { PiPauseFill } from "react-icons/pi";
 import { CSSTransition, SwitchTransition } from "react-transition-group";

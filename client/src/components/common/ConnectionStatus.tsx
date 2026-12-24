@@ -1,5 +1,5 @@
 import { Box, Spinner } from "@chakra-ui/react";
-import { ReservedEvent } from "jparty-shared";
+import { ReservedEvent } from "clues-shared";
 import { useEffect, useState } from "react";
 
 import { socket } from "../../misc/socket";

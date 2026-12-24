@@ -1,5 +1,5 @@
 import { Box } from "@chakra-ui/react";
-import { AudioType, SessionState, type TriviaRound } from "jparty-shared";
+import { AudioType, SessionState, type TriviaRound } from "clues-shared";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { CSSTransition } from "react-transition-group";
 

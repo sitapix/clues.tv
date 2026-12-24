@@ -1,5 +1,5 @@
 import { Box, Flex, Text } from "@chakra-ui/react";
-import { PlayerResponseType, SessionState, TriviaClueDecision } from "jparty-shared";
+import { PlayerResponseType, SessionState, TriviaClueDecision } from "clues-shared";
 
 import { formatDollarValueString, formatPlayerName } from "../../misc/client-utils";
 import { useClueView, useSession } from "../../session/session-context";

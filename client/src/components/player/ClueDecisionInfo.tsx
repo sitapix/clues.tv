@@ -7,7 +7,7 @@ import {
     type SocketID,
     TriviaClueBonus,
     TriviaClueDecision
-} from "jparty-shared";
+} from "clues-shared";
 import { FaCheck, FaTimes } from "react-icons/fa";
 
 import { MAX_SCORE_TILES } from "./PlayerScoreTiles";

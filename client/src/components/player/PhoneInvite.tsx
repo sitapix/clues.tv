@@ -20,7 +20,7 @@ export default function PhoneInvite() {
     const share = async () => {
         try {
             if (canShare) {
-                await navigator.share({ title: "jparty!", text: `Join my game with the code ${sessionName.toUpperCase()}`, url: joinURL });
+                await navigator.share({ title: "Clues!", text: `Join my game with the code ${sessionName.toUpperCase()}`, url: joinURL });
             } else {
                 await navigator.clipboard.writeText(joinURL);
                 setDidCopy(true);

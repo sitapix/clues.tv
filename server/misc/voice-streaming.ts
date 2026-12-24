@@ -1,4 +1,4 @@
-import { VoiceType } from "jparty-shared";
+import { VoiceType } from "clues-shared";
 
 // can the server read this voice's lines out loud by itself? any other voice is up to the host's browser
 export function shouldStreamVoiceAudio(voiceType: VoiceType) {

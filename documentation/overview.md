@@ -3,9 +3,9 @@
 A high level description of this codebase. Linked files/folders lead to relevant code locations for each concept. See the [glossary](../GLOSSARY.md) for what each of our words means
 
 ## _File Structure_
-- The node project at the root of the jparty directory is the "server project" (jparty-server); written in typescript express
-- The client directory contains the "client project" (jparty-client); written in typescript react
-- The shared directory contains the "shared project" (jparty-shared); written in node typescript; contains enums/classes/types/etc. that are shared by both the server and client projects. Both projects utilize the shared project in the form of a local npm dependency
+- The node project at the root of the repository is the "server project" (clues-server); written in typescript express
+- The client directory contains the "client project" (clues-client); written in typescript react
+- The shared directory contains the "shared project" (clues-shared); written in node typescript; contains enums/classes/types/etc. that are shared by both the server and client projects. Both projects utilize the shared project in the form of a local npm dependency
 
 ## _Environment Variables_
 Environment variables are set by a .env file at the roots of the server and client projects. Copy from [server example](../.env.example) or [client example](../client/.env.example) and fill out variables as needed. Setting these variables isn't a requirement; if none are set: trivia games use test data and other APIs like clue decisions and host voice are disabled
@@ -47,7 +47,7 @@ Environment variables are set by a .env file at the roots of the server and clie
 ## _Client Animations_
 - Client animations are mostly built with an external tool. That is CSSTransitions of React Transition Group
 - We use this tool to trigger specific CSS animations when certain client state changes. The best example of this are the SwitchTransitions set up for HostLayout and PlayerLayout. These are keyed on session state, and thus performs a specific animation as we leave one state, and a specific animation as we enter another state
-- For more on the React code side, reference the [React Transition Group documentation](https://reactcommunity.org/react-transition-group). In jparty-client, these animations are specified in .css files. They'll always be named for the .tsx file they accompany. An example are [these animations](../client/src/style/components/HostLobby.css) for host lobby boxes which are defined to slide in when entering the lobby state, and slide out when leaving the lobby state
+- For more on the React code side, reference the [React Transition Group documentation](https://reactcommunity.org/react-transition-group). In clues-client, these animations are specified in .css files. They'll always be named for the .tsx file they accompany. An example are [these animations](../client/src/style/components/HostLobby.css) for host lobby boxes which are defined to slide in when entering the lobby state, and slide out when leaving the lobby state
 
 ## _Client Styles_
 - Any color that's used in more than one place is a variable in [tokens.css](../client/src/style/tokens.css), including the ones that change with the background theme. Buttons, their focus outlines and how they react to being pressed are in [index.css](../client/src/style/index.css). Everything else is in a file named after its component
@@ -71,7 +71,7 @@ Environment variables are set by a .env file at the roots of the server and clie
 - All server logging flows through a single custom function: "debugLog". This is so that each log can be labelled by the system its a part of (i.e. connection, clue decision, game generation) and can be chosen to be logged or not depending on the current log level (which is ultimately set by an environment variable: LOG_LEVEL)
 
 ## _[Trivia Database](../server/api-requests/generate-trivia-game.ts)_
-- jparty has its own database for trivia clues. It holds three tables: "categories", the "clues" that belong to them, and "final_clues" for final jeopardy
+- Clues! has its own database for trivia clues. It holds three tables: "categories", the "clues" that belong to them, and "final_clues" for final jeopardy
 - For example: within "categories" we have one called "Solar System". Within "Solar System" we have clues including one of difficulty=1 (easiest) which is "The Earth orbits around this star"
 - The database is a single SQLite file. The server only reads from it, and only opens it when it starts. Without one, every clue is a placeholder
 - `TRIVIA_DB_PATH` chooses which file all of this reads and writes. It defaults to "data/trivia.db", which isn't checked into git
@@ -137,7 +137,7 @@ Environment variables are set by a .env file at the roots of the server and clie
 
 ## _[Host Voice](../client/src/audio/voice.ts)_
 - Voice lines are spoken aloud by the host computer throughout the game. Most importantly, this voice reads out the clues but also filler lines like "correct" or "that's a bonus, you get to wager, etc."
-- There are three TTS systems in use in jparty: the first is API-requested OpenAI TTS with a very realistic sounding voice. This service costs money per request and is enabled/disabled with an environment variable
+- There are three TTS systems in use in Clues!: the first is API-requested OpenAI TTS with a very realistic sounding voice. This service costs money per request and is enabled/disabled with an environment variable
 - OpenAI TTS audio is streamed to the host through the server (see [tts.ts](../server/api-requests/tts.ts)), so playback can begin before the whole file is generated
 - The second is the built-in browser screen reader. This TTS is actually pretty good in terms of pronunciation, but is still very robotic. We support it because it's free and not API requested so if the API needs to be disabled or is otherwise not working for any reason: we can easily fall back on the screen reader
 - The third is a small neural voice (mesm-tts Heart v3, Apache 2.0) that runs on the host's own device in a web worker (see [local-voice.ts](../client/src/misc/local-voice.ts)). It's free and nothing is sent to an API. Its files live in [client/public/voices/heart](../client/public/voices/heart) and are only downloaded when a host uses this voice. It's the default when OpenAI TTS is disabled, and falls back to the browser voice if it can't load. Text gets [spelled out](../client/src/misc/local-voice-text.ts) first because it mispronounces things like roman numerals

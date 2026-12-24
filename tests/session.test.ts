@@ -33,7 +33,7 @@ import {
     TriviaRoundSettings,
     TriviaRoundType,
     VoiceLineType
-} from "jparty-shared";
+} from "clues-shared";
 
 import "./no-services";
 import { ActionWindow } from "../server/session/action-window";
@@ -792,7 +792,7 @@ describe("time", () => {
             assert.doesNotMatch(announce(SessionAnnouncement.GameOver), /ann|bob/);
             assert.match(announce(SessionAnnouncement.GameOver), /tie/);
 
-            // the only daily double in the game is the last one too
+            // the only wild wager in the game is the last one too
             session.roundIndex = 0;
             session.wagerBonusCount = 1;
             assert.match(announce(SessionAnnouncement.ClueBonusWager), /last|final/);

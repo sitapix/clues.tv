@@ -8,7 +8,7 @@ import {
     type SoloSetup as SoloSetupOptions,
     TriviaGameSettingsPreset,
     VoiceType
-} from "jparty-shared";
+} from "clues-shared";
 import { type FormEvent, useEffect, useState } from "react";
 
 import PlayerBackButton from "./PlayerBackButton";

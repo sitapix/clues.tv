@@ -3,7 +3,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
 import dotenv from "dotenv";
-import type { TriviaClueDifficulty } from "jparty-shared";
+import type { TriviaClueDifficulty } from "clues-shared";
 
 import { formatText } from "../misc/text-utils";
 

@@ -1,4 +1,4 @@
-import { AudioType, getEnumValues, VolumeType } from "jparty-shared";
+import { AudioType, getEnumValues, VolumeType } from "clues-shared";
 
 import { getAudioContext, getBackgroundOutput, isAudioContextRunning, onAudioContextStateChange } from "./audio-context";
 import { createAudio } from "./create-audio";
@@ -7,13 +7,13 @@ import { getEffectiveVolume, onVolumeChange } from "./volume";
 import GameMusic1MP3 from "../assets/game-music-1.mp3";
 import GameMusic2MP3 from "../assets/game-music-2.mp3";
 import GameMusic3MP3 from "../assets/game-music-3.mp3";
-import LobbyMusicMP3 from "../assets/lobby-music.mp3";
+import LobbyMusicM4A from "../assets/lobby-music.m4a";
 import ThinkingMusicMP3 from "../assets/thinking-music.mp3";
 
 // music fades from one track to the next, and there's only ever one playing at a time
 
 const musicAudios: { [key in AudioType]?: HTMLAudioElement } = {
-    [AudioType.LobbyMusic]: createAudio(LobbyMusicMP3),
+    [AudioType.LobbyMusic]: createAudio(LobbyMusicM4A),
     [AudioType.GameMusic]: createAudio(GameMusic1MP3),
     [AudioType.GameMusic2]: createAudio(GameMusic2MP3),
     [AudioType.GameMusic3]: createAudio(GameMusic3MP3),
@@ -29,6 +29,9 @@ const MUSIC_FADE_IN_DURATION_MS = 800;
 const MUSIC_FADE_OUT_DURATION_MS = 800;
 const MUSIC_FADE_TICK_MS = 50;
 const THINKING_MUSIC_ENDING_SEC = 5;
+
+// how far into the thinking music its last chord is. that's the sound of time running out
+export const THINKING_MUSIC_SEC = 30;
 
 const musicFadeLevels: { [key in AudioType]?: number } = {
     [AudioType.LobbyMusic]: 0,
@@ -55,6 +58,23 @@ export function setMusicEndingAfterCurrentTrack(ending: boolean) {
 
 const MUSIC_SILENCE_GRACE_MS = 500;
 let musicSilenceTimeout: ReturnType<typeof setTimeout> | undefined;
+
+// when time runs out for whoever's thinking
+let thinkingMusicEndTimeMs: number | undefined;
+
+export function setThinkingMusicEndTime(endTimeMs: number) {
+    thinkingMusicEndTimeMs = endTimeMs;
+}
+
+// skips the beginning if there isn't enough time for all of it, so that it always ends right on time
+function getThinkingMusicStartSec() {
+    if (thinkingMusicEndTimeMs === undefined) {
+        return 0;
+    }
+
+    const remainingSec = (thinkingMusicEndTimeMs - Date.now()) / 1000;
+    return Math.min(Math.max(THINKING_MUSIC_SEC - remainingSec, 0), THINKING_MUSIC_SEC);
+}
 
 // whatever was playing when the game was paused
 let pausedMusicAudios: HTMLAudioElement[] | undefined;
@@ -177,8 +197,7 @@ const DEFAULT_BASE_VOLUME = 0.5;
 const baseVolumeOverrides: { [key in AudioType]?: number } = {
     [AudioType.GameMusic]: 0.05625,
     [AudioType.GameMusic2]: 0.05625,
-    [AudioType.GameMusic3]: 0.05625,
-    [AudioType.ThinkingMusic]: 0.25
+    [AudioType.GameMusic3]: 0.05625
 };
 
 const MUSIC_VOLUME_TIME_CONSTANT_SEC = 0.02;
@@ -292,7 +311,7 @@ export function playMusic(audioType: AudioType) {
         musicAudio.loop = audioType === AudioType.LobbyMusic;
 
         if (audioType === AudioType.ThinkingMusic) {
-            musicAudio.currentTime = 0;
+            musicAudio.currentTime = getThinkingMusicStartSec();
         }
 
         musicAudio.play().catch(() => recomputeMusicPlaying());

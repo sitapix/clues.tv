@@ -1,5 +1,5 @@
 import { Box } from "@chakra-ui/react";
-import { getSortedSessionPlayers, SessionState } from "jparty-shared";
+import { getSortedSessionPlayers, SessionState } from "clues-shared";
 import { useEffect, useRef, useState } from "react";
 
 import { formatDollarValueString, formatPlayerName } from "../../misc/client-utils";

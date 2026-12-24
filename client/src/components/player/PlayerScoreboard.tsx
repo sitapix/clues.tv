@@ -1,5 +1,5 @@
 import { Box, Flex, Heading, SimpleGrid, Text } from "@chakra-ui/react";
-import { getSortedSessionPlayers, type SocketID } from "jparty-shared";
+import { getSortedSessionPlayers, type SocketID } from "clues-shared";
 import { PiCrownSimpleFill } from "react-icons/pi";
 
 import Signature from "../common/Signature";

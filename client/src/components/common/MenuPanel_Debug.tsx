@@ -1,5 +1,5 @@
 import { Box, Button, Code, Divider, Flex, Heading, Select, SimpleGrid, Stack, TabPanel, Text, useColorModeValue } from "@chakra-ui/react";
-import { getEnumName, getEnumValues, isEnumValue, SessionState } from "jparty-shared";
+import { getEnumName, getEnumValues, isEnumValue, SessionState } from "clues-shared";
 
 import { getClientID } from "../../misc/client-utils";
 import { DebugCommand, handleDebugCommand } from "../../misc/debug-command";

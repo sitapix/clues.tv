@@ -1,4 +1,4 @@
-import { VolumeType } from "jparty-shared";
+import { VolumeType } from "clues-shared";
 
 // each kind of sound has its own volume, and they're all remembered on this device
 

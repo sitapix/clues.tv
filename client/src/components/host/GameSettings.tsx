@@ -11,7 +11,7 @@ import {
     TriviaGameSettings,
     TriviaGameSettingsPreset,
     TriviaRoundSettings
-} from "jparty-shared";
+} from "clues-shared";
 import { useState } from "react";
 
 import { ChoiceButton, ClueYearSlider, SettingSlider } from "./HostControls";

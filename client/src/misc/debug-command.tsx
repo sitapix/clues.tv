@@ -16,7 +16,7 @@ import {
     TriviaClueDecisionInfo,
     TriviaRound,
     VoiceType
-} from "jparty-shared";
+} from "clues-shared";
 
 import { isOffline } from "./env";
 import { emitMockSocketEvent } from "./mock-socket";

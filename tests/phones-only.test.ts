@@ -13,7 +13,7 @@ import {
     SessionState,
     TriviaClueBonus,
     type TriviaRound
-} from "jparty-shared";
+} from "clues-shared";
 
 import "./no-services";
 import { connect, getLast, reset, sent } from "./fake-sockets";

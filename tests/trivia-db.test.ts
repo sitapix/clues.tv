@@ -4,13 +4,13 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { after, test } from "node:test";
 
-import { getEnumValues, TriviaClueDifficulty } from "jparty-shared";
+import { getEnumValues, TriviaClueDifficulty } from "clues-shared";
 
 import "./no-services";
 
 const DIFFICULTIES = getEnumValues(TriviaClueDifficulty);
 
-const directory = mkdtempSync(path.join(tmpdir(), "jparty-trivia-db-"));
+const directory = mkdtempSync(path.join(tmpdir(), "clues-trivia-db-"));
 after(() => rmSync(directory, { recursive: true, force: true }));
 
 // the database gets opened as soon as it's imported, so it needs to exist first

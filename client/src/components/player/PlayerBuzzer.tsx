@@ -1,5 +1,5 @@
 import { Box, Flex } from "@chakra-ui/react";
-import { PlayerSocket, SessionState, SessionTimeoutType, TriviaClueDecision } from "jparty-shared";
+import { PlayerSocket, SessionState, SessionTimeoutType, TriviaClueDecision } from "clues-shared";
 import { type CSSProperties, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 
 import PlayerClue from "./PlayerClue";

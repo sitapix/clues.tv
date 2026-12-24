@@ -1,5 +1,5 @@
 import { Box, Center, Flex, Spinner } from "@chakra-ui/react";
-import { getEnumName, SessionAnnouncement, SessionState, SessionTimeoutType, TriviaClueBonus } from "jparty-shared";
+import { getEnumName, SessionAnnouncement, SessionState, SessionTimeoutType, TriviaClueBonus } from "clues-shared";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { GoMute } from "react-icons/go";
 import { CSSTransition, SwitchTransition } from "react-transition-group";

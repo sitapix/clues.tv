@@ -16,7 +16,7 @@ import {
     TriviaGameSettingsPreset,
     TriviaRound,
     VoiceType
-} from "jparty-shared";
+} from "clues-shared";
 
 // everything this client knows about its session. every screen is drawn from one of these
 export interface SessionSnapshot {

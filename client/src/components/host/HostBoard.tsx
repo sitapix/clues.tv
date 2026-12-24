@@ -1,5 +1,5 @@
 import { Box, Center, Flex, Text } from "@chakra-ui/react";
-import { PlayerState, SessionState, type TriviaRound } from "jparty-shared";
+import { PlayerState, SessionState, type TriviaRound } from "clues-shared";
 import { useState } from "react";
 
 import HostScoreStrip from "./HostScoreStrip";

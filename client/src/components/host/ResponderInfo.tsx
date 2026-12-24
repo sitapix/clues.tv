@@ -8,7 +8,7 @@ import {
     type TriviaClue,
     TriviaClueBonus,
     TriviaClueDecision
-} from "jparty-shared";
+} from "clues-shared";
 import { useRef } from "react";
 import { CSSTransition, SwitchTransition } from "react-transition-group";
 

@@ -1,4 +1,4 @@
-import type { ServerEvent, ServerEventArgs, SocketID } from "jparty-shared";
+import type { ServerEvent, ServerEventArgs, SocketID } from "clues-shared";
 
 import type { GameNamespace } from "./sockets.js";
 

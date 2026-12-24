@@ -1,4 +1,4 @@
-import { DEFAULT_VOICE_SPEED, HostSocket, VoiceType, VolumeType } from "jparty-shared";
+import { DEFAULT_VOICE_SPEED, HostSocket, VoiceType, VolumeType } from "clues-shared";
 
 import { setHostSpeaking } from "./audio-context";
 import { getSpeechSynthesisVoice } from "./classic-voices";

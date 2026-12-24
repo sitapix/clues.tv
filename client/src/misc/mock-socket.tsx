@@ -7,7 +7,7 @@ A tool for debugging a client that isn't connected to a real web socket
 - Then, we use a suite of debug commands to send those events with dummy data in order to test the client under realistic conditions
 */
 
-import type { ServerEvent, ServerEventArgs, ServerEventHandler } from "jparty-shared";
+import type { ServerEvent, ServerEventArgs, ServerEventHandler } from "clues-shared";
 
 const mockSocketEventHandlers: { [E in ServerEvent]?: Set<ServerEventHandler<E>> } = {};
 

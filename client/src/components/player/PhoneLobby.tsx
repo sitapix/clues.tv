@@ -1,5 +1,5 @@
 import { Box, Button, Flex, Heading, Text, useDisclosure } from "@chakra-ui/react";
-import { BotLevel, HostSocket, MAX_BOTS, type Player, PlayerSocket } from "jparty-shared";
+import { BotLevel, HostSocket, MAX_BOTS, type Player, PlayerSocket } from "clues-shared";
 import { useState } from "react";
 import { FaTimes } from "react-icons/fa";
 

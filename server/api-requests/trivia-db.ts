@@ -9,7 +9,7 @@ import {
     TriviaClueDifficulty,
     type TriviaClueSchema,
     type TriviaFinalClueSchema
-} from "jparty-shared";
+} from "clues-shared";
 
 import { getTestCategorySchema, getTestFinalClueSchema } from "./test-trivia-data";
 import { openTriviaDatabase, TRIVIA_DB_PATH } from "./trivia-db-file";

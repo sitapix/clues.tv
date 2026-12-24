@@ -1,16 +1,12 @@
-@font-face {
-    font-family: "logo";
-    src: url("../fonts/bringbold-nineties.ttf") format("truetype");
-    font-display: swap;
-}
-
 /* the show and the app have different voices, so that nobody mistakes one of our messages for a clue.
 the show: Merriweather for clues, answers and announcements, Oswald for category names and scores, and Anton for the board's dollar values.
 the app: Archivo for everything else (see theme.ts) */
 
 /* only used for the name of the game */
 .logo-text {
-    font-family: "logo", sans-serif !important;
+    font-family: "Caprasimo", serif !important;
+    /* it only comes in one weight, and a fake bold smears it */
+    font-weight: 400 !important;
     letter-spacing: 0.05em;
     text-transform: uppercase;
 }

@@ -1,5 +1,5 @@
 import cleanTextUtils from "clean-text-utils";
-import { MAX_CLUE_RESPONSE_LENGTH, VoiceLineType } from "jparty-shared";
+import { MAX_CLUE_RESPONSE_LENGTH, VoiceLineType } from "clues-shared";
 import { isProfane } from "no-profanity";
 import { englishDataset, englishRecommendedTransformers, RegExpMatcher } from "obscenity";
 

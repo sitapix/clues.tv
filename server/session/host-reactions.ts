@@ -1,4 +1,4 @@
-import { HostReaction, type Player, type SessionPlayers, type TriviaClue, TriviaClueBonus, TriviaClueDecision } from "jparty-shared";
+import { HostReaction, type Player, type SessionPlayers, type TriviaClue, TriviaClueBonus, TriviaClueDecision } from "clues-shared";
 
 // who (and how much money) a voice line is about
 export interface VoiceLineSubject {

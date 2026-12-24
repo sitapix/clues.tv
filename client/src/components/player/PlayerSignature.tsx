@@ -1,5 +1,5 @@
 import { Box, Button, Flex, Heading, IconButton } from "@chakra-ui/react";
-import { type Player, PlayerSocket } from "jparty-shared";
+import { type Player, PlayerSocket } from "clues-shared";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FaRedo, FaTrash, FaUndo } from "react-icons/fa";
 import { ReactSketchCanvas, type ReactSketchCanvasRef } from "react-sketch-canvas";

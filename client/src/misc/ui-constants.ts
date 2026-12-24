@@ -1,4 +1,4 @@
-import { SessionAnnouncement, TriviaClueBonus, TriviaRoundType } from "jparty-shared";
+import { SessionAnnouncement, TriviaClueBonus, TriviaRoundType } from "clues-shared";
 
 export const LocalStorageKey = {
     ClientID: "clientID",
@@ -37,7 +37,7 @@ export const TRIVIA_ROUND_TYPE_DISPLAY_NAMES: Record<TriviaRoundType, string> = 
 
 export const TRIVIA_CLUE_BONUS_DISPLAY_NAMES: Record<TriviaClueBonus, string> = {
     [TriviaClueBonus.None]: "None",
-    [TriviaClueBonus.Wager]: "Daily Double",
+    [TriviaClueBonus.Wager]: "Wild Wager",
     [TriviaClueBonus.AllWager]: "Final wager",
     [TriviaClueBonus.AllPlay]: "All play"
 };
@@ -51,11 +51,11 @@ export const TRIVIA_CLUE_BONUS_DESCRIPTIONS: Record<TriviaClueBonus, string> = {
 
 export const SESSION_ANNOUNCEMENT_MESSAGES: Record<SessionAnnouncement, string> = {
     [SessionAnnouncement.StartGame]: "",
-    [SessionAnnouncement.ClueBonusWager]: "Daily Double!",
-    [SessionAnnouncement.ClueBonusAllWager]: "Final Jparty!",
+    [SessionAnnouncement.ClueBonusWager]: "Wild Wager!",
+    [SessionAnnouncement.ClueBonusAllWager]: "Final Clue!",
     [SessionAnnouncement.ClueBonusAllPlay]: "All Play!",
     [SessionAnnouncement.FinalClue]: "Final clue of the round!",
-    [SessionAnnouncement.StartRound]: "Double Jparty!",
+    [SessionAnnouncement.StartRound]: "Double Trouble!",
     [SessionAnnouncement.StartFinalRound]: "Final round!",
     [SessionAnnouncement.GameOver]: "Game over!"
 };

@@ -1,5 +1,5 @@
 import { Button, Flex, Heading, Text } from "@chakra-ui/react";
-import { HostSocket, SessionState } from "jparty-shared";
+import { HostSocket, SessionState } from "clues-shared";
 import { useRef, useState } from "react";
 
 import HostScoreboard from "./HostScoreboard";

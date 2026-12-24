@@ -1,5 +1,5 @@
 import { Box, Flex, Text } from "@chakra-ui/react";
-import type { Player } from "jparty-shared";
+import type { Player } from "clues-shared";
 import { PiCrownSimpleFill } from "react-icons/pi";
 
 import ScoreChange from "./ScoreChange";

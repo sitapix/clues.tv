@@ -1,5 +1,5 @@
 import { Box, Text } from "@chakra-ui/react";
-import { SessionAnnouncement } from "jparty-shared";
+import { SessionAnnouncement } from "clues-shared";
 
 import { SESSION_ANNOUNCEMENT_MESSAGES } from "../../misc/ui-constants";
 

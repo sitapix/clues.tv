@@ -9,7 +9,7 @@ import {
     SessionState,
     TriviaClueBonus,
     TriviaClueDecision
-} from "jparty-shared";
+} from "clues-shared";
 import { useEffect, useState } from "react";
 import { isMobile } from "react-device-detect";
 
@@ -261,7 +261,7 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
         <Flex className={`idle-screen ${isLobby || isGameOver ? "centered" : ""}`}>
             {isLobby && (
                 <Heading fontSize={"3em"} className={"logo-text"} marginBottom={"0.25em"}>
-                    jparty!
+                    Clues!
                 </Heading>
             )}
 

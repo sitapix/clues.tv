@@ -7,7 +7,7 @@ import {
     TriviaClueBonus,
     TriviaClueDecision,
     type TriviaClueDecisionInfo
-} from "jparty-shared";
+} from "clues-shared";
 
 import type { SessionSnapshot } from "./session-snapshot";
 

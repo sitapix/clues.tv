@@ -1,5 +1,5 @@
 import { Text } from "@chakra-ui/react";
-import { PlayerSocket } from "jparty-shared";
+import { PlayerSocket } from "clues-shared";
 
 import { socket } from "../../misc/socket";
 

@@ -9,7 +9,7 @@ import {
     SessionTimeoutType,
     type SignaturePath,
     type UntrustedEventArgs
-} from "jparty-shared";
+} from "clues-shared";
 
 import { enterRoom, getSocketGame, leaveAsPlayer, leaveRoom, runSafely } from "./client-connections.js";
 import type { GameFlow } from "./game-flow.js";

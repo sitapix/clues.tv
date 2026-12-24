@@ -1,4 +1,4 @@
-import { SessionState } from "jparty-shared";
+import { SessionState } from "clues-shared";
 import { useEffect, useLayoutEffect } from "react";
 
 import ConnectionStatus from "./ConnectionStatus";

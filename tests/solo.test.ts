@@ -15,7 +15,7 @@ import {
     type SoloSetup,
     TriviaClueBonus,
     TriviaGameSettingsPreset
-} from "jparty-shared";
+} from "clues-shared";
 
 import "./no-services";
 import { connect, getLast, reset, sent } from "./fake-sockets";
