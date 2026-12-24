@@ -1,56 +1,7 @@
-/* the TV gets to look like the show. a phone is something you glance at, so it's as plain as possible:
-one dark surface, one accent color, and nothing that's only there for decoration */
-:root {
-    --phone-sheet: #07074a;
-    /* this goes on top of whichever background theme the player chose */
-    --phone-tint: rgba(0, 0, 30, 0.62);
-    --phone-surface: #14147a;
-    --phone-surface-bright: #2020b0;
-    --phone-muted: #c3c5f0;
-    --phone-correct: #6ee79a;
-    --phone-incorrect: #ffa3a3;
-    /* anything that can be tapped, but doesn't have to be */
-    --phone-outline: #8a8df0;
-    /* it can't look like it's live, no matter which theme they chose */
-    --buzzer-waiting: var(--phone-surface);
-    /* these only fill in something that happened to this player */
-    --result-correct: #1b7a2f;
-    --result-incorrect: #b91c1c;
-    --phone-radius: 0.6em;
-    /* the host's panels are light, so this is where they get their color from */
-    --panel-accent: var(--phone-surface-bright);
-}
-
-:root[data-background-theme="red"] {
-    --phone-sheet: #3a0a12;
-    --phone-surface: #6b1220;
-    --phone-surface-bright: #96202f;
-    --phone-muted: #f0cdd0;
-    --phone-outline: #d98a94;
-    --buzzer-waiting: #26263a;
-}
-
-:root[data-background-theme="green"] {
-    --phone-sheet: #0c2a18;
-    --phone-surface: #17492a;
-    --phone-surface-bright: #23703f;
-    --phone-muted: #c8e6cf;
-    --phone-outline: #7fb894;
-    --buzzer-waiting: #26263a;
-}
-
-:root[data-background-theme="kaleidoscope"] {
-    --phone-sheet: #1a1a2b;
-    --phone-surface: #29293f;
-    --phone-surface-bright: #46466b;
-    --phone-muted: #e2e2ee;
-    --phone-outline: #b4b4d0;
-}
-
 #player-top-bar {
     position: fixed;
-    top: max(1em, env(safe-area-inset-top));
-    right: max(1em, env(safe-area-inset-right));
+    inset-block-start: max(1em, env(safe-area-inset-top));
+    inset-inline-end: max(1em, env(safe-area-inset-right));
     gap: 0.5em;
 }
 
@@ -104,7 +55,7 @@ one dark surface, one accent color, and nothing that's only there for decoration
     color: var(--phone-muted);
     font-size: 0.9em;
     font-weight: 700;
-    text-align: left;
+    text-align: start;
 }
 
 .signature-tile {
@@ -146,7 +97,7 @@ one dark surface, one accent color, and nothing that's only there for decoration
 
 /* there's barely any room above the keyboard on a small phone. they already know which category it is, unless that's all there is to go on */
 .player-screen.cramped {
-    padding-bottom: 0.5em;
+    padding-block-end: 0.5em;
 }
 
 .cramped .response-screen {
@@ -158,7 +109,7 @@ one dark surface, one accent color, and nothing that's only there for decoration
 }
 
 .cramped .player-clue-question {
-    margin-top: 0;
+    margin-block-start: 0;
 }
 
 /* buttons. these are normally sized in rems, which would stop them from shrinking along with everything else */
@@ -174,14 +125,14 @@ one dark surface, one accent color, and nothing that's only there for decoration
 }
 
 .player-screen button.danger-button {
-    background-color: #b91c1c;
+    background-color: var(--danger);
     color: white;
     border-radius: var(--phone-radius);
 }
 
 .player-screen button.primary-button {
     background-color: var(--jeopardy-yellow);
-    color: #07074f;
+    color: var(--ink);
     border-radius: var(--phone-radius);
 }
 
@@ -193,31 +144,6 @@ one dark surface, one accent color, and nothing that's only there for decoration
     border-radius: var(--phone-radius);
 }
 
-.player-screen button.primary-button,
-.player-screen button.secondary-button,
-#player-top-bar button.menu-button,
-.clue-value-button {
-    touch-action: manipulation;
-    transition:
-        transform 0.12s ease-out,
-        opacity 0.12s ease-out,
-        background-color 0.12s ease-out;
-}
-
-.player-screen button.primary-button:active:not(:disabled),
-.player-screen button.secondary-button:active:not(:disabled),
-#player-top-bar button.menu-button:active,
-.clue-value-button:active:not(:disabled) {
-    transform: scale(0.96);
-}
-
-.player-screen button:focus-visible,
-#player-top-bar button:focus-visible {
-    outline: 3px solid white;
-    outline-offset: 2px;
-    box-shadow: none;
-}
-
 .player-screen input {
     background-color: var(--phone-surface);
     border: 2px solid transparent;
@@ -226,7 +152,7 @@ one dark surface, one accent color, and nothing that's only there for decoration
     /* iphones zoom in on anything smaller than 16px */
     font-size: max(16px, 1.25em);
     /* never center a text box. the cursor would start out in the middle of the placeholder */
-    text-align: left;
+    text-align: start;
 }
 
 .player-screen input::placeholder {
@@ -264,8 +190,7 @@ one dark surface, one accent color, and nothing that's only there for decoration
 }
 
 /* faded gold looks like mud, and anything filled in looks like another text box */
-.player-screen button.primary-button:disabled,
-.player-screen button.primary-button:disabled:hover {
+.player-screen button.primary-button:disabled {
     background-color: transparent;
     box-shadow: inset 0 0 0 2px var(--phone-surface);
     color: var(--phone-muted);
@@ -275,9 +200,9 @@ one dark surface, one accent color, and nothing that's only there for decoration
 /* what we know about ourselves is always in the top left */
 #player-header {
     position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    inset-inline-end: 0;
     padding: max(1em, env(safe-area-inset-top)) 1em 0.5em max(1em, env(safe-area-inset-left));
     align-items: center;
     gap: 0.75em;
@@ -307,10 +232,70 @@ one dark surface, one accent color, and nothing that's only there for decoration
     gap: 0.75em;
 }
 
+/* the drawing is as large as it can be */
+.signature-editor {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1em;
+}
+
+.signature-space {
+    display: flex;
+    aspect-ratio: 3 / 2;
+    justify-content: center;
+    align-items: center;
+    min-height: 9em;
+    /* the size of the drawing depends on this one, so it can't be the other way around */
+    overflow: hidden;
+}
+
+.signature-space > .signature-tile {
+    flex-shrink: 0;
+}
+
+.signature-canvas {
+    transform-origin: 0 0;
+}
+
+.signature-buttons {
+    justify-content: center;
+    gap: 0.75em;
+}
+
+/* one of these is larger by default */
+.signature-buttons .chakra-button {
+    height: 3em;
+}
+
+/* a tablet has a lot more room for this */
+@supports selector(:has(a)) {
+    .player-screen > .fit-screen:has(.signature-editor) {
+        max-width: 36em;
+    }
+}
+
+/* everything that comes after the clue */
+.idle-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75em;
+}
+
+.idle-actions:empty,
+.sideways-only {
+    display: none;
+}
+
+.live-scoreboard .section-label {
+    margin-block-start: 0.4em;
+}
+
 .player-clue {
     flex-shrink: 0;
     padding: 0.7em 1em 0.8em;
-    text-align: left;
+    text-align: start;
     background-color: var(--jeopardy-blue);
     border-radius: var(--phone-radius);
     overflow: hidden;
@@ -324,21 +309,22 @@ one dark surface, one accent color, and nothing that's only there for decoration
 }
 
 .player-clue-question {
-    margin-top: 0.4em;
+    margin-block-start: 0.4em;
     font-size: 1.2em;
     font-weight: bold;
     line-height: 1.35;
+    text-wrap: pretty;
     overflow-wrap: anywhere;
 }
 
 .player-clue-response {
-    margin-top: 0.6em;
+    margin-block-start: 0.6em;
     overflow-wrap: anywhere;
 }
 
 /* everyone's done with the clue by now, so it makes room for the answer */
 .player-clue.revealed .player-clue-question {
-    color: #d6d8ff;
+    color: oklch(89.3% 0.053 282.9);
     transition: color 0.2s ease-out;
 }
 
@@ -346,7 +332,7 @@ one dark surface, one accent color, and nothing that's only there for decoration
 .player-clue-answer {
     margin: 0.7em -1em -0.8em;
     padding: 0.5em 1em 0.6em;
-    color: #060645;
+    color: var(--ink);
     background-color: var(--jeopardy-yellow);
     animation: answer-pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
 }
@@ -357,7 +343,7 @@ one dark surface, one accent color, and nothing that's only there for decoration
 }
 
 .player-clue-answer-text {
-    margin-top: 0.1em;
+    margin-block-start: 0.1em;
     font-size: 1.6em;
     font-weight: 800;
     line-height: 1.2;
@@ -381,7 +367,7 @@ one dark surface, one accent color, and nothing that's only there for decoration
 
 .player-clue.last .player-clue-answer {
     background-color: transparent;
-    border-top: 2px solid var(--phone-outline);
+    border-block-start: 2px solid var(--phone-outline);
     color: var(--jeopardy-yellow);
     animation: none;
 }
@@ -410,7 +396,6 @@ one dark surface, one accent color, and nothing that's only there for decoration
 .player-screen .choice-button {
     min-width: 0;
     padding: 0.6em 0.2em;
-    touch-action: manipulation;
 }
 
 .player-screen .choice-button[aria-pressed="true"] {
@@ -433,7 +418,7 @@ one dark surface, one accent color, and nothing that's only there for decoration
 }
 
 .player-sheet .setting {
-    margin-bottom: 1em;
+    margin-block-end: 1em;
 }
 
 .player-sheet .setting-value {
@@ -452,7 +437,7 @@ one dark surface, one accent color, and nothing that's only there for decoration
     align-items: center;
     gap: 0.75em;
     min-height: 3em;
-    text-align: left;
+    text-align: start;
 }
 
 .player-status-text {
@@ -537,7 +522,7 @@ one dark surface, one accent color, and nothing that's only there for decoration
 }
 
 .clue-decision + .clue-decision {
-    border-top: 1px solid var(--phone-surface);
+    border-block-start: 1px solid var(--phone-surface);
 }
 
 /* what someone just won or lost */
@@ -579,24 +564,24 @@ one dark surface, one accent color, and nothing that's only there for decoration
     width: 100%;
     max-width: 26em;
     min-height: 3em;
-    margin-bottom: 1.25em;
+    margin-block-end: 1.25em;
     /* stay clear of the close button, unless it's already far enough away */
-    padding-right: clamp(0em, 19em - 50vw, 5.25em);
+    padding-inline-end: clamp(0em, 19em - 50vw, 5.25em);
 }
 
 /* exactly where the menu button was, so the same spot opens and closes it */
 .player-screen .chakra-button.close-button {
     position: absolute;
-    top: max(1em, env(safe-area-inset-top));
-    right: max(1em, env(safe-area-inset-right));
+    inset-block-start: max(1em, env(safe-area-inset-top));
+    inset-inline-end: max(1em, env(safe-area-inset-right));
     height: 2.5rem;
     width: 4.75rem;
 }
 
 .player-screen .chakra-button.back-button {
     position: fixed;
-    top: max(1rem, env(safe-area-inset-top));
-    left: max(1rem, env(safe-area-inset-left));
+    inset-block-start: max(1rem, env(safe-area-inset-top));
+    inset-inline-start: max(1rem, env(safe-area-inset-left));
     height: 2.5rem;
     font-size: 1rem;
 }
@@ -632,7 +617,7 @@ one dark surface, one accent color, and nothing that's only there for decoration
     color: var(--phone-muted);
     /* always leaves enough room for the close button */
     font-size: min(1em, 3.7vw);
-    border-bottom: 3px solid transparent;
+    border-block-end: 3px solid transparent;
 }
 
 .player-sheet-tabs button[aria-selected="true"] {
@@ -647,13 +632,13 @@ one dark surface, one accent color, and nothing that's only there for decoration
 
 .setting-name {
     font-weight: bold;
-    text-align: left;
+    text-align: start;
 }
 
 .setting-checkbox {
     align-self: flex-start;
     min-height: 2.75em;
-    margin-top: 0.75em;
+    margin-block-start: 0.75em;
 }
 
 .theme-swatch {
@@ -664,7 +649,7 @@ one dark surface, one accent color, and nothing that's only there for decoration
 .theme-swatch-color {
     display: block;
     height: 3.5em;
-    margin-bottom: 0.4em;
+    margin-block-end: 0.4em;
     border: 2px solid var(--phone-surface-bright);
     border-radius: var(--phone-radius);
 }
@@ -694,10 +679,80 @@ one dark surface, one accent color, and nothing that's only there for decoration
 }
 
 .credit + .credit {
-    border-top: 1px solid var(--phone-surface);
+    border-block-start: 1px solid var(--phone-surface);
 }
 
 /* only the buttons. their answer needs to be ready to type in right away */
 .player-screen.cooling-down button {
     pointer-events: none;
+}
+
+/* a phone that's held sideways is a lot wider than it is tall. so whatever there is to read goes on the left, and whatever there is to do about it
+goes on the right. older browsers keep everything in one column */
+@supports selector(:has(a)) {
+    @media (orientation: landscape) and (max-height: 500px) {
+        .player-screen > .fit-screen:has(.buzzer-screen, .response-screen, .clue-selection, .signature-editor, .idle-screen:not(.centered)) {
+            max-width: 52em;
+        }
+
+        .player-screen :is(.buzzer-screen, .response-screen, .clue-selection, .idle-screen:not(.centered):has(> .idle-actions:not(:empty))) {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-rows: auto 1fr;
+            align-items: start;
+            column-gap: 1.25em;
+        }
+
+        .buzzer-screen > .buzzer-space,
+        .response-screen > form,
+        .idle-screen > .idle-actions {
+            grid-column: 2;
+            grid-row: 1 / -1;
+        }
+
+        .buzzer-screen > .buzzer-space {
+            align-self: stretch;
+        }
+
+        .idle-actions > .sideways-only {
+            display: block;
+        }
+
+        /* it's obvious what this is, and a small phone needs the room for one more player */
+        .live-scoreboard .section-label {
+            position: absolute;
+            height: 1px;
+            width: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+
+        /* this is the only screen where the drawing is what there is to do, but nobody signs their name on the edge of the page */
+        .signature-editor {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 14em;
+            grid-template-rows: 1fr auto auto;
+            align-items: start;
+            gap: 0.75em 1.25em;
+        }
+
+        .signature-editor > .signature-space {
+            grid-column: 1;
+            grid-row: 1 / -1;
+            align-self: stretch;
+            aspect-ratio: auto;
+        }
+
+        /* the categories are next to each other as well, so all of the buttons are larger */
+        .player-screen .clue-selection {
+            grid-template-rows: auto;
+            grid-auto-rows: 1fr;
+            align-items: stretch;
+            row-gap: 0.6em;
+        }
+
+        .clue-selection > .player-status {
+            grid-column: 1 / -1;
+        }
+    }
 }

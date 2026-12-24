@@ -23,6 +23,16 @@
     background-color: var(--phone-surface-bright);
 }
 
+.player-scoreboard-box.active {
+    box-shadow: inset 0 0 0 2px var(--jeopardy-yellow);
+}
+
+.player-scoreboard-activity {
+    flex-shrink: 0;
+    color: var(--jeopardy-yellow);
+    font-weight: 700;
+}
+
 .player-scoreboard-box svg {
     color: var(--jeopardy-yellow);
 }
@@ -46,7 +56,7 @@
     flex: 1;
     min-width: 0;
     overflow: hidden;
-    text-align: left;
+    text-align: start;
     text-overflow: ellipsis;
     white-space: nowrap;
 }

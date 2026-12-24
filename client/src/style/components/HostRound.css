@@ -2,7 +2,7 @@
     position: relative;
     /* see HostAppeal */
     height: calc(100vh - var(--appeal-height));
-    margin-top: var(--appeal-height);
+    margin-block-start: var(--appeal-height);
     width: 100vw;
     overflow: hidden;
 

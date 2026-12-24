@@ -8,7 +8,9 @@ export default defineConfig(({ mode }) => {
     return {
         plugins: [react()],
         build: {
-            outDir: "build"
+            outDir: "build",
+            // guests bring whatever phone they have. this is what gives older ones a fallback for newer kinds of colors
+            cssTarget: ["chrome100", "firefox100", "safari15"]
         },
         server: {
             host: true,

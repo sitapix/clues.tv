@@ -21,7 +21,7 @@
 }
 
 .podium-screen {
-    background: linear-gradient(#4a35e8, #2f22c9);
+    background: linear-gradient(oklch(48.8% 0.251 277), oklch(41.6% 0.237 272.5));
 }
 
 .podium-score {
@@ -37,20 +37,20 @@
 
 /* the show does this too */
 .podium-score.negative {
-    color: #ff9d9d;
+    color: var(--phone-incorrect);
 }
 
 .podium-signature {
     height: 7em;
-    margin-top: 0.25em;
+    margin-block-start: 0.25em;
 }
 
 .podium-signature .signature-screen {
-    background: linear-gradient(#3b3df0, #2a22cf);
+    background: linear-gradient(oklch(49.7% 0.256 271.7), oklch(42.1% 0.245 270.7));
 }
 
 .podium-name {
-    margin-top: 0.4em;
+    margin-block-start: 0.4em;
     overflow: hidden;
     font-weight: bold;
     text-overflow: ellipsis;

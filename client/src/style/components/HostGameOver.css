@@ -26,11 +26,11 @@
 
 #game-over .play-again-button {
     background-color: var(--jeopardy-yellow);
-    color: #07074f;
+    color: var(--ink);
 }
 
 #game-over .leave-button {
-    background-color: rgba(0, 0, 0, 0.4);
+    background-color: oklch(0% 0 none / 40%);
     color: white;
 }
 

@@ -66,7 +66,7 @@
 /* everyone needs to be able to read this from the couch */
 #lobby-game-code {
     color: var(--panel-accent);
-    font-size: 3.5em;
+    font-size: 4.75em;
     font-weight: 800;
     line-height: 1.1;
     letter-spacing: 0.04em;
@@ -90,7 +90,7 @@
 }
 
 #add-bot-box .setting-name {
-    margin-right: 0.25em;
+    margin-inline-end: 0.25em;
 }
 
 #add-bot-box .choice-button {
@@ -108,6 +108,11 @@
     min-height: 0;
     margin: 1em 0;
     overflow-y: auto;
+}
+
+/* the first few players fill up the whole row, instead of leaving a hole next to them */
+#joined-players-list-box:not(.crowded) > .lobby-player:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
 }
 
 #joined-players-list-box.crowded {
@@ -179,7 +184,7 @@
     font-size: 2em;
     font-weight: bold;
     line-height: 1.15;
-    text-align: left;
+    text-align: start;
     min-width: 0;
     overflow-wrap: break-word;
 }
@@ -214,13 +219,15 @@
     font-size: 1.5em;
 }
 
+/* one more letter of a long name fits on its first line */
 .packed .lobby-player {
-    padding-block: 0.15em;
+    gap: 0.4em;
+    padding: 0.15em 0.3em 0.15em 0.5em;
 }
 
 .packed .lobby-player .signature-tile {
-    height: 2.2em;
-    width: 3.3em;
+    height: 2em;
+    width: 3em;
 }
 
 .packed .lobby-player-name {
@@ -236,9 +243,9 @@
 /* one row is all it needs. picking a game takes a second, and it's usually already picked */
 #game-box {
     flex-shrink: 0;
-    margin-bottom: 1em;
-    padding-top: 1em;
-    border-top: 2px solid var(--phone-surface);
+    margin-block-end: 1em;
+    padding-block-start: 1em;
+    border-block-start: 2px solid var(--phone-surface);
 }
 
 #game-choices {
@@ -263,7 +270,7 @@
     justify-content: center;
     align-items: center;
     gap: 1em;
-    margin-top: 0.75em;
+    margin-block-start: 0.75em;
 }
 
 #start-buttons {
@@ -286,15 +293,15 @@
 }
 
 .lobby-footer-error {
-    margin-top: 0.5em;
+    margin-block-start: 0.5em;
     padding: 0.3em 0.8em;
-    background-color: #b91c1c;
+    background-color: var(--danger);
     border-radius: var(--phone-radius);
     color: white;
 }
 
 #custom-game-summary {
-    text-align: left;
+    text-align: start;
 }
 
 #lobby-footer .chakra-button {
@@ -307,17 +314,19 @@
     color: white;
 }
 
-#host-lobby .footer-button:hover {
-    background-color: rgba(0, 0, 30, 0.85);
+@media (hover: hover) and (pointer: fine) {
+    #host-lobby .footer-button:hover {
+        background-color: var(--tint-hover);
+    }
 }
 
 #test-clues-notice {
-    margin-bottom: 0.75em;
+    margin-block-end: 0.75em;
     padding: 0.6em 0.8em;
-    background-color: #b91c1c;
+    background-color: var(--danger);
     border-radius: var(--phone-radius);
     color: white;
-    text-align: left;
+    text-align: start;
 }
 
 #lobby-join-instead {
@@ -335,6 +344,29 @@
 
     #lobby-join-instead {
         display: block;
+    }
+
+    /* the code matters more than the picture of it, so it can't be the part that's off screen */
+    #lobby-header .logo-text {
+        font-size: 3em;
+    }
+
+    #qr-code-box {
+        width: min(11em, 60%);
+    }
+
+    #lobby-game-code {
+        font-size: 3em;
+    }
+
+    /* always within reach, no matter how many players there are to scroll through */
+    #start-buttons {
+        position: sticky;
+        inset-block-end: -1.5em;
+        z-index: 1;
+        margin: 0 -1.25em -1.25em;
+        padding: 0.75em 1.25em 1.25em;
+        background-color: var(--phone-sheet);
     }
 
     /* iphones zoom in on anything smaller than 16px */
@@ -389,6 +421,10 @@
         grid-auto-rows: minmax(3.4em, auto);
     }
 
+    #joined-players-list-box:not(.crowded) > .lobby-player:last-child:nth-child(odd) {
+        grid-column: auto;
+    }
+
     #no-players {
         height: 9em;
     }
@@ -403,7 +439,7 @@
     }
 
     #game-box {
-        margin-top: auto;
+        margin-block-start: auto;
     }
 
     #game-choices,

@@ -1,5 +1,5 @@
 #signature-box {
-    margin-right: 0.5em;
+    margin-inline-end: 0.5em;
     height: 7em;
     width: 11.5em;
     display: flex;
@@ -9,16 +9,16 @@
 }
 
 .clue-card #signature-box.correct {
-    background-color: #1b7a2f;
+    background-color: var(--result-correct);
 }
 
 .clue-card #signature-box.incorrect {
-    background-color: #b91c1c;
+    background-color: var(--danger);
 }
 
 .submitted-responders-box {
-    margin-left: auto;
-    margin-right: auto;
+    margin-inline-start: auto;
+    margin-inline-end: auto;
     padding: 1em;
     height: 5em;
     width: fit-content;
@@ -30,7 +30,7 @@
 
 /* the most important moment of every clue. it should be obvious from the corner of your eye */
 .clue-card .box.screen.buzzers-open {
-    background-color: #d32020;
+    background-color: var(--live);
 }
 
 .checking-text {

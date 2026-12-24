@@ -13,8 +13,8 @@
 }
 
 #pause-screen .resume-button {
-    margin-top: 1em;
+    margin-block-start: 1em;
     background-color: var(--jeopardy-yellow);
-    color: #07074f;
+    color: var(--ink);
     text-shadow: none;
 }

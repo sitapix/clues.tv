@@ -1,5 +1,5 @@
 import { AudioType, HostServerSocket, type PauseReason, ServerSocket, SessionState, SessionTimeoutType, TriviaClueBonus, type VoiceType } from "jparty-shared";
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 
 import { resumeAudioContext } from "./audio-context";
 import { getSpeechSynthesisVoices } from "./classic-voices";
@@ -105,14 +105,35 @@ export function useHostAudio(sessionState: SessionState, clueBonus: TriviaClueBo
         playMusic(music);
     }, [sessionState, music]);
 
-    // browsers won't play anything until someone interacts with the page
-    const unlockAudio = () => {
-        resumeAudioContext();
-        playMusic(music);
-        unlockVoiceAudio();
-    };
+    const unlockAudio = useEffectEvent(() => {
+        // some keys don't count, like escape. trying anyway would waste our only chance to unlock the voice
+        if (navigator.userActivation?.hasBeenActive === false) {
+            return;
+        }
 
-    return { isMuted, unlockAudio };
+        // the voice is separate from the music, so it could still be blocked while there's music playing
+        unlockVoiceAudio();
+
+        if (isMuted) {
+            resumeAudioContext();
+            playMusic(music);
+        }
+    });
+
+    // sound is always on, but most browsers won't play any until someone interacts with the page. so the very first click or key turns it on,
+    // no matter what it was for
+    useEffect(() => {
+        const listener = () => unlockAudio();
+        window.addEventListener("click", listener);
+        window.addEventListener("keydown", listener);
+
+        return () => {
+            window.removeEventListener("click", listener);
+            window.removeEventListener("keydown", listener);
+        };
+    }, []);
+
+    return { isMuted };
 }
 
 export function previewVoice(voiceType: VoiceType, voiceSpeed: number) {

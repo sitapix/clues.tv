@@ -1,20 +1,22 @@
 /* everything on the host's screen that isn't part of the show. the background is dark, so these are light in order to stand out from it.
 anything that's shared with the phones uses the same colors by name (see PlayerLayout.css) */
 .host-panel {
-    --phone-sheet: #f3f4fd;
-    --phone-surface: #e0e3f7;
-    --phone-surface-bright: #cbd0ef;
-    --phone-muted: #4d5179;
-    --phone-correct: #1b7a2f;
-    --phone-incorrect: #b91c1c;
-    --panel-text: #10103c;
+    --phone-sheet: oklch(96.9% 0.012 281.1);
+    --phone-surface: oklch(92% 0.027 279);
+    --phone-surface-bright: oklch(86.4% 0.043 278.2);
+    --phone-muted: oklch(44.9% 0.066 279);
+    --phone-correct: oklch(50.9% 0.14 146.4);
+    --phone-incorrect: oklch(50.5% 0.19 27.5);
+    --panel-text: oklch(20.7% 0.082 276.5);
+    --panel-shade: oklch(20.7% 0.082 276.5 / 7%);
+    --focus-ring: var(--panel-accent);
 }
 
 /* buttons */
 .host-panel button.primary-button {
     background-color: var(--jeopardy-yellow);
     border-radius: var(--phone-radius);
-    color: #07074f;
+    color: var(--ink);
 }
 
 .host-panel button.primary-button:disabled {
@@ -31,7 +33,7 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
 }
 
 .host-panel button.danger-button {
-    background-color: #b91c1c;
+    background-color: var(--danger);
     border-radius: var(--phone-radius);
     color: white;
 }
@@ -41,46 +43,37 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
     color: var(--panel-accent);
 }
 
-.host-panel button.primary-button:hover:not(:disabled) {
-    background-color: #ffdb4d;
-}
+/* a tap on a touch screen would leave these stuck */
+@media (hover: hover) and (pointer: fine) {
+    .host-panel button.primary-button:hover:not(:disabled) {
+        background-color: var(--yellow-hover);
+    }
 
-.host-panel button.secondary-button:hover:not(:disabled),
-.host-panel button.quiet-button:hover:not(:disabled),
-.choice-button:hover:not(:disabled) {
-    background-color: var(--phone-surface-bright);
-}
+    .host-panel button.secondary-button:hover:not(:disabled),
+    .host-panel button.quiet-button:hover:not(:disabled),
+    .host-panel .choice-button:hover:not(:disabled),
+    .host-panel .stepper button:hover:not(:disabled),
+    #host-menu-close:hover {
+        background-color: var(--phone-surface-bright);
+    }
 
-.host-panel button.danger-button:hover {
-    background-color: #d32626;
-}
+    .host-panel button.danger-button:hover {
+        background-color: var(--danger-hover);
+    }
 
-.host-panel button,
-#host-buttons button {
-    transition:
-        transform 0.12s ease-out,
-        opacity 0.12s ease-out,
-        background-color 0.12s ease-out;
-}
+    .host-panel [role="tab"]:hover {
+        color: var(--panel-text);
+    }
 
-.host-panel button:active:not(:disabled):not([role="tab"]) {
-    transform: scale(0.97);
-}
-
-.host-panel button:focus-visible,
-.host-panel [role="slider"]:focus-visible,
-.host-panel select:focus-visible,
-#host-buttons button:focus-visible {
-    outline: 3px solid var(--panel-accent);
-    outline-offset: 2px;
-    box-shadow: none;
+    #host-menu-sidebar [role="tab"]:not([aria-selected="true"]):hover {
+        background-color: var(--phone-surface);
+    }
 }
 
 /* these are on top of the background instead of a panel */
-#lobby-footer button:focus-visible,
-#lobby-join-instead button:focus-visible,
-#host-buttons button:focus-visible {
-    outline-color: white;
+#lobby-footer,
+#lobby-join-instead {
+    --focus-ring: white;
 }
 
 /* choices. the one that's picked is always outlined */
@@ -109,7 +102,7 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
 
 .choice-description {
     display: block;
-    margin-top: 0.2em;
+    margin-block-start: 0.2em;
     color: var(--phone-muted);
     font-size: max(0.75em, 11px);
     font-weight: normal;
@@ -128,13 +121,9 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
 /* tabs */
 .host-panel [role="tab"] {
     padding: 0.6em 0.75em;
-    border-bottom: 3px solid var(--phone-surface);
+    border-block-end: 3px solid var(--phone-surface);
     color: var(--phone-muted);
     font-size: 1.1em;
-}
-
-.host-panel [role="tab"]:hover {
-    color: var(--panel-text);
 }
 
 .host-panel [role="tab"][aria-selected="true"] {
@@ -189,7 +178,7 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
 .setting-group-name {
     font-size: 1.25em;
     font-weight: 800;
-    text-align: left;
+    text-align: start;
 }
 
 .setting {
@@ -198,10 +187,11 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
 
 .setting .setting-row {
     align-items: baseline;
-    margin-bottom: 0.35em;
+    margin-block-end: 0.35em;
 }
 
 .setting-value {
+    font-variant-numeric: tabular-nums;
     color: var(--panel-accent);
     font-weight: bold;
 }
@@ -213,21 +203,21 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
 
 .setting-notice {
     /* stay clear of the close button */
-    margin-right: 2.5em;
+    margin-inline-end: 2.5em;
     padding: 0.75em 1em;
     background-color: var(--phone-surface);
     border-radius: var(--phone-radius);
-    text-align: left;
+    text-align: start;
 }
 
 .host-panel .error-text {
     color: var(--phone-incorrect);
-    text-align: left;
+    text-align: start;
 }
 
 .host-panel .mute-button {
     flex-shrink: 0;
-    margin-left: -0.4em;
+    margin-inline-start: -0.4em;
     padding: 0.4em;
     border-radius: var(--phone-radius);
 }
@@ -268,10 +258,6 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
     font-weight: bold;
 }
 
-.stepper button:hover:not(:disabled) {
-    background-color: var(--phone-surface-bright);
-}
-
 .stepper button:disabled {
     opacity: 0.35;
 }
@@ -295,14 +281,14 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
 /* the menu itself */
 #host-buttons {
     position: fixed;
-    right: 1em;
-    bottom: 0.5em;
+    inset-inline-end: 1em;
+    inset-block-end: 0.5em;
     gap: 0.5em;
 }
 
 #host-buttons.in-lobby {
-    top: 1em;
-    bottom: auto;
+    inset-block-start: 1em;
+    inset-block-end: auto;
 }
 
 #host-buttons button {
@@ -311,8 +297,14 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
     color: white;
 }
 
-#host-buttons:not(.in-lobby) button:not(:hover):not(:focus-visible) {
+#host-buttons:not(.in-lobby) button:not(:focus-visible) {
     opacity: 0.5;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    #host-buttons:not(.in-lobby) button:hover {
+        opacity: 1;
+    }
 }
 
 .host-player {
@@ -320,14 +312,14 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
 }
 
 .score-fixer {
-    margin-top: 0.5em;
+    margin-block-start: 0.5em;
     padding: 0.25em 0.75em;
-    background-color: rgba(16, 16, 60, 0.07);
+    background-color: var(--panel-shade);
     border-radius: var(--phone-radius);
-    text-align: left;
+    text-align: start;
 }
 
-.host-panel .score-fixer button.secondary-button:not(:hover),
+.host-panel .score-fixer button.secondary-button,
 .host-panel .score-fixer input:not(.stepper input) {
     background-color: white;
 }
@@ -339,12 +331,12 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
 }
 
 .host-player + .host-player {
-    border-top: 1px solid var(--phone-surface-bright);
+    border-block-start: 1px solid var(--phone-surface-bright);
 }
 
 /* stay clear of the close button */
 #host-players {
-    margin-right: 2em;
+    margin-inline-end: 2em;
 }
 
 .host-player .signature-tile {
@@ -372,18 +364,48 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
     height: 100%;
 }
 
+/* only as tall as whatever's in it. the top always stays where it is, so that the tabs don't move while someone's looking through them.
+the custom game settings scroll by themselves, so those still need all of the room there is */
+@supports selector(:has(a)) {
+    @media (min-width: 1100.02px) and (min-height: 480.02px) {
+        .host-panel.host-menu:not(:has(#game-settings)) {
+            align-self: flex-start;
+            height: auto;
+            min-height: min(90vh, 30em);
+            max-height: min(90vh, 46em);
+            margin-block-start: calc((100vh - min(90vh, 46em)) / 2);
+        }
+
+        .host-panel.host-menu:not(:has(#game-settings)) > .chakra-tabs {
+            flex: 1;
+            height: auto;
+            min-height: 0;
+        }
+
+        .host-panel.host-menu:not(:has(#game-settings)) > .chakra-tabs > .chakra-tabs__tab-panels {
+            overflow-y: auto;
+            overscroll-behavior: contain;
+        }
+
+        .host-panel.host-menu:not(:has(#game-settings)) > .chakra-tabs > .chakra-tabs__tab-panels > .chakra-tabs__tab-panel {
+            height: auto;
+            overflow-y: visible;
+        }
+    }
+}
+
 #host-menu-sidebar {
     flex-direction: column;
     flex-shrink: 0;
     width: 13em;
     padding: 1.5em 1em;
-    background-color: rgba(16, 16, 60, 0.07);
-    text-align: left;
+    background-color: var(--panel-shade);
+    text-align: start;
 }
 
 #host-menu-sidebar .chakra-tabs__tablist {
     gap: 0.25em;
-    margin-top: 1em;
+    margin-block-start: 1em;
 }
 
 #host-menu-sidebar [role="tab"] {
@@ -391,10 +413,6 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
     border: none;
     border-radius: var(--phone-radius);
     font-size: 1em;
-}
-
-#host-menu-sidebar [role="tab"]:hover {
-    background-color: var(--phone-surface);
 }
 
 #host-menu-sidebar [role="tab"][aria-selected="true"] {
@@ -407,8 +425,8 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
 }
 
 #host-menu-leave {
-    margin-top: auto;
-    padding-top: 1em;
+    margin-block-start: auto;
+    padding-block-start: 1em;
 }
 
 .host-panel.host-menu > .chakra-tabs > .chakra-tabs__tab-panels {
@@ -420,6 +438,7 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
     height: 100%;
     padding: 1.75em 2em;
     overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 .host-panel.host-menu .debug-panel {
@@ -429,14 +448,10 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
 
 #host-menu-close {
     position: absolute;
-    top: 0.75em;
-    right: 0.75em;
+    inset-block-start: 0.75em;
+    inset-inline-end: 0.75em;
     padding: 0.5em;
     border-radius: var(--phone-radius);
-}
-
-#host-menu-close:hover {
-    background-color: var(--phone-surface-bright);
 }
 
 /* what you're about to play, and the button to do it, should always be on screen */
@@ -463,8 +478,8 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
     justify-content: space-between;
     align-items: center;
     gap: 1em;
-    padding-top: 1em;
-    border-top: 1px solid var(--phone-surface-bright);
+    padding-block-start: 1em;
+    border-block-start: 1px solid var(--phone-surface-bright);
 }
 
 .unused-changes {
@@ -486,6 +501,7 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
     .host-panel.host-menu > .chakra-tabs {
         flex-direction: column;
         overflow-y: auto;
+        overscroll-behavior: contain;
     }
 
     #host-menu-sidebar {
@@ -514,8 +530,8 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
 
     /* the menu button was in the same place */
     #host-menu-close {
-        top: 1em;
-        right: 1em;
+        inset-block-start: 1em;
+        inset-inline-end: 1em;
         background-color: var(--phone-surface-bright);
     }
 

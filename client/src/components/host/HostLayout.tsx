@@ -1,4 +1,4 @@
-import { Box, Center, Flex, Spinner, Text } from "@chakra-ui/react";
+import { Box, Center, Flex, Spinner } from "@chakra-ui/react";
 import { getEnumName, SessionAnnouncement, SessionState, SessionTimeoutType, TriviaClueBonus } from "jparty-shared";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { GoMute } from "react-icons/go";
@@ -56,7 +56,11 @@ export default function HostLayout() {
     // everyone's buzzer opens at the same time, and so does ours
     const buzzersOpen = useIsActionWindowOpen(SessionTimeoutType.BuzzWindow) && context.sessionState === SessionState.ClueTossup;
 
-    const { isMuted, unlockAudio } = useHostAudio(context.sessionState, triviaClue?.bonus);
+    const { isMuted } = useHostAudio(context.sessionState, triviaClue?.bonus);
+
+    // whoever starts the game from here turns on the sound by doing it. but it could also be started from a phone, and then nobody would hear a thing
+    const isLobby = context.sessionState === SessionState.Lobby;
+    const isSoundNeeded = isLobby ? Object.keys(context.sessionPlayers).length > 0 : context.sessionState !== SessionState.GameOver && !context.pauseReason;
 
     // returns both the JSX component and a state representing the specific component that was returned. each announcement has a state of its own
     const getHostComponent = (): { component: ReactNode; state: HostComponentState | string } => {
@@ -141,13 +145,11 @@ export default function HostLayout() {
     const transitionTimeout = isSlowTransition ? { appear: 1050, enter: 1050, exit: 1000 } : { appear: 450, enter: 450, exit: 200 };
 
     return (
-        <Box onClick={unlockAudio} overflow={"hidden"}>
-            {isMuted && (
-                <button type={"button"} id={"mute-icon-box"}>
-                    <GoMute size={"3em"} />
-                    <Text className={"title-text"} fontSize={"1.25em"}>
-                        Click anywhere to turn on sound
-                    </Text>
+        <Box overflow={"hidden"}>
+            {isMuted && isSoundNeeded && (
+                <button type={"button"} id={"sound-prompt"} className={isLobby ? "in-lobby" : ""}>
+                    <GoMute />
+                    <span>Click for sound</span>
                 </button>
             )}
 

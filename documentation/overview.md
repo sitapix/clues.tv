@@ -45,6 +45,11 @@ Environment variables are set by a .env file at the roots of the server and clie
 - We use this tool to trigger specific CSS animations when certain client state changes. The best example of this are the SwitchTransitions set up for HostLayout and PlayerLayout. These are keyed on session state, and thus performs a specific animation as we leave one state, and a specific animation as we enter another state
 - For more on the React code side, reference the [React Transition Group documentation](https://reactcommunity.org/react-transition-group). In jparty-client, these animations are specified in .css files. They'll always be named for the .tsx file they accompany. An example are [these animations](../client/src/style/components/HostLobby.css) for host lobby boxes which are defined to slide in when entering the lobby state, and slide out when leaving the lobby state
 
+## _Client Styles_
+- Any color that's used in more than one place is a variable in [tokens.css](../client/src/style/tokens.css), including the ones that change with the background theme. Buttons, their focus outlines and how they react to being pressed are in [index.css](../client/src/style/index.css). Everything else is in a file named after its component
+- Put `:hover` styles inside of `@media (hover: hover) and (pointer: fine)`, otherwise they'd get stuck after a tap on a touch screen
+- A phone that's held sideways gets two columns: whatever there is to read is on the left, and whatever there is to do about it is on the right. All of that is at the end of [PlayerLayout.css](../client/src/style/components/PlayerLayout.css)
+
 ## _Socket Networking_
 - All server <-> client networking flows through socket.io. As a style rule: all socket events must be stored as an enum value, where the enum is labelled by its sender. Our enums are plain objects (`as const`) with a type of the same name, rather than TypeScript's `enum`. Use `getEnumValues`, `getEnumName` and `isEnumValue` to work with them
 - Within a session, hosts and players are associated with their socket ID, which is ultimately how we send messages to specific clients. IMPORTANT: socket IDs are transient, they're likely to change often and unpredictably. This codebase is actively concerned with handling that possibility

@@ -171,7 +171,10 @@ export default function PlayerLayout() {
     const isKeyboardOpen = !!visibleHeight && visibleHeight < MIN_SCORE_TILES_HEIGHT_PX;
     const isCramped = !!visibleHeight && visibleHeight < CRAMPED_HEIGHT_PX;
 
-    const showScoreTiles = isInGame && !isAnswering && !isKeyboardOpen && SCORE_TILE_STATES.includes(componentState);
+    // everyone's score is already on screen (see PlayerIdle)
+    const isScoreboardOpen = componentState === PlayerComponentState.Idle && !clueView.isPlaying && !clueView.isLastClue;
+
+    const showScoreTiles = isInGame && !isScoreboardOpen && !isAnswering && !isKeyboardOpen && SCORE_TILE_STATES.includes(componentState);
 
     return (
         <>
