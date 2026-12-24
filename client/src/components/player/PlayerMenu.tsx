@@ -8,6 +8,7 @@ import SoloSoundSettings from "./SoloSoundSettings";
 import FitScreen from "../common/FitScreen";
 import MenuPanel_Credits from "../common/MenuPanel_Credits";
 import MenuPanel_Debug from "../common/MenuPanel_Debug";
+import MenuPanel_Help from "../common/MenuPanel_Help";
 import { useBackButton } from "../../misc/back-button";
 import { DebugCommand, handleDebugCommand } from "../../misc/debug-command";
 import { emitLeaveSession } from "../../misc/leave-session";
@@ -60,6 +61,7 @@ export default function PlayerMenu() {
                         <TabList className={"player-sheet-tabs"}>
                             <Tab>Settings</Tab>
                             {context.isPhoneHost && <Tab>Sound</Tab>}
+                            <Tab>Help</Tab>
                             <Tab>Credits</Tab>
                             {context.debugMode && <Tab>Debug</Tab>}
                         </TabList>
@@ -78,6 +80,10 @@ export default function PlayerMenu() {
                                 </FitScreen>
                             </TabPanel>
                         )}
+                        {/* there's too much to read here to shrink it, so this one scrolls */}
+                        <TabPanel>
+                            <MenuPanel_Help />
+                        </TabPanel>
                         <TabPanel>
                             <FitScreen>
                                 <MenuPanel_Credits />

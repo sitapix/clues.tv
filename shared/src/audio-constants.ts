@@ -371,8 +371,8 @@ export const CLUE_SELECTION_NUDGE_VOICE_LINES = [
 
 export const RULING_REVERSED_VOICE_LINES = [
     `The room has spoken. That ruling is overturned for ${VoiceLineVariable.ReactionName}.`,
-    `We've changed a ruling. ${VoiceLineVariable.ReactionName}, your score has been fixed.`,
-    `My mistake. ${VoiceLineVariable.ReactionName}'s score has been corrected.`
+    `We've changed a ruling. ${VoiceLineVariable.ReactionName}, I've fixed your score.`,
+    `My mistake. I've corrected ${VoiceLineVariable.ReactionName}'s score.`
 ];
 
 export const PLAYED_ALONG_CORRECTLY_VOICE_LINES = [
@@ -415,7 +415,7 @@ export const HOST_REACTION_VOICE_LINES: Record<HostReaction, string[]> = {
 
 // said right before the final round, depending on whether second place can catch up without any help
 export const CLOSE_FINAL_VOICE_LINES = [
-    `${VoiceLineVariable.ReactionName} leads by ${VoiceLineVariable.ReactionAmount}, and that can still be caught.`,
+    `${VoiceLineVariable.ReactionName} leads by ${VoiceLineVariable.ReactionAmount}, but second place can still catch up.`,
     `Only ${VoiceLineVariable.ReactionAmount} between first and second. This is anyone's game.`,
     `${VoiceLineVariable.ReactionName} is ahead by ${VoiceLineVariable.ReactionAmount}, but not by enough to relax.`
 ];

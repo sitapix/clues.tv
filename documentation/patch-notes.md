@@ -13,6 +13,7 @@
 - On a computer or a TV, you now choose whether to host, join, watch or play solo. Opening the page doesn't start a game anymore
 - Changed your mind? You can go back from the lobby
 - You can choose which years the clues come from in a solo game, and in a game without a TV
+- The menu has a Help section, with how to play and what to do if you're stuck. It opens to whatever's going on in the game
 
 ---
 
@@ -37,7 +38,7 @@
 - Game codes are always four letters that are easy to read from the couch, and they're never a word. Letters that can't be in one don't do anything when you type them
 - Typing the wrong code into the lobby doesn't close your own game anymore
 - When a vote to overturn a ruling is open, bots wait before they pick the next clue. The host can still overturn it one clue later
-- The lobby is all about who's here. Names are as large as they can be, everyone fits, and picking a game only takes up one row
+- Names in the lobby are as large as they can be, everyone fits, and picking a game only takes up one row
 - Names keep their accents and capital letters
 - The judge knows hundreds of other names for things, like "hippo", "Burma", "MASH", "the Fourth of July", or just "Cowboys" for "the Dallas Cowboys". A name that's already in the clue doesn't count
 - Something close, like "Istanbul" for "Constantinople", gets another try instead of being wrong
