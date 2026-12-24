@@ -1,76 +1,122 @@
+# Clues!
 
-# [Clues!](https://clues.tv)
-### _a free couch co-op trivia game_
+Clues! is a free trivia game in the style of _Jeopardy!_ The board goes on a TV or a computer, and everyone buzzes in and answers on their own phone. There's nothing to install on the phones, and nobody has to sign up.
 
-## [Patch Notes](documentation/patch-notes.md)
-## [Known Issues](documentation/known-issues.md)
+<p>
+    <img src="documentation/images/board.png" height="330" alt="The board on a TV, with six categories and the scores of three players">
+    <img src="documentation/images/buzzer.png" height="330" alt="A player's phone, with a clue and a big red buzzer">
+</p>
 
-# Development
-Read the [overview](documentation/overview.md) for a high level description of the codebase. The game is split into three separate
-node packages: "client", "server", and "shared"
+- **Play your way:** on a TV with friends, with only phones, or solo
+- **Bots:** add up to five of them, from easy to hard
+- **A host who talks:** clues are read out loud, by a voice that runs on your own device or by OpenAI
+- **Forgiving answers:** small typos, last names and nicknames count, and players can vote to overturn a bad ruling
+- **Fair buzzers:** the fastest reaction wins, even on a slow connection
+- **Your own rules:** choose the rounds, the timers and the years that clues come from
 
-### _Setup_
-You'll need [Node.js](https://nodejs.org) 22.18 or newer
-```
-# install node modules in server, client and shared
+The menu has a Help section with the rules. See the [patch notes](documentation/patch-notes.md) for what's new, and the [known issues](documentation/known-issues.md) for what doesn't work yet.
+
+## Run it yourself
+
+You'll need [Node.js](https://nodejs.org) 22.18 or newer.
+
+```bash
+git clone https://github.com/sitapix/clues.tv.git
+cd clues.tv
+
+# installs the server, the client and the shared package
 npm install
-```
 
-### _Play_
-```
-# build everything, then run the game in production mode
 npm run build-all
 npm run prod
 ```
-Open http://localhost:3000 on your computer or TV, then scan the QR code with any phone that's on the same wifi. The game works without
-any extra setup, but it'll use placeholder trivia clues until you download some real ones
 
-### _Get real clues_
-```
-# download combined_season1-42.tsv from https://github.com/jwolle1/jeopardy_clue_dataset, and then import it into data/trivia.db
-npm run import-clue-dataset -- path/to/combined_season1-42.tsv
+Open http://localhost:3000 on your computer or TV and choose "Host a game". Then scan the QR code with any phone that's on the same wifi.
 
-# later on: add newer games from j-archive.com. this waits 20 seconds between games, because their robots.txt asks for that
+The game works without any more setup, but every clue is a placeholder until you add real ones.
+
+### Add real clues
+
+1. Download `combined_season1-42.tsv` from [jeopardy_clue_dataset](https://github.com/jwolle1/jeopardy_clue_dataset)
+2. Import it into `data/trivia.db`:
+   ```bash
+   npm run import-clue-dataset -- path/to/combined_season1-42.tsv
+   ```
+3. Restart the server
+
+The dataset's author asks that it isn't used for anything public, so keep these games to yourself.
+
+To add newer games from [J! Archive](https://j-archive.com) later on, use the command below and then restart the server. It waits 20 seconds between games, because their robots.txt asks for that. It's safe to stop it and run it again.
+
+```bash
 npm run update-trivia-db -- --write
 ```
-Restart the server afterwards. The dataset's author asks that it isn't used for anything public, so keep these games to yourself
 
-### _Develop_
-```
-# run the server in debug mode (enables client debug tools and additional logging), and restart it whenever its code changes
+### Settings
+
+All of these are optional. Copy [.env.example](.env.example) to `.env` to change them.
+
+| Variable | What it does |
+|---|---|
+| `PORT` | The server's port. It's 3000 by default |
+| `TRIVIA_DB_PATH` | Where the clues are. It's `data/trivia.db` by default, and leaving it empty always uses placeholders |
+| `OPENAI_SECRET_KEY` | Lets an OpenAI model judge answers that aren't an obvious match. Without it, a local checker judges all of them |
+| `USE_OPENAI_TTS` | Set it to `true` for OpenAI's host voices. They need the key above, and OpenAI charges for them |
+| `DEBUG_MODE` | Turns on debug tools and more logging |
+| `LOG_LEVEL` | How much to log, from 0 to 2 |
+
+## Development
+
+Clues! is written in TypeScript. There are a few parts to it:
+
+| Folder | What's in it |
+|---|---|
+| `client` | The React app, for the big screen and for phones |
+| `server` | The Express and socket.io server, and the rules of the game |
+| `shared` | Types and constants that both of them use |
+| `worker` | Runs the same game on Cloudflare |
+| `tests` | Unit tests, and real games against a real server and a real worker |
+
+Read the [overview](documentation/overview.md) for how it all works, and the [glossary](GLOSSARY.md) for what our words mean.
+
+Run the server and the client in two terminals, and open http://localhost:5000. Both of them update when you change their code.
+
+```bash
+# the server, in debug mode
 npm run dev
 
-# in a second terminal: run the client with hot reloading, connected to that server. open http://localhost:5000
-cd client; npm run dev
-
-# or, run the whole game on a local Cloudflare worker. open http://localhost:8787
-npm run dev:worker
-
-# or, run a client that isn't connected to anything (i.e. for iterating UI design)
-cd client; npm run debug
+# the client
+cd client
+npm run dev
 ```
-The QA dashboard at http://localhost:3000/qa runs a host and any number of players in a single tab. It needs a server in debug mode and a
-client that's been built
 
-### _Test_
-```
-# type check the server, the shared package, and the tests. the client gets type checked whenever it's built
-npm run typecheck
+There are other ways to run it too:
 
-# build the worker, run the unit tests, and play through real games against a real server and a real worker
-npm test
+- **On a local Cloudflare worker:** `npm run dev:worker`, and open http://localhost:8787. It has clues of its own, see [the overview](documentation/overview.md#trivia-database)
+- **Without a server, to work on the UI:** `npm run debug` in the `client` folder
+- **A host and any number of players in one tab:** build the client, run the server in debug mode, and open http://localhost:3000/qa
 
-# check the formatting and look for common mistakes
+### Before you open a pull request
+
+```bash
+# check the formatting and look for common mistakes. "npm run format" fixes the formatting
 npm run lint
 
-# format everything
-npm run format
+# type check everything but the client, which gets checked whenever it's built
+npm run typecheck
+
+# build the worker and run every test
+npm test
 ```
 
-# License and Disclaimer
-This project is open source under the [MIT License](LICENSE)
+If players would notice your change, add it to the [patch notes](documentation/patch-notes.md).
 
-Clues! is fan-made. It is not affiliated with, endorsed by, or sponsored by Jeopardy Productions, Inc. or Sony
-Pictures Entertainment. _Jeopardy!_ is a registered trademark of Jeopardy Productions, Inc. The MIT License covers the code in this
-repository only; third-party assets (such as trivia clue data and music) remain subject to their own terms, as listed in the in-game
-credits
+## Credits
+
+Clues! started out as [jparty!](https://github.com/iRedlon/jparty) by Isaac Redlon, with additional programming by Theodore Redlon. [@snzow](https://github.com/snzow) contributed too. The clues come from [J! Archive](https://j-archive.com). Everything else, like the music, fonts and voices, is listed in the menu under Credits.
+
+## License
+
+The code is open source under the [MIT License](LICENSE). It doesn't cover third-party assets, like the clues and the music, which have their own terms.
+
+Clues! is fan-made. It is not affiliated with, endorsed by, or sponsored by Jeopardy Productions, Inc. or Sony Pictures Entertainment. _Jeopardy!_ is a registered trademark of Jeopardy Productions, Inc.

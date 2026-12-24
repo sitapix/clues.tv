@@ -341,7 +341,7 @@ export class Plx2Lex {
     if (hit !== undefined) return hit;
     let v = this.rawExact(w);
     if (v !== undefined) { this.rcache.set(w, v); return v; }
-    // jparty: say the word and add an "s". words that the network predicts correctly aren't stored, so "Chicago's" was predicted from scratch
+    // clues: say the word and add an "s". words that the network predicts correctly aren't stored, so "Chicago's" was predicted from scratch
     if (w.length > 3 && w.endsWith("'s") && this.rawExact(w.toLowerCase()) === undefined) {
       const base = this.get(w.slice(0, -2));
       v = _s(typeof base === "string" ? base : base?.DEFAULT);
