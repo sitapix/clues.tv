@@ -32,7 +32,7 @@ export default function PauseScreen() {
             (document.activeElement as HTMLElement | null)?.blur();
         };
 
-        const timeout = setTimeout(show, pauseReason === PauseReason.HostDisconnected ? SHOW_DISCONNECTED_DELAY_MS : 0);
+        const timeout = setTimeout(show, pauseReason === PauseReason.Manual ? 0 : SHOW_DISCONNECTED_DELAY_MS);
         return () => clearTimeout(timeout);
     }, [pauseReason]);
 
@@ -42,7 +42,13 @@ export default function PauseScreen() {
 
     const isHostDisconnected = pauseReason === PauseReason.HostDisconnected;
 
+    const isRestarting = pauseReason === PauseReason.Restarting;
+
     const getDetail = () => {
+        if (isRestarting) {
+            return "Your scores are safe. If you were in the middle of a clue, it starts over";
+        }
+
         if (isHostDisconnected && !hasBigScreen && !isSolo) {
             return "Someone else takes over if they don't come back";
         }
@@ -55,6 +61,10 @@ export default function PauseScreen() {
     };
 
     const getTitle = () => {
+        if (isRestarting) {
+            return "Waiting for everyone to reconnect";
+        }
+
         if (!isHostDisconnected) {
             return "Game paused";
         }
@@ -70,7 +80,7 @@ export default function PauseScreen() {
             </Text>
             <Text fontSize={isPlayer ? "1em" : "1.5em"}>{getDetail()}</Text>
 
-            {!isHostDisconnected && canResume && (
+            {pauseReason === PauseReason.Manual && canResume && (
                 <Button
                     onClick={() => socket.emit(HostSocket.UpdatePaused, false)}
                     className={isPlayer ? "primary-button" : "resume-button"}

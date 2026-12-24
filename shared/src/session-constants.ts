@@ -48,6 +48,8 @@ export type SessionAnnouncement = (typeof SessionAnnouncement)[keyof typeof Sess
 // a game can be paused for more than one reason at a time, and it only resumes once none of them are left
 export const PauseReason = {
     HostDisconnected: "host_disconnected",
+    // the server had to start over from its last checkpoint, and it's waiting for everyone to come back
+    Restarting: "restarting",
     Manual: "manual"
 } as const;
 

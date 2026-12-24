@@ -5,12 +5,10 @@ import {
     AttemptReconnectResult,
     CheatSocket,
     ClientSocket,
-    type ClueAppeal,
     getEnumName,
     HostServerSocket,
     HostSocket,
     PauseReason,
-    type Player,
     type PlayerSignature,
     type PlayerSignatures,
     PlayerSocket,
@@ -18,181 +16,27 @@ import {
     ServerSocket,
     type SessionPlayers,
     SessionState,
-    type SessionTimeoutType,
     type TriviaRound
 } from "clues-shared";
-import { io as connect, type Socket } from "socket.io-client";
 
-import "./no-services";
+import {
+    answer,
+    Client,
+    connectAndGetError,
+    createGame,
+    getSelector,
+    joinGame,
+    openTossup,
+    skipUntil,
+    startGame,
+    until,
+    wait,
+    startServer,
+    stopServer
+} from "./game-client";
 
-// these tests run the real server, and play the game the same way that real clients do: over a socket
-const PORT = 3999;
-
-const sockets: Socket[] = [];
-
-before(async () => {
-    process.env.PORT = `${PORT}`;
-    process.env.DEBUG_MODE = "true";
-
-    console.log = () => {};
-    await import("../server/controller");
-});
-
-after(() => {
-    sockets.forEach(socket => socket.disconnect());
-    setTimeout(() => process.exit(), 100).unref();
-});
-
-class Client {
-    socket!: Socket;
-    clientID = Math.random().toString(16).slice(2);
-    sessionName = "";
-    sessionState!: SessionState;
-    players: SessionPlayers = {};
-    round: TriviaRound | undefined;
-    messages: string[] = [];
-    canceled = false;
-    numResponders = -1;
-    preview: string[] | undefined;
-    voiceLine = "";
-    windowOpenTimeMs = 0;
-    pauseReason: PauseReason | null | undefined;
-    appeal: ClueAppeal | null | undefined;
-    wasRemoved = false;
-
-    constructor() {
-        this.connect();
-    }
-
-    connect() {
-        this.socket = connect(`http://localhost:${PORT}`, { forceNew: true, transports: ["websocket"] });
-        sockets.push(this.socket);
-
-        this.socket.on(ServerSocket.UpdateSessionName, name => (this.sessionName = name));
-        this.socket.on(ServerSocket.UpdateSessionState, state => (this.sessionState = state));
-        this.socket.on(ServerSocket.UpdateSessionPlayers, players => (this.players = players));
-        this.socket.on(ServerSocket.UpdateTriviaRound, round => (this.round = round));
-        this.socket.on(ServerSocket.Message, ({ message }) => this.messages.push(message));
-        this.socket.on(ServerSocket.CancelGame, () => (this.canceled = true));
-        this.socket.on(ServerSocket.UpdatePaused, reason => (this.pauseReason = reason));
-        this.socket.on(ServerSocket.RemovedFromGame, () => (this.wasRemoved = true));
-        this.socket.on(HostServerSocket.UpdateAppeal, appeal => (this.appeal = appeal));
-        this.socket.on(HostServerSocket.UpdateNumSubmittedResponders, (_, total) => (this.numResponders = total));
-        this.socket.on(HostServerSocket.UpdateGamePreview, names => (this.preview = names));
-        this.socket.on(HostServerSocket.PlayVoice, (_, voiceLine) => (this.voiceLine = voiceLine));
-        this.socket.on(ServerSocket.StartTimeout, (type: SessionTimeoutType, openTimeMs: number, _: number, windowID: number) => {
-            this.windowOpenTimeMs = openTimeMs;
-            this.socket.emit(PlayerSocket.ResponseWindowArrived, type, windowID, 0);
-        });
-    }
-
-    get me(): Player {
-        return this.players[this.socket.id!];
-    }
-}
-
-async function until(condition: () => unknown, description: string, timeoutMs = 8000) {
-    const deadlineMs = Date.now() + timeoutMs;
-
-    while (!condition()) {
-        if (Date.now() > deadlineMs) {
-            throw new Error(`timed out waiting until: ${description}`);
-        }
-
-        await wait(10);
-    }
-}
-
-const wait = (durationMs: number) => new Promise(resolve => setTimeout(resolve, durationMs));
-
-async function createGame(...playerNames: string[]) {
-    const host = new Client();
-    host.socket.emit(HostSocket.Connect, host.clientID);
-    await until(() => host.sessionName && host.preview?.length, "host has a session with a preview");
-
-    const players: Client[] = [];
-    for (const name of playerNames) {
-        players.push(await joinGame(host, name));
-    }
-
-    return { host, players };
-}
-
-async function joinGame(host: Client, name: string) {
-    const player = new Client();
-    await player.socket.emitWithAck(PlayerSocket.Connect, host.sessionName, player.clientID, name).catch(() => {});
-    return player;
-}
-
-function connectAndGetError(player: Client, sessionName: string, name: string) {
-    return new Promise<string>(resolve => {
-        player.socket.emit(PlayerSocket.Connect, sessionName, player.clientID, name, (_session: boolean, _name: boolean, message = "") => resolve(message));
-    });
-}
-
-// skip through all of the talking until the condition is met
-async function skipUntil(host: Client, condition: () => unknown, description: string) {
-    const deadlineMs = Date.now() + 15000;
-
-    while (!condition()) {
-        if (Date.now() > deadlineMs) {
-            throw new Error(`timed out skipping until: ${description} (state: ${getEnumName(SessionState, host.sessionState)})`);
-        }
-
-        host.socket.emit(CheatSocket.SkipTimeout);
-        await wait(25);
-    }
-}
-
-async function startGame(host: Client, players: Client[]) {
-    await until(() => players.some(player => player.me?.state === PlayerState.PromptStartGame), "someone can start the game");
-    const starter = players.find(player => player.me?.state === PlayerState.PromptStartGame)!;
-    assert.equal(await starter.socket.emitWithAck(PlayerSocket.StartGame), true);
-    await skipUntil(host, () => players.some(player => player.me?.state === PlayerState.PromptClueSelection), "someone can select a clue");
-}
-
-const getSelector = (players: Client[]) => players.find(player => player.me?.state === PlayerState.PromptClueSelection)!;
-
-// keep selecting clues until we land on a normal one that everyone can buzz in on
-async function openTossup(host: Client, players: Client[]) {
-    for (let categoryIndex = 0; categoryIndex < 6; categoryIndex++) {
-        await until(() => getSelector(players), "someone can select a clue");
-        getSelector(players).socket.emit(PlayerSocket.SelectClue, categoryIndex, 0);
-
-        let isTossup = false;
-        await skipUntil(
-            host,
-            () => {
-                isTossup = host.sessionState === SessionState.ClueTossup;
-                return (
-                    isTossup ||
-                    (host.sessionState === SessionState.PromptClueSelection && getSelector(players) && host.round?.categories[categoryIndex].clues[0].completed)
-                );
-            },
-            "clue is open"
-        );
-
-        if (isTossup) {
-            await until(() => players.every(player => player.windowOpenTimeMs && Date.now() > player.windowOpenTimeMs + 20), "buzzers are live");
-            return { categoryIndex, clueIndex: 0 };
-        }
-    }
-
-    throw new Error("never found a normal clue");
-}
-
-// buzz in, and respond as soon as it's allowed
-async function answer(player: Client, response: string) {
-    player.socket.emit(PlayerSocket.Buzz);
-    await until(() => player.me.state === PlayerState.PromptClueResponse, "they can respond");
-    await until(() => Date.now() > player.windowOpenTimeMs + 20, "response window is open");
-
-    if (response) {
-        player.socket.emit(PlayerSocket.UpdateResponse, response);
-    }
-
-    player.socket.emit(PlayerSocket.SubmitResponse);
-}
+before(startServer);
+after(stopServer);
 
 // every test plays in its own session, so they can all run at once (just like they would on a real server)
 describe("game", { concurrency: true }, () => {

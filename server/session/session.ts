@@ -59,7 +59,7 @@ export class Session {
     players: SessionPlayers = {};
 
     // clients that the host doesn't want in this game anymore
-    private removedClientIDs = new Set<string>();
+    readonly removedClientIDs = new Set<string>();
 
     // the game only continues once there's no reason left to be paused, see Stage
     pauseReasons = new Set<PauseReason>();
@@ -89,6 +89,9 @@ export class Session {
     categoryIndex = 0;
     clueIndex = 0;
     wagerBonusCount = 0;
+
+    // is there still something to find out about the current clue? until then, a checkpoint pretends that nobody ever picked it
+    isClueLive = false;
 
     // response info
     currentResponderIDs: SocketID[] = [];
@@ -134,6 +137,7 @@ export class Session {
         this.categoryIndex = 0;
         this.clueIndex = 0;
         this.wagerBonusCount = 0;
+        this.isClueLive = false;
 
         this.currentResponderIDs = [];
         this.previousResponderIDs = [];
@@ -675,6 +679,7 @@ export class Session {
         this.spotlightResponderID = "";
         this.readingCategoryIndex = 0;
         this.displayingCorrectAnswer = false;
+        this.isClueLive = false;
 
         this.deleteQueuedPlayers();
 
@@ -790,6 +795,7 @@ export class Session {
         }
 
         currentRound.setClueCompleted(categoryIndex, clueIndex);
+        this.isClueLive = true;
     }
 
     // everyone's seen the answer, so there's nothing left to do except talk about it

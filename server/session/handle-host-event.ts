@@ -51,16 +51,16 @@ function handleConnect(socket: GameSocket, clientID: unknown) {
     return rollGame(socket, game);
 }
 
-function generateSessionName() {
+export function generateSessionName() {
     return Array.from({ length: SESSION_NAME_LENGTH }, () => SESSION_NAME_LETTERS[randomInt(SESSION_NAME_LETTERS.length)]).join("");
 }
 
 function createGame(socket: GameSocket, clientID: string) {
-    let sessionName: string;
+    let sessionName = socket.data.newSessionName;
 
-    do {
+    while (!sessionName || !isSessionNameAllowed(sessionName) || getGame(sessionName)) {
         sessionName = generateSessionName();
-    } while (!isSessionNameAllowed(sessionName) || getGame(sessionName));
+    }
 
     return createSession(sessionName, socket.id, clientID, new SocketAudience(socket.nsp, sessionName));
 }
@@ -251,7 +251,7 @@ function handleLeaveSession(socket: GameSocket, game: GameFlow, ...[callback]: U
 // ==================
 
 // roll an entire trivia game while we're still in the lobby, so the hosts can preview (and re-roll) the round 1 categories
-async function rollGame(socket: GameSocket, game: GameFlow) {
+export async function rollGame(socket: Pick<GameSocket, "id">, game: GameFlow) {
     const { session, broadcast } = game;
 
     try {
@@ -264,6 +264,7 @@ async function rollGame(socket: GameSocket, game: GameFlow) {
 
     if (session.state === SessionState.Lobby) {
         broadcast.gamePreview();
+        game.onProgress?.();
     }
 }
 
@@ -362,6 +363,7 @@ async function handleGenerateCustomGame(
 
     game.broadcast.gameSettings();
     game.broadcast.gamePreview();
+    game.onProgress?.();
     socket.emit(ServerSocket.Message, new ServerSocketMessage("Custom settings were saved successfully"));
     callback(true);
 }

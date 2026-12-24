@@ -1,10 +1,16 @@
 import { ClientSocket, type ClientToServerEvents, ReservedEvent, type ServerToClientEvents } from "clues-shared";
 import { io, type Socket } from "socket.io-client";
 
-import { isOffline } from "./env";
+import { isOffline, isWorker } from "./env";
+import { RoomSocket } from "./room-socket";
 
-// while developing, vite forwards everything meant for the server (see vite.config.ts). so it's always at the same address as this page
-export const socket: Socket<ServerToClientEvents, ClientToServerEvents> = io({ transports: ["websocket", "polling"], autoConnect: !isOffline });
+type ClientSocketType = Socket<ServerToClientEvents, ClientToServerEvents>;
+
+// while developing, vite forwards everything meant for the server (see vite.config.ts). so it's always at the same address as this page.
+// RoomSocket can do everything that we use socket.io for, and it's going to replace it once the worker can do everything that the node server can
+export const socket: ClientSocketType = isWorker
+    ? (new RoomSocket(window.location.origin.replace(/^http/, "ws")) as unknown as ClientSocketType)
+    : io({ transports: ["websocket", "polling"], autoConnect: !isOffline });
 
 // estimate the offset between the server's clock and this client's clock
 const CLOCK_SYNC_SAMPLES = 3;
@@ -28,7 +34,8 @@ export function syncClock() {
     }
 }
 
-socket.on(ReservedEvent.Connect, syncClock);
+// a room has a clock of its own, so there's nothing to ask before we're in one
+(socket as unknown as RoomSocket).on(isWorker ? ReservedEvent.JoinRoom : ReservedEvent.Connect, syncClock);
 
 const CONNECTION_CHECK_TIMEOUT_MS = 1500;
 

@@ -13,7 +13,7 @@ const SESSION_EXPIRATION_CHECK_INTERVAL_MS = 1 * 60 * 1000;
 const games = new Map<string, GameFlow>();
 
 // every once in a while, check our sessions and delete any stale ones
-setInterval(() => {
+function deleteStaleSessions() {
     for (const [sessionName, { session, broadcast }] of games) {
         if (Date.now() - session.lastUpdatedTimeMs <= SESSION_EXPIRATION_PERIOD_MS) {
             continue;
@@ -28,7 +28,11 @@ setInterval(() => {
         broadcast.toEveryone(ServerSocket.CancelGame);
         deleteSession(sessionName);
     }
-}, SESSION_EXPIRATION_CHECK_INTERVAL_MS).unref();
+}
+
+export function startExpiringSessions() {
+    setInterval(deleteStaleSessions, SESSION_EXPIRATION_CHECK_INTERVAL_MS).unref();
+}
 
 export function createSession(sessionName: string, hostID: SocketID, clientID: string, audience: Audience) {
     const session = new Session(sessionName, hostID, clientID);
@@ -38,10 +42,17 @@ export function createSession(sessionName: string, hostID: SocketID, clientID: s
         session.voiceType = VoiceType.LocalFeminine;
     }
 
-    const game = new GameFlow(session, audience);
-    games.set(sessionName, game);
+    return openGame(new GameFlow(session, audience));
+}
 
+export function openGame(game: GameFlow) {
+    games.set(game.session.name, game);
     return game;
+}
+
+// this game belonged to a room that isn't running anymore, so there's nothing left to stop
+export function forgetGame(sessionName: string) {
+    games.delete(sessionName);
 }
 
 export function getGame(sessionName: string) {

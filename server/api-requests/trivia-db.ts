@@ -12,7 +12,7 @@ import {
 } from "clues-shared";
 
 import { getTestCategorySchema, getTestFinalClueSchema } from "./test-trivia-data";
-import { openTriviaDatabase, TRIVIA_DB_PATH } from "./trivia-db-file";
+import { openTriviaDatabase, TRIVIA_DB_PATH } from "#trivia-db-file";
 import { getKnownAnswerKeys } from "../misc/answer-checker";
 import { debugLog, formatDebugLog, LogCategory, LogVerbosity } from "../misc/log";
 

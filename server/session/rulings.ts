@@ -18,13 +18,17 @@ import {
 // a ruling is what happens to a player once we've decided whether their response was correct. this is the only place that knows what a decision
 // is worth. every ruling remembers exactly what it did, so reversing one never has to guess
 
-interface Ruling {
+export interface Ruling {
     clue: TriviaClue; // the actual clue, unlike the copy that clients get to see
     stake: number;
     scoreChange: number;
 }
 
 const rulings = new WeakMap<TriviaClueDecisionInfo, Ruling>();
+
+// a checkpoint needs to remember these too, otherwise nobody could change their mind after the server restarts
+export const getRuling = (info: TriviaClueDecisionInfo) => rulings.get(info);
+export const restoreRuling = (info: TriviaClueDecisionInfo, ruling: Ruling) => rulings.set(info, ruling);
 
 function getValue(clue: TriviaClue, stake: number, decision: TriviaClueDecision) {
     // "all plays" are intended to be casual, don't penalize incorrect answers

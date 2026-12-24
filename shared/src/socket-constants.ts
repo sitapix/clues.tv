@@ -4,6 +4,7 @@ export const ReservedEvent = {
     Connect: "connect",
     Connection: "connection",
     Disconnect: "disconnect",
+    JoinRoom: "join_room",
     VisibilityChange: "visibilitychange"
 } as const;
 
