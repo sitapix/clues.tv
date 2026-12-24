@@ -117,24 +117,38 @@ export function getQuotedCategoryTexts(categoryName: string) {
 const NAME_ABBREVIATIONS: Record<string, string> = {
     Adm: "Admiral",
     Capt: "Captain",
+    Chas: "Charles",
+    Cmdr: "Commander",
     Col: "Colonel",
+    Cpl: "Corporal",
+    Det: "Detective",
+    Drs: "Doctors",
     Ft: "Fort",
     Gen: "General",
+    Gens: "Generals",
+    Geo: "George",
     Gov: "Governor",
     Lt: "Lieutenant",
+    Msgr: "Monsignor",
     Mt: "Mount",
     Pres: "President",
     Prof: "Professor",
+    Pvt: "Private",
     Rep: "Representative",
     Rev: "Reverend",
+    Robt: "Robert",
     Sen: "Senator",
-    Sgt: "Sergeant"
+    Sens: "Senators",
+    Sgt: "Sergeant",
+    Thos: "Thomas",
+    Wm: "William"
 };
 
 // and these only after a number, i.e. "16 oz.", but not "The Wizard of Oz."
 const UNIT_ABBREVIATIONS: Record<string, string> = {
     bil: "billion",
     ft: "feet",
+    gal: "gallons",
     hr: "hours",
     hrs: "hours",
     in: "inches",
@@ -150,6 +164,8 @@ const UNIT_ABBREVIATIONS: Record<string, string> = {
     sq: "square",
     tbsp: "tablespoons",
     tsp: "teaspoons",
+    yd: "yards",
+    yds: "yards",
     yr: "years",
     yrs: "years"
 };
@@ -169,35 +185,54 @@ const SPOKEN_ABBREVIATIONS: Record<string, string> = {
     Dept: "Department",
     Univ: "University",
     Amer: "American",
+    Assn: "Association",
     Assoc: "Association",
+    Bldg: "Building",
+    Brit: "British",
     Corp: "Corporation",
+    Ency: "Encyclopedia",
+    Eur: "European",
+    Inc: "Incorporated",
     Inst: "Institute",
     Intl: "International",
+    Ltd: "Limited",
     Mme: "Madame",
     Natl: "National",
+    Phila: "Philadelphia",
     Sci: "Science",
     Secy: "Secretary",
+    Wisc: "Wisconsin",
     abbrev: "abbreviation",
     anniv: "anniversary",
+    approx: "approximately",
+    assn: "association",
     assoc: "association",
+    asst: "assistant",
     blvd: "boulevard",
     bldg: "building",
+    capt: "captain",
     corp: "corporation",
     dept: "department",
     govt: "government",
     hdqrs: "headquarters",
     intl: "international",
+    lbs: "pounds",
     lt: "lieutenant",
     mgr: "manager",
     mtns: "mountains",
     natl: "national",
+    orig: "originally",
+    pvt: "private",
+    sci: "science",
     secy: "secretary",
     sq: "square",
     tbsp: "tablespoon",
     tsp: "teaspoon",
     univ: "university",
     univs: "universities",
-    vs: "versus"
+    vs: "versus",
+    yr: "year",
+    yrs: "years"
 };
 
 // these are words too, or somebody's initial. they're only abbreviations when the sentence keeps going right after them
@@ -208,21 +243,26 @@ const MID_SENTENCE_ABBREVIATIONS: Record<string, string> = {
     Ariz: "Arizona",
     Ark: "Arkansas",
     Az: "Arizona",
+    Ca: "California",
+    Cal: "California",
     Co: "Company",
     Colo: "Colorado",
     Conn: "Connecticut",
     Decl: "Declaration",
     Dem: "Democratic",
+    Dict: "Dictionary",
     Fla: "Florida",
     Found: "Foundation",
     Ga: "Georgia",
     Gen: "General",
+    Ger: "German",
     Gov: "Governor",
     Ill: "Illinois",
     Ind: "Indiana",
     Kan: "Kansas",
     Ky: "Kentucky",
     La: "Louisiana",
+    Lt: "Lieutenant",
     Mass: "Massachusetts",
     Md: "Maryland",
     Mich: "Michigan",
@@ -230,35 +270,48 @@ const MID_SENTENCE_ABBREVIATIONS: Record<string, string> = {
     Miss: "Mississippi",
     Mo: "Missouri",
     Mont: "Montana",
+    Mts: "Mountains",
+    Neb: "Nebraska",
     Nebr: "Nebraska",
     Nev: "Nevada",
     Okla: "Oklahoma",
     Op: "Opus",
     Ore: "Oregon",
+    Pa: "Pennsylvania",
     Penn: "Pennsylvania",
     Pres: "President",
     Reps: "Representatives",
+    Sat: "Saturday",
     Sec: "Secretary",
+    Soc: "Society",
     Tech: "Technology",
     Tenn: "Tennessee",
     Tex: "Texas",
     Va: "Virginia",
+    Vt: "Vermont",
     Wash: "Washington",
     Wis: "Wisconsin",
+    admin: "administration",
+    apt: "apartment",
     bros: "brothers",
     co: "company",
     cos: "companies",
     esp: "especially",
+    exec: "executive",
+    fed: "federal",
     gen: "general",
     gov: "governor",
+    mag: "magazine",
     op: "opus",
     org: "organization",
     pop: "population",
     pres: "president",
+    prof: "professor",
     reg: "regular",
     rep: "representative",
     sec: "secretary",
-    sen: "senator"
+    sen: "senator",
+    temp: "temperature"
 };
 
 // clues are full of abbreviations that voices would read letter by letter, or not at all
@@ -292,12 +345,25 @@ function expandAbbreviations(text: string) {
     expand(/\bpres\. (?=campaign|candidate|debate|election|hopeful|library|nominee|primary|race|term)/g, () => "presidential ");
 
     // "a 50-ft. cliff" is a 50 foot cliff
-    expand(/(\d)-(ft|lb|mi|oz|yr|min|sec|hr)\. ?(?=[a-z])/g, (digit = "", unit = "") => {
+    expand(/(\d)-(ft|gal|lb|mi|oz|yd|yr|min|sec|hr)\. ?(?=[a-z])/g, (digit = "", unit = "") => {
         const words = UNIT_ABBREVIATIONS[unit] ?? unit;
         return `${digit} ${unit === "ft" ? "foot" : words.replace(/s$/, "")} `;
     });
 
     expand(/\bPt\. (?=\d|[IVX]+\b)/g, () => "Part ");
+    expand(/\bEng\.(?=,| &)/g, () => "England");
+    expand(/\bEng\. (?=[a-z])/g, () => "English ");
+    expand(/(?<=West )Pt\./g, () => "Point");
+    expand(/(?<=People's )Rep\. (?=of)/g, () => "Republic ");
+    expand(/\bSo\. (?=Hemis|Calif|Carolina|Dakota|Africa|Korea)/g, () => "South ");
+
+    // "Vol. 2", "Nos. 5 & 6", and "no. of people"
+    expand(/\bvol\. (?=\d|[IVX]+\b)/gi, () => "volume ");
+    expand(/\bnos\. (?=\d)/gi, () => "numbers ");
+    expand(/\bno\. (?=of\b)/gi, () => "number ");
+    expand(/\bpgs?\. (?=\d)/gi, () => "page ");
+    expand(/\bPop\. (?=\d)/g, () => "Population ");
+    expand(/\best\. (?=(?:in )?[12]\d{3}\b(?!,))/gi, () => "established ");
     expand(/\b(Mar|Apr|Jun|Jul)\. (?=\d)/g, (month = "") => `${{ Mar: "March", Apr: "April", Jun: "June", Jul: "July" }[month]} `);
     expand(/(?<=\w) v\. (?=[A-Zt])/g, () => " versus ");
 
@@ -306,7 +372,7 @@ function expandAbbreviations(text: string) {
         new RegExp(`(\\d)[ -]?${getPattern(UNIT_ABBREVIATIONS)}`, "gi"),
         (digit = "", word = "") => `${digit} ${UNIT_ABBREVIATIONS[word.toLowerCase()] ?? word}`
     );
-    expand(/\b(square) mi\./g, (square = "") => `${square} miles`);
+    expand(/\b(square|sq\.) (mi|ft)\./g, (_, unit = "") => `square ${unit === "mi" ? "miles" : "feet"}`);
     expand(new RegExp(`(?<![\\w.])${getPattern(SPOKEN_ABBREVIATIONS)}`, "g"), (word = "") => SPOKEN_ABBREVIATIONS[word] ?? word);
     expand(
         new RegExp(`(?<![\\w.'-])${getPattern(MID_SENTENCE_ABBREVIATIONS)}(?=[,;)]| [a-z\\d&(])(?! \\d+:)`, "g"),

@@ -32,74 +32,149 @@ const ORDINALS = [
 
 // numerals after these names are spoken as ordinals: "Henry VIII" is "Henry the eighth", but "Rocky IV" is "Rocky 4"
 const REGNAL_NAMES = new Set([
+    "abdulhamid",
+    "abdullah",
     "adrian",
+    "afonso",
+    "alaric",
     "albert",
     "alexander",
+    "alexandre",
+    "alexius",
     "alfonso",
+    "alphonso",
     "amenhotep",
+    "antiochus",
+    "artaxerxes",
+    "baldwin",
+    "baudouin",
+    "bayezid",
     "benedict",
+    "berenice",
+    "boleslaw",
     "boniface",
+    "calixtus",
+    "callixtus",
+    "canute",
+    "carl",
+    "carloman",
     "carlos",
+    "casimir",
     "catherine",
     "charles",
     "christian",
     "clement",
     "cleopatra",
+    "clovis",
     "constantine",
+    "cosimo",
     "darius",
     "edward",
     "elizabeth",
     "emmanuel",
+    "felipe",
     "ferdinand",
     "francis",
     "frederick",
+    "fuad",
     "george",
     "gregory",
     "gustav",
+    "gustavus",
     "haakon",
     "harald",
+    "harold",
+    "hassan",
+    "henri",
     "henry",
     "innocent",
+    "isabella",
     "ivan",
     "james",
     "john",
+    "josef",
+    "joseph",
     "julius",
+    "justinian",
     "leo",
     "leopold",
+    "letsie",
     "louis",
+    "ludwig",
+    "manuel",
     "margrethe",
     "mary",
     "maximilian",
     "mehmed",
+    "menelik",
+    "mithridates",
+    "mohammed",
+    "montezuma",
+    "moshoeshoe",
+    "mswati",
+    "muhammad",
     "murad",
+    "musa",
     "napoleon",
+    "nebuchadnezzar",
+    "nicephorus",
     "nicholas",
+    "olaf",
     "olav",
+    "osman",
     "otto",
     "paul",
+    "pedro",
+    "pepin",
     "peter",
     "philip",
+    "pippin",
     "pius",
     "ptolemy",
+    "rainier",
+    "rama",
     "ramesses",
     "ramses",
     "richard",
     "robert",
     "rudolf",
+    "sancho",
     "selim",
+    "sergius",
     "seti",
+    "sigismund",
+    "simeon",
     "sixtus",
+    "sobhuza",
+    "stanislaus",
+    "stanislaw",
+    "stephen",
     "suleiman",
+    "sylvester",
+    "theodosius",
     "thutmose",
+    "tigranes",
+    "tupou",
     "umberto",
     "urban",
+    "valdemar",
+    "valentinian",
+    "vladimir",
     "wilhelm",
     "william",
-    "xerxes"
+    "wladyslaw",
+    "xerxes",
+    "yaroslav",
+    "zog"
 ]);
 
 // a single letter is only treated as a numeral after a regnal name or one of these: we don't want to mangle "Malcolm X" or "Vitamin C"
-const NUMBERED_WORDS = new Set(["act", "book", "chapter", "class", "episode", "mark", "part", "phase", "stage", "title", "type", "volume", "war"]);
+const NUMBERED_WORDS = new Set(
+    (
+        "act annapurna apollo article book bowl chapter class division episode explorer mark part phase rocky saturn scene section sputnik stage title type " +
+        "vanguard viking volume voyager vostok war"
+    ).split(" ")
+);
 
 const ROMAN_DIGITS: Record<string, number> = { I: 1, V: 5, X: 10, L: 50 };
 
@@ -265,6 +340,11 @@ function speakRomanNumerals(text: string) {
             return match;
         }
 
+        // nobody has been the 50th, but the Super Bowl has
+        if (numeral === "L" && lowerWord !== "bowl") {
+            return match;
+        }
+
         // "AN IV DRIP"
         if (["a", "an", "the", "by"].includes(lowerWord)) {
             return match;
@@ -287,6 +367,63 @@ function speakLowercaseRomanNumerals(text: string) {
         const value = parseRomanNumeral(numeral.toUpperCase());
         return isRegnal && ORDINALS[value] ? `${word} the ${ORDINALS[value]}` : `${word} ${value}`;
     });
+}
+
+const FRACTION_DENOMINATORS: Record<string, string> = {
+    "5": "fifths",
+    "6": "sixths",
+    "9": "ninths",
+    "10": "tenths",
+    "12": "twelfths",
+    "16": "sixteenths",
+    "32": "thirty seconds",
+    "64": "sixty fourths",
+    "100": "hundredths"
+};
+
+function getOrdinalSuffix(number: string) {
+    return /1[123]$/.test(number) ? "th" : ({ "1": "st", "2": "nd", "3": "rd" }[number.at(-1) ?? ""] ?? "th");
+}
+
+// "1/100" -> "1 100th", and "3/5" -> "3 fifths". anything that isn't obviously a fraction is left alone, like "9/11" and "24/7"
+function speakFractions(text: string) {
+    text = text.replace(/\b(\d{1,2})\/([48])(?= time\b)/g, "$1 $2");
+
+    // "5 1/2" -> "5 and one half"
+    text = text.replace(/(?<![\d/])(\d+ )?([1-7]\/[2348])(?![\d/])/g, (match, whole: string | undefined, fraction: string) => {
+        const spokenFraction = FRACTIONS[fraction];
+        return spokenFraction ? (whole ? `${whole}and ${spokenFraction}` : spokenFraction) : match;
+    });
+
+    return text.replace(
+        /(?<![\d/.,])(\d+ )?(\d{1,2})\/(\d{1,3}(?:,\d{3})+|\d+)(?:st|nd|rd|th)?(?![\d/]|[,.]\d)/g,
+        (match, whole = "", numerator: string, denominator: string) => {
+            const isOne = numerator === "1" && !["1", "11"].includes(denominator);
+            const plural = parseInt(numerator, 10) < parseInt(denominator, 10) ? FRACTION_DENOMINATORS[denominator] : undefined;
+
+            if (!isOne && !plural) {
+                return match;
+            }
+
+            return `${whole ? `${whole}and ` : ""}${numerator} ${isOne ? `${denominator}${getOrdinalSuffix(denominator)}` : plural}`;
+        }
+    );
+}
+
+// the voice always says "dollars" at the end: "a $5 bill" would be a "five dollars bill", and "$100-a-day" would be "one hundred a day dollars"
+function speakPrices(text: string) {
+    text = text.replace(/(\$[\d,.]*\d)-(?=(?:million|billion|trillion)\b)/g, "$1 ");
+    text = text.replace(/(\$[\d,.]*\d(?: (?:million|billion|trillion))?)-(an?|per)-(?=[a-z])/g, "$1 $2 ");
+
+    return text.replace(
+        /\b(an?|the|this|that|his|her|their|its|another|first|1st)( |-)\$(\d[\d,]*|\d+\.\d+(?= [mbt]r?illion))((?: (?:million|billion|trillion))?)[ -](?!(?:an?|after|and|are|as|at|by|each|every|for|found|from|had|has|he|if|in|into|is|it|less|more|of|off|on|or|over|paid|per|plus|raised|she|so|spent|stolen|that|the|they|to|was|were|when|which|who|with|won|worth|would|you|million|billion|trillion)\b)(?=[a-z])/gi,
+        (_, word: string, space: string, amount: string, scale: string) => `${word}${space}${amount}${scale} dollar `
+    );
+}
+
+// "CO2" and "UB40" aren't words, but "RAV4" is
+function speakInitialsWithNumbers(text: string) {
+    return text.replace(/(?<![A-Za-z.])(?!(?:CAT|FOX|MAX|PAC|RAV)\d)(?=[A-Z]*[AEIOU])([A-Z]{2,3})(?=\d)/g, letters => Array.from(letters).join("."));
 }
 
 function speakInitials(text: string) {
@@ -319,6 +456,12 @@ export function formatLocalVoiceText(text: string) {
     text = text.replace(NAME_PATTERN, name => NAMES[name] ?? name);
     text = text.replace(/\*/g, "");
     text = text.replace(/\baka\b/gi, "A.K.A");
+
+    // the voice doesn't know that this is an abbreviation once "Mr" has been replaced with its phonemes, so it would stop there like it's the end of a sentence
+    text = text.replace(/\b(Mrs?)\. /g, "$1 ");
+
+    text = text.replace(/\bw\/o(?:ut)?\b ?/g, "without ");
+    text = text.replace(/\bw\/ ?(?=[\w"'$])/g, "with ");
 
     // sounds that people make
     text = text.replace(/\bs+h{2,}\b/gi, "shush");
@@ -376,11 +519,17 @@ export function formatLocalVoiceText(text: string) {
     // everything else is a bible verse or a finish time: "Genesis 1:3" -> "Genesis 1 3"
     text = text.replace(/(\d):(?=\d)/g, "$1 ");
 
-    // "5 1/2" -> "5 and one half"
-    text = text.replace(/(?<![\d/])(\d+ )?([1-7]\/[2348])(?![\d/])/g, (match, whole: string | undefined, fraction: string) => {
-        const spokenFraction = FRACTIONS[fraction];
-        return spokenFraction ? (whole ? `${whole}and ${spokenFraction}` : spokenFraction) : match;
-    });
+    text = speakFractions(text);
+    text = speakPrices(text);
+
+    // "4x4", and "the class of '05"
+    text = text.replace(/(?<=\b\d+)x(?=\d+\b)/g, " by ");
+    text = text.replace(/(?<![\w])'0([1-9])\b/g, "oh $1");
+    text = text.replace(/(?<![\d,.-])\b007\b(?!-)/g, "double oh 7");
+
+    // the emergency number, unless it's the car
+    const isCar = /\b(?:porsche|carrera|speedster|spyder|\w*maker)\b/i.test(text);
+    text = text.replace(/(?<!\b(?:in|by|of|to|year|since|until|about|around|circa|a\.d\.) |[\d$,.-])\b911\b(?![\d,.-]?\d| [ab]\.)/gi, isCar ? "9 11" : "9 1 1");
 
     // "1914-1918" -> "1914 to 1918", but leave things that aren't a pair of numbers alone, like phone numbers
     text = text.replace(/(?<![\d-])(\d{1,4})-(\d{1,4})(?![\d-])/g, "$1 to $2");
@@ -389,8 +538,12 @@ export function formatLocalVoiceText(text: string) {
     text = text.replace(/ ?=+ ?/g, " equals ");
 
     // this has to be after the units, so that they're already words
+    text = speakInitialsWithNumbers(text);
     text = speakInitials(text);
 
-    // except for this, because nothing else should touch the phonemes
-    return speakPronunciations(text);
+    // except for these, because nothing else should touch the phonemes
+    text = speakPronunciations(text);
+
+    // "A&E" isn't "a and E"
+    return text.replace(/(?<![\w.'&])A ?& ?(?=[A-Z]\b)/g, "ˈA & ");
 }

@@ -319,7 +319,11 @@ export const STATES_AND_COUNTRIES = new Set(
     louisiana,maine,maryland,massachusetts,michigan,minnesota,mississippi,missouri,montana,nebraska,nevada,new hampshire,new jersey,new mexico,
     new york,north carolina,north dakota,ohio,oklahoma,oregon,pennsylvania,rhode island,south carolina,south dakota,tennessee,texas,utah,vermont,
     virginia,washington,west virginia,wisconsin,wyoming,australia,austria,belgium,brazil,canada,china,egypt,england,france,germany,greece,india,
-    ireland,israel,italy,japan,mexico,ontario,poland,quebec,russia,scotland,spain,sweden,switzerland,turkey,wales`.split(/,\s*/)
+    ireland,israel,italy,japan,mexico,ontario,poland,quebec,russia,scotland,spain,sweden,switzerland,turkey,wales,afghanistan,alberta,argentina,
+    bolivia,british columbia,chile,colombia,croatia,cuba,czech republic,denmark,ecuador,ethiopia,finland,hungary,iceland,indonesia,iran,iraq,kenya,
+    lebanon,liberia,malaysia,manitoba,morocco,nepal,netherlands,new zealand,nicaragua,nigeria,north korea,northern ireland,norway,nova scotia,pakistan,
+    paraguay,peru,philippines,portugal,puerto rico,romania,saudi arabia,south africa,south korea,sudan,syria,thailand,ukraine,uruguay,venezuela,
+    vietnam`.split(/,\s*/)
 );
 
 // there's more than one of these, so the name of the city isn't enough
@@ -343,47 +347,74 @@ export const MONONYMS = toSet(`
     moby napoleon nefertiti oprah pele plato pocahontas raphael rembrandt rihanna sacagawea shakira socrates tutankhamun voltaire
 `);
 
+// everything that people write after (or before) a number. the first one is how they're written in most answers
+export const UNITS = [
+    "percent % pct",
+    "dollars $ dollar bucks buck",
+    "cents cent ¢",
+    "feet ft foot",
+    "inches in inch",
+    "yards yds yd yard",
+    "miles mi mile",
+    "miles_per_hour mph miles_an_hour",
+    "pounds lbs lb pound",
+    "ounces oz ounce",
+    "degrees degree deg",
+    "seconds sec secs second",
+    "minutes min mins minute",
+    "hours hrs hr hour",
+    "years yrs yr year"
+].map(names => names.split(" ").map(name => name.replaceAll("_", " ")));
+
+// "Truth or Dare" isn't a choice between two answers, unlike "Kenya or Tanzania"
+export const EXPRESSION_WORDS =
+    /\b(?:not?|never|it|die|dare|daredevil|death|alive|dead|treat|trick|consequences|nothing|deal|fight|liberty|high water|crispy|plastic|wrong|worse|swim|crook|nay|highway|poor|briefs|tails|egg|stick|rain|leave|lose|lender|glenda)\b/i;
+
 // if an answer starts with one of these, it's probably a person
 export const FIRST_NAMES = toSet(`
-    aaron abel abigail abner abraham adam adlai adolf adolph adrien agatha akira al alan alben albert alberto aldous alec aleksandr
-    alessandro alex alexander alexandre alf alfred alice alison allan allen alvin amanda ambrose amelia amerigo amy anais anders andre
-    andrei andres andrew andy angela angelina ann anna anne annie annika ansel anthony antoine anton antonin antonio anwar aretha arianna
-    aristotle arnold art arthur audrey auguste augusto ayn babe barack barbara barry beatrix bela ben benazir benedict benito benjamin benny
-    bernard bernardo bernie bessie beth betsy bette betty beverly bill billie billy blaise blake bob bobby bonnie booker boris brad bram
-    bret brett brian bruce bruno buckminster bud buddy bugsy burt buzz byron calvin cameron camille candace carl carol carolus carrie
-    carroll carson cary casey catherine cecil cesar charles charlie charlotte che chester chris christian christina christopher chuck cindy
-    clara clarence clark claude claudia clement clifford clint clyde coco colin colleen colson conan condoleezza constantin corazon cordell
-    cormac cornelius cyrus dag dale dalton dan dana daniel danielle danny darius darryl daryl dashiell dave david davy dean debbie demi
-    dennis denzel derek desmond dewitt dian diana diane dianne dick diego dizzy dmitri dolly don donald doris dorothy doug douglas drew duke
-    dwight dylan ebenezer ed eddie edgar edith edmond edmund edna edouard edvard edward edwin eero elaine elbridge eleanor elena eli elias
-    elie eliot elisha elizabeth ella ellen elton emile emiliano emily emma enrico eric erica erich erik erle erma ernest ernesto ernst erwin
-    ethan ethel eugene eva evelyn everett ezra federico felix ferdinand fernando fidel florence frances francis francisco francois frank
-    frankie franklin franz fred freddie frederic frederick frida friedrich fulgencio fyodor gabriel gabrielle gail gamal garry gary gene
-    geoffrey georg george georges gerald geraldine gerard gerardus gertrude giacomo gian gianni gilbert gioacchino gioachino giorgio
-    giovanni giuseppe gloria golda gordon grace graham greg gregg gregor greta gretchen grover guglielmo gustav gustave gutzon guy gwen
-    haile hakeem halle hank hannibal hans harold harper harriet harrison harry harvey hector heinrich helen helmut henri henrik henry
-    herbert hercule herman hermann hernando hideki hieronymus hilary hillary homer honore horace horatio hosni howard hubert huey hugh hugo
-    humphrey ian ida igor immanuel indira ingmar ingrid irving isaac isabel isak itzhak ivan izaak jack jackie jacob jacqueline jacques jake
-    james jamie jan jane janet janis jason jasper jawaharlal jay jean jeane jeff jeffrey jennifer jeremy jerry jesse jessica jhumpa jim jimi
-    jimmy joan joe joel johann johannes john johnny jomo jon jonas jonathan jose joseph josephine joyce juan judith judy jules julia julian
-    julie juliette julius justin kamala karl kate katharine katherine kathryn kathy katie keith kelly kemal ken kenneth kenny kevin kiefer
-    kim kit kobe kofi konrad konstantin kristen kurt lance langston larry laura lauren laurence lech lee leif leland lena leo leon leona
-    leonard leonardo leonid leopold les leslie levi lewis lillian linda lindsey linus lionel lisa lizzie lloyd lorenz lorraine lou louis
-    louisa louise luciano lucille lucy ludwig luther lyndon madeleine mae mahatma malcolm manuel mao marc marcel marco marcus margaret
-    margot maria marie marilyn mario marion mark marlon marshall martha martin marvin mary mathew matt matthew maurice max maya medgar
-    meghan mel melvil menachem meriwether meryl michael michelle mickey miguel mike mikhail miles millard milton mitch mitt mohandas molly
-    morgan moses moshe muammar muhammad nancy naomi nat natalie nathan nathanael nathaniel neil nellie nelson neville niccolo nicholas nick
-    nicolas nicolaus nicole niels nikita nikola noah noel norman octavia octavio ogden oliver olivia omar orrin orson orville oscar oskar
-    otto paavo pablo pat patricia patrick patsy patti paul paula pearl pedro peggy percy pete peter phil philip pierre piet pieter placido
-    pontius pyotr rabbie rachel rafael rainer ralph randy raoul ray raymond reese rene renee richard rick ringo rita roald rob robbie robert
-    roberto robin rocky rod rodney roger roland ron ronald rosa rosalind rosalynn ross roy ruby rudolf rudolph rudy rudyard rupert russ
-    russell ruth rutherford ryan saddam sally salman salvador sam samuel sandra sarah saul scarlett scott sean sebastian serena sergei
-    sergey sergio seth sharon sheryl shirley sidney sigmund simon simone sinclair sofia solomon somerset sonia sophia spencer spike spiro
-    stan stanley stephen stephenie steve steven stevie stieg stonewall strom sue sully susan suzanne sylvia tammy taylor ted tennessee
-    tenzing teresa terry theodore thomas thornton thurgood tiger tim timothy tina tom tommy toni tony truman ty tycho ulysses umberto upton
-    ursula usain valentina vanessa vasco venus victor victoria vidkun vijay vince vincent vincente virgil virginia vitus vladimir wallis
-    walt walter warren washington wayne wendy wilhelm will willa william willie willy wilt winnie winslow winston wolfgang woodrow woody
-    wyatt yakov yasser yitzhak yoko yuri zachary zane zebulon zora
+    aaron abe abel abigail abner abraham adam adlai adolf adolph adrien agatha akira al alan alben albert alberto aldous alec aleksandr
+    alessandro alex alexander alexandre alexis alf alfred alice alison allan allen alvin amanda ambrose amelia amerigo amy anais anders andre
+    andrea andrei andres andrew andy angela angelina anita ann anna anne annie annika ansel anthony antoine anton antonin antonio anwar archie
+    aretha arianna aristotle arnold art arthur ashley audrey auguste augusto augustus ayn babe barack barbara barney barry beatrix bela ben
+    benazir benedict benito benjamin benny bernard bernardo bernie bert bessie beth betsy bette betty beverly bill billie billy blaise blake bob
+    bobby bonnie booker boris brad bram brandon bret brett brian bruce bruno bryan buckminster bud buddy bugsy burt buster buzz byron calvin
+    cameron camille candace carl carlos carly carmen carol carolus carrie carroll carson cary casey catherine cecil cesar charles charlie
+    charlotte che chelsea cheryl chester chris christian christina christine christopher chuck cindy claire clara clarence clark claude claudia
+    clement clifford clint clive clyde coco colin colleen colson conan condoleezza connie conrad constantin corazon cordell cormac cornelius
+    craig curt cyrus dag dale dalton dan dana daniel danielle danny darius darryl daryl dashiell dave david davy dean debbie deborah demi dennis
+    denzel derek desmond dewitt dian diana diane dianne dick diego dirk dizzy dmitri dolly dominique don donald donna doris dorothy doug douglas
+    drew duke duncan dwight dylan ebenezer ed eddie edgar edith edmond edmund edna edouard edvard edward edwin eero elaine elbridge eleanor
+    elena eli elias elie eliot elisha eliza elizabeth ella ellen elton emile emiliano emily emma emmett enrico eric erica erich erik erin erle
+    erma ernest ernesto ernie ernst erwin ethan ethel eugene eva evan evelyn everett ezra fannie fanny federico felix ferdinand fernando fidel
+    florence forrest frances francis francisco francois frank frankie franklin franz fred freddie freddy frederic frederick frida friedrich
+    fulgencio fyodor gabby gabriel gabrielle gail gamal garry gary gene geoffrey georg george georges gerald geraldine gerard gerardus gerry
+    gertrude giacomo gian gianni gilbert gioacchino gioachino giorgio giovanni giuseppe glen glenn gloria golda gordon grace graham greg gregg
+    gregor gregory greta gretchen grover guglielmo gustav gustave gutzon guy gwen haile hakeem hal halle hank hannibal hans harold harper
+    harriet harrison harry harvey hector heinrich helen helmut henri henrik henry herb herbert hercule herman hermann hernando hideki hieronymus
+    hilary hillary homer honore horace horatio hosni howard hubert huey hugh hugo humphrey ian ida igor immanuel indira ingmar ingrid ira irene
+    irving isaac isabel isak itzhak ivan izaak jack jackie jacob jacqueline jacques jake james jamie jan jane janet janis jared jason jasper
+    jawaharlal jay jean jeane jeff jeffrey jenna jennifer jenny jeremy jerome jerry jesse jessica jhumpa jill jim jimi jimmy joan joe joel joey
+    johann johannes john johnny jomo jon jonas jonathan jose josef joseph josephine josh joyce juan judith judy jules julia julian julie
+    juliette julius justin kamala karen karl kate katharine katherine kathryn kathy katie keith kelly kemal ken kenneth kenny kevin kiefer kim
+    kirk kit kobe kofi konrad konstantin kris kristen kristin kurt lance langston larry laura lauren laurence lawrence lech lee leif leland lena
+    leo leon leona leonard leonardo leonid leopold les leslie lester levi lew lewis lillian linda lindsey linus lionel lisa liv liz lizzie lloyd
+    lorenz loretta lorraine lou louis louisa louise luciano lucille lucy ludwig luke luther lyndon madeleine mae maggie mahatma malcolm manuel
+    mao marc marcel marco marcus margaret margot maria marie marilyn mario marion marjorie mark marlon marshall martha martin marty marvin mary
+    mathew matt matthew maureen maurice max maya medgar meg meghan mel melissa melvil melvin menachem meredith meriwether meryl mia michael
+    michelle mickey miguel mike mikhail miles millard milton minnie miranda mitch mitt mohandas molly morgan moses moshe muammar muhammad nancy
+    naomi nat natalie nathan nathanael nathaniel neil nellie nelson neville niccolo nicholas nick nicolas nicolaus nicole niels nikita nikki
+    nikola noah noel nora norm norma norman octavia octavio ogden oliver olivia omar orrin orson orville oscar oskar otto owen paavo pablo pam
+    pat patricia patrick patsy patti patty paul paula pearl pedro peggy percy perry pete peter phil philip phoebe phyllis pierre piet pieter
+    placido pontius pyotr rabbie rachel rafael rainer ralph randy raoul ray raymond reese reggie rene renee richard richie rick ricky ringo rita
+    roald rob robbie robert roberto robin rocky rod rodney roger roland ron ronald ronnie rosa rosalind rosalynn rosemary ross roy ruby rudolf
+    rudolph rudy rudyard rupert russ russell ruth rutherford ryan saddam sally salman salvador sam samantha sammy samuel sandra sara sarah sasha
+    saul scarlett scott sean sebastian serena sergei sergey sergio seth shannon sharon shawn shelley sheryl shirley sid sidney sigmund simon
+    simone sinclair sofia solomon somerset sonia sophia spencer spike spiro stan stanley stella stephen stephenie steve steven stevie stieg
+    stonewall strom stuart sue sully susan suzanne sylvia tammy taylor ted teddy tennessee tenzing teresa terry theodore thomas thornton
+    thurgood tiger tim timothy tina tom tommy toni tony tracy travis troy truman ty tycho tyler ulysses umberto upton ursula usain valentina
+    valerie vanessa vasco venus veronica victor victoria vidkun vijay vince vincent vincente virgil virginia vitus vladimir wallace wallis wally
+    walt walter warren washington wayne wendy werner wes wilhelm will willa william willie willy wilt winnie winslow winston wolfgang woodrow
+    woody wyatt yakov yasser yitzhak yoko yuri zachary zane zebulon zora
 `);
 
 // each line is one name

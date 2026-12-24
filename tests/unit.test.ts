@@ -110,7 +110,15 @@ test("abbreviations are spoken as words", () => {
         "the U.S. gov. & the gov. of Ohio": "the U.S. government & the governor of Ohio",
         "accounting at Mississippi St., where": "accounting at Mississippi State, where",
         "Marbury v. Madison": "Marbury versus Madison",
-        "50 degrees F. equals": "50 degrees Fahrenheit equals"
+        "50 degrees F. equals": "50 degrees Fahrenheit equals",
+        "Geo. Washington & Wm. Penn": "George Washington & William Penn",
+        "Nos. 5 & 6 in Vol. 2": "numbers 5 & 6 in volume 2",
+        "no. of people per sq. mi.": "number of people per square miles.",
+        "4.6 billion yrs. old": "4.6 billion years old",
+        "this Brit. chemist at West Pt.": "this British chemist at West Point.",
+        "The Morning News, est. 1885": "The Morning News, established 1885",
+        "in Eng., from Middle Eng. words": "in England, from Middle English words",
+        "She was a temp. Then": "She was a temp. Then"
     };
 
     for (const [text, spokenText] of Object.entries(spokenTexts)) {
@@ -134,6 +142,32 @@ test("local voice text is spelled out", () => {
         "Charles I & II": "Charles the first & the second",
         "I'm Henry VIII, I Am": "I'm Henry the eighth, I Am",
         "XX or XY, XL & XXL": "XX or XY, XL & XXL",
+        "Pedro I & Article I": "Pedro the first & Article 1",
+        "a Saturn V at Super Bowl L": "a Saturn 5 at Super Bowl 50",
+        "Louis L'Amour": "Louis L'Amour",
+
+        // a period here would sound like the end of a sentence
+        "This was Mr. Smith's car": "This was mˈɪstəɹ Smith's car",
+        "Mr. & Mrs. Smith": "mˈɪstəɹ & mˈɪsᵻz Smith",
+
+        "a $5 bill": "a 5 dollar bill",
+        "a $1.5 million prize": "a 1.5 million dollar prize",
+        "the $2 million in cash": "the $2 million in cash",
+        "for $5 million": "for $5 million",
+        "$100,000-a-year": "$100,000 a year",
+        "1/100 of it": "1 100th of it",
+        "3/5 of 1 2/5": "3 fifths of 1 and 2 fifths",
+        "9/11, 24/7 & 1/273.16": "9/11, 24/7 & 1/273.16",
+        "in 4/4 time": "in 4 4 time",
+        "CO2, UB40 & a RAV4": "C.O2, U.B40 & a RAV4",
+        "007, not 20,007": "double oh 7, not 20,007",
+        "call 911": "call 9 1 1",
+        "in 911, a Porsche 911": "in 911, a Porsche 9 11",
+        "a 4x4 from '05": "a 4 by 4 from oh 5",
+        "w/this, w/o that": "with this, without that",
+        "A&E and R&B": "ˈA & E and R&B",
+        INXS: "ˌɪnəksˈɛs",
+        "a tear in his eye": "a tear in his eye",
         "King George III & I": "King George the third & I",
         "Malcolm X, Vitamin C and an IV": "Malcolm X, Vitamin C and an IV",
         "Then I left": "Then I left",
@@ -470,6 +504,56 @@ test("numbers, dates and spellings can be written differently", () => {
     });
 
     assertDecisions(TriviaClueDecision.NeedsMoreDetail, { bowling: ["bowl"], swimming: ["swim"], "60 Minutes": ["minutes"] });
+});
+
+test("amounts and times can be written differently", () => {
+    assertDecisions(TriviaClueDecision.Correct, {
+        "10%": ["10 percent", "ten percent", "10"],
+        $10: ["10 dollars", "ten bucks", "10"],
+        "$1.5 million": ["1.5 million dollars", "1500000"],
+        "10 feet": ["10 ft", "10ft", "ten feet"],
+        "100 miles per hour": ["100 mph"],
+        "-40 degrees": ["minus 40", "negative 40 degrees"],
+        "3:00 P.M.": ["3 pm", "3pm", "3 o'clock pm"],
+        "3:00": ["three o'clock", "3"],
+        "5:1": ["5 to 1"],
+        MMI: ["2001"]
+    });
+
+    assertDecisions(TriviaClueDecision.Incorrect, {
+        "10 feet": ["10 inches", "11 ft"],
+        "$1.5 million": ["15 million", "1.5 billion"],
+        "37.9%": ["379"],
+        "3:00 P.M.": ["3 am", "4 pm"],
+        "50 Cent": ["50"],
+        "One Second": ["1"],
+        U2: ["2"]
+    });
+
+    assertDecisions(TriviaClueDecision.NeedsMoreDetail, { "3:00 P.M.": ["3 o'clock"], $10: ["10 percent"] });
+});
+
+test("any of the answers that a clue would accept are enough", () => {
+    assertDecisions(TriviaClueDecision.Correct, {
+        "a guitar (or a fiddle or a trumpet)": ["guitar", "fiddle", "trumpet"],
+        "Benjamin Franklin (or John Adams, John Jay, or Henry Laurens)": ["john jay", "henry laurens"],
+        "a paddock (stockyard or stockade also acceptable)": ["stockyard", "stockade"],
+        "James I (also known as James VI of Scotland)": ["james vi of scotland"],
+        "Kenya or Tanzania": ["kenya", "tanzania"],
+        "a gun or a pistol": ["gun", "pistol"],
+        "E(lectronic) A(rts)": ["electronic arts"],
+        "2 of (Athos, Porthos & Aramis)": ["porthos and aramis"],
+        "(2 of) France, Italy & the UK": ["italy and the uk"],
+        "Ken Griffey, Jr.": ["ken griffey junior", "ken griffey"],
+        "Sir Laurence Olivier": ["laurence olivier"],
+        "to hang by a thread": ["hanging by a thread"],
+        "Riyadh, Saudi Arabia": ["riyadh"],
+        "a TV show": ["tvshow"],
+        X: ["the letter x"]
+    });
+
+    assertDecisions(TriviaClueDecision.NeedsMoreDetail, { "Truth or Dare": ["truth"], "King Arthur": ["arthur"], "Ken Griffey, Jr.": ["ken griffey senior"] });
+    assertDecisions(TriviaClueDecision.Incorrect, { X: ["the letter y"], "the rapist": ["therapist"], "to go up": ["going down"] });
 });
 
 test("places don't need to repeat what the clue already said", () => {

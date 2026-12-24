@@ -117,7 +117,7 @@ sauteed=sɔtˈAd scenario=sənˈɛɹiO secret=sˈikɹət secrets=sˈikɹəts sen
 touche=tuʃˈA triage=tɹˈiɑʒ triumphs=tɹˈIəmfs trois=tɹwˈɑ trousseau=tɹusˈO tuba=tˈubə vibrato=vəbɹˈɑtO vitae=vˈiTI voila=vwɑlˈɑ voted=vˈOTᵻd wallets=wˈɑləts welcomes=wˈɛlkəmz worsted=wˈʊstəd kleine=klˈInə
 overcomes=ˌOvəɹkˈʌmz mic=mˈIk ennui=ɑnwˈi eponymous=əpˈɑnəməs fleur-de-lis=flˌɜɹ_də_lˈi foie_gras=fwˌɑ_ɡɹˈɑ hors_d'oeuvre=ˌɔɹ_dˈɜɹv hors_d'oeuvres=ˌɔɹ_dˈɜɹvz cul-de-sac=kˌʌl_də_sˈæk tortoise=tˈɔɹTəs
 narwhal=nˈɑɹwᵊl nitrous=nˈItɹəs mezzo=mˈɛtsO umlaut=ˈʊmlWt voltaic=vOltˈAɪk joie_de_vivre=ʒwˌɑ_də_vˈivɹə nepo=nˈɛpO palazzo=pəlˈɑtsO parkour=pɑɹkˈʊɹ satyr=sˈATəɹ seppuku=səpˈuku theremin=θˈɛɹəmˌɪn agar=ˈAɡəɹ
-mr=mˈɪstəɹ mrs=mˈɪsᵻz mp3=ˌɛm_pˌi_θɹˈi Kerry=kˈɛɹi McAfee=mˈækəfˌi McElroy=mˈækəlɹˌY McEnroe=mˈækənɹˌO McEntire=mˈækəntˌIəɹ McGee=məɡˈi McInerney=mˌækənˈɜɹni McIntosh=mˈækəntˌɑʃ McIntyre=mˈækəntˌIəɹ
+brulee=bɹulˈA creme=kɹˈɛm INXS=ˌɪnəksˈɛs mr=mˈɪstəɹ mrs=mˈɪsᵻz mp3=ˌɛm_pˌi_θɹˈi Kerry=kˈɛɹi McAfee=mˈækəfˌi McElroy=mˈækəlɹˌY McEnroe=mˈækənɹˌO McEntire=mˈækəntˌIəɹ McGee=məɡˈi McInerney=mˌækənˈɜɹni McIntosh=mˈækəntˌɑʃ McIntyre=mˈækəntˌIəɹ
 ABBA=ˈæbə Abrams=ˈAbɹəmz Alanis=əlˈænəs Alvarez=ˈælvəɹˌɛz Apaches=əpˈæʧiz Aquino=əkˈinO Bacharach=bˈækəɹˌæk Bluey=blˈui Bolivar=bˈɑləvɑɹ Braugher=bɹˈWəɹ Cowher=kˈWəɹ Cthulhu=kəθˈulu D'Amato=dəmˈɑTO
 D'Artagnan=dɑɹtˈænjən Deckard=dˈɛkəɹd Disraeli=dɪzɹˈAli Dos_Equis=dˌOs_ˈɛkɪs Dos_Passos=dˌOs_pˈæsOs Dunham=dˈʌnəm Duran=dəɹˈæn Emilio=əmˈiliˌO Espanol=ˌɛspənjˈOl Gian=ʤˈɑn Grantham=ɡɹˈænθəm Guerre=ɡˈɛɹ
 Guiteau=ɡətˈO Hauptmann=hˈWptmən Jakob=jˈɑkəb Jonze=ʤˈOnz Josephus=ʤOsˈifəs Karan=kˈɛɹən Kung=kˈʌŋ Kwame=kwˈɑmA Lech=lˈɛk Les=lˈɛs Lorelei=lˈɔɹəlˌI Lyons=lˈIənz MacMurray=məkmˈɜɹi Maddow=mˈædO
@@ -205,7 +205,7 @@ const HOMOGRAPHS: [RegExp, string][] = [
     [/\bwound(?= (?:up|down|tight|tightly|around|through|its way|his way|her way)\b)/gi, "wˈWnd"],
 
     [
-        /\btear(?= (?:down|up|apart|off|into|open|away|out|it|them|this|through|your|in (?:your|the|a|his|her))\b)|(?<=\b(?:wear (?:and|&)|labrum|muscle|ligament|acl|meniscus|cuff) )tear\b/gi,
+        /\btear(?= (?:down|up|apart|off|into|open|away|out|it|them|this|through|your|in (?:your|the|a|his|her)(?! eyes?\b))\b)|(?<=\b(?:wear (?:and|&)|labrum|muscle|ligament|acl|meniscus|cuff) )tear\b/gi,
         "tˈɛɹ"
     ],
     [/\btears(?= (?:up|down|apart|off|into|open|through|it)\b)/gi, "tˈɛɹz"],
