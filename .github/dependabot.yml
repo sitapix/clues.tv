@@ -1,0 +1,12 @@
+version: 2
+updates:
+    # our workflows use exact versions of these, so this is how they get updated
+    - package-ecosystem: github-actions
+      directory: /
+      schedule:
+          interval: monthly
+      cooldown:
+          default-days: 7
+      groups:
+          actions:
+              patterns: ["*"]

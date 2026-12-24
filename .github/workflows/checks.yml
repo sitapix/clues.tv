@@ -1,0 +1,53 @@
+name: Checks
+
+on:
+    pull_request:
+    # staging and releases have to pass these too
+    workflow_call:
+
+permissions: {}
+
+concurrency:
+    group: checks-${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+    CF_SEND_TELEMETRY: "false"
+
+jobs:
+    lint:
+        name: Lint and types
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        permissions:
+            contents: read
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: 24
+            - run: npm ci
+            - run: npm run lint
+            - run: npm run typecheck
+            - name: Build the site
+              run: npm --prefix client run build:worker
+            - name: Check that it could be deployed
+              run: npx cf deploy --dry-run
+
+    test:
+        name: Tests
+        runs-on: ubuntu-latest
+        timeout-minutes: 15
+        permissions:
+            contents: read
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: 24
+            - run: npm ci
+            - run: npm test

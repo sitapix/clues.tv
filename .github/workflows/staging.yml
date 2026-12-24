@@ -1,0 +1,46 @@
+name: Staging
+
+# whatever is on main is also on the test site
+on:
+    push:
+        branches: [main]
+
+permissions: {}
+
+concurrency:
+    group: staging
+    cancel-in-progress: false
+
+env:
+    CF_SEND_TELEMETRY: "false"
+
+jobs:
+    checks:
+        permissions:
+            contents: read
+        uses: ./.github/workflows/checks.yml
+
+    deploy:
+        name: Update the test site
+        needs: checks
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        environment: staging
+        permissions:
+            contents: read
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: 24
+                  package-manager-cache: false
+            - run: npm ci
+            - run: npm --prefix client run build:worker
+            - run: npx cf build --mode test
+            # this is the only step that can see the token
+            - run: npx cf deploy --prebuilt --tag "${GITHUB_SHA::7}"
+              env:
+                  CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+                  CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
