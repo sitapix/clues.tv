@@ -71,8 +71,7 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
 }
 
 /* these are on top of the background instead of a panel */
-#lobby-footer,
-#lobby-join-instead {
+#lobby-footer {
     --focus-ring: white;
 }
 
@@ -298,7 +297,7 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
 }
 
 #host-buttons:not(.in-lobby) button:not(:focus-visible) {
-    opacity: 0.5;
+    opacity: 0.65;
 }
 
 @media (hover: hover) and (pointer: fine) {

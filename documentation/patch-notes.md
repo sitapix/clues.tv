@@ -9,6 +9,11 @@
 - There's a new logo and icon
 - There's new music in the menu, and while everyone answers the final clue
 
+### A home page
+- On a computer or a TV, you now choose whether to host, join, watch or play solo. Opening the page doesn't start a game anymore
+- Changed your mind? You can go back from the lobby
+- You can choose which years the clues come from in a solo game, and in a game without a TV
+
 ---
 
 ### Play with friends without a TV

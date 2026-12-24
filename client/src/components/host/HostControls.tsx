@@ -13,7 +13,7 @@ import {
     Text
 } from "@chakra-ui/react";
 import { TriviaGameSettings } from "clues-shared";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 
 const SLIDER_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"]);
 
@@ -85,10 +85,25 @@ interface ClueYearSliderProps {
 export function ClueYearSlider({ minClueYear, maxClueYear, isDisabled = false, onChangeEnd }: ClueYearSliderProps) {
     // a new set of categories gets picked every time this changes, so wait until they let go
     const [years, setYears] = useState([minClueYear, maxClueYear]);
+    const isChangingRef = useRef(false);
 
     useEffect(() => {
         setYears([minClueYear, maxClueYear]);
     }, [minClueYear, maxClueYear]);
+
+    const handleChange = (newYears: number[]) => {
+        isChangingRef.current = true;
+        setYears(newYears);
+    };
+
+    // once someone has used their keyboard, chakra also calls this whenever the years change for any other reason, like choosing a
+    // preset. passing those on would put the old years back, over and over
+    const handleChangeEnd = ([newMinClueYear = minClueYear, newMaxClueYear = maxClueYear]: number[]) => {
+        if (isChangingRef.current) {
+            isChangingRef.current = false;
+            onChangeEnd(newMinClueYear, newMaxClueYear);
+        }
+    };
 
     return (
         <Box className={"setting"}>
@@ -103,8 +118,8 @@ export function ClueYearSlider({ minClueYear, maxClueYear, isDisabled = false, o
                 min={TriviaGameSettings.MIN_CLUE_YEAR}
                 max={TriviaGameSettings.MAX_CLUE_YEAR}
                 isDisabled={isDisabled}
-                onChange={setYears}
-                onChangeEnd={([newMinClueYear = minClueYear, newMaxClueYear = maxClueYear]) => onChangeEnd(newMinClueYear, newMaxClueYear)}
+                onChange={handleChange}
+                onChangeEnd={handleChangeEnd}
             >
                 <RangeSliderTrack>
                     <RangeSliderFilledTrack />

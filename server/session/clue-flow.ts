@@ -39,6 +39,12 @@ const EMPTY_RESPONSE_WINDOW_DURATION_MS = 4000;
 
 export type JudgeResponse = (clue: TriviaClue, response: string, responder: Player) => Promise<TriviaClueDecision>;
 
+// a decision that's been made, but that nobody's heard about yet
+export interface PendingRuling {
+    responder: Player;
+    decision: TriviaClueDecision;
+}
+
 // a response to the final clue. its decision might not be here yet
 interface FinalResponse {
     responder: Player;
@@ -51,6 +57,12 @@ interface FinalResponse {
 export class ClueFlow {
     // whoever wins the current tossup, once we know who that is
     private tossup: Promise<SocketID | undefined> | undefined;
+
+    // every final response is decided before the first one is revealed
+    pendingRulings: PendingRuling[] = [];
+
+    // called right before everyone sees the correct answer. from here on, this clue can't be played again
+    onSettled: (() => void) | undefined;
 
     constructor(
         private session: Session,
@@ -191,6 +203,7 @@ export class ClueFlow {
     // ==================
     private select(categoryIndex: number, clueIndex: number) {
         const { session, broadcast } = this;
+        this.pendingRulings = [];
 
         // everyone hears about this along with whatever happens next, so that nothing in between ever shows up on screen
         session.setPlayersIdle();
@@ -309,6 +322,11 @@ export class ClueFlow {
     // ==================
     // decisions
     // ==================
+    private settle() {
+        this.session.isClueLive = false;
+        this.onSettled?.();
+    }
+
     private judge(responder: Player, handleDecided?: () => void) {
         const clue = this.session.getCurrentClue();
         const request = clue
@@ -359,6 +377,10 @@ export class ClueFlow {
         // show the correct answer once nobody else can respond. a responder who needs to be more specific is about to get another chance
         session.displayingCorrectAnswer = isCorrect || (isIncorrect && !session.getNumEligibleResponders());
 
+        if (session.displayingCorrectAnswer) {
+            this.settle();
+        }
+
         this.playDecisionSound(decision);
         stage.animatePositionChanges();
         broadcast.answer();
@@ -375,6 +397,7 @@ export class ClueFlow {
 
     private revealCorrectAnswer() {
         this.session.displayingCorrectAnswer = true;
+        this.settle();
         this.broadcast.answer();
     }
 
@@ -399,7 +422,7 @@ export class ClueFlow {
         broadcast.answer();
         stage.playVoiceLine(VoiceLineType.ShowCorrectAnswer, VOICE_DELAY_MS);
 
-        await Promise.all([...rulings, stage.wait(SessionTimeoutType.ReadingClueDecision)]);
+        await Promise.all([Promise.all(rulings).then(() => this.settle()), stage.wait(SessionTimeoutType.ReadingClueDecision)]);
 
         // no spotlight responder on an all play clue. we just show a list of all the correct responder names
         session.spotlightResponderID = "";
@@ -426,6 +449,9 @@ export class ClueFlow {
 
         // take a breath before the first one
         await this.waitInSilence();
+
+        this.pendingRulings = await Promise.all(responses.map(async ({ responder, decision }) => ({ responder, decision: await decision })));
+        this.settle();
 
         for (const response of responses) {
             await this.revealFinalResponse(response);
@@ -471,6 +497,7 @@ export class ClueFlow {
         await this.waitInSilence();
 
         const decision = this.ruleOnResponse(responder, await requestedDecision);
+        this.pendingRulings = this.pendingRulings.filter(ruling => ruling.responder !== responder);
 
         session.state = SessionState.ReadingClueDecision;
 

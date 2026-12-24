@@ -2,7 +2,7 @@ import compression from "compression";
 import dotenv from "dotenv";
 import express from "express";
 import { createServer } from "node:http";
-import { CheatSocket, ClientSocket, HostSocket, isEnumValue, PlayerSocket, ReservedEvent, ServerSocket } from "clues-shared";
+import { ReservedEvent, ServerSocket } from "clues-shared";
 import { networkInterfaces } from "node:os";
 import path from "node:path";
 import { Server } from "socket.io";
@@ -11,10 +11,9 @@ import { fileURLToPath } from "node:url";
 import { streamVoiceAudio } from "./api-requests/tts.js";
 import { getLANAddress } from "./misc/lan-address.js";
 import { debugLog, LogCategory, LogVerbosity } from "./misc/log.js";
-import { handleAttemptReconnect, handleDisconnect } from "./session/client-connections.js";
-import handleCheatEvent from "./session/handle-cheat-event.js";
-import handleHostEvent from "./session/handle-host-event.js";
-import handlePlayerEvent from "./session/handle-player-event.js";
+import { handleDisconnect } from "./session/client-connections.js";
+import { handleEvent } from "./session/handle-event.js";
+import { startExpiringSessions } from "./session/sessions.js";
 import type { GameServer } from "./session/sockets.js";
 
 dotenv.config({ quiet: true });
@@ -55,46 +54,10 @@ io.on(ReservedEvent.Connection, socket => {
         handleDisconnect(socket);
     });
 
-    // client socket events can be emitted by any client so we don't handle them as host or player events specifically
-    // todo: if there ends up being a lot more of these they should be in their own "handle-client-events" file
-    socket.on(ClientSocket.AttemptReconnect, (...args) => {
-        handleAttemptReconnect(socket, ...args);
-    });
-
-    socket.on(ClientSocket.SyncClock, callback => {
-        if (typeof callback === "function") {
-            callback(Date.now());
-        }
-    });
-
-    socket.onAny((event: string, ...args: unknown[]) => {
-        if (isEnumValue(ClientSocket, event)) {
-            // handled above
-            return;
-        }
-
-        if (isEnumValue(CheatSocket, event)) {
-            if (process.env.DEBUG_MODE) {
-                handleCheatEvent(socket, event);
-            }
-
-            return;
-        }
-
-        if (isEnumValue(HostSocket, event)) {
-            handleHostEvent(socket, event, ...args);
-            return;
-        }
-
-        if (isEnumValue(PlayerSocket, event)) {
-            handlePlayerEvent(socket, event, ...args);
-            return;
-        }
-
-        debugLog(LogCategory.Server, `couldn't find an event handler for event: ${event}`, LogVerbosity.Normal);
-    });
+    socket.onAny((event: string, ...args: unknown[]) => handleEvent(socket, event, ...args));
 });
 
+startExpiringSessions();
 server.listen(port, () => debugLog(LogCategory.Server, `server is running at port: ${port}`, LogVerbosity.Normal));
 
 // how long to wait for connected clients to hear that we're shutting down

@@ -1,0 +1,81 @@
+#host-home {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    /* otherwise, the top would be out of reach whenever this doesn't fit */
+    justify-content: safe center;
+    gap: 2.5em;
+    height: 100vh;
+    width: 100vw;
+    padding: 1em 2em;
+    overflow: auto;
+}
+
+#home-header {
+    color: white;
+    text-shadow: 1px 1px black;
+}
+
+#home-header .logo-text {
+    color: var(--jeopardy-gold);
+    font-size: 6em;
+    text-shadow: 3px 3px black;
+}
+
+#home-choices {
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: stretch;
+    gap: 1.75em;
+}
+
+.home-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5em;
+    width: 26em;
+    max-width: 100%;
+    padding: 1.75em;
+    background-color: var(--phone-sheet);
+    box-shadow: 7px 7px black;
+    color: var(--panel-text);
+}
+
+/* these line up with each other, no matter how much there is to read above them */
+.home-actions {
+    flex-direction: column;
+    gap: 0.75em;
+    margin-block-start: auto;
+    padding-block-start: 1em;
+}
+
+.home-error {
+    padding: 0.4em 0.8em;
+    background-color: var(--danger);
+    border-radius: var(--phone-radius);
+    color: white;
+}
+
+/* see COMPACT_SCREEN_QUERY */
+@media (max-width: 1100px), (max-height: 480px) {
+    #host-home {
+        height: 100dvh;
+        padding: 4.5em 1em 1.5em;
+        gap: 1.5em;
+    }
+
+    #home-header .logo-text {
+        font-size: 3.5em;
+    }
+}
+
+/* anims */
+
+.session-state-appear #host-home,
+.session-state-enter #host-home {
+    animation: fade-in 0.4s ease-out both;
+}
+
+.session-state-exit #host-home {
+    animation: fade-in 0.2s ease-out reverse both;
+}

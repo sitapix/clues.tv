@@ -100,7 +100,7 @@ function areClueDetailsVisible(state: SessionState) {
     return state >= SessionState.ReadingClue && state !== SessionState.WagerResponse && state !== SessionState.GameOver;
 }
 
-export function getPublicRound(session: Session, isHost: boolean) {
+export function getPublicRound(session: Session) {
     const round = session.getCurrentRound();
     if (!round) {
         return undefined;
@@ -124,10 +124,8 @@ export function getPublicRound(session: Session, isHost: boolean) {
                 clue.question = "";
             }
 
-            // a big screen gets the correct answer ahead of time. anyone who's playing has to wait until everyone gets to see it
-            const isBigScreen = isHost && session.hasBigScreen;
-
-            if (!showDetails || (!isBigScreen && !session.isAnswerRevealed)) {
+            // nobody gets this ahead of time, not even a big screen. anyone could be looking at what we send to it
+            if (!showDetails || !session.isAnswerRevealed) {
                 clue.answer = "";
             }
         }

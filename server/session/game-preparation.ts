@@ -40,6 +40,22 @@ export class GamePreparation {
         return this.rollFailed ? [] : undefined;
     }
 
+    // for a checkpoint
+    get rolledGame() {
+        return this.game;
+    }
+
+    get playedCategories() {
+        return [...this.playedCategoryIDs];
+    }
+
+    restore(preset: TriviaGameSettingsPreset, settings: TriviaGameSettings, playedCategoryIDs: number[], game: TriviaGame | undefined) {
+        this.preset = preset;
+        this.settings = settings;
+        this.playedCategoryIDs = new Set(playedCategoryIDs);
+        this.game = game;
+    }
+
     // forget about the current game, but keep the settings. anything that's still being generated doesn't matter anymore
     discardGame() {
         this.changeID++;

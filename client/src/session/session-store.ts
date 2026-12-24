@@ -15,7 +15,7 @@ import { onServerEvents } from "./server-events";
 import { type SessionSnapshot, SessionSnapshotBuilder } from "./session-snapshot";
 import { getClientID, joinSessionName } from "../misc/client-utils";
 import { isOffline } from "../misc/env";
-import { isQAPlayer, updateQASessionName } from "../misc/qa-dashboard";
+import { isQAMode, isQAPlayer, updateQASessionName } from "../misc/qa-dashboard";
 import { reloadWithMessage } from "../misc/reload-message";
 import { checkConnection, socket, syncClock } from "../misc/socket";
 import { LocalStorageKey } from "../misc/ui-constants";
@@ -31,6 +31,10 @@ export interface ClientSession extends SessionSnapshot {
     isPlayer: boolean;
     // which one of the session's players we are
     ownPlayerID: string;
+    // haven't they decided what to do yet? phones have a page of their own for that (see PlayerLobby)
+    isAtHome: boolean;
+    // the game that we're about to join, if we already know which one it is
+    joinCode: string;
     // are we choosing who to play against? this might be on top of a game that's already over
     isSettingUpSolo: boolean;
     // are we playing and hosting at the same time? without a big screen, someone has to
@@ -41,7 +45,11 @@ const builder = new SessionSnapshotBuilder(!isOffline);
 const listeners = new Set<() => void>();
 
 let debugMode = import.meta.env.DEV;
-let isPlayer: boolean = isQAPlayer || isMobile || !!joinSessionName || !!localStorage[LocalStorageKey.IsPlayer];
+let isAtHome = !isOffline && !isQAMode && !isMobile && !joinSessionName && !localStorage[LocalStorageKey.SessionName];
+let joinCode = joinSessionName;
+let isPlayer: boolean = isQAPlayer || isMobile || !!joinSessionName || (!isAtHome && !!localStorage[LocalStorageKey.IsPlayer]);
+// a room is only worth creating once somebody asks for it
+let wantsToHost = !isAtHome;
 let didRequestHostSession = false;
 let isSettingUpSolo = false;
 
@@ -53,7 +61,16 @@ function createClientSession(): ClientSession {
     const { hasBigScreen, isSpectator } = builder.snapshot;
     const isPhoneHost = isPlayer && !hasBigScreen && !isSpectator;
 
-    return { ...builder.snapshot, debugMode, isPlayer, ownPlayerID: getOwnPlayerID(), isSettingUpSolo, isPhoneHost };
+    return {
+        ...builder.snapshot,
+        debugMode,
+        isPlayer,
+        isAtHome: isAtHome && !builder.snapshot.sessionName,
+        joinCode,
+        ownPlayerID: getOwnPlayerID(),
+        isSettingUpSolo,
+        isPhoneHost
+    };
 }
 
 let session = createClientSession();
@@ -90,6 +107,43 @@ export function setSettingUpSolo(newIsSettingUpSolo: boolean) {
     notify();
 }
 
+export function startHosting() {
+    // otherwise, we'd come back as a player after a refresh
+    localStorage.removeItem(LocalStorageKey.IsPlayer);
+    wantsToHost = true;
+
+    // if we aren't connected yet, this will happen as soon as we are
+    if (socket.connected) {
+        handleConnect();
+    }
+}
+
+// it's taking too long. a room that shows up after we've said so would be a surprise, so start over with a new connection
+export function cancelHosting() {
+    wantsToHost = false;
+    didRequestHostSession = false;
+    socket.disconnect().connect();
+}
+
+// all that's left to ask for is their name
+export function startJoining(sessionName: string) {
+    localStorage.setItem(LocalStorageKey.IsPlayer, "true");
+    wantsToHost = false;
+    isAtHome = false;
+    isPlayer = true;
+    joinCode = sessionName;
+    notify();
+}
+
+// only for someone who isn't in a game. anyone else has to leave it first (see leave-session.ts)
+export function goHome() {
+    localStorage.removeItem(LocalStorageKey.IsPlayer);
+    isAtHome = true;
+    isPlayer = false;
+    joinCode = "";
+    notify();
+}
+
 export function useSessionStore() {
     return useSyncExternalStore(subscribe, () => session);
 }
@@ -119,7 +173,7 @@ function handleConnect() {
                 }
             }
         });
-    } else if (!isPlayer && !didRequestHostSession) {
+    } else if (!isPlayer && wantsToHost && !didRequestHostSession) {
         didRequestHostSession = true;
         socket.emit(HostSocket.Connect, getClientID());
     }

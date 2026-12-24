@@ -28,7 +28,7 @@ import { getSocketGame, joinAsHost, leaveAsPlayer, leaveRoom, runSafely } from "
 import type { GameFlow } from "./game-flow.js";
 import { createSession, deleteSession, getGame } from "./sessions.js";
 import type { GameSocket } from "./sockets.js";
-import { getGameGenerationErrorMessage } from "../api-requests/trivia-db.js";
+import { getGameGenerationErrorMessage } from "#trivia-db";
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 import { formatNameText, formatText, validatePlayerName } from "../misc/text-utils.js";
 
@@ -51,16 +51,16 @@ function handleConnect(socket: GameSocket, clientID: unknown) {
     return rollGame(socket, game);
 }
 
-function generateSessionName() {
+export function generateSessionName() {
     return Array.from({ length: SESSION_NAME_LENGTH }, () => SESSION_NAME_LETTERS[randomInt(SESSION_NAME_LETTERS.length)]).join("");
 }
 
 function createGame(socket: GameSocket, clientID: string) {
-    let sessionName: string;
+    let sessionName = socket.data.newSessionName;
 
-    do {
+    while (!sessionName || !isSessionNameAllowed(sessionName) || getGame(sessionName)) {
         sessionName = generateSessionName();
-    } while (!isSessionNameAllowed(sessionName) || getGame(sessionName));
+    }
 
     return createSession(sessionName, socket.id, clientID, new SocketAudience(socket.nsp, sessionName));
 }
@@ -70,7 +70,8 @@ async function handleStartSolo(
     ...[clientID, untrustedPlayerName, untrustedSetup, untrustedCallback]: UntrustedEventArgs<typeof HostSocket.StartSolo>
 ) {
     const callback = typeof untrustedCallback === "function" ? untrustedCallback : () => {};
-    const { numBots, botLevel, preset, voiceSpeed } = (untrustedSetup ?? {}) as Record<string, unknown>;
+    const { numBots, botLevel, preset, minClueYear, maxClueYear, voiceSpeed } = (untrustedSetup ?? {}) as Record<string, unknown>;
+    const hasClueYears = minClueYear !== undefined || maxClueYear !== undefined;
 
     if (
         !clientID ||
@@ -80,7 +81,8 @@ async function handleStartSolo(
         numBots < 0 ||
         numBots > MAX_BOTS ||
         !isEnumValue(BotLevel, botLevel) ||
-        (preset !== TriviaGameSettingsPreset.Normal && preset !== TriviaGameSettingsPreset.Party)
+        (preset !== TriviaGameSettingsPreset.Normal && preset !== TriviaGameSettingsPreset.Party) ||
+        (hasClueYears && (typeof minClueYear !== "number" || typeof maxClueYear !== "number" || !isClueYearRangeValid(minClueYear, maxClueYear)))
     ) {
         callback(false);
         return;
@@ -100,6 +102,10 @@ async function handleStartSolo(
     session.isSolo = true;
     session.voiceSpeed = clampVoiceSpeed(voiceSpeed);
     session.preparation.usePreset(preset);
+
+    if (typeof minClueYear === "number" && typeof maxClueYear === "number") {
+        session.preparation.useClueYears(minClueYear, maxClueYear);
+    }
 
     // this is the only part that could go wrong, so nobody goes anywhere until it's done
     try {
@@ -251,7 +257,7 @@ function handleLeaveSession(socket: GameSocket, game: GameFlow, ...[callback]: U
 // ==================
 
 // roll an entire trivia game while we're still in the lobby, so the hosts can preview (and re-roll) the round 1 categories
-async function rollGame(socket: GameSocket, game: GameFlow) {
+export async function rollGame(socket: Pick<GameSocket, "id">, game: GameFlow) {
     const { session, broadcast } = game;
 
     try {
@@ -264,6 +270,7 @@ async function rollGame(socket: GameSocket, game: GameFlow) {
 
     if (session.state === SessionState.Lobby) {
         broadcast.gamePreview();
+        game.onProgress?.();
     }
 }
 
@@ -362,6 +369,7 @@ async function handleGenerateCustomGame(
 
     game.broadcast.gameSettings();
     game.broadcast.gamePreview();
+    game.onProgress?.();
     socket.emit(ServerSocket.Message, new ServerSocketMessage("Custom settings were saved successfully"));
     callback(true);
 }

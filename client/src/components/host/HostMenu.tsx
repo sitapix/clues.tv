@@ -49,6 +49,9 @@ export default function HostMenu({ section, setSection }: HostMenuProps) {
     const isLobby = context.sessionState === SessionState.Lobby;
     const isInGame = !isLobby && context.sessionState !== SessionState.GameOver;
 
+    // the server is in charge of these settings, and there's nothing to change without a game
+    const needsGame = { isDisabled: context.isAtHome, hidden: context.isAtHome };
+
     const askToLeave = () => {
         setSection(HostMenuSection.Players);
         setIsConfirmingLeave(true);
@@ -73,7 +76,10 @@ export default function HostMenu({ section, setSection }: HostMenuProps) {
                     </Button>
                 )}
 
-                <Button onClick={() => setSection(isInGame ? HostMenuSection.Players : HostMenuSection.Sound)} leftIcon={<GoGear size={"1.2em"} />}>
+                <Button
+                    onClick={() => setSection(isInGame ? HostMenuSection.Players : context.isAtHome ? HostMenuSection.Display : HostMenuSection.Sound)}
+                    leftIcon={<GoGear size={"1.2em"} />}
+                >
                     Menu
                 </Button>
             </Flex>
@@ -94,10 +100,10 @@ export default function HostMenu({ section, setSection }: HostMenuProps) {
                             </Heading>
 
                             <TabList>
-                                <Tab>Players</Tab>
-                                <Tab>Sound</Tab>
+                                <Tab {...needsGame}>Players</Tab>
+                                <Tab {...needsGame}>Sound</Tab>
                                 <Tab>Display</Tab>
-                                <Tab>Custom game</Tab>
+                                <Tab {...needsGame}>Custom game</Tab>
                                 <Tab>Credits</Tab>
                                 {context.debugMode && <Tab>Debug</Tab>}
                             </TabList>

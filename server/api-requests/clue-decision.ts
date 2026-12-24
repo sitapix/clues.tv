@@ -2,7 +2,7 @@ import dotenv from "dotenv";
 import { type TriviaClue, TriviaClueDecision } from "clues-shared";
 import OpenAI from "openai";
 
-import { getKnownAnswers } from "./trivia-db.js";
+import { getKnownAnswers } from "#trivia-db";
 import { checkAnswer, isObviouslyCorrect } from "../misc/answer-checker.js";
 import { debugLog, formatDebugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 
@@ -25,11 +25,54 @@ const openai = process.env.OPENAI_SECRET_KEY ? new OpenAI({ apiKey: process.env.
 // nobody should have to wait for these. without them we're just a little more forgiving
 const KNOWN_ANSWERS_TIMEOUT_DURATION_MS = 1000;
 
+// finding out that something is a known answer can lead to another question, but never to many of them
+const MAX_KNOWN_ANSWERS_LOOKUPS = 4;
+
+// checking an answer can't wait for anything, so a dry run says which answers we need to know about. undefined if there's no way to know
+async function findKnownAnswers(check: (isKnownAnswer: (key: string) => boolean) => void) {
+    const knownAnswers = new Set<string>();
+    const checkedKeys = new Set<string>();
+
+    for (let i = 0; i < MAX_KNOWN_ANSWERS_LOOKUPS; i++) {
+        const newKeys = new Set<string>();
+
+        check(key => {
+            if (!checkedKeys.has(key)) {
+                newKeys.add(key);
+            }
+
+            return knownAnswers.has(key);
+        });
+
+        if (!newKeys.size) {
+            break;
+        }
+
+        const foundAnswers = await getKnownAnswers([...newKeys]);
+        if (!foundAnswers) {
+            return undefined;
+        }
+
+        for (const key of newKeys) {
+            checkedKeys.add(key);
+
+            if (foundAnswers.has(key)) {
+                knownAnswers.add(key);
+            }
+        }
+    }
+
+    return knownAnswers;
+}
+
 async function checkAnswerOurselves(clue: TriviaClue, response: string) {
+    const canAskAgain = !clue.isAllPlayClue();
+    const check = (isKnownAnswer?: (key: string) => boolean) => checkAnswer(clue.question, clue.answer, response, { isKnownAnswer, canAskAgain });
+
     let timeout: NodeJS.Timeout | undefined;
 
     const knownAnswers = await Promise.race([
-        getKnownAnswers().catch(() => undefined),
+        findKnownAnswers(check).catch(() => undefined),
         new Promise<undefined>(resolve => {
             timeout = setTimeout(() => resolve(undefined), KNOWN_ANSWERS_TIMEOUT_DURATION_MS);
         })
@@ -37,10 +80,7 @@ async function checkAnswerOurselves(clue: TriviaClue, response: string) {
 
     clearTimeout(timeout);
 
-    return checkAnswer(clue.question, clue.answer, response, {
-        isKnownAnswer: knownAnswers?.size ? key => knownAnswers.has(key) : undefined,
-        canAskAgain: !clue.isAllPlayClue()
-    });
+    return check(knownAnswers && (key => knownAnswers.has(key)));
 }
 
 // whenever the AI can't give us a decision we make our own, and players can always vote to reverse it

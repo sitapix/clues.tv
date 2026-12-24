@@ -2,6 +2,7 @@ import { Box, Button, Heading, useDisclosure } from "@chakra-ui/react";
 import { getSortedSessionPlayers, HostSocket, SessionState, TriviaClueBonus, TriviaClueDecision } from "clues-shared";
 import { useEffect } from "react";
 
+import AllPlayAnswers from "./AllPlayAnswers";
 import ClueDecisionInfo from "./ClueDecisionInfo";
 import PlayerClue from "./PlayerClue";
 import PlayerSheet from "./PlayerSheet";
@@ -65,14 +66,21 @@ export default function PlayerDecisions({ collapsed }: PlayerDecisionsProps) {
         return <Box>{decisions}</Box>;
     }
 
+    // everyone answered at once, so what they said is the whole point. the rest is only for arguing about it
+    const isAllPlay = !collapsed && decidedPlayers.every(([_, { clueDecisionInfo: info }]) => info?.clue.bonus === TriviaClueBonus.AllPlay);
+
     return (
         <>
+            {isAllPlay && <AllPlayAnswers players={decidedPlayers} />}
+
             <Button onClick={onOpen} className={"secondary-button"} flexShrink={0}>
                 {vote
                     ? `Wrong call? ${appeal.numVotes} of ${appeal.numVotesNeeded} votes`
                     : collapsed
                       ? "Last answer"
-                      : `See all ${decidedPlayers.length} answers`}
+                      : isAllPlay
+                        ? "Wrong call?"
+                        : `See all ${decidedPlayers.length} answers`}
             </Button>
 
             <PlayerSheet

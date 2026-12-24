@@ -60,4 +60,9 @@ export const SESSION_ANNOUNCEMENT_MESSAGES: Record<SessionAnnouncement, string> 
     [SessionAnnouncement.GameOver]: "Game over!"
 };
 
+// what's different about whatever comes next. nobody should have to already know the rules, or to be listening
+export const SESSION_ANNOUNCEMENT_DETAILS: Partial<Record<SessionAnnouncement, string>> = {
+    [SessionAnnouncement.ClueBonusAllPlay]: "No buzzing. Everyone answers, and wrong guesses are free"
+};
+
 // todo: make the game settings presets use a list like this

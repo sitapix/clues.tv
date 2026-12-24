@@ -455,9 +455,6 @@ describe("time", () => {
             toEveryone(event: ServerEvent, ...args: unknown[]) {
                 this.events.push({ event, args });
             }
-            toEveryoneExcept(_: string[], event: ServerEvent, ...args: unknown[]) {
-                this.events.push({ event, args });
-            }
             toClients(_: string[], event: ServerEvent, ...args: unknown[]) {
                 this.events.push({ event, args });
             }

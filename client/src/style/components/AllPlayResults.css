@@ -1,0 +1,94 @@
+.all-play-results {
+    display: grid;
+    grid-template-columns: repeat(var(--num-columns), minmax(0, max-content));
+    align-content: center;
+    justify-content: center;
+    gap: 0.2em 2.5em;
+    /* a little shorter than the other boxes, because the money that everyone just won shows up right below it */
+    height: 6.5em;
+    width: fit-content;
+    min-width: 25vw;
+    max-width: 88vw;
+    margin: 0 auto;
+    padding: 0.2em 1.75em;
+    list-style: none;
+    overflow: hidden;
+}
+
+.all-play-result {
+    display: flex;
+    align-items: center;
+    gap: 0.75em;
+    min-width: 0;
+    text-align: left;
+}
+
+.all-play-result-icon {
+    flex-shrink: 0;
+    font-size: 1.75em;
+}
+
+.all-play-result.correct .all-play-result-icon {
+    color: var(--phone-correct);
+}
+
+.all-play-result.incorrect .all-play-result-icon {
+    color: var(--phone-incorrect);
+}
+
+.all-play-result-text {
+    min-width: 0;
+}
+
+.all-play-result-name {
+    font-size: 1.1em;
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.all-play-result-response {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+    font-size: 1.3em;
+    font-weight: bold;
+    line-height: 1.2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+
+.all-play-result-response.empty {
+    font-weight: normal;
+    font-style: italic;
+}
+
+/* there's enough room for a long answer */
+.all-play-results.one-row .all-play-result-response {
+    -webkit-line-clamp: 2;
+    font-size: 1.6em;
+}
+
+.all-play-results.compact {
+    row-gap: 0;
+}
+
+.all-play-results.compact .all-play-result-icon {
+    font-size: 1em;
+}
+
+.all-play-results.compact .all-play-result-text {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5em;
+}
+
+.all-play-results.compact .all-play-result-name {
+    flex-shrink: 0;
+    max-width: 6em;
+}
+
+.all-play-results.compact .all-play-result-response {
+    font-size: 1.1em;
+}

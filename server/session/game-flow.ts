@@ -4,6 +4,7 @@ import {
     getEnumName,
     HostServerSocket,
     PauseReason,
+    PlayerState,
     ServerSocket,
     SessionAnnouncement,
     SessionState,
@@ -18,12 +19,12 @@ import {
 import type { Audience } from "./audience.js";
 import { Bots } from "./bots.js";
 import { Broadcast } from "./broadcast.js";
-import { ClueFlow, type JudgeResponse } from "./clue-flow.js";
+import { ClueFlow, type JudgeResponse, type PendingRuling } from "./clue-flow.js";
 import type { Session } from "./session.js";
 import { Stage } from "./stage.js";
 import { didClueSelectorClearCategory } from "./voice-lines.js";
 import { getClueDecision } from "../api-requests/clue-decision.js";
-import { getGameGenerationErrorMessage } from "../api-requests/trivia-db.js";
+import { getGameGenerationErrorMessage } from "#trivia-db";
 import { formatDebugLog } from "../misc/log.js";
 
 // gives the board time to fill up before the first category is read. the first round doesn't need this, because we welcome everyone to the game first
@@ -31,11 +32,22 @@ const BOARD_FILL_VOICE_DELAY_MS = 1500;
 
 const MAX_CLUE_SELECTION_NUDGES = 2;
 
+// everyone loses their connection when the server restarts. it only takes a moment to get it back, but someone might've left in the meantime
+const RESTART_GRACE_PERIOD_MS = 5000;
+
 // phones come and go all the time. give the host's a chance to come back before someone else's takes over
 const HAND_OVER_DELAY_MS = 5000;
 
 const DEFAULT_ERROR_MESSAGE = "Something went wrong. Please try again";
 const GAME_IN_PROGRESS_ERROR_MESSAGE = "Something went wrong with that clue. Let's move on";
+
+// where a game was when its last checkpoint was made
+export interface RestartPoint {
+    // whose turn it was to pick a clue, if we'd already decided that
+    clueSelectorID: SocketID | undefined;
+    pendingRulings: PendingRuling[];
+    isPaused: boolean;
+}
 
 // decides what happens next in a game: which round it is, whose turn it is to pick a clue, and when it's over. playing the clues themselves is
 // up to ClueFlow, and the state itself lives in Session
@@ -54,6 +66,14 @@ export class GameFlow {
 
     private handOverTimeout: NodeJS.Timeout | undefined;
 
+    // only while we're waiting for everyone to come back after a restart
+    private restartPoint: RestartPoint | undefined;
+    private restartTimeout: NodeJS.Timeout | undefined;
+    private isRestartOverdue = false;
+
+    // called whenever there's something new that's worth saving
+    onProgress: (() => void) | undefined;
+
     constructor(
         readonly session: Session,
         audience: Audience,
@@ -68,6 +88,7 @@ export class GameFlow {
             async (clue, response, responder) => this.bots.judge(responder) ?? judgeResponse(clue, response, responder)
         );
 
+        this.clue.onSettled = () => this.onProgress?.();
         this.bots = new Bots(this);
         this.broadcast.onUpdate = () => this.bots.update();
     }
@@ -108,6 +129,7 @@ export class GameFlow {
 
         // the player who started this game might not have noticed that the host isn't here
         this.updateHostDisconnectedPause();
+        this.onProgress?.();
         return true;
     }
 
@@ -120,14 +142,93 @@ export class GameFlow {
         this.broadcast.state();
         this.broadcast.round();
         this.broadcast.gameSettings();
+        this.onProgress?.();
     }
 
     // nothing happens in this game after this
     close() {
         clearTimeout(this.handOverTimeout);
+        clearTimeout(this.restartTimeout);
         this.bots.close();
         this.stage.close();
         this.session.endGame();
+    }
+
+    // ==================
+    // restarting
+    // ==================
+
+    // pick up a game that's already in progress. nothing happens until everyone's had a chance to come back
+    restart(restartPoint: RestartPoint) {
+        this.restartPoint = restartPoint;
+        this.stage.pause(PauseReason.Restarting);
+
+        if (restartPoint.isPaused) {
+            this.stage.pause(PauseReason.Manual);
+        }
+
+        this.updateHostDisconnectedPause();
+        this.attemptFinishRestart();
+    }
+
+    private attemptFinishRestart() {
+        const { restartPoint, session } = this;
+
+        if (!restartPoint || !session.isCreatorConnected) {
+            return;
+        }
+
+        const isSomeoneMissing = Object.values(session.players).some(player => !player.connected && !player.removed && !player.queuedForDeletion);
+
+        if (isSomeoneMissing && !this.isRestartOverdue) {
+            this.restartTimeout ??= setTimeout(() => {
+                this.isRestartOverdue = true;
+                this.attemptFinishRestart();
+            }, RESTART_GRACE_PERIOD_MS);
+
+            return;
+        }
+
+        clearTimeout(this.restartTimeout);
+        this.restartPoint = undefined;
+
+        this.run(() => this.continueFrom(restartPoint));
+        this.setPaused(PauseReason.Restarting, false);
+    }
+
+    private async continueFrom({ clueSelectorID, pendingRulings }: RestartPoint) {
+        const { session } = this;
+
+        // everyone had already answered the final clue, so all that's left is to find out who won
+        for (const { responder, decision } of pendingRulings) {
+            session.ruleOnResponse(session.getPlayerID(responder), decision);
+        }
+
+        const round = session.getCurrentRound();
+
+        if (round?.completed) {
+            return this.finishRound();
+        }
+
+        if (!clueSelectorID && session.isFirstClueSelection()) {
+            return this.readCategoryNames();
+        }
+
+        session.resetClueSelection();
+
+        const clueSelector = session.players[clueSelectorID ?? ""];
+
+        if (!clueSelector?.connected || this.lastCluePosition) {
+            return this.moveOnToNextClue();
+        }
+
+        // it's still their turn
+        session.state = SessionState.PromptClueSelection;
+        session.clueSelectorID = session.getPlayerID(clueSelector);
+        clueSelector.state = PlayerState.PromptClueSelection;
+
+        this.startClueSelectionNudges();
+        this.broadcast.state();
     }
 
     // ==================
@@ -202,6 +303,10 @@ export class GameFlow {
         }
 
         this.bots.update();
+
+        if (reason === PauseReason.Manual) {
+            this.onProgress?.();
+        }
     }
 
     // this isn't a pause. everything else goes on, but there's nothing else going on
@@ -264,6 +369,7 @@ export class GameFlow {
     welcomeHost(hostID: SocketID) {
         this.sync(hostID);
         this.updateHostDisconnectedPause();
+        this.attemptFinishRestart();
     }
 
     joinAsPlayer(playerID: SocketID, clientID: string, playerName: string) {
@@ -271,6 +377,8 @@ export class GameFlow {
 
         if (session.isPhonesOnly) {
             session.connectPlayerAsHost(playerID, clientID);
+        } else {
+            session.forgetViewer(clientID);
         }
 
         // if this player was already in this session (i.e. they left and came back) let them pick up where they left off instead of starting over
@@ -302,7 +410,7 @@ export class GameFlow {
         session.promptGameStarter();
 
         // if the session is waiting for a clue selection, and this newly joined player is the only one here... they need to select a clue
-        if (session.isWaitingForClueSelection && session.getConnectedPeopleIDs().length === 1) {
+        if (!this.restartPoint && session.isWaitingForClueSelection && session.getConnectedPeopleIDs().length === 1) {
             session.resetClueSelection();
             session.promptClueSelection();
             this.startClueSelectionNudges();
@@ -311,6 +419,7 @@ export class GameFlow {
         this.sync(playerID);
         broadcast.signatures([playerID]);
         broadcast.state();
+        this.attemptFinishRestart();
     }
 
     disconnectPlayer(playerID: SocketID) {
@@ -399,6 +508,9 @@ export class GameFlow {
 
         session.resetClueSelection();
         this.promptClueSelection(true);
+
+        // nobody wants to hear all of those names again
+        this.onProgress?.();
     }
 
     // announce whichever round we're on now, and get it going
@@ -434,6 +546,8 @@ export class GameFlow {
 
     private async finishGame() {
         const { session, broadcast, stage } = this;
+
+        this.onProgress?.();
 
         // there's nothing left to pause
         stage.stopPausing();
@@ -495,6 +609,8 @@ export class GameFlow {
     // whoever is supposed to be picking isn't here, and everyone else shouldn't have to wait for them
     private passClueSelection(isQuiet: boolean) {
         if (!this.session.passClueSelection()) {
+            // nothing's going to happen until someone does something, so this could be a while
+            this.onProgress?.();
             return;
         }
 
@@ -580,6 +696,7 @@ export class GameFlow {
             return;
         }
 
+        this.onProgress?.();
         stage.animatePositionChanges();
 
         // don't interrupt a clue for this. everyone can already see what happened
@@ -593,6 +710,7 @@ export class GameFlow {
     // the host has the last word, even after the game is over
     overturnRuling(responderID: SocketID, clueID: number) {
         if (this.session.overturnRuling(responderID, clueID)) {
+            this.onProgress?.();
             this.broadcast.appeal();
             this.stage.animatePositionChanges();
         }
@@ -600,6 +718,7 @@ export class GameFlow {
 
     adjustScore(playerID: SocketID, amount: number) {
         this.session.adjustScore(playerID, amount);
+        this.onProgress?.();
         this.stage.animatePositionChanges();
     }
 
@@ -641,6 +760,7 @@ export class GameFlow {
         }
 
         session.resetClueSelection();
+        this.onProgress?.();
         this.run(() => this.startRound());
     }
 

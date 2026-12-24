@@ -1,0 +1,400 @@
+import {
+    AttemptReconnectResult,
+    ClientSocket,
+    type ClientToServerEvents,
+    HostSocket,
+    PlayerSocket,
+    ReservedEvent,
+    ServerSocket,
+    type ServerToClientEvents,
+    type SocketID
+} from "clues-shared";
+
+// the browser's side of a room (see worker/room.ts). every room has its own address, so there's nothing to connect to until someone creates or joins one.
+// other than that, this works the same way as socket.io: events go both ways, and any event can have a callback
+
+const RECONNECT_DELAY_MS = { min: 500, max: 5000 };
+const PING_INTERVAL_MS = 15 * 1000;
+
+interface ReservedEvents {
+    [ReservedEvent.Connect]: () => void;
+    [ReservedEvent.Disconnect]: () => void;
+    [ReservedEvent.JoinRoom]: () => void;
+}
+
+type Events = ServerToClientEvents & ReservedEvents;
+type EventArgs<E extends keyof ClientToServerEvents> = Parameters<ClientToServerEvents[E]>;
+
+// biome-ignore lint/suspicious/noExplicitAny: every event has its own arguments
+type AnyCallback = (...args: any[]) => void;
+
+type WithTimeout<Args extends unknown[]> = {
+    [I in keyof Args]: Args[I] extends (...args: infer A) => void ? (error: Error | null, ...args: A) => void : Args[I];
+};
+
+interface Frame {
+    id?: SocketID;
+    e?: string;
+    a?: unknown[];
+    k?: number;
+}
+
+// these create a room, or go to one by name. all of them say whether that worked, except for the first one (it always does)
+const roomEvents: Record<string, { isNamed: boolean; didJoin?: (...results: unknown[]) => boolean }> = {
+    [HostSocket.Connect]: { isNamed: false },
+    [HostSocket.StartSolo]: { isNamed: false, didJoin: success => !!success },
+    [HostSocket.CreatePhoneGame]: { isNamed: false, didJoin: success => !!success },
+    [HostSocket.AttemptSpectate]: { isNamed: true, didJoin: success => !!success },
+    [PlayerSocket.Connect]: { isNamed: true, didJoin: (_sessionName, _playerName, errorMessage) => !errorMessage },
+    [ClientSocket.AttemptReconnect]: {
+        isNamed: true,
+        didJoin: result => result !== AttemptReconnectResult.StaleSession && result !== AttemptReconnectResult.InvalidClientID
+    }
+};
+
+class Connection {
+    id: SocketID | undefined;
+    roomName: string | undefined;
+    // is this our own big screen?
+    isHosting = false;
+
+    // called with everything that isn't an answer to one of our own events
+    onEvent: ((event: string, args: unknown[]) => void) | undefined;
+
+    private callbacks = new Map<number, AnyCallback>();
+    private nextCallbackID = 0;
+
+    private ws: WebSocket;
+    private pingInterval: ReturnType<typeof setInterval>;
+    private isWaitingForPong = false;
+    private isClosed = false;
+
+    constructor(
+        url: string,
+        onOpen: () => void,
+        private onClose: () => void
+    ) {
+        this.ws = new WebSocket(url);
+        this.pingInterval = setInterval(() => this.ping(), PING_INTERVAL_MS);
+
+        this.ws.addEventListener("close", () => this.handleClose());
+        this.ws.addEventListener("error", () => this.handleClose());
+        this.ws.addEventListener("message", ({ data }) => {
+            if (this.isClosed) {
+                return;
+            }
+
+            this.isWaitingForPong = false;
+
+            if (data === "pong") {
+                return;
+            }
+
+            const { id, e: event, a: args = [], k: callbackID } = JSON.parse(data) as Frame;
+
+            if (id) {
+                this.id = id;
+                onOpen();
+            } else if (callbackID !== undefined) {
+                this.callbacks.get(callbackID)?.(...args);
+                this.callbacks.delete(callbackID);
+            } else if (event) {
+                if (event === ServerSocket.UpdateSessionName) {
+                    this.roomName = `${args[0]}`;
+                }
+
+                this.onEvent?.(event, args);
+            }
+        });
+    }
+
+    send(event: string, args: unknown[]) {
+        if (this.ws.readyState !== WebSocket.OPEN) {
+            return;
+        }
+
+        const frame: Frame = { e: event, a: args };
+        const callback = args.at(-1);
+
+        if (typeof callback === "function") {
+            frame.a = args.slice(0, -1);
+            frame.k = this.nextCallbackID++;
+            this.callbacks.set(frame.k, callback as AnyCallback);
+        }
+
+        this.ws.send(JSON.stringify(frame));
+    }
+
+    // without letting anyone know about it
+    close() {
+        this.isClosed = true;
+        clearInterval(this.pingInterval);
+        this.ws.close();
+    }
+
+    private handleClose() {
+        if (!this.isClosed) {
+            this.close();
+            this.onClose();
+        }
+    }
+
+    private ping() {
+        if (this.isWaitingForPong) {
+            this.handleClose();
+        } else if (this.ws.readyState === WebSocket.OPEN) {
+            this.isWaitingForPong = true;
+            this.ws.send("ping");
+        }
+    }
+}
+
+export class RoomSocket {
+    // without a room, there's nothing to be disconnected from
+    connected = false;
+
+    private listeners = new Map<string, Set<AnyCallback>>();
+
+    private connection: Connection | undefined;
+    // the room that we're on our way to
+    private nextConnection: Connection | undefined;
+
+    private retryTimeout: ReturnType<typeof setTimeout> | undefined;
+    private numRetries = 0;
+
+    // the url is either ws:// or wss://, without a path
+    constructor(
+        private url: string,
+        autoConnect = true
+    ) {
+        if (autoConnect) {
+            this.connect();
+        }
+    }
+
+    get id() {
+        return this.connection?.id;
+    }
+
+    on<E extends keyof Events>(event: E, listener: Events[E]) {
+        const listeners = this.listeners.get(event) ?? new Set();
+        this.listeners.set(event, listeners.add(listener));
+        return this;
+    }
+
+    off<E extends keyof Events>(event: E, listener: Events[E]) {
+        this.listeners.get(event)?.delete(listener);
+        return this;
+    }
+
+    emit<E extends keyof ClientToServerEvents>(event: E, ...args: EventArgs<E>) {
+        this.emitUntyped(event, args);
+        return this;
+    }
+
+    // the callback also finds out if it took too long to get an answer
+    timeout(durationMs: number) {
+        return {
+            emit: <E extends keyof ClientToServerEvents>(event: E, ...args: WithTimeout<EventArgs<E>>) => {
+                const callback = args.at(-1) as AnyCallback;
+                let isDone = false;
+
+                const finish = (error: Error | null, ...results: unknown[]) => {
+                    if (!isDone) {
+                        isDone = true;
+                        clearTimeout(timeout);
+                        callback(error, ...results);
+                    }
+                };
+
+                const timeout = setTimeout(() => finish(new Error("operation has timed out")), durationMs);
+                this.emitUntyped(event, [...args.slice(0, -1), (...results: unknown[]) => finish(null, ...results)]);
+            }
+        };
+    }
+
+    connect() {
+        if (this.connection?.roomName) {
+            this.reconnect(this.connection.roomName);
+        } else {
+            // let everyone start listening first
+            queueMicrotask(() => {
+                this.connection = undefined;
+                this.setConnected();
+            });
+        }
+
+        return this;
+    }
+
+    disconnect() {
+        clearTimeout(this.retryTimeout);
+        this.nextConnection?.close();
+        this.nextConnection = undefined;
+        this.connection?.close();
+        this.setDisconnected();
+        return this;
+    }
+
+    // ==================
+    // events
+    // ==================
+    private notify(event: string, ...args: unknown[]) {
+        for (const listener of [...(this.listeners.get(event) ?? [])]) {
+            listener(...args);
+        }
+    }
+
+    private emitUntyped(event: string, args: unknown[]) {
+        const callback = args.at(-1) as AnyCallback;
+
+        if (event === HostSocket.CheckSessionName) {
+            this.checkRoom(`${args[0]}`).then(callback, () => {});
+            return;
+        }
+
+        const roomEvent = roomEvents[event];
+        const roomName = roomEvent?.isNamed ? `${args[0]}`.trim().toLowerCase() : undefined;
+        const isAlreadyThere =
+            this.connected &&
+            !!this.connection &&
+            (event === HostSocket.Connect ? this.connection.isHosting : this.connection.roomName === roomName && !!roomName);
+
+        if (roomEvent && !isAlreadyThere) {
+            this.move(event, args, roomName);
+        } else if (this.connection) {
+            this.connection.send(event, args);
+        } else if (event === ClientSocket.SyncClock) {
+            // there isn't anyone else to agree with yet
+            callback(Date.now());
+        }
+    }
+
+    // ==================
+    // rooms
+    // ==================
+    private getSocketURL(roomName: string | undefined) {
+        return `${this.url}/api/socket${roomName === undefined ? "" : `?room=${encodeURIComponent(roomName)}`}`;
+    }
+
+    private async checkRoom(roomName: string) {
+        const response = await fetch(`${this.url.replace(/^ws/, "http")}/api/rooms/${encodeURIComponent(roomName.trim())}`);
+        return ((await response.json()) as { exists: boolean }).exists;
+    }
+
+    // goes to another room, but only leaves this one if that works out
+    private move(event: string, args: unknown[], roomName: string | undefined) {
+        const didJoin = roomEvents[event]?.didJoin;
+
+        clearTimeout(this.retryTimeout);
+        this.nextConnection?.close();
+
+        // we might hear about the new room before we know whether we're allowed to be there
+        const heldEvents: [string, unknown[]][] = [];
+
+        const join = () => {
+            this.connection?.send(PlayerSocket.LeaveSession, []);
+            this.connection?.close();
+
+            this.nextConnection = undefined;
+            this.switchTo(connection);
+            this.notify(ReservedEvent.JoinRoom);
+            heldEvents.forEach(([event, args]) => this.notify(event, ...args));
+            this.setConnected();
+        };
+
+        const connection = new Connection(
+            this.getSocketURL(roomName),
+            () => {
+                this.numRetries = 0;
+
+                if (!didJoin) {
+                    connection.isHosting = true;
+                    connection.send(event, args);
+                    join();
+                    return;
+                }
+
+                const callback = args.at(-1);
+
+                const handleResults = (...results: unknown[]) => {
+                    if (didJoin(...results)) {
+                        join();
+                    } else {
+                        connection.close();
+                        this.nextConnection = undefined;
+                        this.setConnected();
+                    }
+
+                    if (typeof callback === "function") {
+                        callback(...results);
+                    }
+                };
+
+                connection.send(event, [...(typeof callback === "function" ? args.slice(0, -1) : args), handleResults]);
+            },
+            () => this.handleLost(connection, () => this.move(event, args, roomName))
+        );
+
+        connection.onEvent = (event, args) => heldEvents.push([event, args]);
+        this.nextConnection = connection;
+    }
+
+    // goes back to the room that we were already in. it's a new connection, so it's up to whoever is listening to say who we are
+    private reconnect(roomName: string) {
+        this.nextConnection?.close();
+
+        const connection = new Connection(
+            this.getSocketURL(roomName),
+            () => {
+                this.numRetries = 0;
+                this.nextConnection = undefined;
+                this.switchTo(connection);
+                this.notify(ReservedEvent.JoinRoom);
+                this.setConnected();
+            },
+            () => this.handleLost(connection, () => this.reconnect(roomName))
+        );
+
+        connection.roomName = roomName;
+        this.nextConnection = connection;
+    }
+
+    private switchTo(connection: Connection) {
+        this.connection = connection;
+        connection.onEvent = (event, args) => this.notify(event, ...args);
+    }
+
+    private handleLost(connection: Connection, tryAgain: () => void) {
+        this.setDisconnected();
+
+        if (connection !== this.connection) {
+            this.nextConnection = undefined;
+            this.retry(tryAgain);
+        } else if (!this.nextConnection) {
+            // the room might not have told us its name yet. in that case, whoever wanted it has to ask for another one
+            this.retry(() => this.connect());
+        }
+    }
+
+    private retry(callback: () => void) {
+        const delayMs = Math.min(RECONNECT_DELAY_MS.min * 2 ** this.numRetries++, RECONNECT_DELAY_MS.max);
+
+        clearTimeout(this.retryTimeout);
+        this.retryTimeout = setTimeout(callback, delayMs * (0.5 + Math.random() / 2));
+    }
+
+    private setConnected() {
+        if (!this.connected) {
+            this.connected = true;
+            this.notify(ReservedEvent.Connect);
+        }
+    }
+
+    private setDisconnected() {
+        if (this.connected) {
+            this.connected = false;
+            this.notify(ReservedEvent.Disconnect);
+        }
+    }
+}

@@ -2,130 +2,285 @@
 // capital letters are vowels: A as in "say", I as in "my", O as in "go", W as in "how", Y as in "boy". multiple words are joined by underscores.
 // words in lowercase are also replaced when they're capitalized
 const PRONUNCIATIONS = `
-Aaliyah=ɑlˈiə Abbott=ˈæbət Abe=ˈAb Absalom=ˈæbsələm Abu=ˈɑbu Ababa=ˈæbəbə Achebe=ɑʧˈAbA Addams=ˈædəmz Adele=ədˈɛl Adidas=ədˈidəs Adlai=ˈædlA Adrien=ˈAdɹiən
-Aegean=ɪʤˈiən Aeneas=ənˈiəs Aeschylus=ˈɛskələs Affleck=ˈæflɛk Agassi=ˈæɡəsi Agatha=ˈæɡəθə Agnes=ˈæɡnəs Agnew=ˈæɡnu Ahab=ˈAhˌæb Ahmed=ˈɑmɛd Aida=Iˈidə
-Aires=ˈIɹˌAz Akhenaten=ˌɑkənˈɑtᵊn Alba=ˈælbə Albee=ˈɔlbi Aldous=ˈɔldəs Alexei=əlˈɛksA Alfonso=ælfˈɑnzO Alison=ˈæləsən Allison=ˈæləsən Alito=əlˈitO Allegheny=ˌæləɡˈAni
-Allende=ɑjˈɛndA Aloysius=ˌæləwˈɪʃəs Althea=ælθˈiə Alzheimer=ˈælzhˌIməɹ Amadeus=ˌɑmədˈAəs Amanda=əmˈændə Amiens=ˌɑmjˈæn Amin=ɑmˈin Amman=ɑmˈɑn Amor=əmˈɔɹ
-Amundsen=ˈɑmənsən Anais=ˌænəˈis Andre=ˈɑndɹA Andreas=ɑndɹˈAəs Andropov=ændɹˈOpɔf Angela=ˈænʤələ Angeles=ˈænʤələs Angelo=ˈænʤəlO Angelou=ˈænʤəlˌO Anheuser=ˈænhˌYzəɹ
-Anna=ˈænə Annabel=ˈænəbˌɛl Annalise=ˈænəlˌis Antoine=ɑntwˈɑn Antonio=æntˈOniˌO Antoni=ˈæntəni Anya=ˈɑnjə Aqaba=ˈɑkəbə Aquinas=əkwˈInəs Aramaic=ˌɛɹəmˈAɪk Aretha=əɹˈiθə
-Ardennes=ɑɹdˈɛn Ares=ˈɛɹiz Argentine=ˈɑɹʤəntˌin Ariana=ˌɑɹiˈɑnə Aristide=ˌɑɹɪstˈid Arles=ˈɑɹl Armani=ɑɹmˈɑni Arnaz=ɑɹnˈɛz Arnold=ˈɑɹnəld Asimov=ˈæzəmˌɔf Aslan=ˈæzlˌæn
-Assange=əsˈɑnʒ Astor=ˈæstəɹ Astrid=ˈæstɹɪd Atacama=ˌætəkˈɑmə Atari=ətˈɑɹi Athos=ˈæθˌOs Attenborough=ˈætᵊnbəɹˌO Atwood=ˈætwˌʊd Auschwitz=ˈWʃwˌɪts Auguste=ɔɡˈust Aurelius=ɔɹˈiliəs
-Ava=ˈAvə Avery=ˈAvəɹi Avicii=əvˈiʧi Avila=ˈɑvələ Aviv=əvˈiv Ayesha=Iˈiʃə Aysap=ˈAsˌæp Baal=bˈAl Bacchus=bˈækəs Baden=bˈɑdᵊn Baja=bˈɑhɑ Balfour=bˈælfɔɹ Balzac=bˈɔlzæk
-Barack=bəɹˈɑk Barry=bˈɛɹi Barrie=bˈɛɹi Bartok=bˈɑɹtɑk Batista=bətˈistə Bayard=bˈAəɹd Bayeux=bIjˈu Bayreuth=bIɹˈYt Bea=bˈi Bechdel=bˈɛkdᵊl Beckham=bˈɛkəm Bede=bˈid Beethoven=bˈAtˌOvən
-Beijing=bAʤˈɪŋ Belichick=bˈɛləʧˌɪk Bengal=bɛŋɡˈɔl Benin=bənˈin Berlioz=bˈɛɹliˌOz Bernice=bəɹnˈis Betelgeuse=bˈiTᵊlʤˌus Beth=bˈɛθ Bethlehem=bˈɛθləhˌɛm Beyonce=biˈɑnsA Bezos=bˈAzOs
-Bianca=biˈɑŋkə Bienvenue=bjˌɛnvənˈu Bizet=bizˈA Bjork=bjˈɔɹk Bjorn=bjˈɔɹn Blackbeard=blˈækbɪɹd Blanchett=blˈænʧət Blythe=blˈIθ Bogota=bˌOɡətˈɑ Bohr=bˈɔɹ Bois=bwˈɑ Bologna=bəlˈOnjə
-Bosch=bˈɑʃ Botticelli=bˌɑTəʧˈɛli Bowdoin=bˈOdᵊn Bowie=bˈOi Boutros=bˈutɹOs Brahe=bɹˈɑhi Brandeis=bɹˈændIs Braun=bɹˈɔn Brigham=bɹˈɪɡəm Britney=bɹˈɪtni Brosnan=bɹˈɑznən Brosnahan=bɹˈɑznəhˌæn
-Bruegel=bɹˈuɡᵊl Brubeck=bɹˈubɛk Buchanan=bjukˈænən Budweiser=bˈʌdwˌIzəɹ Buenos=bwˌAnəs Buffett=bˈʌfət Buick=bjˈuɪk Burgess=bˈɜɹʤəs Burroughs=bˈɜɹOz Busch=bˈʊʃ Buscemi=busˈɛmi
-Byron=bˈIɹən Cadiz=kədˈɪz Caicos=kˈAkOs Cairo=kˈIɹO Caitlin=kˈAtlɪn Calais=kælˈA Caleb=kˈAləb Calhoun=kælhˈun Camila=kəmˈilə Camus=kɑmˈu Capone=kəpˈOn Carlos=kˈɑɹlOs Carmen=kˈɑɹmən
-Carnarvon=kəɹnˈɑɹvən Caro=kˈɑɹO Carr=kˈɑɹ Carre=kɑɹˈA Carrey=kˈɛɹi Carroll=kˈɛɹəl Casablanca=kˌæsəblˈæŋkə Casbah=kˈæzbɑ Catherine=kˈæθɹɪn Caravaggio=kˌɛɹəvˈɑʤiˌO Cecilia=səsˈiljə
-Celie=sˈili Celine=səlˈin Celtics=sˈɛltɪks Cera=sˈɛɹə Cersei=sˈɜɹsi Cervantes=səɹvˈɑntAz Cesar=sˈizəɹ Cesare=ʧˈAzəɹA Chabon=ʃˈAbɑn Chagall=ʃəɡˈɑl Chaim=hˈIəm Chalamet=ʃˈæləmˌA
-Champlain=ʃæmplˈAn Chan=ʧˈæn Chanel=ʃənˈɛl Chao=ʧˈW Charlize=ʃɑɹlˈiz Charlaine=ʃɑɹlˈAn Charlton=ʧˈɑɹltᵊn Chartres=ʃˈɑɹtɹə Chastain=ʧæstˈAn ChatGPT=ʧˌæt_ʤˌi_pˌi_tˈi Chaucer=ʧˈɔsəɹ
-Chavez=ʃˈɑvɛz Che=ʧˈA Cheadle=ʧˈidᵊl Chekhov=ʧˈɛkɔf Cheney=ʧˈAni Chennai=ʧˈɛnI Cheryl=ʃˈɛɹəl Cheyenne=ʃIˈæn Chiffre=ʃˈifɹə Chipotle=ʧəpˈOtlA Chiron=kˈIɹən Chisholm=ʧˈɪzəm
-Chloe=klˈOi Chopin=ʃˈOpæn Chou=ʤˈO Chretien=kɹAtjˈæn Christiaan=kɹˈɪsʧən Chu=ʧˈu Cio=ʧˈO Circe=sˈɜɹsi Cisneros=sɪsnˈɛɹOs Ciudad=sjudˈɑd Claes=klˈɔs Clarice=klˈɛɹɪs Clouseau=kluzˈO
-Clemenceau=klˌɛmənsˈO Clicquot=klikˈO Coachella=kOʧˈɛlə Coelho=kwˈɛlO Coen=kˈOən Coeur=kˈɜɹ Colette=kəlˈɛt Colin=kˈɑlən Colman=kˈOlmən Colson=kˈOlsən Conan=kˈOnən Confucius=kənfjˈuʃəs
-Connelly=kˈɑnəli Connolly=kˈɑnəli Connor=kˈɑnəɹ Connors=kˈɑnəɹz Conrad=kˈɑnɹæd Consuelo=kənswˈAlO Copeland=kˈOplənd Copland=kˈOplənd Coppola=kˈOpələ Corbusier=kˌɔɹbusjˈA Corleone=kˌɔɹliˈOni
-Cormac=kˈɔɹmək Costa=kˈOstə Costanza=kəstˈænzə Coupland=kˈOplənd Courteney=kˈɔɹtni Cowell=kˈWᵊl Crohn=kɹˈOn Croix=kɹˈY Crusoe=kɹˈusO Cruz=kɹˈuz Cruella=kɹuˈɛlə Cuaron=kwɑɹˈOn
-Cuervo=kwˈɛɹvO Cuomo=kwˈOmO Curacao=kjˈʊɹəsˌW Curtis=kˈɜɹtəs Cusack=kjˈusæk Cuyahoga=kˌIəhˈOɡə Cyndi=sˈɪndi Cyrano=sˈɪɹənO Daenerys=dənˈɛɹəs Daguerre=dəɡˈɛɹ Dalai=dˈɑlI
-Dali=dˈɑli Damien=dˈAmiən Dana=dˈAnə Danielle=dænjˈɛl Darin=dˈɛɹən Darius=dəɹˈIəs Darwin=dˈɑɹwən Dashiell=dˈæʃᵊl Dazs=dˈɑs Debussy=dˌɛbjəsˈi Degas=dəɡˈɑ Deion=dˈiɑn Deirdre=dˈɪɹdɹə
-Delacroix=dˌɛləkɹwˈɑ Delano=dˈɛlənˌO Delillo=dəlˈɪlO Demille=dəmˈɪl Denali=dənˈɑli Denis=dˈɛnəs Denise=dənˈis Denzel=dɛnzˈɛl Derby=dˈɜɹbi Derek=dˈɛɹɪk Desantis=dəsˈæntəs Deschanel=dˌAʃənˈɛl
-Desi=dˈɛzi Des_Moines=dəmˈYn Deux=dˈu Devito=dəvˈitO Diaz=dˈiɑz Diderot=dˌidəɹˈO Diego=diˈAɡO Dien_Bien_Phu=djˌɛn_bjˌɛn_fˈu Dietrich=dˈitɹɪk Dijon=diʒˈɑn Dina=dˈinə Dinah=dˈInə
-Dionne=diˈɑn Dior=diˈɔɹ Django=ʤˈæŋɡO Djokovic=ʤˈOkəvˌɪʧ Doerr=dˈɔɹ Dolores=dəlˈɔɹəs Domesday=dˈumzdˌA Domingo=dəmˈɪŋɡO Donald=dˈɑnᵊld Donne=dˈʌn Dostoevsky=dˌɑstəjˈɛfski Doug=dˈʌɡ
-Douglas=dˈʌɡləs Douglass=dˈʌɡləs Dre=dɹˈA Dreyfus=dɹˈIfəs Duane=dwˈAn Duarte=dwˈɑɹtA Duce=dˈuʧA Duchamp=duʃˈɑm Dukakis=dəkˈɑkəs Dulles=dˈʌləs Duncan=dˈʌŋkən Dunne=dˈʌn Dupin=dupˈæn
-Dutton=dˈʌtᵊn Dwayne=dwˈAn Dwyane=dwˈAn Ebenezer=ˌɛbənˈizəɹ Edouard=ˌɛdwˈɑɹd Eid=ˈid Eiffel=ˈIfᵊl Eileen=Ilˈin Eilish=ˈIlɪʃ Eisen=ˈIzən Eisenberg=ˈIzənbˌɜɹɡ Eisenstein=ˈIzənstˌIn
-Eleanor=ˈɛlənˌɔɹ Elena=əlˈAnə Elias=əlˈIəs Elie=ˈɛli Elinor=ˈɛlənˌɔɹ Eliot=ˈɛliət Elliott=ˈɛliət Elise=əlˈis Elisha=əlˈIʃə Ellis=ˈɛləs Eloi=ˈilˌY Eloise=ˈɛləwˌiz Elon=ˈilˌɑn Emeril=ˈɛməɹᵊl
-Emerson=ˈɛməɹsən Emile=Amˈil Emily=ˈɛməli Eminem=ˌɛmənˈɛm Emmanuel=əmˈænjuəl Emanuel=əmˈænjuəl Emmett=ˈɛmət Engels=ˈɛŋɡᵊlz Enlai=ɛnlˈI Enrico=ɛnɹˈikO Enrique=ɛnɹˈikA Ephron=ˈɛfɹən
-Erdogan=ˈɛɹdəwˌɑn Erich=ˈɛɹɪk Erik=ˈɛɹɪk Errol=ˈɛɹəl Esme=ˈɛzmA Estevez=ˈɛstəvˌɛz Ethan=ˈiθən Evan=ˈɛvən Evelyn=ˈɛvəlɪn Evers=ˈɛvəɹz Evita=ɛvˈitə Ewan=jˈuən Exupery=ɛɡzˌupəɹˈi
-Eyre=ˈɛɹ Faberge=fˌæbəɹʒˈA Fagin=fˈAɡən Falstaff=fˈɔlstæf Faneuil=fˈænjəl Faulkner=fˈɔknəɹ Fauci=fˈWʧi Faye=fˈA Feinstein=fˈInstˌIn Felipe=fəlˈipA Felix=fˈilɪks Fergie=fˈɜɹɡi Fermi=fˈɛɹmi
-Fiat=fˈiɑt Fibonacci=fˌibənˈɑʧi Fiennes=fˈInz Fischer=fˈɪʃəɹ Fitzgerald=fˌɪtsʤˈɛɹəld Fitzwilliam=fˌɪtswˈɪljəm Flaubert=flObˈɛɹ Fonteyn=fɑntˈAn Forrest=fˈɔɹəst Foucault=fukˈO Francais=fɹɑnsˈA
-Francois=fɹɑnswˈɑ Francoise=fɹɑnswˈɑz Franz=fɹˈɑnz Frazier=fɹˈAʒəɹ Freud=fɹˈYd Friedrich=fɹˈidɹɪk Fuego=fwˈAɡO Fugees=fˈuʤiz Fuji=fˈuʤi Fyodor=fjˈOdəɹ Gabor=ɡəbˈɔɹ Gabrielle=ɡˌæbɹiˈɛl
-Gadot=ɡədˈɑt Galapagos=ɡəlˈɑpəɡəs Galifianakis=ɡˌæləfənˈækəs Gallaudet=ɡˌælədˈɛt Gandalf=ɡˈændˌɔlf Gandhi=ɡˈɑndi Gangnam=ɡˈæŋnəm Garcia=ɡɑɹsˈiə Gatsby=ɡˈætsbi Gauguin=ɡOɡˈæn Gauss=ɡˈWs
-Gawain=ɡəwˈAn Geena=ʤˈinə Geiger=ɡˈIɡəɹ Gellar=ɡˈɛləɹ Genevieve=ʤˈɛnəvˌiv Genghis=ʤˈɛŋɡɪs Geoffrey=ʤˈɛfɹi Georg=ɡAˈɔɹɡ Gerald=ʤˈɛɹəld Gerber=ɡˈɜɹbəɹ Gere=ɡˈɪɹ Gershwin=ɡˈɜɹʃwɪn
-Gervais=ʤəɹvˈAz Ghibli=ʤˈɪbli Ghirardelli=ɡˌɪɹəɹdˈɛli Giada=ʤɑdˈA Giamatti=ʤiəmˈɑTi Giannis=jˈɑnɪs Gideon=ɡˈɪdiən Gigi=ʤˈiʤi Gila=hˈilə Gilead=ɡˈɪliəd Gillette=ʤəlˈɛt
-Gillespie=ɡəlˈɛspi Gillian=ʤˈɪliən Gina=ʤˈinə Ginsberg=ɡˈɪnzbəɹɡ Ginsburg=ɡˈɪnzbəɹɡ Ginza=ɡˈɪnzə Giorgio=ʤˈɔɹʤiO Giotto=ʤˈɔtO Giovanni=ʤOvˈɑni Giselle=ʤəzˈɛl Giudice=ʤˈudɪʧA
-Giuliani=ʤˌuliˈɑni Giuseppe=ʤəsˈɛpi Giverny=ʒˌivɛɹnˈi Godard=ɡOdˈɑɹ Godot=ɡədˈO Goethe=ɡˈɜɹtə Gogh=ɡˈO Golan=ɡˈOlɑn Golightly=ɡOlˈItli Gomez=ɡˈOmɛz Goneril=ɡˈɑnəɹəl Gorbachev=ɡˈɔɹbəʧˌɔf
-Gould=ɡˈuld Gounod=ɡunˈO Grisham=ɡɹˈɪʃəm Grohl=ɡɹˈOl Groening=ɡɹˈAnɪŋ Gruyere=ɡɹujˈɛɹ Guadalupe=ɡwˌɑdəlˈup Guantanamo=ɡwɑntˈɑnəmˌO Gucci=ɡˈuʧi Guell=ɡwˈɛl Guevara=ɡəvˈɑɹə
-Guggenheim=ɡˈuɡənhˌIm Guillermo=ɡijˈɛɹmO Gustav=ɡˈustɑv Gustave=ɡˈustɑv Gwyneth=ɡwˈɪnəθ Gyllenhaal=ʤˈɪlənhˌɔl Gynt=ɡˈɪnt Haber=hˈɑbəɹ Hadid=hədˈid Haley=hˈAli Halle=hˈæli Halen=hˈAlən
-Hamm=hˈæm Hannah=hˈænə Hansen=hˈænsən Harriet=hˈɛɹiət Harrelson=hˈɛɹəlsən Hassan=həsˈɑn Hathaway=hˈæθəwˌA Havre=hˈɑvɹə Haydn=hˈIdᵊn Hearst=hˈɜɹst Hegel=hˈAɡᵊl Heidi=hˈIdi Heinrich=hˈInɹɪk
-Heinz=hˈInz Hera=hˈɛɹə Heracles=hˈɛɹəklˌiz Hercule=ɛɹkjˈul Hermes=hˈɜɹmiz Hermione=həɹmˈIəni Herschel=hˈɜɹʃᵊl Herzog=hˈɜɹtsɑɡ Hilary=hˈɪləɹi Himalayas=hˌɪməlˈAəz Hippolyta=həpˈɑlɪTə Hiram=hˈIɹəm
-Holbein=hˈOlbIn Holi=hˈOli Hosseini=hOsˈAni Houlihan=hˈuləhən Housman=hˈWsmən Houston=hjˈustən Hozier=hˈOziəɹ Hugh=hjˈu Hussein=husˈAn Hyundai=hˈʌndA Iago=iˈɑɡO Ian=ˈiən Ibiza=ɪbˈiθə
-Ibsen=ˈɪbsən Idris=ˈɪdɹɪs Iglesias=ɪɡlˈAsiəs Iguazu=ˌiɡwəzˈu Ike=ˈIk Ikea=Ikˈiə Immanuel=ɪmˈænjuəl Indonesia=ˌɪndənˈiʒə Inigo=ˈɪnɪɡˌO Ionesco=jənˈɛskO Iraqi=ɪɹˈɑki Irene=Iɹˈin Isabel=ˈɪzəbˌɛl
-Isabela=ˌɪzəbˈɛlə Isaiah=IzˈAə Isla=ˈIlə Issa=ˈisə Itasca=Itˈæskə Iwo_Jima=ˌiwO_ʤˈimə Izaak=ˈIzək Jacobson=ʤˈAkəbsən Jacques=ʒˈɑk Jaime=hˈImA Jamie=ʤˈAmi Janeiro=ʒənˈɛɹO Janis=ʤˈænəs
-Javert=ʒəvˈɛɹ Javier=hˌɑviˈɛɹ Jean-Luc=ʒˌɑn_lˈuk Jeanne=ʤˈin Jennette=ʤənˈɛt Jeannette=ʤənˈɛt Jesus=ʤˈizəs Jeong=ʤˈʌŋ Jimi=ʤˈɪmi Joachim=wˈɑkim Joan=ʤˈOn Joanna=ʤOˈænə Joaquin=wɑkˈin Joel=ʤˈOəl Johan=jˈOhɑn Johann=jˈOhɑn Johannes=jOhˈɑnəs Johansson=ʤOhˈænsən Jolie=ʒOlˈi Jorge=hˈɔɹhA Jose=hOzˈA Josef=ʤˈOsəf Josiah=ʤOsˈIə Juan=wˈɑn Juarez=wˈɑɹɛz Juilliard=ʤˈuliˌɑɹd
-Jules=ʤˈulz Julia=ʤˈuljə Julian=ʤˈuljən Julie=ʤˈuli Julio=hˈuliO Julius=ʤˈuljəs Jung=jˈʊŋ Jurgis=jˈʊɹɡɪs Kahlo=kˈɑlO Kamehameha=kəmˌAəmˈAə Kardashian=kɑɹdˈæʃiən Karen=kˈɛɹən Karenina=kəɹˈɛnɪnə
-Kasparov=kˈæspəɹˌɔf Kathie=kˈæθi Katherine=kˈæθɹɪn Katharine=kˈæθɹɪn Kathy=kˈæθi Katie=kˈATi Katniss=kˈætnəs Kauai=kˈWI Kawhi=kəwˈI Kazan=kəzˈæn Keanu=kiˈɑnu Keira=kˈɪɹə Keir=kˈɪɹ
-Kemal=kəmˈɑl Kenan=kˈinən Kerouac=kˈɛɹuˌæk Kerr=kˈɜɹ Kesey=kˈizi Kesha=kˈɛʃə Ketanji=kətˈɑnʤi Keyes=kˈiz Khaled=kˈɑlɪd Khalid=kəlˈid Khrushchev=kɹˈusʧɔf Kierkegaard=kˈɪɹkəɡˌɑɹd Kiev=kˈiɛv
-Kieran=kˈɪɹən Klaus=klˈWs Klein=klˈIn Kobe=kˈObi Koch=kˈOk Koenig=kˈAnɪɡ Kosciuszko=kˌɑsiˈʌskO Kraken=kɹˈɑkən Kris=kɹˈɪs Kroger=kɹˈOɡəɹ Kudrow=kˈudɹO Kuiper=kˈIpəɹ Kundera=kˈʊndəɹə
-Kyrie=kˈIɹi Kyushu=kiˈuʃu Lachey=ləʃˈA Lacroix=ləkɹˈY Laertes=lAˈɛɹtiz Lagasse=ləɡˈɑsi Lagos=lˈAɡɑs Lange=lˈæŋ Lansbury=lˈænzbɛɹi Laurentiis=lɔɹˈɛntɪs Lausanne=lOzˈæn Lavoisier=ləvwˈɑziˌA
-Lazarus=lˈæzəɹəs Leah=lˈiə LeBron=ləbɹˈɑn Lebron=ləbɹˈɑn Lebowski=ləbˈWski Ledecky=lədˈɛki Lehane=ləhˈAn Lehman=lˈAmən Leia=lˈAə Leibniz=lˈIbnɪts Leibovitz=lˈibəvˌɪts Leif=lˈif Leigh=lˈi Lena=lˈinə
-Lenore=lənˈɔɹ Leonard=lˈɛnəɹd Leopold=lˈiəpˌOld Leroux=ləɹˈu Leslie=lˈɛsli Lewis=lˈuəs Libre=lˈibɹə Liev=lˈiɛv Lindbergh=lˈɪndbəɹɡ Lindsay=lˈɪnzi Linklater=lˈɪŋklˌATəɹ Lipa=lˈipə Liotta=liˈOTə
-Liu=lˈu Livvy=lˈɪvi Loeb=lˈOb Loire=lwˈɑɹ Lois=lˈOəs Lombardy=lˈɑmbəɹdi Lopez=lˈOpɛz Lorca=lˈɔɹkə Lorenz=lˈɔɹɛnz Loretta=ləɹˈɛTə Los=lˌɔs Las=lˌɑs Louboutin=lˌubutˈæn Lourdes=lˈʊɹdz Lucas=lˈukəs Lucci=lˈuʧi Lucille=lusˈil
-Ludacris=lˈudəkɹɪs Luis=luˈis Lynyrd=lˈɪnəɹd Lyon=liˈOn Lyonne=liˈOn L'Oreal=lˌɔɹiˈæl L'Engle=lˈɛŋɡᵊl Maasai=mɑsˈI Macbeth=mækbˈɛθ Macchio=mˈɑkiˌO Macomber=məkˈOmbəɹ Madeleine=mˈædəlɪn Madeline=mˈædəlɪn
-Madre=mˈɑdɹA Mae=mˈA Maggiore=məʤˈɔɹi Maginot=mˈæʒənˌO Maisel=mˈAzᵊl Malala=məlˈɑlə Malfoy=mˈælfY Malia=məlˈiə Mallon=mˈælən Malone=məlˈOn Manet=mænˈA Manuel=mɑnwˈɛl Marat=məɹˈɑ
-Margot=mˈɑɹɡO Maria=məɹˈiə Marie=məɹˈi Marisa=məɹˈɪsə Marseille=mɑɹsˈA Marsalis=mɑɹsˈæləs Martinez=mɑɹtˈinɛz Mateo=mətˈAO Mathew=mˈæθju Matteo=mətˈAO Matthau=mˈæθW Mattel=mətˈɛl Maugham=mˈɔm
-Mauna=mˈWnə Mausoleum=mˌɔsəlˈiəm Medici=mˈɛdəʧi Medellin=mˌɛdəjˈin Megan=mˈAɡən Meghan=mˈɛɡən Meir=mAˈɪɹ Meitner=mˈItnəɹ Melies=mɛljˈɛs Mendeleev=mˌɛndəlˈAəf Mendes=mˈɛndɛz Mengele=mˈɛŋɡələ
-Menendez=mənˈɛndɛz Mercedes=məɹsˈAdiz Mercedes-Benz=məɹsˌAdiz_bˈɛnz Meriwether=mˈɛɹiwˌɛðəɹ Meryl=mˈɛɹəl Meyer=mˈIəɹ Meyers=mˈIəɹz Miata=miˈɑTə Michel=mɪʃˈɛl Michele=mɪʃˈɛl Michelle=mɪʃˈɛl Michonne=mɪʃˈOn
-Miguel=mɪɡˈɛl Mikael=mɪkˈAl Mikhail=mɪkˈAl Milne=mˈɪln Minaj=mənˈɑʒ Mjolnir=mjˈOlnɪɹ Moana=mOˈɑnə Moe=mˈO Moet=mOˈɛt Mohammed=mOhˈɑməd Mohs=mˈOz Moira=mˈYɹə Moliere=mOljˈɛɹ Monet=mOnˈA
-Montague=mˈɑntəɡjˌu Montreux=mɑntɹˈɜ Moran=məɹˈæn Moreau=məɹˈO Moscow=mˈɑskW Moses=mˈOzəs Mosley=mˈOzli Muir=mjˈʊɹ Mulan=mulˈɑn Mulaney=məlˈAni Mulder=mˈOldəɹ Munchausen=mˈʌnʧˌWzən
-Murad=mjʊɹˈɑd Musetta=mjuzˈɛTə Myanmar=mjˈɑnmɑɹ Nabokov=nəbˈOkəf Nadal=nədˈɑl Nadia=nˈɑdiə Namath=nˈAməθ Nantes=nˈɑnt Naomi=nAˈOmi Napoleonic=nəpˌOliˈɑnɪk Nas=nˈɑz Natalie=nˈæTəli Nathalie=nˈæTəli
-Nathan=nˈAθən Nathaniel=nəθˈænjəl Nemo=nˈimO Neuschwanstein=nYʃvˈɑnstIn Neville=nˈɛvəl Newhart=nˈuhɑɹt Nguyen=wˈɪn Niagara=nIˈæɡɹə Nicholas=nˈɪkələs Nicholson=nˈɪkəlsən Nichols=nˈɪkᵊlz
-Nicklaus=nˈɪkləs Nicolas=nˈɪkələs Nicolai=nˈɪkəlˌI Nietzsche=nˈiʧə Nightingale=nˈItᵊnɡˌAl Nijinsky=nəʤˈɪnski Nikolai=nˈɪkəlˌI Nissan=nˈisɑn Nureyev=nˈʊɹAˌɛv Oakley=ˈOkli Oaxaca=wəhˈɑkə Odysseus=Odˈɪsiəs
-Offred=ˈɔfɹˈɛd Olivia=əlˈɪviə Olivier=əlˈɪviˌA Onassis=Onˈæsəs Onegin=OnjˈAɡɪn Ophelia=Ofˈiljə Orion=OɹˈIən Orwell=ˈɔɹwɛl Osama=Osˈɑmə Osborne=ˈɑzbɔɹn Othello=əθˈɛlO Otis=ˈOTəs
-Oyelowo=ˌOjəlˈOwO Padma=pˈɑdmə Padre=pˈɑdɹA Palin=pˈAlən Pamela=pˈæmələ Papillon=pˌɑpijˈOn Pascal=pæskˈæl Paso=pˈæsO Pasteur=pæstˈɜɹ Patinkin=pətˈɪŋkɪn Patek=pətˈɛk Pele=pˈAlA Pepys=pˈips
-Percival=pˈɜɹsəvəl Perez=pˈɛɹɛz Perot=pəɹˈO Persephone=pəɹsˈɛfəni Petruchio=pətɹˈukiˌO Peugeot=pjˈuʒO Pfeiffer=fˈIfəɹ Philippe=fɪlˈip Phillis=fˈɪləs Phineas=fˈɪniəs Phnom_Penh=pənˌɑm_pˈɛn Phoebe=fˈibi
-Phyllis=fˈɪləs Picchu=pˈiʧu Pierre=piˈɛɹ Pierrepont=pˈɪɹpɑnt Pieter=pˈiTəɹ Pilate=pˈIlət Pisa=pˈizə Piaget=pjɑʒˈA Pierce=pˈɪɹs Pixar=pˈɪksɑɹ Poirot=pwɑɹˈO Poitier=pwˈɑtiˌA Polk=pˈOk
-Pompeii=pɑmpˈA Popocatepetl=pˌOpəkˈætəpˌɛTᵊl Presley=pɹˈɛsli Princip=pɹˈɪntsɪp Principe=pɹˈɪnsɪpA Prokofiev=pɹəkˈOfiˌɛf Proulx=pɹˈu Puccini=puʧˈini Puebla=pwˈɛblə Puente=pwˈɛntA
-Puerto=pwˈɛɹTO Pugh=pjˈu Punta=pˈuntə Putin=pˈutᵊn Pyongyang=pjˈʌŋjˈæŋ Pythagoras=pəθˈæɡəɹəs Qantas=kwˈɑntəs Qatar=kˈɑtɑɹ Quayle=kwˈAl Quezon=kˈAzɑn Quixote=kihˈOTi Rachael=ɹˈAʧəl
-Rafael=ɹˌɑfiˈɛl Ralph=ɹˈælf Rami=ɹˈɑmi Raphael=ɹˈæfiəl Rapunzel=ɹəpˈʌnzᵊl Rasputin=ɹæspjˈutᵊn Regan=ɹˈiɡən Reagan=ɹˈAɡən Reese=ɹˈis Reggie=ɹˈɛʤi Reid=ɹˈid Reilly=ɹˈIli Reiner=ɹˈInəɹ
-Renee=ɹənˈA Rene=ɹənˈA Reyes=ɹˈAəs Reynolds=ɹˈɛnəldz Rhys=ɹˈis Ricci=ɹˈiʧi Richter=ɹˈɪktəɹ Rihanna=ɹiˈɑnə Rideau=ɹɪdˈO Riordan=ɹˈIɹdᵊn Rivera=ɹəvˈɛɹə Rizza=ɹˈɪzə Roberta=ɹəbˈɜɹTə Roberto=ɹəbˈɛɹTO
-Roche=ɹˈOʃ Rochester=ɹˈɑʧˌɛstəɹ Rodgers=ɹˈɑʤəɹz Rodriguez=ɹɑdɹˈiɡɛz Roget=ɹOʒˈA Rogen=ɹˈOɡən Romero=ɹOmˈɛɹO Ronald=ɹˈɑnəld Ronaldo=ɹənˈɑldO Roosevelt=ɹˈOzəvˌɛlt Rorschach=ɹˈɔɹʃɑk Rothko=ɹˈɑθkO
-Rouen=ɹuˈɑn Rourke=ɹˈɔɹk Rowling=ɹˈOlɪŋ Royale=ɹYˈæl Rudyard=ɹˈʌdjəɹd Ruffalo=ɹˈʌfəlˌO Rufus=ɹˈufəs RuPaul=ɹupˈɔl Russell=ɹˈʌsəl Russo=ɹˈusO Ruy=ɹuˈi Sacha=sˈɑʃə Saddam=sədˈɑm Sagan=sˈAɡən
-Salinger=sˈælɪnʤəɹ Salk=sˈɔlk Sallie=sˈæli Samhain=sˈWɪn Samuel=sˈæmjuəl Sara=sˈɛɹə Saens=sˈɑns Sauron=sˈWɹɑn Schindler=ʃˈɪndləɹ Schiphol=skˈɪpəl Schlesinger=ʃlˈɛsɪnʤəɹ Schoenberg=ʃˈɜɹnbəɹɡ
-Schroeder=ʃɹˈOdəɹ Schrodinger=ʃɹˈOdɪŋəɹ Schultz=ʃˈʊlts Schulz=ʃˈʊlts Schumann=ʃˈumɑn Schumer=ʃˈuməɹ Schuyler=skˈIləɹ Schuylkill=skˈukᵊl Schwab=ʃwˈɑb Schwartz=ʃwˈɔɹts Schwarzschild=ʃwˈɔɹtsʧˌIld
-Sean=ʃˈɔn Sebastian=səbˈæsʧən Seine=sˈɛn Seinfeld=sˈInfˌɛld Seles=sˈɛləs Selina=səlˈinə Sethe=sˈɛθə Seurat=səɹˈɑ Seuss=sˈus Sevastopol=səvˈæstəpˌOl Seyfried=sˈIfɹɪd Shakur=ʃəkˈʊɹ Shalhoub=ʃəlˈub
-Shania=ʃənˈIə Shea=ʃˈA Shawshank=ʃˈɔʃæŋk Sheryl=ʃˈɛɹəl Siegel=sˈiɡᵊl Sikes=sˈIks Simon=sˈImən Sinead=ʃənˈAd Siobhan=ʃəvˈɔn Sizza=sˈɪzə Skynyrd=skˈɪnəɹd Slough=slˈW Smaug=smˈWɡ Smythe=smˈIθ
-Solzhenitsyn=sˌOlʒənˈitsɪn Sonja=sˈOnjə Sonya=sˈOnjə Sophia=sOfˈiə Sotheby=sˈʌðəbi Sotomayor=sˌOTOmIˈɔɹ Sousa=sˈuzə Soweto=səwˈATO Spiros=spˈɪɹOs Staten=stˈætᵊn Stefani=stəfˈɑni Steinem=stˈInəm
-Stephen=stˈivən Steven=stˈivən Stephenie=stˈɛfəni Stieglitz=stˈiɡlɪts Strasbourg=stɹˈɑsbˌʊɹɡ Stuyvesant=stˈIvəsənt Suez=suˈɛz Sullivan=sˈʌləvən Sundance=sˈʌndæns Suriname=sˈʊɹənˌɑm Susie=sˈuzi Suzanne=suzˈæn
-Sutherland=sˈʌðəɹlənd Syfy=sˈIfˌI Syracuse=sˈɪɹəkjˌus Tahoe=tˈɑhO Taika=tˈIkə Takei=təkˈA Taos=tˈWs Tatiana=tˌɑtiˈɑnə Tchaikovsky=ʧIkˈɔfski Tehran=tˌɛɹˈɑn Teigen=tˈIɡən Tevye=tˈɛvjə Thames=tˈɛmz
-Theresa=təɹˈisə Therese=təɹˈɛs Theron=θˈɛɹən Thomas=tˈɑməs Thomson=tˈɑmsən Thoreau=θəɹˈO Tianjin=tjˈɛnʤˈɪn Tiananmen=tjˈɛnənmˌɛn Tiffany=tˈɪfəni Timothee=tˈɪməθi Titania=tətˈAniə Tolkien=tˈOlkin Tolstoy=tˈOlstY
-Tomei=təmˈA Topeka=təpˈikə Tourette=tʊɹˈɛt Toussaint=tusˈæn Tours=tˈʊɹz Toyota=tYˈOTə Travis=tɹˈævəs Trebek=tɹəbˈɛk Tribeca=tɹIbˈɛkə Triomphe=tɹiˈOmf Trollope=tɹˈɑləp Trudeau=tɹudˈO Truffaut=tɹufˈO
-Tucci=tˈuʧi Tuileries=twˈiləɹiz Tupac=tˈupɑk Turandot=tˈʊɹəndˌɑt Tutankhamun=tˌutənkɑmˈun Tybalt=tˈɪbəlt Tycho=tˈIkO Tyrion=tˈɪɹiən Uganda=juɡˈændə Uhura=uhˈʊɹə Ulysses=julˈɪsiz Umberto=əmbˈɛɹTO
-Uruguay=jˈʊɹəɡwˌI Vaughan=vˈɔn Vaughn=vˈɔn Velazquez=vəlˈɑskɛz Verdi=vˈɛɹdi Verizon=vəɹˈIzən Vermeer=vəɹmˈɪɹ Versace=vəɹsˈɑʧi Versailles=vəɹsˈI Vidal=vədˈɑl Vienna=viˈɛnə Viennese=vˌiənˈiz
-Viktor=vˈɪktəɹ Vincent=vˈɪnsənt Vito=vˈitO Viva=vˈivə Vivaldi=vɪvˈɑldi Voight=vˈYt Volkswagen=vˈOlkswˌæɡən Vuitton=vuitˈɑn Vlad=vlˈæd Wadsworth=wˈɑdzwəɹθ Walesa=vəlˈɛnsə Walla=wˈɑlə Wallis=wˈɑləs Waugh=wˈɔ
-Weasley=wˈizli Wes=wˈɛs Wendell=wˈɛndᵊl Whitaker=wˈɪTəkəɹ Wiesel=vizˈɛl Wilbur=wˈɪlbəɹ Wilkerson=wˈɪlkəɹsən Wiltshire=wˈɪltʃəɹ Wittgenstein=vˈɪtɡənʃtˌIn Wodehouse=wˈʊdhWs Wolsey=wˈʊlzi
-Woodrow=wˈʊdɹO Wyatt=wˈIət Xander=zˈændəɹ Xavier=zˈAvjəɹ Xerxes=zˈɜɹksiz Xhosa=kˈOsə Yangtze=jˈæŋksi Yankovic=jˈæŋkəvˌɪk Yeager=jˈAɡəɹ Yeats=jˈAts Yeoh=jˈO Yitzhak=jˈɪtsɑk Yosemite=jOsˈɛməTi
-Yucatan=jˌukətˈæn Yves=ˈiv Zaccheus=zækˈiəs Zach=zˈæk Zachary=zˈækəɹi Zaire=zɑˈɪɹ Zedong=dzədˈɔŋ Zelensky=zəlˈɛnski Zelenskyy=zəlˈɛnski Zhang=ʤˈɑŋ Zhao=ʤˈW Zhivago=ʒəvˈɑɡO Zhou=ʤˈO Zoe=zˈOi Zoey=zˈOi
-Zooey=zˈOi Zsa=ʒˈɑ
-Abby=ˈæbi Appetit=ˌæpətˈi Aykroyd=ˈækɹYd Barkley=bˈɑɹkli Bastille=bæstˈil Bialystock=biˈælɪstˌɑk Bifrost=bˈIfɹɔst Binoche=bənˈOʃ Bosporus=bˈɑspəɹəs Brien=bɹˈIən Brian=bɹˈIən Camille=kəmˈil Capitoline=kˈæpəTəlˌIn
-Carolyn=kˈɛɹəlɪn Connell=kˈɑnəl Conaughey=kˈɑnəhˌA Donnell=dˈɑnəl Dowd=dˈWd Enroe=ˈɛnɹO Entire=ˈɛntIəɹ Escobar=ˈɛskəbˌɑɹ Gregor=ɡɹˈɛɡəɹ Guinness=ɡˈɪnəs Guire=ɡwˈIəɹ Hara=hˈɛɹə Keeffe=kˈif Kellen=kˈɛlən
-Carthy=kˈɑɹθi Cartney=kˈɑɹtni Clellan=klˈɛlən Clintock=klˈɪntək Clure=klˈʊɹ Cormick=kˈɔɹmɪk Cullough=kˈʌlə Culloch=kˈʌlək Kinley=kˈɪnli Kellen=kˈɛlən Lachlan=lˈɑklən Mahon=mˈæn Millan=mˈɪlən Murtry=mˈɜɹtɹi Namara=nəmˈɛɹə
-Nally=nˈæli Neal=nˈil Neil=nˈil Neill=nˈil Queen=kwˈin Ingls=ˈɪŋɡᵊlz Toole=tˈul Bride=bɹˈId Rae=ɹˈA Crea=kɹˈA Crae=kɹˈA Graw=ɡɹˈɔ Gill=ɡˈɪl Beal=bˈil Dormand=dˈɔɹmənd Govern=ɡˈʌvəɹn Hale=hˈAl Avoy=ˈævY
-Danube=dˈænjub Edinburgh=ˈɛdənbˌɜɹə Greenwich=ɡɹˈɛnɪʧ Hanoi=hənˈY Holstein=hˈOlstIn Leicester=lˈɛstəɹ Louisville=lˈuivˌɪl Majorca=məjˈɔɹkə Nepal=nəpˈɔl Nunavut=nˈunəvˌut Reykjavik=ɹˈAkjəvˌɪk Rosetta=ɹOzˈɛTə
-Taj_Mahal=tˌɑʒ_məhˈɑl Tel_Aviv=tˌɛl_əvˈiv Tijuana=tˌiəwˈɑnə Worcester=wˈʊstəɹ Worcestershire=wˈʊstəɹʃəɹ Ypres=ˈipɹə Yom_Kippur=jˌɔm_kɪpˈʊɹ
-Mardi_Gras=mˈɑɹdi_ɡɹˌɑ Grand_Prix=ɡɹˌɑn_pɹˈi Les_Mis=lˌA_mˈiz Les_Miserables=lˌA_mˌizəɹˈɑb Les_Miz=lˌA_mˈiz Van_Gogh=væn_ɡˈO Notre_Dame=nˌOTəɹ_dˈAm Coup_de_Grace=kˌu_də_ɡɹˈɑs
-Marquis_de_Sade=mɑɹkˌi_də_sˈɑd La_Boheme=lɑ_bOˈɛm Sacre_Bleu=sˌɑkɹə_blˈu Crepe_Suzette=kɹˌAp_suzˈɛt Saint_Pierre=sˌAnt_piˈɛɹ Le_Havre=lə_hˈɑvɹə Eau_de=ˌO_də C'est_La_Vie=sˌA_lɑ_vˈi
-Bon_Appetit=bˌOn_ˌæpətˈi Laissez_Faire=lˌɛsA_fˈɛɹ Papier_Mache=pˌApəɹ_məʃˈA Tete-a-Tete=tˌAt_ə_tˈAt A_Cappella=ˌɑ_kəpˈɛlə Carpe_Diem=kˌɑɹpA_dˈiəm E_Pluribus_Unum=ˌi_plˌʊɹəbəs_ˈunəm Per_Diem=pɜɹ_dˈiəm
-Avant-Garde=ˌævˌɑnt_ɡˈɑɹd Deja_Vu=dˌAʒɑ_vˈu Pinot_Noir=pˌinO_nwˈɑɹ Film_Noir=fˌɪlm_nwˈɑɹ Vis-a-Vis=vˌiz_ə_vˈi Dia_De=dˌiə_dˌA Saint-Saens=sˌæn_sˈɑns IMDb=ˌI_ˌɛm_dˌi_bˈi OpenAI=ˈOpən_ˌA_ˈI
-Beef_Bourguignon=bˌif_bˌʊɹɡinjˈOn Lima_Bean=lˈImə_bˌin Lima_Beans=lˈImə_bˌinz Book_of_Job=bˌʊk_əv_ʤˈOb Nice,_France=nˈis_fɹˈæns Mobile,_Alabama=mObˈil_ˌæləbˈæmə
-attache=ˌæTəʃˈA autobahn=ˈɔTəbˌɑn avocado=ˌævəkˈɑdO aria=ˈɑɹiə acai=ˌɑsɑˈi axolotl=ˈæksəlˌɑTᵊl ballets=bælˈAz bayonet=bˌAənˈɛt becomes=bəkˈʌmz beignet=bɛnjˈA beliefs=bəlˈifs beret=bəɹˈA berets=bəɹˈAz blase=blɑzˈA
-bonobo=bənˈObO boudoir=bˈudwˌɑɹ bougie=bˈuʒi bovines=bˈOvˌInz cameos=kˈæmiˌOz carats=kˈɛɹəts comets=kˈɑməts comments=kˈɑmɛnts concerti=kənʧˈɛɹti countrymen=kˈʌntɹimən coyotes=kIˈOTiz comin=kˈʌmən
-celebratory=sˈɛləbɹətˌɔɹi cogito=kˈOɡɪtˌO comme=kˈʌm crwth=kɹˈuθ deux=dˈu devices=dəvˈIsᵻz devised=dəvˈIzd dino=dˈInO dieu=djˈɜ doge=dˈOʤ donut=dˈOnʌt donuts=dˈOnʌts elan=Alˈɑn embedded=ɪmbˈɛdᵻd entree=ˈɑntɹA
-epee=ˈApˌA equinox=ˈikwənˌɑks faux=fˈO fiance=fˌiˌɑnsˈA fiancee=fˌiˌɑnsˈA fjord=fjˈɔɹd fjords=fjˈɔɹdz fungi=fˈʌnʤˌI gibbous=ɡˈɪbəs gnocchi=njˈɔki googol=ɡˈuɡˌɔl haute=ˈOt hijab=hɪʤˈɑb
-imam=ɪmˈɑm influencer=ˈɪnfluənsəɹ inlets=ˈɪnlˌɛts jalapeno=hˌɑləpˈAnjO jalapenos=hˌɑləpˈAnjOz lapis=lˈæpəs lazuli=lˈæzəli limbs=lˈɪmz linemen=lˈInmən macrame=mˈækɹəmˌA mojito=mOhˈitO monsieur=məsjˈɜ molecules=mˈɑləkjˌulz
-obstacle=ˈɑbstəkᵊl obstacles=ˈɑbstəkᵊlz occupies=ˈɑkjəpˌIz offices=ˈɔfəsᵻz obverse=ˈɑbvəɹs ochre=ˈOkəɹ okapi=Okˈɑpi opposites=ˈɑpəzəts paella=pIˈAə paneer=pənˈɪɹ periods=pˈɪɹiədz piazza=piˈɑtsə
-pinot=pˈinO policies=pˈɑləsiz precedes=pɹəsˈidz precede=pɹəsˈid prix=pɹˈi processes=pɹˈɑsˌɛsᵻz protege=pɹˈOTəʒˌA quetzal=kɛtsˈɑl quinoa=kˈinwɑ quatrain=kwˈɑtɹAn reduces=ɹədˈusᵻz rubies=ɹˈubiz sadhu=sˈɑdu saute=sɔtˈA
-sauteed=sɔtˈAd scenario=sənˈɛɹiO secret=sˈikɹət secrets=sˈikɹəts senor=sAnjˈɔɹ services=sˈɜɹvəsᵻz shaman=ʃˈɑmən solstice=sˈɑlstəs sonnet=sˈɑnət sonnets=sˈɑnəts souffle=suflˈA tete=tˈAt thyme=tˈIm titans=tˈItᵊnz
-touche=tuʃˈA triage=tɹˈiɑʒ triumphs=tɹˈIəmfs trois=tɹwˈɑ trousseau=tɹusˈO tuba=tˈubə vibrato=vəbɹˈɑtO vitae=vˈiTI voila=vwɑlˈɑ voted=vˈOTᵻd wallets=wˈɑləts welcomes=wˈɛlkəmz worsted=wˈʊstəd kleine=klˈInə
-overcomes=ˌOvəɹkˈʌmz mic=mˈIk ennui=ɑnwˈi eponymous=əpˈɑnəməs fleur-de-lis=flˌɜɹ_də_lˈi foie_gras=fwˌɑ_ɡɹˈɑ hors_d'oeuvre=ˌɔɹ_dˈɜɹv hors_d'oeuvres=ˌɔɹ_dˈɜɹvz cul-de-sac=kˌʌl_də_sˈæk tortoise=tˈɔɹTəs
-narwhal=nˈɑɹwᵊl nitrous=nˈItɹəs mezzo=mˈɛtsO umlaut=ˈʊmlWt voltaic=vOltˈAɪk joie_de_vivre=ʒwˌɑ_də_vˈivɹə nepo=nˈɛpO palazzo=pəlˈɑtsO parkour=pɑɹkˈʊɹ satyr=sˈATəɹ seppuku=səpˈuku theremin=θˈɛɹəmˌɪn agar=ˈAɡəɹ
-mr=mˈɪstəɹ mrs=mˈɪsᵻz mp3=ˌɛm_pˌi_θɹˈi Kerry=kˈɛɹi McAfee=mˈækəfˌi McElroy=mˈækəlɹˌY McEnroe=mˈækənɹˌO McEntire=mˈækəntˌIəɹ McGee=məɡˈi McInerney=mˌækənˈɜɹni McIntosh=mˈækəntˌɑʃ McIntyre=mˈækəntˌIəɹ
-ABBA=ˈæbə Abrams=ˈAbɹəmz Alanis=əlˈænəs Alvarez=ˈælvəɹˌɛz Apaches=əpˈæʧiz Aquino=əkˈinO Bacharach=bˈækəɹˌæk Bluey=blˈui Bolivar=bˈɑləvɑɹ Braugher=bɹˈWəɹ Cowher=kˈWəɹ Cthulhu=kəθˈulu D'Amato=dəmˈɑTO
-D'Artagnan=dɑɹtˈænjən Deckard=dˈɛkəɹd Disraeli=dɪzɹˈAli Dos_Equis=dˌOs_ˈɛkɪs Dos_Passos=dˌOs_pˈæsOs Dunham=dˈʌnəm Duran=dəɹˈæn Emilio=əmˈiliˌO Espanol=ˌɛspənjˈOl Gian=ʤˈɑn Grantham=ɡɹˈænθəm Guerre=ɡˈɛɹ
-Guiteau=ɡətˈO Hauptmann=hˈWptmən Jakob=jˈɑkəb Jonze=ʤˈOnz Josephus=ʤOsˈifəs Karan=kˈɛɹən Kung=kˈʌŋ Kwame=kwˈɑmA Lech=lˈɛk Les=lˈɛs Lorelei=lˈɔɹəlˌI Lyons=lˈIənz MacMurray=məkmˈɜɹi Maddow=mˈædO
-Mahershala=məhˈɜɹʃələ Mehmed=mˈɛmɛd Mildred=mˈɪldɹəd Modelo=mOdˈAlO Moshe=mˈOʃə Napolitano=nəpˌɑlətˈɑnO Nazca=nˈɑzkə Nemean=nˈimiən Ocasio=OkˈɑsiO Palais=pəlˈA Patchett=pˈæʧət Pepe=pˈɛpA Perignon=pˌɛɹɪnjˈOn
-Pharoah=fˈɛɹO Pietro=piˈɛtɹO Quetzalcoatl=kˌɛtsəlkwˈɑTᵊl Rachmaninoff=ɹɑkmˈænənˌɔf Rashid=ɹəʃˈid Reba=ɹˈibə Rijksmuseum=ɹˈIksmjuzˌiəm Rilke=ɹˈɪlkə Scheider=ʃˈIdəɹ SEALs=sˈiᵊlz Sedgwick=sˈɛʤwɪk Shaolin=ʃˌWlˈɪn
-Stefano=stˈɛfənO Targaryen=tɑɹɡˈɛɹiən Tatooine=tˌætuˈin Theranos=θˈɛɹənˌOs Tomas=tOmˈɑs Tull=tˈʌl Tulum=tulˈum Uffizi=ufˈitsi Viggo=vˈiɡO Weisz=vˈIs Wickham=wˈɪkəm Wil=wˈɪl Wollstonecraft=wˈʊlstənkɹˌæft
-Yevgeny=jɛvɡˈAni Zheng=ʤˈʌŋ C'est=sˈA D'Or=dˈɔɹ
-aux=ˈO chaos=kˈAˌɑs des=dˈA lawgiver=lˈɔɡˌɪvəɹ maturing=məʧˈʊɹɪŋ onetime=wˈʌntˌIm phenom=fˈinˌɑm piranha=pəɹˈɑnə piranhas=pəɹˈɑnəz que=kˈA
+A_Cappella=ˌɑ_kəpˈɛlə Aaliyah=ɑlˈiə Ababa=ˈæbəbə ABBA=ˈæbə Abbas=əbˈɑs Abbott=ˈæbət Abby=ˈæbi Abdel=ˈɑbdɛl Abdul=æbdˈul Abe=ˈAb Abelard=ˈæbəlˌɑɹd Abram=ˈAbɹəm
+Abrams=ˈAbɹəmz Absalom=ˈæbsələm Absolut=ˈæbsəlˌut Abu=ˈɑbu Abzug=ˈæbzʊɡ academies=əkˈædəmiz acai=ˌɑsɑˈi Achebe=ɑʧˈAbA Acheson=ˈæʧəsən Achille=əʃˈil
+Ackroyd=ˈækɹˌYd acorns=ˈAkɔɹnz Acura=ˈækjəɹə Addams=ˈædəmz Adele=ədˈɛl Adenauer=ˈædᵊnˌWəɹ Adidas=ədˈidəs Adirondack=ˌædəɹˈɑndæk Adirondacks=ˌædəɹˈɑndæks
+Adlai=ˈædlA Adolf=ˈAdɑlf Adolph=ˈAdɔlf Adrien=ˈAdɹiən Adrienne=ˌAdɹiˈɛn adversaries=ˈædvəɹsˌɛɹiz advertisement=ˌædvəɹtˈIzmənt Advil=ˈædvˌɪl Aegean=ɪʤˈiən
+Aeneas=ənˈiəs Aerosmith=ˈɛɹOsmˌɪθ Aeschylus=ˈɛskələs affect=əfˈɛkt affects=əfˈɛkts Affleck=ˈæflɛk agar=ˈAɡəɹ Agassi=ˈæɡəsi Agatha=ˈæɡəθə Agee=ˈAʤi
+Agnes=ˈæɡnəs Agnew=ˈæɡnu Aguilera=ˌɑɡəlˈɛɹə Ahab=ˈAhˌæb Ahmed=ˈɑmɛd Aida=Iˈidə Aikman=ˈAkmən Aires=ˈIɹˌAz Akhenaten=ˌɑkənˈɑtᵊn Alanis=əlˈænəs Alba=ˈælbə
+Albee=ˈɔlbi Alberto=ælbˈɛɹtO Alcoa=ˈælkOə Aldous=ˈɔldəs Aleichem=əlˈAkəm Alejandro=ˌɑləhˈɑndɹO Alexandre=ˌæləɡzˈɑndɹə Alexei=əlˈɛksA Alfonso=ælfˈɑnzO
+Alfredo=ælfɹˈAdO aliens=ˈAliənz Alison=ˈæləsən Alistair=ˈælɪstˌɛɹ Alito=əlˈitO Allahabad=ˈæləhəbˌɑd Alleghenies=ˌæləɡˈAniz Allegheny=ˌæləɡˈAni Allende=ɑjˈɛndA
+Allison=ˈæləsən Almodovar=ˌælmədˈOvɑɹ Alois=ˈælOˌɪs Aloysius=ˌæləwˈɪʃəs Alphonse=ælfˈɑnz Altair=ɑltˈɛɹ Althea=ælθˈiə Alvarez=ˈælvəɹˌɛz Alzheimer=ˈælzhˌIməɹ
+Amadeus=ˌɑmədˈAəs Amanda=əmˈændə ambassadors=æmbˈæsədəɹz Ambrose=ˈæmbɹˌOz Ameche=əmˈiʧi Amelie=ˌæməlˈi Amerigo=əmˈɛɹɪɡˌO Amiens=ˌɑmjˈæn Amin=ɑmˈin
+Amistad=ˈæmɪstˌæd Amityville=ˈæmɪtivˌɪl Amman=ɑmˈɑn Amor=əmˈɔɹ Amore=ɑmˈɔɹA amphibian=æmfˈɪbiən amphibians=æmfˈɪbiənz amphibious=æmfˈɪbiəs
+amphitheater=ˈæmfəθˌiəTəɹ amphitheatre=ˈæmfəθˌiəTəɹ Amundsen=ˈɑmənsən Anais=ˌænəˈis Anatoly=ˌænətˈOli anchovies=ænʧˈOviz Andalusian=ˌændəlˈuʒən Andre=ˈɑndɹA
+Andrea=ˈændɹiə Andreas=ɑndɹˈAəs Andropov=ændɹˈOpɔf Angela=ˈænʤələ Angeles=ˈænʤələs Angelo=ˈænʤəlO Angelou=ˈænʤəlˌO Anheuser=ˈænhˌYzəɹ Anna=ˈænə
+Annabel=ˈænəbˌɛl Annalise=ˈænəlˌis Annenberg=ˈænənbˌɜɹɡ annexing=ənˈɛksɪŋ antibacterial=ˌæntibæktˈɪɹiəl antibodies=ˈæntɪbˌɑdiz Antoine=ɑntwˈɑn Antoni=ˈæntəni
+Antonio=æntˈOniˌO Anwar=ˈænwɑɹ Anya=ˈɑnjə Apaches=əpˈæʧiz Apgar=ˈæpɡəɹ Appetit=ˌæpətˈi apprenticed=əpɹˈɛntəst Aqaba=ˈɑkəbə Aquinas=əkwˈInəs Aquino=əkˈinO
+Aquitaine=ˈækwətˌAn Aral=ˈɛɹəl Aramaic=ˌɛɹəmˈAɪk Aramis=ˈɛɹəmɪs Arcaro=ɑɹkˈɑɹO archangel=ˌɑɹkˈAnʤəl Ardennes=ɑɹdˈɛn Ares=ˈɛɹiz Aretha=əɹˈiθə
+Argentine=ˈɑɹʤəntˌin aria=ˈɑɹiə Ariana=ˌɑɹiˈɑnə Aristide=ˌɑɹɪstˈid Arles=ˈɑɹl Armani=ɑɹmˈɑni Arnaz=ɑɹnˈɛz Arnold=ˈɑɹnəld arriving=əɹˈIvɪŋ Arsenio=ɑɹsˈɛniˌO
+Artie=ˈɑɹti Asbury=ˈæzbˌɛɹi Asheville=ˈæʃvˌɪl Asimov=ˈæzəmˌɔf Aslan=ˈæzlˌæn Assange=əsˈɑnʒ Aston=ˈæstən Astor=ˈæstəɹ Astrid=ˈæstɹɪd Atacama=ˌætəkˈɑmə
+Atari=ətˈɑɹi Athos=ˈæθˌOs Atkins=ˈætkɪnz Atkinson=ˈætkənsən attache=ˌæTəʃˈA Attenborough=ˈætᵊnbəɹˌO Attlee=ˈætli Atwood=ˈætwˌʊd Auel=ˈWəl Auerbach=ˈWəɹbˌɑk
+augmented=ɔɡmˈɛntᵻd Auguste=ɔɡˈust Aurelius=ɔɹˈiliəs Auschwitz=ˈWʃwˌɪts Aussie=ˈɔsi Austen=ˈɔstɪn autobahn=ˈɔTəbˌɑn autographed=ˈɔtəɡɹˌæft
+autoimmune=ˌɔTOɪmjˈun aux=ˈO Ava=ˈAvə Avant-Garde=ˌævˌɑnt_ɡˈɑɹd Avedon=ˈævɛdɑn Avery=ˈAvəɹi Avicii=əvˈiʧi Avila=ˈɑvələ Aviv=əvˈiv avocado=ˌævəkˈɑdO Avoy=ˈævY
+awhile=əwˈIl axolotl=ˈæksəlˌɑTᵊl Ayesha=Iˈiʃə Aykroyd=ˈækɹYd Aysap=ˈAsˌæp azaleas=əzˈAljəz Baal=bˈAl baccarat=bˌɑkəɹˈɑ Bacchus=bˈækəs Bacharach=bˈækəɹˌæk
+Backstreet=bˈækstɹˌit Baden=bˈɑdᵊn Baez=bˈIˌɛz Bahia=bəhˈiə Baja=bˈɑhɑ Balfour=bˈælfɔɹ ballets=bælˈAz Ballou=bəlˈu Balthazar=bˈælθəzəɹ Balzac=bˈɔlzæk
+Bara=bˈɛɹə Barack=bəɹˈɑk Bardot=bɑɹdˈO Barkley=bˈɑɹkli Barnabas=bˈɑɹnəbəs barons=bˈɛɹənz Barrie=bˈɛɹi Barris=bˈɛɹɪs Barry=bˈɛɹi Bartholomew=bɑɹθˈɑləmjˌu
+Bartok=bˈɑɹtɑk Bartolomeo=bˌɑɹTələmˈAO Baruch=bəɹˈuk Bastille=bæstˈil Batista=bətˈistə battalions=bətˈæljənz Battlestar=bˈæTᵊlstˌɑɹ Baudouin=bOdwˈæn
+Bayard=bˈAəɹd Bayeux=bIjˈu Bayh=bˈI bayonet=bˌAənˈɛt Bayreuth=bIɹˈYt Bea=bˈi Beal=bˈil Beaujolais=bˌOʒəlˈA Beauvoir=bOvwˈɑɹ Bechdel=bˈɛkdᵊl Beckham=bˈɛkəm
+becomes=bəkˈʌmz Bede=bˈid Beef_Bourguignon=bˌif_bˌʊɹɡinjˈOn Beethoven=bˈAtˌOvən beignet=bɛnjˈA Beijing=bAʤˈɪŋ Belafonte=bˌɛləfˈɑnti Belichick=bˈɛləʧˌɪk
+beliefs=bəlˈifs Bendix=bˈɛndɪks Bengal=bɛŋɡˈɔl Benin=bənˈin bequeathed=bəkwˈiðd beret=bəɹˈA berets=bəɹˈAz Berlioz=bˈɛɹliˌOz Berlusconi=bˌɛɹluskˈOni
+Bernice=bəɹnˈis Bernini=bəɹnˈini Bertolt=bˈɜɹtOlt Bertolucci=bˌɛɹtəlˈuʧi Betelgeuse=bˈiTᵊlʤˌus Beth=bˈɛθ Bethlehem=bˈɛθləhˌɛm Bewitched=bɪwˈɪʧt
+Beyonce=biˈɑnsA Bezos=bˈAzOs Bhutto=bˈutO Bialystock=biˈælɪstˌɑk Bianca=biˈɑŋkə bicycles=bˈIsɪkəlz Biel=bˈil Bienvenue=bjˌɛnvənˈu Bifrost=bˈIfɹɔst
+Binoche=bənˈOʃ Bizet=bizˈA Bjork=bjˈɔɹk Bjorn=bjˈɔɹn Blackbeard=blˈækbɪɹd Blanchett=blˈænʧət blase=blɑzˈA Bluey=blˈui Blythe=blˈIθ Boccaccio=bOkˈɑʧiˌO
+Bogie=bˈOɡi Bogota=bˌOɡətˈɑ boheme=bOˈɛm Bohr=bˈɔɹ Bois=bwˈɑ Boitano=bYtˈɑnO Bojangles=bOʤˈæŋɡəlz Boleyn=bʊlˈɪn Bolger=bˈOlʤəɹ Bolivar=bˈɑləvɑɹ
+Bologna=bəlˈOnjə Bolshoi=bOlʃˈY Bon_Appetit=bˌOn_ˌæpətˈi bonobo=bənˈObO Book_of_Job=bˌʊk_əv_ʤˈOb Borges=bˈɔɹhɛs Boris=bˈɔɹɪs borrowing=bˈɑɹOɪŋ Bosch=bˈɑʃ
+Bosporus=bˈɑspəɹəs Botticelli=bˌɑTəʧˈɛli boudoir=bˈudwˌɑɹ bougie=bˈuʒi bouillon=bˈuljɑn bouquets=bukˈAz Boutros=bˈutɹOs bovines=bˈOvˌInz Bowdoin=bˈOdᵊn
+Bowie=bˈOi Bradshaw=bɹˈædʃˌɔ Brahe=bɹˈɑhi Brandeis=bɹˈændIs Braugher=bɹˈWəɹ Braun=bɹˈɔn breathed=bɹˈiðd Bremen=bɹˈɛmən Brian=bɹˈIən Bride=bɹˈId
+Brideshead=bɹˈIdzhˌɛd Brien=bɹˈIən brigades=bɹɪɡˈAdz Brigham=bɹˈɪɡəm Brigitte=bɹəʒˈit Britney=bɹˈɪtni Brontosaurus=bɹˌɑntəsˈɔɹəs Brosnahan=bɹˈɑznəhˌæn
+Brosnan=bɹˈɑznən Brownell=bɹWnˈɛl Brubeck=bɹˈubɛk Bruegel=bɹˈuɡᵊl brulee=bɹulˈA Bryson=bɹˈIsən Buchanan=bjukˈænən Budweiser=bˈʌdwˌIzəɹ Buena=bwˈAnə
+Buendia=bwɛndˈiə Buenos=bwˌAnəs Buffett=bˈʌfət Buick=bjˈuɪk Bukowski=bukˈWski Bulger=bˈʌlɡəɹ Burgess=bˈɜɹʤəs Burgoyne=bɜɹɡˈYn Burrell=bəɹˈɛl Burroughs=bˈɜɹOz
+Buscemi=busˈɛmi Busch=bˈʊʃ Busey=bjˈusi Butkus=bˈʌtkɪs Byron=bˈIɹən C'est=sˈA C'est_La_Vie=sˌA_lɑ_vˈi cabinets=kˈæbənəts Caddyshack=kˈædiʃˌæk Cadiz=kədˈɪz
+cafes=kæfˈAz Caicos=kˈAkOs Cairo=kˈIɹO Caitlin=kˈAtlɪn Calabasas=kˌæləbˈæsəs Calais=kælˈA Caleb=kˈAləb Calhoun=kælhˈun caliph=kˈæləf Callahan=kˈæləhˌæn
+Calle=kˈɑjA Caltech=kˈæltˌɛk Calvert=kˈælvəɹt Camaro=kəmˈɛɹO cameos=kˈæmiˌOz Camila=kəmˈilə Camille=kəmˈil Camus=kɑmˈu Candide=kɑndˈid canines=kˈAnˌInz
+Canis=kˈAnəs canisters=kˈænəstəɹz Canseco=kˌænsˈɛkO Canton=kˈæntən Capek=ʧˈɑpɛk capita=kˈæpɪtə Capitoline=kˈæpəTəlˌIn capo=kˈɑpO Capone=kəpˈOn carats=kˈɛɹəts
+Caravaggio=kˌɛɹəvˈɑʤiˌO Carell=kəɹˈɛl caricatures=kˈɛɹəkəʧəɹz Carlos=kˈɑɹlOs Carmen=kˈɑɹmən Carnarvon=kəɹnˈɑɹvən carnivores=kˈɑɹnəvˌɔɹz Caro=kˈɑɹO
+Carolinian=kˌɛɹəlˈɪniən Carolyn=kˈɛɹəlɪn Caron=kəɹˈɑn Carpe_Diem=kˌɑɹpA_dˈiəm Carr=kˈɑɹ Carradine=kˈɛɹədˌin Carre=kɑɹˈA Carrey=kˈɛɹi Carroll=kˈɛɹəl
+Cartagena=kˌɑɹtəhˈAnə Carthy=kˈɑɹθi Cartney=kˈɑɹtni Casablanca=kˌæsəblˈæŋkə Casals=kəsˈɑlz Casbah=kˈæzbɑ Cassavetes=kˌæsəvˈitiz Cassio=kˈæsiˌO Cassis=kæsˈis
+Catherine=kˈæθɹɪn Catskill=kˈætskˌɪl Cauthen=kˈɔθən caveat=kˈæviˌɑt Cayman=kˈAmən Ceausescu=ʧWʃˈɛsku Cecilia=səsˈiljə celebratory=sˈɛləbɹətˌɔɹi
+celebrities=səlˈɛbɹɪtiz celebs=səlˈɛbz Celie=sˈili Celine=səlˈin Cellini=ʧəlˈini Celtics=sˈɛltɪks Cera=sˈɛɹə ceremonies=sˈɛɹəmˌOniz Cersei=sˈɜɹsi
+Cervantes=səɹvˈɑntAz cerveza=səɹvˈAsə Cesar=sˈizəɹ Cesare=ʧˈAzəɹA cetera=sˈɛtəɹə Chabon=ʃˈAbɑn Chachi=ʧˈɑʧi Chadwick=ʧˈædwɪk Chagall=ʃəɡˈɑl Chaim=hˈIəm
+Chalamet=ʃˈæləmˌA chamomile=kˈæməmˌil Chamonix=ʃˌæmənˈi Champaign=ʃæmpˈAn Champlain=ʃæmplˈAn Chan=ʧˈæn Chandon=ʃɑndˈOn Chanel=ʃənˈɛl Chaney=ʧˈAni
+Chantilly=ʃæntˈɪli Chao=ʧˈW chaos=kˈAˌɑs Chapin=ʧˈApən Charbonneau=ʃˈɑɹbənˌO chariots=ʧˈɛɹiəts Charlaine=ʃɑɹlˈAn Charlene=ʃɑɹlˈin Charlize=ʃɑɹlˈiz
+Charlton=ʧˈɑɹltᵊn Chartres=ʃˈɑɹtɹə Chartreuse=ʃɑɹtɹˈuz Chastain=ʧæstˈAn chastised=ʧæstˈIzd ChatGPT=ʧˌæt_ʤˌi_pˌi_tˈi Chatham=ʧˈætəm Chaucer=ʧˈɔsəɹ
+Chavez=ʃˈɑvɛz Che=ʧˈA Cheadle=ʧˈidᵊl Chekhov=ʧˈɛkɔf Cheney=ʧˈAni Chennai=ʧˈɛnI Chenoweth=ʧˈɛnəwəθ Cherbourg=ʃˈɛɹbˌʊɹɡ Cheri=ʃəɹˈi Cherie=ʃəɹˈi Cheryl=ʃˈɛɹəl
+Cheyenne=ʃIˈæn Chiffre=ʃˈifɹə Chipotle=ʧəpˈOtlA Chirac=ʃɪɹˈɑk Chiron=kˈIɹən Chisholm=ʧˈɪzəm Chloe=klˈOi Chopin=ʃˈOpæn Chou=ʤˈO Chretien=kɹAtjˈæn
+Christensen=kɹˈɪstənsən Christiaan=kɹˈɪsʧən Christiane=kɹˌɪstiˈɑn Chu=ʧˈu Ciccone=ʧɪkˈOni cigars=sɪɡˈɑɹz Cimarron=sˈɪməɹˌɑn Cimino=ʧəmˈinO Cio=ʧˈO
+Circe=sˈɜɹsi Cisneros=sɪsnˈɛɹOs citrine=sɪtɹˈin Ciudad=sjudˈɑd Claes=klˈɔs Clapton=klˈæptən Clarice=klˈɛɹɪs Claudette=klɔdˈɛt Claudine=klɔdˈin Clavell=kləvˈɛl
+Clellan=klˈɛlən Clemenceau=klˌɛmənsˈO Cliburn=klˈIbəɹn cliche=kliʃˈA cliches=kliʃˈAz Clicquot=klikˈO Clintock=klˈɪntək Clouseau=kluzˈO Clure=klˈʊɹ
+Coachella=kOʧˈɛlə Coelho=kwˈɛlO Coen=kˈOən Coeur=kˈɜɹ cogito=kˈOɡɪtˌO coif=kwˈɑf Colette=kəlˈɛt Colin=kˈɑlən Colleen=kɑlˈin Colman=kˈOlmən Colson=kˈOlsən
+Comaneci=kˌOmənˈiʧ comets=kˈɑməts comin=kˈʌmən commandant=kˈɑməndˌɑnt comme=kˈʌm comments=kˈɑmɛnts companies=kˈʌmpəniz competed=kəmpˈitɪd
+Compostela=kˌɑmpəstˈɛlə Comstock=kˈɑmstˌɑk Conan=kˈOnən Conaughey=kˈɑnəhˌA Concepcion=kənsˌɛpsiˈOn concerti=kənʧˈɛɹti concierge=kˌɑnsiˈɛɹʒ
+Condoleezza=kˌɑndəlˈizə condors=kˈɑndˌɔɹz conducts=kəndˈʌkts Conehead=kˈOnhɛd Coneheads=kˈOnhɛdz Confucius=kənfjˈuʃəs Connally=kˈɑnəli Connell=kˈɑnəl
+Connelly=kˈɑnəli Connick=kˈɑnɪk Connolly=kˈɑnəli Connor=kˈɑnəɹ Connors=kˈɑnəɹz Conrad=kˈɑnɹæd Constantin=kˈɑnstəntən Consuelo=kənswˈAlO Coogan=kˈuɡən
+Copeland=kˈOplənd Copernicus=kəpˈɜɹnəkəs Copland=kˈOplənd Coppola=kˈOpələ Corbett=kˈɔɹbɪt Corbusier=kˌɔɹbusjˈA Cordell=kˌɔɹdˈɛl Cordoba=kˈɔɹdəbə
+coriander=kˌɔɹiˈændəɹ Corleone=kˌɔɹliˈOni Cormac=kˈɔɹmək Cormick=kˈɔɹmɪk Cornell=kɔɹnˈɛl Cornwallis=kɔɹnwˈɔləs Cortez=kɔɹtˈɛz Cosby=kˈɔzbi Cosell=kOsˈɛl
+Costa=kˈOstə Costanza=kəstˈænzə countrymen=kˈʌntɹimən Coup_de_Grace=kˌu_də_ɡɹˈɑs Coupland=kˈOplənd Couric=kˈɔɹɪk Courteney=kˈɔɹtni Cousteau=kˌustˈO
+Cousy=kˈuzi covalent=kˌOvˈAlənt Cowell=kˈWᵊl Cowher=kˈWəɹ coyotes=kIˈOTiz Crae=kɹˈA Crea=kɹˈA Creighton=kɹˈAtən creme=kɹˈɛm Crenshaw=kɹˈɛnʃˌɔ
+Crepe_Suzette=kɹˌAp_suzˈɛt Cristiano=kɹˌɪstiˈɑnO Cristina=kɹɪstˈinə Croce=kɹˈOʧi Crohn=kɹˈOn croissant=kɹəsˈɑnt croissants=kɹəsˈɑnts Croix=kɹˈY
+Cruella=kɹuˈɛlə Crusoe=kɹˈusO Cruz=kɹˈuz crwth=kɹˈuθ Cthulhu=kəθˈulu Cuaron=kwɑɹˈOn Cuauhtemoc=kwWtˈAmək Cuellar=kwˈAɑɹ Cuervo=kwˈɛɹvO cul-de-sac=kˌʌl_də_sˈæk
+Culloch=kˈʌlək Cullough=kˈʌlə cumin=kjˈumən Cunningham=kˈʌnɪŋhˌæm Cuomo=kwˈOmO Curacao=kjˈʊɹəsˌW cursed=kˈɜɹst Curtis=kˈɜɹtəs Cusack=kjˈusæk Custis=kˈʌstɪs
+Cuyahoga=kˌIəhˈOɡə Cyndi=sˈɪndi Cyrano=sˈɪɹənO Cyril=sˈɪɹəl D'Amato=dəmˈɑTO D'Artagnan=dɑɹtˈænjən D'Or=dˈɔɹ Daenerys=dənˈɛɹəs Daguerre=dəɡˈɛɹ Dalai=dˈɑlI
+Dali=dˈɑli Damian=dˈAmiən Damien=dˈAmiən Dana=dˈAnə dandelions=dˈændəlˌIənz Danielle=dænjˈɛl Dantes=dˈɑntA Danube=dˈænjub Danzig=dˈænzɪɡ Darin=dˈɛɹən
+Darius=dəɹˈIəs Darrin=dˈɛɹɪn Darryl=dˈɛɹəl Darwin=dˈɑɹwən Dashiell=dˈæʃᵊl Davidson=dˈAvɪdsən Dazs=dˈɑs debonair=dˌɛbənˈɛɹ Debussy=dˌɛbjəsˈi debuts=dˈAbjuz
+Deckard=dˈɛkəɹd defies=dɪfˈIz Degas=dəɡˈɑ Deion=dˈiɑn Deirdre=dˈɪɹdɹə deities=dˈiətiz Deja_Vu=dˌAʒɑ_vˈu Delacroix=dˌɛləkɹwˈɑ Delano=dˈɛlənˌO Delany=dəlˈAni
+deleted=dɪlˈitəd Delia=dˈiljə Delillo=dəlˈɪlO Demille=dəmˈɪl Denali=dənˈɑli Denis=dˈɛnəs Denise=dənˈis Dennehy=dˈɛnəhi Denzel=dɛnzˈɛl Depardieu=dəpˌɑɹdjˈu
+Depeche=dəpˈɛʃ depleted=dɪplˈitɪd Derby=dˈɜɹbi Derek=dˈɛɹɪk des=dˈA Des_Moines=dəmˈYn Desantis=dəsˈæntəs Deschanel=dˌAʃənˈɛl Desi=dˈɛzi Deux=dˈu deux=dˈu
+Devereux=dˈɛvəɹˌO devices=dəvˈIsᵻz devised=dəvˈIzd Devito=dəvˈitO Dewar=dˈuəɹ Dewhurst=dˈɛwəɹst Dhabi=dˈɑbi Dia_De=dˌiə_dˌA Diablo=dˌIˈæblO
+Diaghilev=diˈɑɡəlˌɛf Diahann=dIˈæn Diane=dIˈæn Diaz=dˈiɑz dictatorship=dɪktˈAtəɹʃˌɪp Diderot=dˌidəɹˈO Didrikson=dˈidɹɪksən Diedrich=dˈidɹɪk Diego=diˈAɡO
+diem=dˈiɛm Dien_Bien_Phu=djˌɛn_bjˌɛn_fˈu Dietrich=dˈitɹɪk dieu=djˈɜ Dijon=diʒˈɑn Dina=dˈinə Dinah=dˈInə dino=dˈInO Dionne=diˈɑn Dior=diˈɔɹ Dios=diˈOs
+diphthong=dˈɪfθˌɔŋ disciples=dɪsˈIpəlz disguise=dɪsɡˈIz disguised=dɪsɡˈIzd disguises=dɪsɡˈIzɪz Disraeli=dɪzɹˈAli divorcee=dəvˌɔɹsˈA Django=ʤˈæŋɡO
+Djokovic=ʤˈOkəvˌɪʧ Dniester=nˈistəɹ Dodsworth=dˈɑdswəɹθ Doerr=dˈɔɹ doge=dˈOʤ Dolores=dəlˈɔɹəs Domenico=dəmˈɛnɪkˌO Domesday=dˈumzdˌA Domingo=dəmˈɪŋɡO
+Dominic=dˈɑmənɪk Donahue=dˈɑnəhjˌu Donald=dˈɑnᵊld Donelson=dˈɑnəlsən Donne=dˈʌn Donnell=dˈɑnəl Donovan=dˈɑnəvən donut=dˈOnʌt donuts=dˈOnʌts
+Doonesbury=dˈunzbˌɛɹi Dormand=dˈɔɹmənd Dorothea=dˌɔɹəθˈiə Dos_Equis=dˌOs_ˈɛkɪs Dos_Passos=dˌOs_pˈæsOs Dostoevsky=dˌɑstəjˈɛfski Dostoyevsky=dˌɑstəjˈɛfski
+Doug=dˈʌɡ Douglas=dˈʌɡləs Douglass=dˈʌɡləs Dowd=dˈWd Downton=dˈWntᵊn drawing=dɹˈɔiŋ Dre=dɹˈA Drescher=dɹˈɛʃəɹ Dreyfus=dɹˈIfəs Drysdale=dɹˈIzdˌAl Duane=dwˈAn
+Duarte=dwˈɑɹtA Dubcek=dˈubʧɛk Dubois=dubwˈɑ Duce=dˈuʧA Duchamp=duʃˈɑm Dukakis=dəkˈɑkəs Dulles=dˈʌləs Dumbledore=dˈʌmbəldˌɔɹ Duncan=dˈʌŋkən Dunham=dˈʌnəm
+Dunkirk=dˈʌnkəɹk Dunne=dˈʌn Dupin=dupˈæn Duquesne=dukˈAn Duran=dəɹˈæn Dusseldorf=dˈusəldˌɔɹf Dutton=dˈʌtᵊn Duval=duvˈɑl Dwayne=dwˈAn Dwyane=dwˈAn Dyan=dIˈæn
+Dylan=dˈɪlən E_Pluribus_Unum=ˌi_plˌʊɹəbəs_ˈunəm Earnshaw=ˈɜɹnʃˌɔ Eau_de=ˌO_də Ebenezer=ˌɛbənˈizəɹ Edinburgh=ˈɛdənbˌɜɹə Edouard=ˌɛdwˈɑɹd Eduard=ˈɛdwəɹd
+Eero=ˈɛɹO Efron=ˈɛfɹɑn Eichmann=ˈIkmən Eid=ˈid Eiffel=ˈIfᵊl Eileen=Ilˈin Eilish=ˈIlɪʃ Eisen=ˈIzən Eisenberg=ˈIzənbˌɜɹɡ Eisenstein=ˈIzənstˌIn elan=Alˈɑn
+elbows=ˈɛlbˌOz Eleanor=ˈɛlənˌɔɹ Elena=əlˈAnə Elia=ˈiliə Elias=əlˈIəs Elie=ˈɛli Elihu=ˈɛləhjˌu Elinor=ˈɛlənˌɔɹ Eliot=ˈɛliət Elise=əlˈis Elisha=əlˈIʃə
+Eliza=ɪlˈIzə Elkhart=ˈɛlkhˌɑɹt Ellerbee=ˈɛləɹbi Elliott=ˈɛliət Ellis=ˈɛləs Ellroy=ˈɛlɹˌY Elmore=ˈɛlmɔɹ Eloi=ˈilˌY Eloise=ˈɛləwˌiz Elon=ˈilˌɑn eloped=əlˈOpt
+Elroy=ɪlɹˈY Elvira=ɛlvˈIɹə Emanuel=əmˈænjuəl embalmed=ɛmbˈɑmd embassies=ˈɛmbəsiz embedded=ɪmbˈɛdᵻd Emeril=ˈɛməɹᵊl Emerson=ˈɛməɹsən Emil=Amˈil Emile=Amˈil
+Emilio=əmˈiliˌO Emily=ˈɛməli Eminem=ˌɛmənˈɛm Emmanuel=əmˈænjuəl Emmett=ˈɛmət Emmitt=ˈɛmɪt Engelbert=ˈɛŋɡɪlbəɹt Engels=ˈɛŋɡᵊlz Enlai=ɛnlˈI ennui=ɑnwˈi
+Enrico=ɛnɹˈikO Enrique=ɛnɹˈikA Enroe=ˈɛnɹO Enron=ˈɛnɹɑn Entire=ˈɛntIəɹ entree=ˈɑntɹA envoys=ˈɛnvYz epee=ˈApˌA Ephron=ˈɛfɹən eponymous=əpˈɑnəməs
+Equifax=ˈɛkwɪfˌæks equinox=ˈikwənˌɑks eras=ˈɛɹəz Erdogan=ˈɛɹdəwˌɑn Erich=ˈɛɹɪk Erik=ˈɛɹɪk Erika=ˈɛɹɪkə Erikson=ˈɛɹɪksən Erle=ˈɛɹlə Errol=ˈɛɹəl
+Erskine=ˈɜɹskˌIn Escobar=ˈɛskəbˌɑɹ Esme=ˈɛzmA Esmeralda=ˌɛzməɹˈɑldə Espanol=ˌɛspənjˈOl Estevez=ˈɛstəvˌɛz Estrada=ɛstɹˈɑdə Ethan=ˈiθən Etheridge=ˈɛθəɹˌɪʤ
+Etienne=ˌAtiˈɛn evacuated=ɪvˈækjəwˌAtɪd Evan=ˈɛvən Evangelista=əvˌænʤəlˈistə Evel=ˈivᵊl Evelyn=ˈɛvəlɪn Evers=ˈɛvəɹz Evian=ˌAviˈɑn Evita=ɛvˈitə Ewan=jˈuən
+exporter=ɛkspˈɔɹTəɹ exporters=ɛkspˈɔɹTəɹz exquisite=ɛkskwˈɪzət Exupery=ɛɡzˌupəɹˈi Exxon=ˈɛksɑn eyewitness=ˈIwˌɪtnəs Eyre=ˈɛɹ Faberge=fˌæbəɹʒˈA Fagin=fˈAɡən
+Faisal=fˈIsəl Falstaff=fˈɔlstæf Falwell=fˈɔlwˌɛl Faneuil=fˈænjəl Faris=fˈɛɹɪs Farrakhan=fˈɛɹəkˌɑn Faso=fˈɑsO Fauci=fˈWʧi Faulkner=fˈɔknəɹ faux=fˈO Favre=fˈɑɹv
+Favreau=fˈævɹO Faye=fˈA Feingold=fˈIŋɡOld Feinstein=fˈInstˌIn Felipe=fəlˈipA Felix=fˈilɪks Ferde=fˈɜɹdi Fergie=fˈɜɹɡi Fermi=fˈɛɹmi Fernandez=fəɹnˈændɛz
+Ferrer=fəɹˈɛɹ feted=fˈAtᵻd fiance=fˌiˌɑnsˈA fiancee=fˌiˌɑnsˈA Fiat=fˈiɑt Fibonacci=fˌibənˈɑʧi Fiedler=fˈidləɹ Fiennes=fˈInz Figaro=fˈɪɡəɹˌO
+figuratively=fˈɪɡjəɹəTɪvli fillets=fˈɪləts Film_Noir=fˌɪlm_nwˈɑɹ filmmaker=fˈɪlmˌAkəɹ financiers=fˌɪnənsˈɪɹz Finnegans=fˈɪnəɡənz Fischer=fˈɪʃəɹ
+Fitzgerald=fˌɪtsʤˈɛɹəld Fitzhugh=fˈɪtshju Fitzwilliam=fˌɪtswˈɪljəm fjord=fjˈɔɹd fjords=fjˈɔɹdz Flaubert=flObˈɛɹ Fledermaus=flˈɛdəɹmWs Fleischer=flˈIʃəɹ
+Fleischman=flˈIʃmən fleur-de-lis=flˌɜɹ_də_lˈi foie_gras=fwˌɑ_ɡɹˈɑ Folles=fˈɔl Fontainebleau=fˈɑntᵊnblˌO Fonteyn=fɑntˈAn foothills=fˈʊthˌɪlz forensic=fəɹˈɛnsɪk
+foresaw=fˌɔɹsˈɔ foreseeable=fɔɹsˈiəbᵊl Forrest=fˈɔɹəst Forrester=fˈɔɹəstəɹ Forsythe=fˈɔɹsIð Foucault=fukˈO Foxworthy=fˈɑkswˌɜɹði Frampton=fɹˈæmptən
+Francais=fɹɑnsˈA Francaise=fɹɑnsˈɛz Francesca=fɹænʧˈɛskə Francesco=fɹænʧˈɛskO Francois=fɹɑnswˈɑ Francoise=fɹɑnswˈɑz Franz=fɹˈɑnz Frazier=fɹˈAʒəɹ Freud=fɹˈYd
+Friedrich=fɹˈidɹɪk Frisch=fɹˈɪʃ frites=fɹˈits Fuchs=fjˈuks Fuego=fwˈAɡO Fugees=fˈuʤiz Fuji=fˈuʤi Fujimori=fˌuʤimˈɔɹi Fujita=fuʤˈitə fungi=fˈʌnʤˌI
+Fyodor=fjˈOdəɹ Gabor=ɡəbˈɔɹ Gabriela=ɡˌæbɹiˈɛlə Gabrielle=ɡˌæbɹiˈɛl Gadot=ɡədˈɑt Gaea=ʤˈiə Galapagos=ɡəlˈɑpəɡəs Galifianakis=ɡˌæləfənˈækəs Gallagher=ɡˈæləɡəɹ
+Gallaudet=ɡˌælədˈɛt Galliano=ɡˌæliˈɑnO Gamal=ɡəmˈɑl Gandalf=ɡˈændˌɔlf Gandhi=ɡˈɑndi Gangnam=ɡˈæŋnəm Garcia=ɡɑɹsˈiə Gargantua=ɡɑɹɡˈænʧuə gaseous=ɡˈæsiəs
+Gatlin=ɡˈætlɪn Gatsby=ɡˈætsbi Gauguin=ɡOɡˈæn Gauss=ɡˈWs Gawain=ɡəwˈAn Geddes=ɡˈɛdəs Geena=ʤˈinə Gehrig=ɡˈɛɹɪɡ Geiger=ɡˈIɡəɹ Gellar=ɡˈɛləɹ Geller=ɡˈɛləɹ
+Genevieve=ʤˈɛnəvˌiv Genghis=ʤˈɛŋɡɪs Geoffrey=ʤˈɛfɹi geologists=ʤiˈɑləʤɪsts Georg=ɡAˈɔɹɡ Gephardt=ɡˈɛphˌɑɹt Gerald=ʤˈɛɹəld Gerber=ɡˈɜɹbəɹ Gere=ɡˈɪɹ
+Gerhard=ɡˈɜɹhˌɑɹd Gershwin=ɡˈɜɹʃwɪn Gertrude=ɡˈɜɹtɹud Gervais=ʤəɹvˈAz Gessler=ɡˈɛsələɹ Ghibli=ʤˈɪbli Ghirardelli=ɡˌɪɹəɹdˈɛli Giacomo=ʤˈɑkəmO Giada=ʤɑdˈA
+Giamatti=ʤiəmˈɑTi Gian=ʤˈɑn Giannis=jˈɑnɪs gibbous=ɡˈɪbəs Gibbs=ɡˈɪbz Gideon=ɡˈɪdiən Gielgud=ɡˈilɡˌʊd Gigi=ʤˈiʤi Gila=hˈilə Gilead=ɡˈɪliəd Gill=ɡˈɪl
+Gilles=ʒˈil Gillespie=ɡəlˈɛspi Gillette=ʤəlˈɛt Gillian=ʤˈɪliən Gillis=ɡˈɪlɪs Gina=ʤˈinə Gingrich=ɡˈɪŋɡɹɪʧ Ginsberg=ɡˈɪnzbəɹɡ Ginsburg=ɡˈɪnzbəɹɡ Ginza=ɡˈɪnzə
+Giorgio=ʤˈɔɹʤiO Giotto=ʤˈɔtO Giovanni=ʤOvˈɑni Gipper=ɡˈɪpəɹ Giselle=ʤəzˈɛl Giudice=ʤˈudɪʧA Giuliani=ʤˌuliˈɑni Giuseppe=ʤəsˈɛpi Givenchy=ʒˌivɑnʃˈi
+Giverny=ʒˌivɛɹnˈi gnawing=nˈɔiŋ gnocchi=njˈɔki Godard=ɡOdˈɑɹ Godot=ɡədˈO Goethe=ɡˈɜɹtə Gogh=ɡˈO Gogol=ɡˈOɡᵊl Golan=ɡˈOlɑn Golightly=ɡOlˈItli Gomez=ɡˈOmɛz
+Goneril=ɡˈɑnəɹəl Gonzales=ɡɑnzˈɑləs Goodwin=ɡˈʊdwɪn googol=ɡˈuɡˌɔl Gorbachev=ɡˈɔɹbəʧˌɔf Gothenburg=ɡˈOtənbəɹɡ Gould=ɡˈuld Gounod=ɡunˈO Govern=ɡˈʌvəɹn
+Grand_Prix=ɡɹˌɑn_pɹˈi grandeur=ɡɹˈænʤəɹ Grantham=ɡɹˈænθəm Graw=ɡɹˈɔ Greensboro=ɡɹˈinzbˌɜɹO Greenwich=ɡɹˈɛnɪʧ Gregor=ɡɹˈɛɡəɹ Grisham=ɡɹˈɪʃəm Groening=ɡɹˈAnɪŋ
+Grohl=ɡɹˈOl Gromyko=ɡɹəmˈikO Gruyere=ɡɹujˈɛɹ Guadalupe=ɡwˌɑdəlˈup Guangzhou=ɡwˌɑŋʤˈO Guantanamo=ɡwɑntˈɑnəmˌO Gucci=ɡˈuʧi Guell=ɡwˈɛl guerilla=ɡəɹˈɪlə
+Guernica=ɡwˈɛɹnɪkə Guerre=ɡˈɛɹ Guevara=ɡəvˈɑɹə Guggenheim=ɡˈuɡənhˌIm Guglielmo=ɡulˈjɛlmO Guildenstern=ɡˈɪldənstˌɜɹn Guillermo=ɡijˈɛɹmO Guinness=ɡˈɪnəs
+Guire=ɡwˈIəɹ Guiteau=ɡətˈO gurus=ɡˈuɹuz Gustaf=ɡˈustɑf Gustav=ɡˈustɑv Gustave=ɡˈustɑv Gwyneth=ɡwˈɪnəθ Gyllenhaal=ʤˈɪlənhˌɔl Gynt=ɡˈɪnt Haakon=hˈɔkən
+habeas=hˈAbiəs Haber=hˈɑbəɹ Hadid=hədˈid Hagen=hˈAɡən Hagia=hˈɑʤiə Hakeem=hɑkˈim Hale=hˈAl Halen=hˈAlən Haley=hˈAli halfback=hˈæfbˌæk Halle=hˈæli Haman=hˈAmən
+Hamid=həmˈid Hamlisch=hˈæmlɪʃ Hamm=hˈæm Hammarskjold=hˈæməɹʃˌOld handwritten=hˈændɹˌɪtən Hannah=hˈænə Hanoi=hənˈY Hansen=hˈænsən Hara=hˈɛɹə
+Harrelson=hˈɛɹəlsən Harriet=hˈɛɹiət Harrington=hˈɛɹɪŋtən Hashanah=həʃˈɑnə Hassan=həsˈɑn Hatfield=hˈætfˌild Hathaway=hˈæθəwˌA Hauptmann=hˈWptmən haute=ˈOt
+Havre=hˈɑvɹə Haydn=hˈIdᵊn headlined=hˈɛdlˌInd Hearst=hˈɜɹst Hegel=hˈAɡᵊl Heidi=hˈIdi Heifetz=hˈIfəts Heigl=hˈIɡəl Heineken=hˈInəkən Heinrich=hˈInɹɪk
+Heinz=hˈInz Heisenberg=hˈIzᵊnbˌɜɹɡ Heisman=hˈIzmən Helene=həlˈin Hellraiser=hˈɛlɹˌAzəɹ Henrietta=hˌɛnɹiˈɛtə Hephaestus=həfˈɛstəs Hera=hˈɛɹə
+Heracles=hˈɛɹəklˌiz heralded=hˈɛɹəldɪd Hercule=ɛɹkjˈul Hercules=hˈɜɹkjəlˌiz Hermes=hˈɜɹmiz Hermione=həɹmˈIəni Hermon=hˈɜɹmən Hernandez=həɹnˈændɛz
+heroes=hˈɪɹOz heroines=hˈɛɹəwənz Herschel=hˈɜɹʃᵊl Herzegovina=hˌɛɹtsəɡOvˈinə Herzog=hˈɜɹtsɑɡ Hesiod=hˈisiəd Heyerdahl=hˈIəɹdˌɑl Heywood=hˈAwˌʊd
+Hiaasen=hˈIɑsɪn hieroglyphics=hˌIɹOɡlˈɪfɪks Hieronymus=hɪɹˈɑnəməs hijab=hɪʤˈɑb Hilary=hˈɪləɹi Hilfiger=hˈɪlfIɡəɹ Hillel=hɪlˈɛl Hilo=hˈilO Himalayas=hˌɪməlˈAəz
+Hingis=hˈɪŋɡəs Hippolyta=həpˈɑlɪTə Hiram=hˈIɹəm Hirsch=hˈɜɹʃ hirsute=həɹsˈut Holbein=hˈOlbIn Holi=hˈOli Holstein=hˈOlstIn homicides=hˈɑməsˌIdz
+Hoosiers=hˈuʒəɹz Horatio=həɹˈAʃiˌO Hormel=hɔɹmˈɛl hors_d'oeuvre=ˌɔɹ_dˈɜɹv hors_d'oeuvres=ˌɔɹ_dˈɜɹvz Hosseini=hOsˈAni Houlihan=hˈuləhən Housman=hˈWsmən
+Houston=hjˈustən Howell=hˈWəl Hozier=hˈOziəɹ Hugh=hjˈu Humboldt=hˈʌmbˌOlt Humphries=hˈʌmfəɹiz Hussein=husˈAn Huxley=hˈʌksli Huxtable=hˈʌkstəbəl
+hypothermia=hˌIpəθˈɜɹmiə Hyundai=hˈʌndA Iago=iˈɑɡO Ian=ˈiən Ibiza=ɪbˈiθə Ibrahim=ˌɪbɹəhˈim Ibsen=ˈɪbsən Iditarod=IdˈɪTəɹˌɑd Idris=ˈɪdɹɪs Iglesias=ɪɡlˈAsiəs
+Iguazu=ˌiɡwəzˈu Ike=ˈIk Ikea=Ikˈiə Ile=ˈil Ilya=ˈɪljə imagines=ˌɪmˈæʤənz imam=ɪmˈɑm IMDb=ˌI_ˌɛm_dˌi_bˈi Immanuel=ɪmˈænjuəl Indira=ɪndˈɪɹə Indonesia=ˌɪndənˈiʒə
+indoor=ˈɪndˌɔɹ industries=ˈɪndəstɹiz influencer=ˈɪnfluənsəɹ Ingls=ˈɪŋɡᵊlz Ingrid=ˈɪŋɡɹɪd Inigo=ˈɪnɪɡˌO inlets=ˈɪnlˌɛts Innsbruck=ˈɪnzbɹʊk
+Instagram=ˈɪnstəɡɹˌæm interned=ɪntˈɜɹnd interpreting=ɪntˈɜɹpɹəTɪŋ inverse=ˌɪnvˈɜɹs inversely=ˌɪnvˈɜɹsli INXS=ˌɪnəksˈɛs Ionesco=jənˈɛskO Ipanema=ˌipənˈAmə
+Iraqi=ɪɹˈɑki Irene=Iɹˈin Irina=ɪɹˈinə Isabel=ˈɪzəbˌɛl Isabela=ˌɪzəbˈɛlə Isabelle=ˈɪzəbˌɛl Isadora=ˌɪzədˈɔɹə Isaiah=IzˈAə Isak=ˈIzək Isla=ˈIlə Islamic=ɪzlˈɑmɪk
+Ismail=ˈɪsmAˌɛl Isolde=ɪsˈOldə Issa=ˈisə Isuzu=ɪsˈuzu Itasca=Itˈæskə Itza=ˈitsə Ivanhoe=ˈIvənhˌO Iwo_Jima=ˌiwO_ʤˈimə Izaak=ˈIzək Jacobi=jɑkˈObi
+Jacobson=ʤˈAkəbsən Jacques=ʒˈɑk Jahan=ʤəhˈɑn Jaime=hˈImA Jakob=jˈɑkəb jalapeno=hˌɑləpˈAnjO jalapenos=hˌɑləpˈAnjOz Jamal=ʤəmˈɑl Jameson=ʤˈAmsən Jamie=ʤˈAmi
+Janeiro=ʒənˈɛɹO Janis=ʤˈænəs Janos=jˈɑnOʃ Jatte=ʒˈɑt Javert=ʒəvˈɛɹ Javier=hˌɑviˈɛɹ Jaya=ʤˈIə Jean-Luc=ʒˌɑn_lˈuk Jeanne=ʤˈin Jeannette=ʤənˈɛt Jemima=ʤɛmˈimə
+Jennette=ʤənˈɛt Jeong=ʤˈʌŋ Jerez=hɛɹˈɛz Jermaine=ʤəɹmˈAn Jerome=ʤəɹˈOm Jerzy=jˈɛɹʒi Jesuit=ʤˈɛʒəwət Jesuits=ʤˈɛʒəwəts Jesus=ʤˈizəs Jeter=ʤˈitəɹ Jimi=ʤˈɪmi
+Joachim=wˈɑkim Joad=ʤˈOd Joan=ʤˈOn Joanie=ʤˈOnˌi Joanna=ʤOˈænə Joaquin=wɑkˈin Joel=ʤˈOəl Johan=jˈOhɑn Johann=jˈOhɑn Johannes=jOhˈɑnəs Johansson=ʤOhˈænsən
+joie_de_vivre=ʒwˌɑ_də_vˈivɹə Jolie=ʒOlˈi Jonze=ʤˈOnz Jorge=hˈɔɹhA Jorgensen=ʤˈɔɹɡɪnsən Jose=hOzˈA Josef=ʤˈOsəf Josephine=ʤˈOsəfˌin Josephus=ʤOsˈifəs
+Josiah=ʤOsˈIə Juan=wˈɑn Juana=wˈɑnə Juanita=wɑnˈiTə Juarez=wˈɑɹɛz Judea=ʤudˈiə Juilliard=ʤˈuliˌɑɹd Jules=ʤˈulz Julia=ʤˈuljə Julian=ʤˈuljən Julie=ʤˈuli
+Julien=ʤˈuliən Juliette=ʤuliˈɛt Julio=hˈuliO Julius=ʤˈuljəs Jung=jˈʊŋ Jurgis=jˈʊɹɡɪs Justine=ʤəstˈin Kaczynski=kəzˈɪnski Kagan=kˈAɡən Kahlo=kˈɑlO
+Kahlua=kəlˈuə Kamehameha=kəmˌAəmˈAə Kanye=kˈɑnjA Karamazov=kˌɛɹəmˈɑzɔf Karan=kˈɛɹən Kardashian=kɑɹdˈæʃiən Karen=kˈɛɹən Karenina=kəɹˈɛnɪnə Karolyi=kəɹˈOli
+Kasparov=kˈæspəɹˌɔf Katey=kˈATi Katharine=kˈæθɹɪn Katherine=kˈæθɹɪn Kathie=kˈæθi Kathy=kˈæθi Katie=kˈATi Katmandu=kˌætmændˈu Katniss=kˈætnəs Kauai=kˈWI
+Kawhi=kəwˈI kayaks=kˈIˌæks Kaye=kˈA Kazan=kəzˈæn Kazuo=kɑzˈuO Keanu=kiˈɑnu Keeffe=kˈif Kefauver=kˈifˌɔvəɹ Keir=kˈɪɹ Keira=kˈɪɹə Keitel=kItˈɛl Kellen=kˈɛlən
+Kelsey=kˈɛlsi Kemal=kəmˈɑl Kenan=kˈinən Kennebunkport=kˌɛnəbˈʌŋkpˌɔɹt Kenobi=kənˈObˌi Kerouac=kˈɛɹuˌæk Kerr=kˈɜɹ Kerrey=kˈɛɹi Kerry=kˈɛɹi Kesey=kˈizi
+Kesha=kˈɛʃə Ketanji=kətˈɑnʤi Keyes=kˈiz Khaled=kˈɑlɪd Khalid=kəlˈid Khalifa=kəlˈifə Khayyam=kIˈæm Khomeini=hOmˈAni Khrushchev=kɹˈusʧɔf Kieran=kˈɪɹən
+Kierkegaard=kˈɪɹkəɡˌɑɹd Kiev=kˈiɛv Kinley=kˈɪnli Kinnear=kɪnˈɪɹ Kiribati=kˌɪɹəbˈɑs Kirkpatrick=kəɹkpˈætɹɪk Klaus=klˈWs Klein=klˈIn kleine=klˈInə
+Klinger=klˈɪŋəɹ Knightley=nˈItli Knox=nˈɑks Kobe=kˈObi Koch=kˈOk Kochel=kˈɜɹʃəl Koenig=kˈAnɪɡ Kojak=kˈOʤˌæk Kosciuszko=kˌɑsiˈʌskO Koufax=kˈOfæks
+Kraken=kɹˈɑkən Krasinski=kɹəsˈɪnski Kravitz=kɹˈævɪts Kresge=kɹˈɛsɡi Kris=kɹˈɪs Kristen=kɹˈɪstən Kristofferson=kɹˌɪstˈɔfəɹsən Kroger=kɹˈOɡəɹ Kublai=kˈublI
+Kudrow=kˈudɹO Kuiper=kˈIpəɹ Kukla=kˈʌklə Kundera=kˈʊndəɹə Kung=kˈʌŋ Kuralt=kəɹˈɔlt Kwame=kwˈɑmA Kyrie=kˈIɹi Kyushu=kiˈuʃu L'Engle=lˈɛŋɡᵊl L'Oreal=lˌɔɹiˈæl
+La_Boheme=lɑ_bOˈɛm Lachey=ləʃˈA Lachlan=lˈɑklən Lacroix=ləkɹˈY Laertes=lAˈɛɹtiz Lafitte=ləfˈɪt Lagasse=ləɡˈɑsi Lagos=lˈAɡɑs Laissez_Faire=lˌɛsA_fˈɛɹ lait=lˈA
+Lamar=ləmˈɑɹ Lamarr=ləmˈɑɹ Lambeau=læmbˈO Lamont=ləmˈɑnt Lamour=ləmˈʊɹ Lange=lˈæŋ Langella=lænʤˈɛlə Lanier=lənˈɪɹ Lansbury=lˈænzbɛɹi lapis=lˈæpəs
+Larsson=lˈɑɹsən Las=lˌɑs Lasorda=ləsˈɔɹdə Lauer=lˈWəɹ Laughton=lˈɔtən Laurentiis=lɔɹˈɛntɪs Lausanne=lOzˈæn Lavin=ləvˈin Lavoisier=ləvwˈɑziˌA
+lawgiver=lˈɔɡˌɪvəɹ Lazarus=lˈæzəɹəs Lazenby=lˈæzɪnbi lazuli=lˈæzəli Le_Havre=lə_hˈɑvɹə Leah=lˈiə Leahy=lˈAhi Lebowski=ləbˈWski LeBron=ləbɹˈɑn Lebron=ləbɹˈɑn
+Lech=lˈɛk Ledecky=lədˈɛki Lehane=ləhˈAn Lehman=lˈAmən Leia=lˈAə Leiber=lˈibəɹ Leibniz=lˈIbnɪts Leibovitz=lˈibəvˌɪts Leicester=lˈɛstəɹ Leif=lˈif Leigh=lˈi
+Leland=lˈilənd Lemieux=ləmjˈu Lena=lˈinə Lenore=lənˈɔɹ Leonard=lˈɛnəɹd Leonidas=liˈɑnədəs Leopold=lˈiəpˌOld Leroux=ləɹˈu Les=lˈɛs Les_Mis=lˌA_mˈiz
+Les_Miserables=lˌA_mˌizəɹˈɑb Les_Miz=lˌA_mˈiz Leslie=lˈɛsli Lesotho=ləsˈutu Levine=ləvˈin Lewis=lˈuəs liaison=liˈAzɑn Liaisons=liˈAzɑnz Libre=lˈibɹə
+Liev=lˈiɛv Lima_Bean=lˈImə_bˌin Lima_Beans=lˈImə_bˌinz limbs=lˈɪmz Lina=lˈinə Lind=lˈɪnd Lindbergh=lˈɪndbəɹɡ Lindblad=lˈɪndblæd Lindgren=lˈɪndɡɹɛn
+Lindsay=lˈɪnzi linemen=lˈInmən lingua=lˈɪŋɡwə Linklater=lˈɪŋklˌATəɹ Linnaeus=lɪnˈiəs Liotta=liˈOTə Lipa=lˈipə Liu=lˈu Livvy=lˈɪvi Llewellyn=luˈɛlən Loa=lˈOə
+Loeb=lˈOb Loewe=lˈO Lohan=lˈOhən Loire=lwˈɑɹ Lois=lˈOəs Loki=lˈOki Lombardo=lɑmbˈɑɹdO Lombardy=lˈɑmbəɹdi Lopez=lˈOpɛz Lorca=lˈɔɹkə Lorelei=lˈɔɹəlˌI
+Lorenz=lˈɔɹɛnz Loretta=ləɹˈɛTə Los=lˌɔs Louboutin=lˌubutˈæn Louganis=lˌuɡˈAnɪs Lough=lˈɑk Louisa=luˈizə Louisville=lˈuivˌɪl Lourdes=lˈʊɹdz Loyola=lYˈOlə
+Lucas=lˈukəs Lucci=lˈuʧi Luciano=lˌuʧiˈɑnO Lucien=lˈuʃən Lucille=lusˈil Ludacris=lˈudəkɹɪs Luis=luˈis Luisa=luˈisə Lurleen=lɜɹlˈin Lynyrd=lˈɪnəɹd Lyon=liˈOn
+Lyonne=liˈOn Lyons=lˈIənz Lysistrata=lˌɪsəstɹˈɑTə Maasai=mɑsˈI Macarena=mˌɑkəɹˈAnə Macbeth=mækbˈɛθ Macchio=mˈɑkiˌO Macdonald=məkdˈɑnəld Machu=mˈɑʧu
+Macintosh=mˈækəntˌɔʃ Mackenzie=məkˈɛnzi Mackinac=mˈækənˌɔ MacMurray=məkmˈɜɹi Macomber=məkˈOmbəɹ Macpherson=məkfˈɜɹsən macrame=mˈækɹəmˌA Maddow=mˈædO
+Madeleine=mˈædəlɪn Madeline=mˈædəlɪn Mademoiselle=mˌædəmwəzˈɛl Madre=mˈɑdɹA Mae=mˈA Maeve=mˈAv Magdalene=mˈæɡdəlˌin Magellanic=mˌæʤəlˈænɪk Maggiore=məʤˈɔɹi
+Maginot=mˈæʒənˌO Mahabharata=məhˌɑbˈɑɹəTə Mahershala=məhˈɜɹʃələ Mahesh=məhˈɛʃ Mahon=mˈæn Maisel=mˈAzᵊl Majorca=məjˈɔɹkə Malala=məlˈɑlə Malfoy=mˈælfY
+Malia=məlˈiə Mallon=mˈælən Malone=məlˈOn Malvinas=mɑlvˈinəs Mancha=mˈɑnʧə Mandela=mændˈɛlə mandolin=mˌændəlˈɪn Manet=mænˈA Mankiewicz=mˈæŋkəwɪts
+Manuel=mɑnwˈɛl Mapplethorpe=mˈæpəlθɔɹp maraschino=mˌɛɹəskˈinO Marat=məɹˈɑ Marchand=mɑɹʃˈɑn Marche=mˈɑɹʃ Mardi_Gras=mˈɑɹdi_ɡɹˌɑ Margot=mˈɑɹɡO
+Margrethe=mɑɡɹˈAtə Maria=məɹˈiə Maricopa=mˌɛɹəkˈOpə Marie=məɹˈi Mariel=mˈɛɹiəl Maris=mˈɛɹəs Marisa=məɹˈɪsə marjoram=mˈɑɹʤəɹəm Marlowe=mˈɑɹlO
+Marquis_de_Sade=mɑɹkˌi_də_sˈɑd Marrakech=mˌɛɹəkˈɛʃ Marsalis=mɑɹsˈæləs Marseillaise=mˌɑɹsAˈɛz Marseille=mɑɹsˈA Martina=mɑɹtˈinə Martinez=mɑɹtˈinɛz
+Masons=mˈAsənz massacring=mˈæsəkəɹɪŋ Mateo=mətˈAO Mathew=mˈæθju Mathias=məθˈIəs Mattel=mətˈɛl Matteo=mətˈAO Matthau=mˈæθW Matthias=məθˈIəs matured=məʧˈʊɹd
+maturing=məʧˈʊɹɪŋ Maugham=mˈɔm Mauna=mˈWnə Maurier=mˈɔɹiˌA Mausoleum=mˌɔsəlˈiəm Mavericks=mˈævəɹɪks Maxine=mæksˈin Maytag=mˈAtˌæɡ McAfee=mˈækəfˌi
+McElroy=mˈækəlɹˌY McEnroe=mˈækənɹˌO McEntire=mˈækəntˌIəɹ McGee=məɡˈi McInerney=mˌækənˈɜɹni McIntosh=mˈækəntˌɑʃ McIntyre=mˈækəntˌIəɹ Medellin=mˌɛdəjˈin
+Medgar=mˈɛdɡəɹ Medici=mˈɛdəʧi Megan=mˈAɡən Meghan=mˈɛɡən Mehmed=mˈɛmɛd mein=mˈIn Meir=mAˈɪɹ Meitner=mˈItnəɹ Melies=mɛljˈɛs Melina=mɛlˈinə Melrose=mˈɛlɹˌOz
+Melvyn=mˈɛlvɪn Menachem=mənˈɑkəm Mendeleev=mˌɛndəlˈAəf Mendes=mˈɛndɛz Menendez=mənˈɛndɛz Mengele=mˈɛŋɡələ Menuhin=mˈɛnjuən Mercedes=məɹsˈAdiz
+Mercedes-Benz=məɹsˌAdiz_bˈɛnz Mercutio=məɹkjˈuʃiˌO Meriwether=mˈɛɹiwˌɛðəɹ Merlot=məɹlˈO Meryl=mˈɛɹəl mesquite=məskˈit Messerschmitt=mˈɛsəɹʃmˌɪt
+metacarpals=mˌɛtəkˈɑɹpəlz Meyer=mˈIəɹ Meyers=mˈIəɹz mezzo=mˈɛtsO Miata=miˈɑTə mic=mˈIk Michel=mɪʃˈɛl Michele=mɪʃˈɛl Michelle=mɪʃˈɛl Michener=mˈɪʧnəɹ
+Michonne=mɪʃˈOn Middlemarch=mˈɪdᵊlmˌɑɹʧ Mies=mˈis mignon=mɪnjˈɑn Miguel=mɪɡˈɛl Mikael=mɪkˈAl Mikhail=mɪkˈAl Mikkelsen=mˈɪkᵊlsən Mildred=mˈɪldɹəd Millan=mˈɪlən
+Millay=mɪlˈA Milne=mˈɪln Milosevic=məlˈOsəvˌɪʧ Minaj=mənˈɑʒ Mindanao=mˌɪndənˈW Minnehaha=mˌɪnihˈɑhɑ Mira=mˈɪɹə Misfits=mˈɪsfˌɪts Mitsubishi=mˌɪtsˌubˈiʃi
+Mjolnir=mjˈOlnɪɹ Moana=mOˈɑnə Mobile,_Alabama=mObˈil_ˌæləbˈæmə Modelo=mOdˈAlO Modigliani=mOdˌiljˈɑni Moe=mˈO Moet=mOˈɛt Mohamed=mOhˈɑməd Mohammed=mOhˈɑməd
+Mohs=mˈOz Moira=mˈYɹə mojito=mOhˈitO molecules=mˈɑləkjˌulz Moliere=mOljˈɛɹ Molina=məlˈinə monarchs=mˈɑnˌɑɹks Monet=mOnˈA Mons=mˈɑnz monsieur=məsjˈɜ
+Montague=mˈɑntəɡjˌu Montalban=mˌɑntəlbˈɑn Monticello=mˌɑntəʧˈɛlO Montmorency=mˌɑntməɹˈɛnsi Montreux=mɑntɹˈɜ Moran=məɹˈæn Moreau=məɹˈO Moreno=məɹˈAnO
+Morgana=mɔɹɡˈænə Moriarty=mˌɔɹiˈɑɹTi Moritz=mɔɹˈɪts Morte=mˈɔɹt Mortensen=mˈɔɹtɪnsən Moscow=mˈɑskW Moses=mˈOzəs Moshe=mˈOʃə Mosley=mˈOzli Mosul=mˈOsul
+moths=mˈɔθs mouths=mˈWðz mp3=ˌɛm_pˌi_θɹˈi mr=mˈɪstəɹ mrs=mˈɪsᵻz Mubarak=mubˈɑɹək Mugabe=muɡˈɑbi Muir=mjˈʊɹ Mulan=mulˈɑn Mulaney=məlˈAni Mulder=mˈOldəɹ
+Muldowney=mˈʌldWni Mulholland=mˌʌlhˈɑlənd Munchausen=mˈʌnʧˌWzən Munro=mənɹˈO Murad=mjʊɹˈɑd Murtaugh=mˈɜɹtɔ Murtry=mˈɜɹtɹi Musee=mjuzˈA Museo=muzˈAO
+Musetta=mjuzˈɛTə Mussorgsky=məsˈɔɹɡski Mustafa=mˈustəfə Myanmar=mjˈɑnmɑɹ Myerson=mˈIɹsən Myspace=mˈIspˌAs Myung=mjˈʌŋ Nabokov=nəbˈOkəf Nadal=nədˈɑl
+Nadia=nˈɑdiə Nahum=nˈAəm Nally=nˈæli Namara=nəmˈɛɹə Namath=nˈAməθ Nanette=nənˈɛt Nantes=nˈɑnt Naomi=nAˈOmi Napoleonic=nəpˌOliˈɑnɪk Napolitano=nəpˌɑlətˈɑnO
+narrowest=nˈɛɹOəst narwhal=nˈɑɹwᵊl Nas=nˈɑz Natalie=nˈæTəli Nathalie=nˈæTəli Nathan=nˈAθən Nathanael=nˈæθənˌAl Nathaniel=nəθˈænjəl Nazca=nˈɑzkə Neal=nˈil
+Neeson=nˈisən Nehru=nˈAɹˌu Neil=nˈil Neill=nˈil Nemean=nˈimiən Nemo=nˈimO nene=nˈAnA Nepal=nəpˈɔl nepo=nˈɛpO Neuschwanstein=nYʃvˈɑnstIn Neville=nˈɛvəl
+Newhart=nˈuhɑɹt Nguyen=wˈɪn Niagara=nIˈæɡɹə Nice,_France=nˈis_fɹˈæns Nicholas=nˈɪkələs Nichols=nˈɪkᵊlz Nicholson=nˈɪkəlsən Nicklaus=nˈɪkləs Nicolai=nˈɪkəlˌI
+Nicolas=nˈɪkələs Nicolaus=nˈɪkəlˌWs Nielsen=nˈilsən Niemeyer=nˈimIəɹ Nietzsche=nˈiʧə Nigel=nˈIʤəl Nightingale=nˈItᵊnɡˌAl Nijinsky=nəʤˈɪnski Nikolai=nˈɪkəlˌI
+Nikon=nˈIkɑn Nissan=nˈisɑn nitrous=nˈItɹəs Noguchi=nOɡˈuʧi Noriega=nˌɔɹiˈAɡə Northanger=nɔɹθˈæŋəɹ Notre_Dame=nˌOTəɹ_dˈAm Nunavut=nˈunəvˌut Nureyev=nˈʊɹAˌɛv
+nursed=nˈɜɹst nymphs=nˈɪmfs Oakley=ˈOkli Oaxaca=wəhˈɑkə Oberlin=ˈObəɹlɪn Obispo=əbˈɪspO obstacle=ˈɑbstəkᵊl obstacles=ˈɑbstəkᵊlz obverse=ˈɑbvəɹs Ocasio=OkˈɑsiO
+occupies=ˈɑkjəpˌIz ochre=ˈOkəɹ Octavia=ɑktˈAviə Octavian=ɑktˈAviən Octavius=ɑktˈAviəs octopi=ˈɑktəpˌI Odysseus=Odˈɪsiəs offices=ˈɔfəsᵻz Offred=ˈɔfɹˈɛd
+offshore=ˈɔfʃˌɔɹ okapi=Okˈɑpi Okeechobee=OkˌiʧˈObi Olajuwon=əlˈIʤəwˌɑn Olivia=əlˈɪviə Olivier=əlˈɪviˌA Onassis=Onˈæsəs Onegin=OnjˈAɡɪn onetime=wˈʌntˌIm
+OpenAI=ˈOpən_ˌA_ˈI Ophelia=Ofˈiljə ophthalmoscope=ɑpθˈælməskˌOp opposites=ˈɑpəzəts ordaining=ɔɹdˈAnɪŋ Orellana=ˌɔɹɛljˈɑnə origins=ˈɔɹəʤənz Orion=OɹˈIən
+Orozco=ɔɹˈOskO Orville=ˈɔɹvɪl Orwell=ˈɔɹwɛl Osama=Osˈɑmə Osborne=ˈɑzbɔɹn Oswalt=ˈɑswəlt Othello=əθˈɛlO Otis=ˈOTəs Ouija=wˈiʤə outcomes=ˈWtkˌʌmz
+outdoor=ˈWtdˌɔɹ outfits=ˈWtfˌɪts overcomes=ˌOvəɹkˈʌmz Oyelowo=ˌOjəlˈOwO Ozzie=ˈɑzˌi Paderewski=pˌɑdəɹˈɛfski Padma=pˈɑdmə Padre=pˈɑdɹA paella=pIˈAə
+Pagliacci=pɑljˈɑʧi Pago=pˈɑŋO Pahlavi=pˈɑləvi Palais=pəlˈA palazzo=pəlˈɑtsO Palin=pˈAlən Pamela=pˈæmələ paneer=pənˈɪɹ paparazzi=pˌɑpəɹˈɑtsi
+Papier_Mache=pˌApəɹ_məʃˈA Papillon=pˌɑpijˈOn Paradiso=pˌɛɹədˈizO parkour=pɑɹkˈʊɹ Parnassus=pˌɑɹnˈæsəs Parnell=pˈɑɹnəl Pascal=pæskˈæl Paso=pˈæsO Passos=pˈæsOs
+Pasteur=pæstˈɜɹ Patchett=pˈæʧət Patek=pətˈɛk Patel=pətˈɛl Patinkin=pətˈɪŋkɪn Patrice=pətɹˈis Pattinson=pˈætɪnsən Pauline=pɔlˈin Pele=pˈAlA Pembroke=pˈɛmbɹˌOk
+Pena=pˈAnjə Pepe=pˈɛpA Pepin=pˈɛpən Pepys=pˈips Per_Diem=pɜɹ_dˈiəm Percival=pˈɜɹsəvəl Pere=pˈɛɹ Perez=pˈɛɹɛz Perignon=pˌɛɹɪnjˈOn periods=pˈɪɹiədz Peron=pəɹˈOn
+Perot=pəɹˈO Perrier=pˈɛɹiˌA Persephone=pəɹsˈɛfəni Peshawar=pəʃˈɑwəɹ Petain=pAtˈæn Petruchio=pətɹˈukiˌO Peugeot=pjˈuʒO Pfeiffer=fˈIfəɹ Pfizer=fˈIzəɹ
+Pharoah=fˈɛɹO phenom=fˈinˌɑm Philharmonic=fˌɪlhˌɑɹmˈɑnɪk Philippe=fɪlˈip Phillis=fˈɪləs philosophic=fˌɪləsˈɑfɪk Phineas=fˈɪniəs Phnom_Penh=pənˌɑm_pˈɛn
+Phoebe=fˈibi photographs=fˈOtəɡɹˌæfs Phyllis=fˈɪləs Piaf=piˈɑf Piaget=pjɑʒˈA piazza=piˈɑtsə Piccadilly=pˈɪkədˌɪli Picchu=pˈiʧu picturesque=pˈɪkʧəɹəsk
+Pierce=pˈɪɹs Pierre=piˈɛɹ Pierrepont=pˈɪɹpɑnt Pieta=piˌAtˈɑ Pieter=pˈiTəɹ Pietro=piˈɛtɹO Pilate=pˈIlət Pilates=pəlˈɑtiz Pinellas=pInˈɛləs Pinochet=pˈinOʃˌA
+pinot=pˈinO Pinot_Noir=pˌinO_nwˈɑɹ Pinzon=pɪnzˈɑn piranha=pəɹˈɑnə piranhas=pəɹˈɑnəz pirouette=pˌɪɹuˈɛt Pisa=pˈizə Pixar=pˈɪksɑɹ Planck=plˈæŋk
+platelets=plˈAtləts Poirot=pwɑɹˈO Poitier=pwˈɑtiˌA policies=pˈɑləsiz Polk=pˈOk Pompeii=pɑmpˈA Pontchartrain=pˈɑnʧəɹtɹˌAn Popocatepetl=pˌOpəkˈætəpˌɛTᵊl
+porcupines=pˈɔɹkjəpˌInz Potemkin=pətˈɛmkən Povich=pˈOvɪʧ Pradesh=pɹədˈɛʃ precede=pɹəsˈid precedes=pɹəsˈidz prefers=pɹəfˈɜɹz Prego=pɹˈAɡO premieres=pɹəmˈɪɹz
+presides=pɹɪzˈIdz Presley=pɹˈɛsli Previn=pɹˈɛvən prima=pɹˈimə Princip=pɹˈɪntsɪp Principe=pɹˈɪnsɪpA prix=pɹˈi proceeds=pɹəsˈidz processes=pɹˈɑsˌɛsᵻz
+Prokofiev=pɹəkˈOfiˌɛf protege=pɹˈOTəʒˌA protesters=pɹˈOtˌɛstəɹz Proulx=pɹˈu provolone=pɹˌOvəlˈOni prowess=pɹˈWəs Prudhoe=pɹˈʌdhˌO Prudhomme=pɹˈʌdhəm
+Puccini=puʧˈini Puckett=pˈʌkɪt Puebla=pwˈɛblə Puente=pwˈɛntA Puerto=pwˈɛɹTO Pugh=pjˈu Puig=pwˈiɡ Punta=pˈuntə Putin=pˈutᵊn Pyongyang=pjˈʌŋjˈæŋ
+Pythagoras=pəθˈæɡəɹəs Pythagorean=pəθˌæɡəɹˈiən Qantas=kwˈɑntəs Qatar=kˈɑtɑɹ Quasimodo=kwˌɑzimˈOdO quatrain=kwˈɑtɹAn Quayle=kwˈAl que=kˈA Queen=kwˈin
+Quentin=kwˈɛntɪn queried=kwˈɪɹid queries=kwˈɪɹiz quetzal=kɛtsˈɑl Quetzalcoatl=kˌɛtsəlkwˈɑTᵊl Quezon=kˈAzɑn quinoa=kˈinwɑ quintuplets=kwˈɪntˌʌpləts
+Quixote=kihˈOTi Rabelais=ɹˈæbəlˌA Rabin=ɹɑbˈin raced=ɹˈAst Rachael=ɹˈAʧəl Rachmaninoff=ɹɑkmˈænənˌɔf racquet=ɹˈækɪt Radley=ɹˈædli Rae=ɹˈA Rafael=ɹˌɑfiˈɛl
+Rainier=ɹənˈɪɹ Rajiv=ɹɑʤˈiv Ralph=ɹˈælf Rami=ɹˈɑmi Ramon=ɹəmˈOn Randolph=ɹˈændɑlf Rania=ɹˈɑnjə Raoul=ɹɑˈul Raphael=ɹˈæfiəl Rapunzel=ɹəpˈʌnzᵊl Raquel=ɹəkˈɛl
+Rashad=ɹəʃˈɑd Rashid=ɹəʃˈid Raskolnikov=ɹæskˈOlnɪkˌɔf Rasputin=ɹæspjˈutᵊn ratios=ɹˈAʃiˌOz Reagan=ɹˈAɡən reasons=ɹˈizənz Reba=ɹˈibə receipts=ɹəsˈits
+recipes=ɹˈɛsəpiz recluse=ɹɪklˈus redeye=ɹˈɛdI redheaded=ɹˈɛdhˌɛdɪd reduces=ɹədˈusᵻz Reese=ɹˈis Regan=ɹˈiɡən Reggie=ɹˈɛʤi Reginald=ɹˈɛʤənəld Regis=ɹˈiʤəs
+Rehnquist=ɹˈɛnkwˌɪst Reid=ɹˈid Reilly=ɹˈIli Reiner=ɹˈInəɹ Reinhardt=ɹˈInhˌɑɹt Reinhold=ɹˈInhOlt relayed=ɹˈilˌAd remedies=ɹˈɛmədiz Rene=ɹənˈA Renee=ɹənˈA
+researcher=ɹˈisəɹʧəɹ researchers=ɹˈisəɹʧəɹz restaurants=ɹˈɛstəɹənts restrooms=ɹˈɛstɹˌumz retailers=ɹˈitˌAləɹz Reuther=ɹˈuθəɹ revered=ɹɪvˈɪɹd Reyes=ɹˈAəs
+Reykjavik=ɹˈAkjəvˌɪk Reynard=ɹˈAnəɹd Reynolds=ɹˈɛnəldz Rhys=ɹˈis Ricci=ɹˈiʧi Richter=ɹˈɪktəɹ Rideau=ɹɪdˈO Rihanna=ɹiˈɑnə Rijksmuseum=ɹˈIksmjuzˌiəm
+Rilke=ɹˈɪlkə Ringling=ɹˈɪŋlɪŋ Ringwald=ɹˈɪŋwɔld Riordan=ɹˈIɹdᵊn Ripa=ɹˈipə risque=ɹɪskˈA Rivera=ɹəvˈɛɹə Rizza=ɹˈɪzə Rizzoli=ɹɪtsˈOli Rizzuto=ɹəzˈutO
+Roberta=ɹəbˈɜɹTə Roberto=ɹəbˈɛɹTO Robespierre=ɹˈObzpjˌɛɹ Robinson=ɹˈɑbənsən Roche=ɹˈOʃ Rochelle=ɹOʃˈɛl Rochester=ɹˈɑʧˌɛstəɹ Rodgers=ɹˈɑʤəɹz
+Rodriguez=ɹɑdɹˈiɡɛz Rogaine=ɹOɡˈAn Rogen=ɹˈOɡən Roget=ɹOʒˈA Romero=ɹOmˈɛɹO Ronald=ɹˈɑnəld Ronaldo=ɹənˈɑldO roommate=ɹˈumˌAt Roosevelt=ɹˈOzəvˌɛlt
+Rorschach=ɹˈɔɹʃɑk Roseanne=ɹˌOzˈæn Rosencrantz=ɹˈOzənkɹˌænts Rosetta=ɹOzˈɛTə Rossellini=ɹˌɔsəlˈini Rothko=ɹˈɑθkO Rothschilds=ɹˈɔθʧˌIldz Rouen=ɹuˈɑn
+Rourke=ɹˈɔɹk Rowan=ɹˈOən Rowling=ɹˈOlɪŋ Royale=ɹYˈæl rubies=ɹˈubiz Rudyard=ɹˈʌdjəɹd Ruffalo=ɹˈʌfəlˌO Rufus=ɹˈufəs Ruiz=ɹuˈiz RuPaul=ɹupˈɔl Russell=ɹˈʌsəl
+Russo=ɹˈusO Ruy=ɹuˈi Sacajawea=sˌækəʤəwˈiə Sacha=sˈɑʃə Sacre_Bleu=sˌɑkɹə_blˈu Saddam=sədˈɑm Sade=sˈɑd sadhu=sˈɑdu Saens=sˈɑns Safire=sˈæfˌIəɹ Sagan=sˈAɡən
+Saint-Saens=sˌæn_sˈɑns Saint_Pierre=sˌAnt_piˈɛɹ Sajak=sˈæʤæk Sakharov=sˈɑkəɹˌɔf Salazar=sˈæləzɑɹ Salinger=sˈælɪnʤəɹ Salk=sˈɔlk Sallie=sˈæli
+Salvatore=sˌælvətˈɔɹA Samhain=sˈWɪn Samuel=sˈæmjuəl Samuelson=sˈæmjuəlsən Sanchez=sˈænʧɛz Sanger=sˈæŋəɹ Santeria=sˌæntəɹˈiə Santorum=sæntˈɔɹəm Sara=sˈɛɹə
+satyr=sˈATəɹ Sauron=sˈWɹɑn saute=sɔtˈA sauteed=sɔtˈAd Sauvignon=sˌOvinjˈOn Savalas=səvˈɑləs Savion=sˈAviən scavenging=skˈævənʤɪŋ scenario=sənˈɛɹiO
+Scheele=ʃˈAlə Scheherazade=ʃəhˌɛɹəzˈɑd Scheider=ʃˈIdəɹ Schick=ʃˈɪk Schiffer=ʃˈɪfəɹ Schindler=ʃˈɪndləɹ Schiphol=skˈɪpəl Schlesinger=ʃlˈɛsɪnʤəɹ Schmidt=ʃmˈɪt
+Schoen=ʃˈOn Schoenberg=ʃˈɜɹnbəɹɡ Schreiber=ʃɹˈIbəɹ Schrodinger=ʃɹˈOdɪŋəɹ Schroeder=ʃɹˈOdəɹ Schuller=ʃˈuləɹ Schultz=ʃˈʊlts Schulz=ʃˈʊlts Schumacher=ʃˈumɑkəɹ
+Schumann=ʃˈumɑn Schumer=ʃˈuməɹ Schuster=ʃˈustəɹ Schuyler=skˈIləɹ Schuylkill=skˈukᵊl Schwab=ʃwˈɑb Schwartz=ʃwˈɔɹts Schwarzschild=ʃwˈɔɹtsʧˌIld Schwimmer=ʃwˈɪməɹ
+Schwinn=ʃwˈɪn Scorsese=skɔɹsˈAzi Seagal=səɡˈɑl SEALs=sˈiᵊlz Seamus=ʃˈAməs Sean=ʃˈɔn Sebastian=səbˈæsʧən secret=sˈikɹət secreted=səkɹˈitɪd secrets=sˈikɹəts
+Sedgwick=sˈɛʤwɪk Segel=sˈiɡəl Seger=sˈiɡəɹ Seine=sˈɛn Seinfeld=sˈInfˌɛld Seles=sˈɛləs Selina=səlˈinə senor=sAnjˈɔɹ seppuku=səpˈuku sequoia=səkwˈYə
+Sergei=səɹɡˈA Sergey=sɜɹɡˈA servicemen=sˈɜɹvəsmɛn services=sˈɜɹvəsᵻz Sethe=sˈɛθə Seurat=səɹˈɑ Seuss=sˈus Sevastopol=səvˈæstəpˌOl Seychelles=sAʃˈɛl
+Seyfried=sˈIfɹɪd Sforza=sfˈɔɹtsə Shaffer=ʃˈæfəɹ Shakur=ʃəkˈʊɹ Shalhoub=ʃəlˈub shaman=ʃˈɑmən Shamir=ʃɑmˈɪɹ Shania=ʃənˈIə Shaolin=ʃˌWlˈɪn Shapiro=ʃəpˈɪɹO
+Shawshank=ʃˈɔʃæŋk Shea=ʃˈA Sheryl=ʃˈɛɹəl Shevardnadze=ʃˌɛvəɹdnˈɑdzi Shostakovich=ʃˌɑstəkˈOvɪʧ Siegel=sˈiɡᵊl Sigmund=sˈɪɡmənd Sigourney=sɪɡˈɔɹni Sikes=sˈIks
+Silas=sˈIləs Silesia=sIlˈiʒə Simon=sˈImən Simone=səmˈOn Sinatra=sənˈɑtɹə Sinead=ʃənˈAd Sinhalese=sˌɪnəlˈiz Sinise=sənˈis Siobhan=ʃəvˈɔn Sizza=sˈɪzə
+skewered=skjˈuəɹd Skynyrd=skˈɪnəɹd Slobodan=slˈObədˌɑn Slough=slˈW Slovenes=slˌOvˈinz Smaug=smˈWɡ Smythe=smˈIθ Sobieski=sˌObiˈɛski soiree=swɑɹˈA Soleil=sOlˈA
+solely=sˈOlli solstice=sˈɑlstəs solvents=sˈɔlvənts Solzhenitsyn=sˌOlʒənˈitsɪn Somerset=sˈʌməɹsˌɛt Sonja=sˈOnjə sonnet=sˈɑnət sonnets=sˈɑnəts Sonya=sˈOnjə
+soothsayer=sˌuθsˈAəɹ Sophia=sOfˈiə Sotheby=sˈʌðəbi Sotomayor=sˌOTOmIˈɔɹ souffle=suflˈA Sousa=sˈuzə Soweto=səwˈATO Spacek=spˈAsɛk Spiros=spˈɪɹOs Stacy=stˈAsi
+Stallone=stəlˈOn Stamos=stˈAmOz Staten=stˈætᵊn Stefani=stəfˈɑni Stefano=stˈɛfənO Steiger=stˈIɡəɹ Steinbrenner=stˈInbɹˌɛnəɹ Steinem=stˈInəm Stengel=stˈɛŋɡəl
+Stephanopoulos=stˌɛfənˈɑpələs Stephen=stˈivən Stephenie=stˈɛfəni Steven=stˈivən Stieglitz=stˈiɡlɪts Strasbourg=stɹˈɑsbˌʊɹɡ strategies=stɹˈætəʤiz
+Stromboli=stɹˌɑmbˈOli strontium=stɹˈɑnʧiəm Stuyvesant=stˈIvəsənt submachine=sˌʌbməʃˈin subsidies=sˈʌbsədiz Suez=suˈɛz suicides=sˈuəsˌIdz Suleiman=sˈulAmˌɑn
+Sullivan=sˈʌləvən Sumerian=sumˈɛɹiən Summa=sˈumə Sundance=sˈʌndæns Sununu=sənˈunu superseded=sˌupəɹsˈidᵻd Suriname=sˈʊɹənˌɑm Susannah=sˌusˈænə Susie=sˈuzi
+Sutherland=sˈʌðəɹlənd Suzanne=suzˈæn Swigert=swˈɪɡəɹt swimsuits=swˈɪmsˌuts Sybil=sˈɪbɪl Syfy=sˈIfˌI synonyms=sˈɪnənˌɪms Syracuse=sˈɪɹəkjˌus
+taekwondo=tˈIkwˈɑndO Tagalog=təɡˈɑləɡ Tahoe=tˈɑhO Taika=tˈIkə Taiwan=tˌIwˈɑn Taj_Mahal=tˌɑʒ_məhˈɑl Takei=təkˈA Talladega=tˌælədˈAɡə Tallchief=tˈɔlʧˌif
+Tallulah=tˌælˈulə Tamerlane=tˈæməɹlˌAn Tannhauser=tˈænhˌWzəɹ Tanqueray=tˈæŋkəɹˌA Tanzanian=tˌænzənˈiən Taoism=dˈWˌɪzəm Taos=tˈWs Targaryen=tɑɹɡˈɛɹiən
+targets=tˈɑɹɡəts tarot=tˈɛɹO Tatiana=tˌɑtiˈɑnə Tatooine=tˌætuˈin Tatum=tˈAtəm Tchaikovsky=ʧIkˈɔfski teammate=tˈimˌAt Teheran=tˌɛɹˈɑn Tehran=tˌɛɹˈɑn
+Teigen=tˈIɡən Tel_Aviv=tˌɛl_əvˈiv temperamental=tˌɛmpɹəmˈɛntəl temporarily=tˌɛmpəɹˈɛɹəli Tenochtitlan=tənˌɑʧtitlˈɑn Teri=tˈɛɹi tete=tˈAt
+Tete-a-Tete=tˌAt_ə_tˈAt Tetons=tˈitˌɑnz Tevye=tˈɛvjə Texaco=tˈɛksəkO Thames=tˈɛmz Thant=θˈɑnt thawing=θˈɔiŋ Thayer=θˈAəɹ Theda=θˈidə Thelma=θˈɛlmə
+Theranos=θˈɛɹənˌOs thereby=ðˈɛɹbˌI theremin=θˈɛɹəmˌɪn Theresa=təɹˈisə Therese=təɹˈɛs Theron=θˈɛɹən Theroux=θəɹˈu Theseus=θˈisiəs Thierry=tjɛɹˈi Thomas=tˈɑməs
+Thomson=tˈɑmsən Thoreau=θəɹˈO thoroughbreds=θˈɜɹəbɹˌɛdz thyme=tˈIm Tian=tjˈɛn Tiananmen=tjˈɛnənmˌɛn Tianjin=tjˈɛnʤˈɪn Tibetans=təbˈɛtᵊnz Tierra=tiˈɛɹə
+Tiffany=tˈɪfəni Tijuana=tˌiəwˈɑnə Timothee=tˈɪməθi Tippecanoe=tˌɪpikənˈu Titania=tətˈAniə titans=tˈItᵊnz Tobruk=tˈObɹʊk tofu=tˈOfu Toklas=tˈOkləs
+Tolkien=tˈOlkin Tolstoy=tˈOlstY Tomas=tOmˈɑs Tomei=təmˈA Tonys=tˈOniz Toole=tˈul Topeka=təpˈikə Torrijos=tɔɹˈihOs tortillas=tˌɔɹtˈiəz tortoise=tˈɔɹTəs
+touche=tuʃˈA Tourette=tʊɹˈɛt Tours=tˈʊɹz Toussaint=tusˈæn Toyota=tYˈOTə Trafalgar=tɹəfˈælɡəɹ transferring=tɹænsfˈɜɹɪŋ travelers=tɹˈævələɹz Travis=tɹˈævəs
+Trebek=tɹəbˈɛk triage=tɹˈiɑʒ Tribeca=tɹIbˈɛkə Trieste=tɹˈist Triomphe=tɹiˈOmf triumphs=tɹˈIəmfs Trixie=tɹˈɪksi Troilus=tɹˈYləs trois=tɹwˈɑ Trollope=tɹˈɑləp
+trousseau=tɹusˈO Trudeau=tɹudˈO Truffaut=tɹufˈO trustees=tɹˌʌstˈiz Trygve=tɹˈɪɡvə tuba=tˈubə Tucci=tˈuʧi Tuchman=tˈʌkmən Tuileries=twˈiləɹiz Tulane=tulˈAn
+Tull=tˈʌl Tulum=tulˈum Tupac=tˈupɑk Turandot=tˈʊɹəndˌɑt Tutankhamun=tˌutənkɑmˈun Tuvalu=tˈuvəlˌu tuxedos=təksˈidˌOz Tybalt=tˈɪbəlt Tycho=tˈIkO typed=tˈIpt
+Tyrion=tˈɪɹiən Tzu=tsˈu Udall=jˈudˌɔl Uday=udˈI Ueberroth=jˈubəɹˌɔθ Uffizi=ufˈitsi Uganda=juɡˈændə Uhura=uhˈʊɹə Ulysses=julˈɪsiz Umberto=əmbˈɛɹTO
+umlaut=ˈʊmlWt uncles=ˈʌŋkəlz Unger=ˈʌŋɡəɹ Unitas=junˈItəs unum=ˈunəm Updike=ˈʌpdˌIk Uris=jˈʊɹəs Uruguay=jˈʊɹəɡwˌI Ustinov=jˈustənˌɔf Vadim=vɑdˈim
+Valens=vˈælənz Valenzuela=vˌælənzwˈAlə Valerie=vˈæləɹi Valjean=vælʒˈɑn Valparaiso=vˌælpəɹˈIzO Van_Gogh=væn_ɡˈO Vaughan=vˈɔn Vaughn=vˈɔn vegan=vˈiɡən
+Velazquez=vəlˈɑskɛz Verdi=vˈɛɹdi Vere=vˈɪɹ Vergara=vəɹɡˈɑɹə Verizon=vəɹˈIzən Vermeer=vəɹmˈɪɹ Versace=vəɹsˈɑʧi Versailles=vəɹsˈI Vespucci=vɛspˈuʧi
+vibrato=vəbɹˈɑtO Vicente=visˈɛntA vicuna=vIkˈunə Vidal=vədˈɑl Vidalia=vədˈAljə Vienna=viˈɛnə Viennese=vˌiənˈiz Vientiane=vjˌɛntjˈɑn Viet=viˈɛt Viggo=vˈiɡO
+Viktor=vˈɪktəɹ Vincennes=vɪnsˈɛnz Vincent=vˈɪnsənt Vincente=vɪnsˈɛnti violas=viˈOləz Violeta=vˌiəlˈɛTə Violetta=vˌiəlˈɛTə violins=vIəlˈɪnz
+Vis-a-Vis=vˌiz_ə_vˈi Viscount=vˈɪskWnt Vita=vˈitə vitae=vˈiTI Vitale=vətˈæli Vito=vˈitO Vitus=vˈITəs Viva=vˈivə Vivaldi=vɪvˈɑldi Vivien=vˈɪviən Vlad=vlˈæd
+Voight=vˈYt voila=vwɑlˈɑ Volkswagen=vˈOlkswˌæɡən voltaic=vOltˈAɪk voted=vˈOTᵻd vous=vˈu Vuitton=vuitˈɑn Wadsworth=wˈɑdzwəɹθ Walesa=vəlˈɛnsə Walkure=vˈælkəɹi
+Walla=wˈɑlə Wallach=wˈɔlək wallets=wˈɑləts Wallis=wˈɑləs wanting=wˈɑntɪŋ Wasatch=wˈɑsæʧ Wassily=vəsˈɪli Waugh=wˈɔ Weasley=wˈizli Weill=vˈIl Weinberg=wˈInbəɹɡ
+Weinberger=wˈInbəɹɡəɹ Weinstein=wˈInstˌIn Weisz=vˈIs welcomes=wˈɛlkəmz Wenceslas=wˈɛnsəslɔs Wendell=wˈɛndᵊl Wernher=vˈɛɹnəɹ Wes=wˈɛs Whitaker=wˈɪTəkəɹ
+Whittaker=wˈɪtəkəɹ Wickham=wˈɪkəm Wiesel=vizˈɛl Wiesenthal=vˈizᵊntˌɑl Wil=wˈɪl Wilbur=wˈɪlbəɹ Wilder=wˈIldəɹ Wilfred=wˈɪlfɹɪd Wilkerson=wˈɪlkəɹsən
+Wilkie=wˈɪlki Wiltshire=wˈɪltʃəɹ Winslow=wˈɪnzlO Wiseguy=wˈIzɡˌI Wittgenstein=vˈɪtɡənʃtˌIn Wodehouse=wˈʊdhWs Wolfgang=wˈʊlfɡˌæŋ Wollstonecraft=wˈʊlstənkɹˌæft
+Wolsey=wˈʊlzi Woodhull=wˈʊdhˌʌl Woodrow=wˈʊdɹO Worcester=wˈʊstəɹ Worcestershire=wˈʊstəɹʃəɹ wormwood=wˈɜɹmwˌʊd worsted=wˈʊstəd Wyatt=wˈIət Wyman=wˈImən
+Xander=zˈændəɹ Xavier=zˈAvjəɹ Xerxes=zˈɜɹksiz Xhosa=kˈOsə Xiaoping=ʃˌWpˈɪŋ Yakov=jˈɑkəf Yamaguchi=jˌɑməɡˈuʧi Yangtze=jˈæŋksi Yankovic=jˈæŋkəvˌɪk Yeager=jˈAɡəɹ
+Yearwood=jˈɪɹwʊd Yeats=jˈAts Yehudi=jəhˈudi Yeoh=jˈO Yevgeny=jɛvɡˈAni Yitzhak=jˈɪtsɑk Yom_Kippur=jˌɔm_kɪpˈʊɹ Yosemite=jOsˈɛməTi Ypres=ˈipɹə Yucatan=jˌukətˈæn
+Yves=ˈiv Zaccheus=zækˈiəs Zach=zˈæk Zacharias=zˌækəɹˈIəs Zachary=zˈækəɹi Zahn=zˈæn Zaire=zɑˈɪɹ Zebulon=zˈɛbjələn Zedong=dzədˈɔŋ Zelensky=zəlˈɛnski
+Zelenskyy=zəlˈɛnski Zellweger=zˈɛlwˌɛɡəɹ Zenger=zˈɛŋəɹ Zeno=zˈinO Zhang=ʤˈɑŋ Zhao=ʤˈW Zheng=ʤˈʌŋ Zhivago=ʒəvˈɑɡO Zhou=ʤˈO Zoe=zˈOi Zoey=zˈOi Zooey=zˈOi
+zoological=zˌOəlˈɑʤəkᵊl Zsa=ʒˈɑ Joneses=ʤˈOnzᵻz
 `;
 
 // these mean something else unless they're capitalized
@@ -205,7 +360,7 @@ const HOMOGRAPHS: [RegExp, string][] = [
     [/\bwound(?= (?:up|down|tight|tightly|around|through|its way|his way|her way)\b)/gi, "wˈWnd"],
 
     [
-        /\btear(?= (?:down|up|apart|off|into|open|away|out|it|them|this|through|your|in (?:your|the|a|his|her))\b)|(?<=\b(?:wear (?:and|&)|labrum|muscle|ligament|acl|meniscus|cuff) )tear\b/gi,
+        /\btear(?= (?:down|up|apart|off|into|open|away|out|it|them|this|through|your|in (?:your|the|a|his|her)(?! eyes?\b))\b)|(?<=\b(?:wear (?:and|&)|labrum|muscle|ligament|acl|meniscus|cuff) )tear\b/gi,
         "tˈɛɹ"
     ],
     [/\btears(?= (?:up|down|apart|off|into|open|through|it)\b)/gi, "tˈɛɹz"],

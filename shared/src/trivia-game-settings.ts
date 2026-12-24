@@ -2,8 +2,11 @@ import { TriviaClueBonus, TriviaGameDifficulty, TriviaRoundType } from "./trivia
 import { isEnumValue, getEnumName, getEnumValues, type Serialized } from "./utils";
 
 export class TriviaGameSettings {
-    static readonly MIN_CLUE_YEAR = 1983;
-    static readonly MAX_CLUE_YEAR = Math.max(2026, new Date().getFullYear());
+    static readonly MIN_CLUE_YEAR = 2000;
+    // a worker doesn't know what year it is until someone asks it for something, so don't figure this out ahead of time
+    static get MAX_CLUE_YEAR() {
+        return Math.max(2026, new Date().getFullYear());
+    }
 
     static readonly MIN_BUZZ_WINDOW_DURATION_SEC = 1;
     static readonly MAX_BUZZ_WINDOW_DURATION_SEC = 10;

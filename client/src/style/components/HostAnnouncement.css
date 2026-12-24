@@ -1,5 +1,6 @@
 .announcement {
     display: flex;
+    flex-direction: column;
     justify-content: center;
     align-items: center;
     height: 100vh;
@@ -15,6 +16,18 @@
 
 .announcement-text.spin {
     animation: announcement-spin 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) 0.35s both;
+}
+
+.announcement-detail {
+    max-width: 24em;
+    margin-top: 0.75em;
+    padding: 0 1em;
+    font-size: 2.5em;
+    line-height: 1.25;
+    text-align: center;
+    text-wrap: balance;
+    /* one thing at a time. this shows up once the title has landed */
+    animation: fade-in 0.3s linear 0.9s both;
 }
 
 /* announcements that cover the board are already inside of a card */

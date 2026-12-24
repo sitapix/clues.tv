@@ -6,6 +6,8 @@ import {
     IRREGULAR_PLURALS,
     AWARDS,
     DECADES,
+    EITHER_ANSWERS,
+    EXPRESSION_WORDS,
     FILLER_WORDS,
     FIRST_NAMES,
     FRACTIONS,
@@ -24,6 +26,7 @@ import {
     SINGLE_LETTER_ROMAN_NUMERALS,
     STATES_AND_COUNTRIES,
     SURNAME_PARTICLES,
+    UNITS,
     WORD_ABBREVIATIONS,
     WORD_SPELLINGS
 } from "./answer-words.js";
@@ -69,6 +72,8 @@ function cleanText(text: string) {
             .replace(/\b(?:[a-z]-){2,}[a-z]\b/g, letters => letters.replaceAll("-", ""))
             // i.e. "M*A*S*H"
             .replace(/\b(?:[a-z]\*){2,}[a-z]\b/g, letters => letters.replaceAll("*", ""))
+            // "1.5" isn't "15"
+            .replace(/(\d)\.(?=\d)/g, "$1point")
             .replace(/['’‘`.]/g, "")
             .replace(/[^a-z0-9]+/g, " ")
             .trim()
@@ -231,11 +236,23 @@ function getCombinations(items: string[], size: number): string[][] {
 
 const MAX_LIST_ITEMS = 8;
 
+// "medicine or a doctor" is two different answers, and so are both sides of "John Adams, John Jay, or Henry Laurens"
+function splitAlternatives(text: string) {
+    const alternatives = text
+        .split(/,?\s+or\s+/i)
+        .flatMap((part, index, parts) => (index === 0 && /,\s+or\s/i.test(text) && parts.length > 1 ? part.split(/,\s+/) : [part]));
+    return [...new Set([text, ...alternatives])];
+}
+
 // what's inside of these parentheses, if it would've been accepted instead of everything outside of them
-function getAlternative(main: string, aside: string) {
-    const alternative = aside.match(/^\s*or\s+(.+)$/i)?.[1] ?? aside.match(/^(.+?)\s+(?:is\s+|was\s+)?(?:also\s+)?accepted\s*$/i)?.[1];
+function getAlternatives(main: string, aside: string) {
+    const alternative =
+        aside.match(/^\s*or\s+(.+)$/i)?.[1] ??
+        aside.match(/^(.+?)\s+(?:(?:is|was|are|were|also)\s+)*(?:accepted|acceptable)\s*$/i)?.[1] ??
+        aside.match(/^\s*(?:(?:also )?(?:known as|called)|a\.?k\.?a\.?)\s+(.+)$/i)?.[1];
+
     if (alternative) {
-        return alternative;
+        return splitAlternatives(alternative.replace(/^or\s+/i, ""));
     }
 
     // i.e. "DNA (deoxyribonucleic acid)"
@@ -243,19 +260,61 @@ function getAlternative(main: string, aside: string) {
     const isExpanded = /^\S+ \S/.test(aside) && !/^(?:in|on|of|for|from|by|with|formerly|\d)\b/i.test(aside);
 
     // i.e. "the American bison (a buffalo)"
-    return (isAbbreviation && isExpanded) || (main.trim() && /^an? \w/.test(aside)) ? aside : undefined;
+    return (isAbbreviation && isExpanded) || (main.trim() && /^an? \w/.test(aside)) ? [aside] : [];
+}
+
+// i.e. "Kenya or Tanzania", "a gun or a pistol", and "a quill or pen"
+function getSides(main: string) {
+    const sides = main.split(/,? or /).map(side => side.trim());
+    const [first = "", second = ""] = sides;
+
+    if (EITHER_ANSWERS.has(main.trim().toLowerCase())) {
+        return sides;
+    }
+
+    if (sides.length !== 2 || EXPRESSION_WORDS.test(main) || /["?!]/.test(main) || sides.some(side => side.split(" ").length > 4)) {
+        return [];
+    }
+
+    const areNames = sides.every(side => /^(?:the )?[A-Z]/.test(side));
+    const isEitherThing = /^(?:an?|the) /.test(first) && /^[a-z]/.test(second);
+    return areNames || isEitherThing ? sides : [];
+}
+
+function getRomanNumeral(text: string) {
+    if (!/^(?=[MDCLXVI]{2,}$)M{0,3}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})$/.test(text)) {
+        return undefined;
+    }
+
+    const digits: Record<string, number> = { I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 };
+    const values = Array.from(text, digit => digits[digit] ?? 0);
+    return values.reduce((total, value, i) => total + (value < (values[i + 1] ?? 0) ? -value : value), 0);
 }
 
 // clue answers use parentheses for anything that's optional, or for something else that would've been accepted.
 // i.e. "(Abraham) Lincoln" or "the U.K. (or Great Britain)"
 function getAcceptedAnswers(answer: string): string[][] {
+    // i.e. "2 of (Daisies, Brownies & Juniors)"
+    answer = answer.replace(/^\s*(\d) of \((.+)\)\s*$/, "($1 of) $2");
+
     // i.e. "(2 of) Athos, Porthos & Aramis"
     const [_, count = "", list = ""] = answer.match(/^\s*\((\d) of\b[^)]*\)\s*(.+)$/i) ?? [];
     const items = getListItems(list);
     const numRequired = parseInt(count, 10);
 
     if (numRequired && items.length > numRequired && items.length <= MAX_LIST_ITEMS) {
-        const itemAnswers = new Map(items.map(item => [item, getAcceptedAnswers(item)]));
+        // "the UK" is only two words when it's on its own
+        const itemAnswers = new Map(
+            items.map(item => [
+                item,
+                [
+                    ...getAcceptedAnswers(item),
+                    cleanText(item)
+                        .split(" ")
+                        .filter(word => !FILLER_WORDS.has(word))
+                ]
+            ])
+        );
         const combinations = [...new Set([numRequired, numRequired + 1, items.length])].flatMap(size => getCombinations(items, size));
 
         return combinations.flatMap(combination =>
@@ -270,13 +329,22 @@ function getAcceptedAnswers(answer: string): string[][] {
         .replaceAll("]", ")");
 
     const main = text.replace(/\([^)]*\)/g, " ");
-    const accepted = [main, text.replace(/[()]/g, " ")];
+    // i.e. "Maya(n)", which could be one word
+    const accepted = [main, text.replace(/[()]/g, " "), text.replace(/[()]/g, ""), ...getSides(main)];
 
     for (const [_, aside = ""] of text.matchAll(/\(([^)]*)\)/g)) {
-        const alternative = getAlternative(main, aside);
-        if (alternative) {
-            accepted.push(alternative);
-        }
+        accepted.push(...getAlternatives(main, aside));
+    }
+
+    // i.e. "MMI"
+    const value = getRomanNumeral(main.trim());
+    if (value) {
+        accepted.push(`${value}`);
+    }
+
+    // odds and scores, i.e. "5:1"
+    if (/^\s*\d+:(?:\d|\d{3,})\s*$/.test(main)) {
+        accepted.push(main.replace(":", " to "));
     }
 
     // i.e. "Soviet Union/Russia", but not "AC/DC"
@@ -854,6 +922,12 @@ function getPatternNames(question: string, answer: string) {
         names.push(`${name} amendment`);
     }
 
+    // "Laurence Olivier" is enough for "Sir Laurence Olivier", but "Arthur" isn't enough for "King Arthur"
+    const untitledName = name.replace(TITLE, "");
+    if (untitledName.includes(" ") && /^[A-Z][\w.]* [A-Z]/.test(answer)) {
+        names.push(untitledName);
+    }
+
     const story = name.replace(/^adventures of /, "");
     names.push(story, `adventures of ${story}`);
 
@@ -889,6 +963,88 @@ function isSameFraction(answer: string, response: string) {
     return !!fraction?.has(cleanText(response).replace(LEAD_IN, ""));
 }
 
+interface Amount {
+    value: number;
+    unit: string;
+}
+
+// "$1.5 million", "ten percent", "6 ft" and "minus 40 degrees"
+function getAmount(text: string): Amount | undefined {
+    const [_, sign, dollars, number = "", rest = ""] =
+        text
+            .toLowerCase()
+            .replace(/[([][^)\]]*[)\]]/g, " ")
+            .trim()
+            .match(/^(?:what is |whats |what's |it's |its )?(?:about )?(-|minus |negative )?(\$)?([\d,]*\.?\d+|[a-z][a-z -]*?)(?=$|[ %¢]|[a-z])(.*)$/) ?? [];
+
+    const words = `${number}${rest}`.trim();
+
+    for (const names of [...UNITS, [""]]) {
+        for (const name of names) {
+            if (name && !(words.endsWith(` ${name}`) || (words.endsWith(name) && /[\d ]$/.test(words.slice(0, -name.length))))) {
+                continue;
+            }
+
+            const amount = words.slice(0, words.length - name.length).trim();
+            const [, digits = "", scale = ""] = amount.match(/^([\d,]*\.?\d+)(?: (hundred|thousand|million|billion|trillion))?$/) ?? [];
+
+            const spelledOut = digits ? undefined : getWords(cleanText(amount)).join("");
+            const value = digits
+                ? parseFloat(digits.replaceAll(",", "")) * (scale === "trillion" ? 1e12 : (NUMBER_SCALES[scale] ?? 1))
+                : parseInt(spelledOut ?? "", 10);
+
+            if (Number.isNaN(value) || (spelledOut && !/^\d+$/.test(spelledOut))) {
+                continue;
+            }
+
+            return { value: sign ? -value : value, unit: names[0] || (dollars ? "dollars" : "") };
+        }
+    }
+
+    return undefined;
+}
+
+// leaving out the unit is fine too, except when it's part of a name like "60 Minutes"
+function isSameAmount(answer: string, response: string) {
+    const answerAmount = getAmount(answer);
+    const responseAmount = getAmount(response);
+
+    if (!answerAmount || !responseAmount || Math.abs(answerAmount.value - responseAmount.value) > 1e-9 * Math.abs(answerAmount.value)) {
+        return false;
+    }
+
+    return answerAmount.unit === responseAmount.unit || (!responseAmount.unit && !/ [A-Z][a-z]/.test(answer));
+}
+
+// "3:00 P.M.", "3 pm" and "three o'clock"
+function getTime(text: string) {
+    const cleanedText = text
+        .toLowerCase()
+        .replace(/[.'’]/g, "")
+        .replace(/^(?:whats |what is |its |at )/, "")
+        .trim();
+    const [_, hour = "", minutes = "00", clock = "", half = ""] = cleanedText.match(/^(\d{1,2}|[a-z]+)(?::(\d\d))?( ?o ?clock)?(?: ?([ap])m)?$/) ?? [];
+    const value = parseInt(getWords(hour).join(""), 10);
+
+    return value >= 1 && value <= 12 ? { time: `${value}:${minutes}`, half, isObvious: !!(half || clock || cleanedText.includes(":")) } : undefined;
+}
+
+function checkTime(answer: string, response: string, canAskAgain: boolean): TriviaClueDecision | undefined {
+    const answerTime = getTime(answer.replace(/\([^)]*\)/g, ""));
+    const responseTime = getTime(response);
+
+    if (!answerTime?.isObvious || answerTime.time !== responseTime?.time) {
+        return undefined;
+    }
+
+    if (answerTime.half && responseTime.half && answerTime.half !== responseTime.half) {
+        return undefined;
+    }
+
+    // was that in the morning?
+    return answerTime.half && !responseTime.half && canAskAgain ? TriviaClueDecision.NeedsMoreDetail : TriviaClueDecision.Correct;
+}
+
 // "bowl", "bowled" and "bowling" all become "bowl"
 function getVerbStem(word: string) {
     const stem = word.replace(/(?<=..)(?:ing|ed)$/, "");
@@ -899,6 +1055,13 @@ function getVerbStem(word: string) {
 function checkVerb(answer: string, response: string, canAskAgain: boolean): TriviaClueDecision | undefined {
     const verb = cleanText(answer).match(/^(?:to )?([a-z]+)$/)?.[1];
     const responseVerb = cleanText(response).replace(LEAD_IN, "").replace(OPTIONAL_START, "");
+
+    // "hanging by a thread" for "to hang by a thread"
+    const [_, firstWord = "", rest = ""] = cleanText(answer).match(/^to ([a-z]+) (.+)$/) ?? [];
+    const [responseWord = "", ...responseRest] = responseVerb.split(" ");
+    if (firstWord.length >= 2 && responseRest.join(" ") === rest && getVerbStem(firstWord) === getVerbStem(responseWord)) {
+        return TriviaClueDecision.Correct;
+    }
 
     if (!verb || !(answer.startsWith("to ") || verb.endsWith("ing"))) {
         return undefined;
@@ -913,14 +1076,41 @@ function checkVerb(answer: string, response: string, canAskAgain: boolean): Triv
     return answer.startsWith("to ") || !canAskAgain ? TriviaClueDecision.Correct : TriviaClueDecision.NeedsMoreDetail;
 }
 
+// some words only mean something next to a certain answer, i.e. "the letter X" and "Ken Griffey Junior"
+function simplifyResponse(answer: string, response: string) {
+    const suffix = answer.match(/\b(Jr|Sr)\b/)?.[1];
+    if (suffix) {
+        return response.replace(suffix === "Jr" ? /(?<=\w),? junior\W*$/i : /(?<=\w),? senior\W*$/i, "");
+    }
+
+    return /^[a-z]$/.test(cleanText(answer)) ? response.replace(/\b(?:the )?letter (?=\W?[a-z]\W*$)/i, "") : response;
+}
+
+// the same letters, no matter where the spaces are. i.e. "tvshow"
+function isSameWithoutSpaces(answer: string, response: string) {
+    const getLetters = (text: string) =>
+        cleanText(text)
+            .replace(LEAD_IN, "")
+            .replace(/^(?:the|an?) /, "")
+            .replaceAll(" ", "");
+    return getLetters(answer).length > 1 && getLetters(answer) === getLetters(response);
+}
+
 // only rules on a response if there's no doubt about it, otherwise it's worth asking for a second opinion
 export function isObviouslyCorrect(answer: string, response: string) {
+    response = simplifyResponse(answer, response);
+
+    if (isSameAmount(answer, response) || isSameWithoutSpaces(answer, response)) {
+        return true;
+    }
+
     const responseVariants = getResponseVariants(response).map(words => words.join(""));
     return getAcceptedAnswers(answer).some(answerWords => responseVariants.includes(answerWords.join("")));
 }
 
 export function checkAnswer(question: string, answer: string, response: string, options: CheckAnswerOptions = {}): TriviaClueDecision {
     const { isKnownAnswer, canAskAgain = true } = options;
+    response = simplifyResponse(answer, response);
 
     // "the Hoover Dam" isn't a person, no matter who the clue is about
     const isThing = /^\W*(the|an?)\b/i.test(answer);
@@ -934,13 +1124,15 @@ export function checkAnswer(question: string, answer: string, response: string, 
         getResponseVariants(response).some(responseWords => matchAnswer(answerWords, responseWords, isKnownAnswer) === Match.Yes)
     );
 
-    if (isShortForm || isSameFraction(answer, response) || isOtherName(question, answer, response, isKnownAnswer)) {
+    const isSame = isSameFraction(answer, response) || isSameAmount(answer, response) || isSameWithoutSpaces(answer, response);
+    if (isShortForm || isSame || isOtherName(question, answer, response, isKnownAnswer)) {
         return TriviaClueDecision.Correct;
     }
 
-    const verbDecision = checkVerb(answer, response, canAskAgain);
-    if (verbDecision) {
-        decisions.push(verbDecision);
+    for (const decision of [checkVerb(answer, response, canAskAgain), checkTime(answer, response, canAskAgain)]) {
+        if (decision) {
+            decisions.push(decision);
+        }
     }
 
     if (canAskAgain && isAnyName(question, RELATED_NAMES.get(getNameKey(answer)) ?? [], response, isKnownAnswer)) {

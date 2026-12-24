@@ -7,6 +7,7 @@ import { CSSTransition, SwitchTransition } from "react-transition-group";
 import HostAppeal from "./HostAppeal";
 import HostClue from "./HostClue";
 import HostGameOver from "./HostGameOver";
+import HostHome from "./HostHome";
 import HostLobby from "./HostLobby";
 import HostMenu, { HostMenuSection } from "./HostMenu";
 import HostRound from "./HostRound";
@@ -34,7 +35,8 @@ const HostComponentState = {
     Announcement: 1,
     Lobby: 2,
     Round: 3,
-    GameOver: 4
+    GameOver: 4,
+    Home: 5
 } as const;
 
 type HostComponentState = (typeof HostComponentState)[keyof typeof HostComponentState];
@@ -56,7 +58,7 @@ export default function HostLayout() {
     // everyone's buzzer opens at the same time, and so does ours
     const buzzersOpen = useIsActionWindowOpen(SessionTimeoutType.BuzzWindow) && context.sessionState === SessionState.ClueTossup;
 
-    const { isMuted } = useHostAudio(context.sessionState, triviaClue?.bonus);
+    const { isMuted } = useHostAudio(context.sessionState, triviaClue?.bonus, context.isAtHome);
 
     // whoever starts the game from here turns on the sound by doing it. but it could also be started from a phone, and then nobody would hear a thing
     const isLobby = context.sessionState === SessionState.Lobby;
@@ -67,6 +69,10 @@ export default function HostLayout() {
         const isClueBonusAnnouncement = announcement !== undefined && CLUE_BONUS_ANNOUNCEMENTS.includes(announcement);
         if (announcement !== undefined && !(isClueBonusAnnouncement && context.triviaRound)) {
             return { component: <Announcement announcement={announcement} />, state: getEnumName(SessionAnnouncement, announcement) };
+        }
+
+        if (context.isAtHome) {
+            return { component: <HostHome />, state: HostComponentState.Home };
         }
 
         if (context.sessionState === SessionState.Lobby) {

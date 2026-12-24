@@ -1,12 +1,30 @@
-import { Box, Button, Text } from "@chakra-ui/react";
+import { Box, Button, Flex, Heading, Text } from "@chakra-ui/react";
 import { QRCodeSVG } from "qrcode.react";
 import { useState } from "react";
 
 import { useJoinOrigin } from "../../misc/join-origin";
 import { useSession } from "../../session/session-context";
 
+export function PhoneGameCode() {
+    const { sessionName } = useSession();
+
+    return (
+        <Box>
+            <Text className={"muted-text"}>Game code</Text>
+            <Heading as={"h1"} className={"phone-lobby-code"} fontSize={"3em"}>
+                {sessionName.toUpperCase()}
+            </Heading>
+        </Box>
+    );
+}
+
+interface PhoneInviteProps {
+    // the lobby needs room for everything else, so the game code goes next to the qr code instead of having its own heading
+    isInLobby?: boolean;
+}
+
 // every way to get someone else into this game. there's no big screen to scan, so it has to come from someone's phone
-export default function PhoneInvite() {
+export default function PhoneInvite({ isInLobby = false }: PhoneInviteProps) {
     const { sessionName } = useSession();
     const joinOrigin = useJoinOrigin();
     const [didCopy, setDidCopy] = useState(false);
@@ -30,14 +48,33 @@ export default function PhoneInvite() {
         }
     };
 
+    const joinAddress = <b>{joinOrigin.replace(/^https?:\/\//, "")}</b>;
+    const qrCode = (
+        <Box className={"phone-invite-code"}>
+            <QRCodeSVG value={joinURL} marginSize={1} title={"Scan to join this game"} />
+        </Box>
+    );
+
     return (
         <Box className={"phone-invite"}>
-            <Box className={"phone-invite-code"}>
-                <QRCodeSVG value={joinURL} marginSize={1} title={"Scan to join this game"} />
-            </Box>
-            <Text>
-                Scan this, or go to <b>{joinOrigin.replace(/^https?:\/\//, "")}</b> and enter <b>{sessionName.toUpperCase()}</b>
-            </Text>
+            {isInLobby ? (
+                <Flex alignItems={"center"} gap={"1em"} width={"100%"}>
+                    {qrCode}
+                    <Box flex={1} minWidth={0}>
+                        <PhoneGameCode />
+                        <Text marginTop={"0.5em"} overflowWrap={"anywhere"}>
+                            Scan this, or enter the code at {joinAddress}
+                        </Text>
+                    </Box>
+                </Flex>
+            ) : (
+                <>
+                    {qrCode}
+                    <Text>
+                        Scan this, or go to {joinAddress} and enter <b>{sessionName.toUpperCase()}</b>
+                    </Text>
+                </>
+            )}
 
             {(canShare || canCopy) && (
                 <Button onClick={share} className={"secondary-button"} width={"100%"}>

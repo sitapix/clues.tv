@@ -4,6 +4,12 @@
     gap: 1em;
 }
 
+.phone-lobby-column {
+    flex-direction: column;
+    gap: 1em;
+    min-width: 0;
+}
+
 .phone-lobby-code {
     color: var(--jeopardy-yellow);
     font-weight: 800;
@@ -41,6 +47,17 @@
     height: 2.75em;
     width: 2.75em;
     color: var(--phone-muted);
+}
+
+.phone-lobby-actions {
+    flex-shrink: 0;
+    gap: 0.5em;
+}
+
+/* the main button is usually a little taller */
+.player-screen .phone-lobby-actions .chakra-button.chakra-button {
+    height: 3em;
+    font-size: 1.05em;
 }
 
 .phone-invite {

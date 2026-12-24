@@ -18,12 +18,15 @@ import {
     TriviaRound
 } from "clues-shared";
 
-import { getRandomCategorySchema, getRandomFinalClueSchema } from "./trivia-db.js";
+import { getRandomCategorySchema, getRandomFinalClueSchema } from "#trivia-db";
 import { debugLog, formatDebugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 import { formatText, getQuotedCategoryTexts, isGestureAnswer, isMediaClue } from "../misc/text-utils.js";
 
 const GAME_GENERATION_TIMEOUT_DURATION_MS = 10000;
 const MAX_CATEGORY_REPEAT_ATTEMPTS = 50;
+
+// a worker's clock stands still while it's busy, so the deadline isn't enough to stop it from trying forever
+const MAX_CATEGORY_ATTEMPTS_PER_ROUND = 1000;
 
 function checkGameGenerationTimeout(deadlineMs: number) {
     if (Date.now() > deadlineMs) {
@@ -169,9 +172,14 @@ async function generateTriviaRound(gameSettings: TriviaGameSettings, roundSettin
     const roundCategoryIDs = new Set<number>();
     let hasQuotationCategory = false;
     let numRepeats = 0;
+    let numAttempts = 0;
 
     while (triviaRound.categories.length < roundSettings.numCategories) {
         checkGameGenerationTimeout(deadlineMs);
+
+        if (++numAttempts > MAX_CATEGORY_ATTEMPTS_PER_ROUND) {
+            throw new Error(formatDebugLog("couldn't find enough different categories with those settings"));
+        }
 
         const triviaCategory = await generateTriviaCategory(gameSettings, roundSettings, deadlineMs);
 

@@ -15,7 +15,7 @@ import {
 import type { Audience } from "./audience.js";
 import { getPublicPlayers, getPublicRound, shouldHideResponses } from "./public-state.js";
 import type { Session } from "./session.js";
-import { isUsingTestClues } from "../api-requests/trivia-db.js";
+import { isUsingTestClues } from "#trivia-db";
 
 // tells clients about the current state of a session. every update knows who's allowed to see it, and which order its parts need to arrive in
 export class Broadcast {
@@ -81,7 +81,7 @@ export class Broadcast {
     answer() {
         const { isAnswerRevealed } = this.session;
 
-        // a big screen has known what it is all along, but nobody's phone has
+        // nobody has known what it is until now
         if (isAnswerRevealed) {
             this.round();
         }
@@ -97,8 +97,7 @@ export class Broadcast {
     }
 
     round() {
-        this.toHosts(ServerSocket.UpdateTriviaRound, getPublicRound(this.session, true));
-        this.audience.toEveryoneExcept(Object.keys(this.session.hosts), ServerSocket.UpdateTriviaRound, getPublicRound(this.session, false));
+        this.toEveryone(ServerSocket.UpdateTriviaRound, getPublicRound(this.session));
     }
 
     // send these players' signatures to one client, or to the entire session if a client isn't specified
@@ -158,7 +157,7 @@ export class Broadcast {
         this.toClient(clientID, ServerSocket.UpdatePaused, session.pauseReason);
 
         if (session.getCurrentRound() && session.state !== SessionState.Lobby) {
-            this.toClient(clientID, ServerSocket.UpdateTriviaRound, getPublicRound(session, isHost));
+            this.toClient(clientID, ServerSocket.UpdateTriviaRound, getPublicRound(session));
             this.toClient(clientID, ServerSocket.SelectClue, session.categoryIndex, session.clueIndex);
         }
 
@@ -187,7 +186,7 @@ export class Broadcast {
         this.toClient(hostID, HostServerSocket.UpdateVoiceSpeed, session.voiceSpeed);
         this.toClient(hostID, ServerSocket.UpdateSpectatorStatus, hostID !== session.creatorSocketID);
 
-        this.toClient(hostID, HostServerSocket.UpdateTestCluesStatus, isUsingTestClues);
+        this.toClient(hostID, HostServerSocket.UpdateTestCluesStatus, isUsingTestClues());
         this.gameSettingsTo(hostID);
         this.toClient(hostID, HostServerSocket.UpdateReadingCategoryIndex, session.readingCategoryIndex);
 
