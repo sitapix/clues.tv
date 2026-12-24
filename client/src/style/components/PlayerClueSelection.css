@@ -19,9 +19,9 @@
     font-family: "Oswald", sans-serif;
     font-weight: 500;
     line-height: 1.2;
-    text-align: left;
+    text-align: start;
     text-transform: uppercase;
-    margin-bottom: 0.15em;
+    margin-block-end: 0.15em;
 }
 
 .clue-value-button {
@@ -71,7 +71,7 @@ button.clue-value-button:active:not(:disabled) {
 
 .clue-selection .clue-value-button.picked {
     background-color: var(--jeopardy-yellow);
-    color: #060645;
+    color: var(--ink);
     text-shadow: none;
     animation: clue-picked 250ms ease-out;
 }

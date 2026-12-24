@@ -1,4 +1,4 @@
-import { Button, Flex, Heading, Stack, Text } from "@chakra-ui/react";
+import { Box, Button, Flex, Heading, Stack, Text } from "@chakra-ui/react";
 import {
     FinalRevealStage,
     HostSocket,
@@ -17,6 +17,7 @@ import PlayerClue from "./PlayerClue";
 import PlayerDecisions from "./PlayerDecisions";
 import PlayerPracticeBuzzer from "./PlayerPracticeBuzzer";
 import PlayerScoreboard from "./PlayerScoreboard";
+import { MAX_SCORE_TILES } from "./PlayerScoreTiles";
 import PlayerStatus, { type PlayerStatusInfo } from "./PlayerStatus";
 import { formatDollarValueString, formatOrdinal, formatPlayerName, getPlace } from "../../misc/client-utils";
 import { socket } from "../../misc/socket";
@@ -24,6 +25,12 @@ import { SESSION_ANNOUNCEMENT_MESSAGES } from "../../misc/ui-constants";
 import { canKeepScreenAwake } from "../../misc/wake-lock";
 import { useClueView, useSession } from "../../session/session-context";
 import { setSettingUpSolo } from "../../session/session-store";
+
+// a small phone has room for this many without having to shrink anything
+const MAX_LIVE_SCOREBOARD_PLAYERS = 8;
+
+// the last clue is still here, and so is everything there is to do about it
+const MAX_LIVE_SCOREBOARD_PLAYERS_WITH_CLUE = 4;
 
 interface PlayerIdleProps {
     player: Player;
@@ -38,10 +45,17 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
     const player = context.sessionPlayers[context.ownPlayerID] || initialPlayer;
     const { announcement, isSolo, isPhoneHost, hasBigScreen } = context;
     const isAlone = Object.keys(context.sessionPlayers).length === 1;
-    const { triviaClue, spotlightResponder, getDecision } = useClueView();
+    const { triviaClue, isPlaying, isLastClue, spotlightResponder, getDecision } = useClueView();
     const [isLoading, setIsLoading] = useState(false);
 
     const isLobby = context.sessionState === SessionState.Lobby;
+    const isGameOver = context.sessionState === SessionState.GameOver;
+
+    // there's nothing to do until the next clue, so the least we can do is show how everyone's doing
+    const isScoreboardLive = !isLobby && !isGameOver && !isPlaying && !isAlone;
+
+    // the score tiles are at the bottom of the screen while the last clue is still here, unless there are too many players or not enough room for them
+    const hasScoreTiles = isLastClue && Object.keys(context.sessionPlayers).length - 1 <= MAX_SCORE_TILES;
 
     // biome-ignore lint/correctness/useExhaustiveDependencies: the state isn't used in here, but it's what we're waiting for
     useEffect(() => {
@@ -240,7 +254,7 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
     };
 
     return (
-        <Flex className={`idle-screen ${isLobby || context.sessionState === SessionState.GameOver ? "centered" : ""}`}>
+        <Flex className={`idle-screen ${isLobby || isGameOver ? "centered" : ""}`}>
             {isLobby && (
                 <Heading fontSize={"3em"} className={"logo-text"} marginBottom={"0.25em"}>
                     jparty!
@@ -292,8 +306,15 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
                 </Stack>
             )}
 
-            <PlayerDecisions />
-            {context.sessionState === SessionState.GameOver && !isAlone && <PlayerScoreboard />}
+            <Box className={"idle-actions"}>
+                <PlayerDecisions />
+                {isGameOver && !isAlone && <PlayerScoreboard />}
+                {isScoreboardLive && (
+                    <Box className={`live-scoreboard ${hasScoreTiles ? "sideways-only" : ""}`}>
+                        <PlayerScoreboard maxLivePlayers={isLastClue ? MAX_LIVE_SCOREBOARD_PLAYERS_WITH_CLUE : MAX_LIVE_SCOREBOARD_PLAYERS} />
+                    </Box>
+                )}
+            </Box>
         </Flex>
     );
 }

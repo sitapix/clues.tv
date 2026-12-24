@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent } from "react";
+import { useEffect } from "react";
 
 import { useHostAudio } from "../../audio/host-audio";
 import { stopMusic } from "../../audio/music";
@@ -8,20 +8,9 @@ import { useClueView, useSession } from "../../session/session-context";
 export default function SoloAudio() {
     const { sessionState } = useSession();
     const { triviaClue } = useClueView();
-    const { isMuted, unlockAudio } = useHostAudio(sessionState, triviaClue?.bonus);
 
-    const handleClick = useEffectEvent(() => {
-        if (isMuted) {
-            unlockAudio();
-        }
-    });
-
-    // playing means tapping the screen, so there's no need to ask for it
-    useEffect(() => {
-        const listener = () => handleClick();
-        window.addEventListener("click", listener);
-        return () => window.removeEventListener("click", listener);
-    }, []);
+    // playing means tapping the screen, so there's no need to ask anyone to turn on the sound
+    useHostAudio(sessionState, triviaClue?.bonus);
 
     // anyone who changes their mind goes back to being a regular player, and those don't make any noise
     useEffect(() => stopMusic, []);

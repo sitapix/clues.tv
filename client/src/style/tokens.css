@@ -1,0 +1,75 @@
+/* every color and curve that's used in more than one place. the backgrounds themselves are in background-theme.ts */
+:root {
+    /* the show */
+    --jeopardy-blue: oklch(42.8% 0.289 264.6);
+    --jeopardy-bright-blue: oklch(54.2% 0.234 262);
+    --jeopardy-navy: oklch(32.1% 0.208 266.3);
+    --jeopardy-yellow: oklch(86.52% 0.1768 90.38);
+    --jeopardy-gold: oklch(88.68% 0.1822 95.33);
+
+    /* text on top of anything gold */
+    --ink: oklch(20.9% 0.123 269);
+    --danger: oklch(50.5% 0.19 27.5);
+    /* these could be a color-mix(), but older browsers would make the button see-through instead */
+    --yellow-hover: oklch(89.8% 0.159 94.5);
+    --danger-hover: oklch(56.1% 0.207 27.2);
+    --tint-hover: oklch(10.6% 0.074 264.1 / 85%);
+    /* the buzzers are open */
+    --live: oklch(55.7% 0.211 27.6);
+    --live-deep: oklch(40.6% 0.155 27.7);
+
+    /* whatever is behind a button decides which color stands out from it */
+    --focus-ring: white;
+
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+    --press-duration: 120ms;
+}
+
+/* the TV gets to look like the show. a phone is something you glance at, so it's as plain as possible:
+one dark surface, one accent color, and nothing that's only there for decoration */
+:root {
+    --phone-sheet: oklch(20.2% 0.116 269.6);
+    /* this goes on top of whichever background theme the player chose */
+    --phone-tint: oklch(10.6% 0.074 264.1 / 62%);
+    --phone-surface: oklch(29% 0.163 270.2);
+    --phone-surface-bright: oklch(37.7% 0.214 269.9);
+    --phone-muted: oklch(83.6% 0.06 282.9);
+    --phone-correct: oklch(83.9% 0.155 153.5);
+    --phone-incorrect: oklch(80.7% 0.11 19.7);
+    /* anything that can be tapped, but doesn't have to be */
+    --phone-outline: oklch(68.4% 0.144 280.6);
+    /* it can't look like it's live, no matter which theme they chose */
+    --buzzer-waiting: var(--phone-surface);
+    /* these only fill in something that happened to this player */
+    --result-correct: oklch(50.9% 0.14 146.4);
+    --result-incorrect: var(--danger);
+    --phone-radius: 0.6em;
+    /* the host's panels are light, so this is where they get their color from */
+    --panel-accent: var(--phone-surface-bright);
+}
+
+:root[data-background-theme="red"] {
+    --phone-sheet: oklch(23.6% 0.075 15.7);
+    --phone-surface: oklch(34.7% 0.121 18.4);
+    --phone-surface-bright: oklch(44.5% 0.153 19.6);
+    --phone-muted: oklch(87.9% 0.04 12.1);
+    --phone-outline: oklch(71.7% 0.097 11.6);
+    --buzzer-waiting: oklch(27.8% 0.037 283.8);
+}
+
+:root[data-background-theme="green"] {
+    --phone-sheet: oklch(25.6% 0.05 154.4);
+    --phone-surface: oklch(36.3% 0.076 153);
+    --phone-surface-bright: oklch(48.5% 0.108 151.9);
+    --phone-muted: oklch(89.7% 0.044 152.4);
+    --phone-outline: oklch(73.3% 0.079 156.2);
+    --buzzer-waiting: oklch(27.8% 0.037 283.8);
+}
+
+:root[data-background-theme="kaleidoscope"] {
+    --phone-sheet: oklch(22.7% 0.033 283.5);
+    --phone-surface: oklch(29.1% 0.04 283.7);
+    --phone-surface-bright: oklch(41.1% 0.061 283.4);
+    --phone-muted: oklch(91.6% 0.016 286.1);
+    --phone-outline: oklch(77.9% 0.04 285.4);
+}

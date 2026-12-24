@@ -1,21 +1,33 @@
 import { Box, Flex, Heading, SimpleGrid, Text } from "@chakra-ui/react";
-import { getSortedSessionPlayers } from "jparty-shared";
+import { getSortedSessionPlayers, type SocketID } from "jparty-shared";
 import { PiCrownSimpleFill } from "react-icons/pi";
 
 import Signature from "../common/Signature";
 import { formatDollarValueString, formatPlayerName, getPlace, getScoreFontSize } from "../../misc/client-utils";
-import { useSession } from "../../session/session-context";
+import { useClueView, useSession } from "../../session/session-context";
 
 import "../../style/components/PlayerScoreboard.css";
 
 const ROW_HEIGHT_EM = 2.75;
 const ROW_GAP_EM = 0.25;
 
-// how everyone finished. during the game, there's only room for PlayerScoreTiles
-export default function PlayerScoreboard() {
+interface PlayerScoreboardProps {
+    // the game is still going, so this says whose turn it is. it only has room for this many players. that always includes us, and whoever
+    // everyone's waiting on
+    maxLivePlayers?: number;
+}
+
+// how everyone is doing whenever there's nothing else to look at. otherwise, there's only room for PlayerScoreTiles
+export default function PlayerScoreboard({ maxLivePlayers }: PlayerScoreboardProps) {
     const context = useSession();
+    const { getActivity } = useClueView();
+    const isLive = maxLivePlayers !== undefined;
 
     const sortedSessionPlayers = getSortedSessionPlayers(context.sessionPlayers);
+    const mustShow = (playerID: SocketID) => playerID === context.ownPlayerID || !!getActivity(playerID);
+    const numOthersShown = (maxLivePlayers ?? sortedSessionPlayers.length) - sortedSessionPlayers.filter(([playerID]) => mustShow(playerID)).length;
+    const shownOthers = new Set(sortedSessionPlayers.filter(([playerID]) => !mustShow(playerID)).slice(0, Math.max(numOthersShown, 0)));
+    const shownPlayers = sortedSessionPlayers.filter(entry => mustShow(entry[0]) || shownOthers.has(entry));
     const numPlayers = sortedSessionPlayers.length;
     const scores = sortedSessionPlayers.map(([_, player]) => player.score);
 
@@ -26,17 +38,20 @@ export default function PlayerScoreboard() {
             </Heading>
 
             <SimpleGrid gap={`${ROW_GAP_EM}em`} marginTop={"0.5em"}>
-                {sortedSessionPlayers.map(([playerID, player], index) => {
+                {shownPlayers.map(([playerID, player], index) => {
+                    const activity = isLive && getActivity(playerID);
                     const place = getPlace(player.score, scores);
 
                     // as the player scoreboard boxes animate, players with a higher score are rendered above those with a lower score
                     const zIndex = numPlayers - index;
-                    const heightChange = `${player.positionChange * (ROW_HEIGHT_EM + ROW_GAP_EM)}em`;
+                    // nobody trades places while they're only waiting
+                    const positionChange = isLive ? 0 : player.positionChange;
+                    const heightChange = `${positionChange * (ROW_HEIGHT_EM + ROW_GAP_EM)}em`;
 
                     return (
                         <Flex
-                            key={`${player.clientID}-${player.positionChange}`}
-                            className={`player-scoreboard-box ${playerID === context.ownPlayerID ? "you" : ""}`}
+                            key={`${player.clientID}-${positionChange}`}
+                            className={`player-scoreboard-box ${playerID === context.ownPlayerID ? "you" : ""} ${activity ? "active" : ""}`}
                             style={{ "--height-change": heightChange } as React.CSSProperties}
                             height={`${ROW_HEIGHT_EM}em`}
                             zIndex={zIndex}
@@ -50,6 +65,8 @@ export default function PlayerScoreboard() {
                                 {playerID === context.ownPlayerID ? `${formatPlayerName(player.name)} (you)` : formatPlayerName(player.name)}
                                 {!player.connected && (player.removed ? " (removed)" : " (away)")}
                             </Text>
+
+                            {activity && <span className={"player-scoreboard-activity"}>{activity}</span>}
 
                             <Flex alignItems={"center"} gap={"0.4em"} flexShrink={0} whiteSpace={"nowrap"}>
                                 {place === 1 && player.score > 0 && <PiCrownSimpleFill aria-label={"In the lead"} />}

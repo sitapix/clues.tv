@@ -8,7 +8,7 @@ import { useClueView, useSession } from "../../session/session-context";
 
 import "../../style/components/PlayerScoreTiles.css";
 
-// any more than this would be too small to read. everyone's score is on the big screen anyway, and a solo game never has this many
+// any more than this would be too small to read. they get a scoreboard instead, whenever there's room for one (see PlayerIdle)
 export const MAX_SCORE_TILES = 5;
 
 // any more than this, and there isn't enough room for a name to share its line with anything else

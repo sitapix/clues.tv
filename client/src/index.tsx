@@ -16,6 +16,7 @@ import "@fontsource/oswald/700.css";
 import "@fontsource-variable/archivo/wght.css";
 import "@fontsource-variable/archivo/wght-italic.css";
 import "@fontsource-variable/merriweather/wght.css";
+import "./style/tokens.css";
 import "./style/anim.css";
 import "./style/font.css";
 import "./style/index.css";

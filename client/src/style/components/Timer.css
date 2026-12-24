@@ -1,25 +1,25 @@
 .timer-wrapper {
     position: fixed;
-    top: 1em;
-    left: 1em;
+    inset-block-start: 1em;
+    inset-inline-start: 1em;
 }
 
 #desktop-timer-wrapper {
-    top: 1.5em;
-    left: 1.5em;
+    inset-block-start: 1.5em;
+    inset-inline-start: 1.5em;
     height: 6em;
     width: 6em;
 }
 
 #mobile-timer-wrapper {
-    top: max(1em, env(safe-area-inset-top));
-    left: max(1em, env(safe-area-inset-left));
+    inset-block-start: max(1em, env(safe-area-inset-top));
+    inset-inline-start: max(1em, env(safe-area-inset-left));
     height: 3em;
     /* exactly covers up the player's signature */
     width: 4em;
     background-color: white;
     border-radius: 0.6em;
-    color: #07074a;
+    color: var(--ink);
 }
 
 #mobile-timer-wrapper.low {

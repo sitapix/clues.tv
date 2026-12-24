@@ -1,14 +1,3 @@
-:root {
-    --jeopardy-blue: #060ce9;
-    --jeopardy-bright-blue: #115ff4;
-    --jeopardy-navy: #0b0b9a;
-    --jeopardy-yellow: #ffcc00;
-    --jeopardy-gold: #ffd700;
-    --jeopardy-light-gray: #cccccc;
-    --jeopardy-medium-gray: #bbbbbb;
-    --jeopardy-gray: #aaaaaa;
-}
-
 body {
     margin: 0;
     font-variant-numeric: lining-nums;
@@ -26,20 +15,15 @@ body {
     box-shadow: 5px 5px black;
 }
 
-.child-box {
-    background-color: white;
-    box-shadow: 4px 4px black;
-    outline: black solid 2px;
-}
-
 .box,
-.mobile-box,
-.child-box {
+.mobile-box {
+    --focus-ring: var(--jeopardy-bright-blue);
     color: black;
 }
 
 /* anything that would be on one of the show's monitors */
 .screen {
+    --focus-ring: white;
     background-color: var(--jeopardy-blue);
     color: white;
 }
@@ -107,11 +91,11 @@ body {
     font-weight: 800;
     line-height: 1;
     text-transform: uppercase;
-    color: #f2f6ff;
+    color: oklch(97.3% 0.013 266.7);
 }
 
 .signature-screen {
-    background: linear-gradient(#1b3fc4, #0c2388);
+    background: linear-gradient(oklch(44.2% 0.209 265.6), oklch(32.6% 0.168 265.8));
     text-shadow: none;
 }
 
@@ -125,10 +109,28 @@ img {
     max-height: 100%;
 }
 
-.child-box:focus-visible,
-.buzzer:focus-visible {
-    outline: 3px solid var(--jeopardy-bright-blue);
+/* everything that can be pressed gives way a little, no matter which screen it's on. the buzzer has a style of its own */
+button:not(.buzzer, [role="tab"]) {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+        transform var(--press-duration) var(--ease-out),
+        opacity var(--press-duration) var(--ease-out),
+        background-color var(--press-duration) var(--ease-out);
+}
+
+button:not(.buzzer, [role="tab"]):active:not(:disabled) {
+    transform: scale(0.97);
+}
+
+[role="tab"]:active {
+    opacity: 0.7;
+}
+
+:is(a, button, select, [role="slider"]):focus-visible {
+    outline: 3px solid var(--focus-ring);
     outline-offset: 2px;
+    box-shadow: none;
 }
 
 .background-square {

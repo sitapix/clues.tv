@@ -8,17 +8,14 @@
     }
 }
 
-@keyframes blink {
-    0% {
-        opacity: 0;
-    }
-
-    50% {
+/* it never fades out all the way, so there's always something to read */
+@keyframes pulse {
+    from {
         opacity: 1;
     }
 
-    100% {
-        opacity: 0;
+    to {
+        opacity: 0.45;
     }
 }
 
@@ -62,8 +59,6 @@
     }
 }
 
-#logo-box,
-#game-settings-preset-box,
 #joined-players-box,
 #responder-info-box,
 .podium,
@@ -74,100 +69,100 @@
 /* I miss playing Kahoot... */
 @keyframes kaleidoscope-cycle {
     0% {
-        background-color: #c8518b;
+        background-color: oklch(60.6% 0.163 352.7);
     }
     1.79% {
-        background-color: #fe4b5c;
+        background-color: oklch(67.2% 0.214 20);
     }
     7.14% {
-        background-color: #ff5445;
+        background-color: oklch(67.9% 0.21 28.8);
     }
     10.71% {
-        background-color: #f86f17;
+        background-color: oklch(69.78% 0.1886 46.15);
     }
     14.29% {
-        background-color: #fa7617;
+        background-color: oklch(71.06% 0.1854 48.52);
     }
     19.64% {
-        background-color: #ffa70b;
+        background-color: oklch(79.64% 0.1695 71.35);
     }
     21.43% {
-        background-color: #ffa60f;
+        background-color: oklch(79.47% 0.1691 70.67);
     }
     23.21% {
-        background-color: #e5a916;
+        background-color: oklch(77.1% 0.155 82.1);
     }
     25% {
-        background-color: #b7ab23;
+        background-color: oklch(72.9% 0.145 104);
     }
     26.79% {
-        background-color: #69ae38;
+        background-color: oklch(68.1% 0.166 134.8);
     }
     32.14% {
-        background-color: #51b25f;
+        background-color: oklch(68.5% 0.15 146.6);
     }
     35.71% {
-        background-color: #28bdc4;
+        background-color: oklch(72.89% 0.1167 199.9);
     }
     37.5% {
-        background-color: #25bcc7;
+        background-color: oklch(72.71% 0.1174 202.72);
     }
     44.64% {
-        background-color: #3a9ddd;
+        background-color: oklch(66.7% 0.131 241.4);
     }
     50% {
-        background-color: #27bbcb;
+        background-color: oklch(72.65% 0.1173 206.35);
     }
     53.57% {
-        background-color: #28bcbf;
+        background-color: oklch(72.5% 0.116 197);
     }
     57.14% {
-        background-color: #53b259;
+        background-color: oklch(68.5% 0.155 144.8);
     }
     62.5% {
-        background-color: #70ae37;
+        background-color: oklch(68.5% 0.163 132.9);
     }
     64.29% {
-        background-color: #bfab20;
+        background-color: oklch(73.65% 0.1456 100.31);
     }
     66.07% {
-        background-color: #eca815;
+        background-color: oklch(77.7% 0.158 78.7);
     }
     67.86% {
-        background-color: #ffa60d;
+        background-color: oklch(79.47% 0.1694 70.75);
     }
     69.64% {
-        background-color: #ffa70b;
+        background-color: oklch(79.64% 0.1695 71.35);
     }
     75% {
-        background-color: #f97515;
+        background-color: oklch(70.77% 0.1854 48.49);
     }
     78.57% {
-        background-color: #f86d1a;
+        background-color: oklch(69.52% 0.1896 45.09);
     }
     82.14% {
-        background-color: #ff5447;
+        background-color: oklch(67.9% 0.209 28.3);
     }
     87.5% {
-        background-color: #fc4b62;
+        background-color: oklch(67% 0.212 17.9);
     }
     89.29% {
-        background-color: #bf5393;
+        background-color: oklch(59.9% 0.156 346.2);
     }
     91.07% {
-        background-color: #9b57ac;
+        background-color: oklch(56.9% 0.145 319.3);
     }
     92.86% {
-        background-color: #8c58b6;
+        background-color: oklch(55.9% 0.148 307.8);
     }
     96.43% {
-        background-color: #8d59b3;
+        background-color: oklch(56% 0.143 309.2);
     }
     98.21% {
-        background-color: #a057a6;
+        background-color: oklch(57.2% 0.142 324.4);
     }
     100% {
-        background-color: #c8518b;
+        background-color: oklch(60.6% 0.163 352.7);
     }
 }
 
