@@ -1,3 +1,7 @@
+html {
+    background-color: var(--page-background);
+}
+
 body {
     margin: 0;
     font-variant-numeric: lining-nums;

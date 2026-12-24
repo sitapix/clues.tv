@@ -9,7 +9,7 @@
 }
 
 #pause-screen.player-screen {
-    background-color: var(--phone-sheet);
+    background-color: var(--page-background);
 }
 
 #pause-screen .resume-button {

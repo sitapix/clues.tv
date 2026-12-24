@@ -3,6 +3,11 @@
 
 ## _Unreleased_
 
+### On your phone
+- The background goes all the way to the edges on an iPhone, including behind Safari's bars
+- The page stays where it is when the keyboard opens
+- You can change the volume while you're setting up a solo game
+
 ## _Version 2.0.0_
 
 ### A new name

@@ -21,6 +21,9 @@ export default function PlayerMenu() {
     const [tabIndex, setTabIndex] = useState(0);
     const [isAskingToLeave, setIsAskingToLeave] = useState(false);
 
+    // whichever phone makes the noise. there's already music while they're setting up a solo game
+    const hasSound = context.isPhoneHost || context.isSettingUpSolo;
+
     // a game is easy to leave by accident, and everyone else would have to wait. so make sure that they meant it
     useBackButton(context.isPlayer && !!context.sessionName, () => setIsAskingToLeave(true), true);
 
@@ -60,7 +63,7 @@ export default function PlayerMenu() {
                     header={
                         <TabList className={"player-sheet-tabs"}>
                             <Tab>Settings</Tab>
-                            {context.isPhoneHost && <Tab>Sound</Tab>}
+                            {hasSound && <Tab>Sound</Tab>}
                             <Tab>Help</Tab>
                             <Tab>Credits</Tab>
                             {context.debugMode && <Tab>Debug</Tab>}
@@ -73,7 +76,7 @@ export default function PlayerMenu() {
                                 <PlayerSettings />
                             </FitScreen>
                         </TabPanel>
-                        {context.isPhoneHost && (
+                        {hasSound && (
                             <TabPanel>
                                 <FitScreen>
                                     <SoloSoundSettings />

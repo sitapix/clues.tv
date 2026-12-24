@@ -1,15 +1,25 @@
 import { Box } from "@chakra-ui/react";
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 
+import { isTyping } from "../../misc/still-page";
+
 // anything smaller than this isn't readable. scrolling is the last resort
 const MIN_SCALE = 0.6;
 const NUM_SEARCH_STEPS = 6;
 
 // nobody should have to scroll in the middle of a game. everything in here is sized in ems, so it can shrink until it fits.
 // anything that isn't can use the --fit variable instead
-export default function FitScreen({ children }: { children: ReactNode }) {
+interface FitScreenProps {
+    children: ReactNode;
+    // on some phones, the keyboard makes the screen smaller. nobody wants a whole form to shrink because of that, just to type their name
+    staysSameWhileTyping?: boolean;
+}
+
+export default function FitScreen({ children, staysSameWhileTyping = false }: FitScreenProps) {
     const screenRef = useRef<HTMLDivElement>(null);
     const contentRef = useRef<HTMLDivElement>(null);
+    const staysSameRef = useRef(staysSameWhileTyping);
+    staysSameRef.current = staysSameWhileTyping;
 
     useLayoutEffect(() => {
         const screen = screenRef.current;
@@ -24,7 +34,15 @@ export default function FitScreen({ children }: { children: ReactNode }) {
             return content.offsetHeight <= screen.clientHeight + 1;
         };
 
+        let fullHeight = 0;
+
         const fit = () => {
+            if (staysSameRef.current && isTyping() && screen.clientHeight < fullHeight) {
+                return;
+            }
+
+            fullHeight = screen.clientHeight;
+
             if (!screen.clientHeight || tryScale(1)) {
                 return;
             }

@@ -25,6 +25,15 @@ interface BackgroundThemeColors {
     accentColor: string;
 }
 
+// a phone is darker, so that it's easy to read. these already have the tint (--phone-tint) mixed in, instead of putting it on top of everything, because
+// safari gives its own bars the same color as whatever is all the way in the back
+export const PHONE_BACKGROUND_THEME_COLORS: Record<BackgroundTheme, BackgroundThemeColors> = {
+    [BackgroundTheme.Blue]: { backgroundColor: "#04044d", accentColor: "#02056b" },
+    [BackgroundTheme.Red]: { backgroundColor: "#3c091c", accentColor: "#230013" },
+    [BackgroundTheme.Green]: { backgroundColor: "#0a241f", accentColor: "#001313" },
+    [BackgroundTheme.Kaleidoscope]: { backgroundColor: "#1b0949", accentColor: "#616174" }
+};
+
 export const BACKGROUND_THEME_COLORS: Record<BackgroundTheme, BackgroundThemeColors> = {
     [BackgroundTheme.Blue]: { backgroundColor: "#0b0b9a", accentColor: "#060ce9" },
     [BackgroundTheme.Red]: { backgroundColor: "#9d1818", accentColor: "#5c0000" },

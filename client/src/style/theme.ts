@@ -5,6 +5,10 @@ const FONT_FAMILY = '"Archivo Variable", Arial, sans-serif';
 
 // the same blues that are used on the board (see the variables in index.css)
 export const theme = extendTheme({
+    styles: {
+        // otherwise this would be white, and an iphone shows it behind its bars and the keyboard
+        global: { body: { bg: "var(--page-background)" } }
+    },
     fonts: {
         heading: FONT_FAMILY,
         body: FONT_FAMILY

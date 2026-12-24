@@ -18,7 +18,6 @@
     justify-content: flex-start;
     align-items: center;
     overflow: hidden auto;
-    background-color: var(--phone-tint);
     color: white;
 }
 
@@ -583,10 +582,25 @@
     margin: 0;
     padding: max(0.75em, env(safe-area-inset-top)) 1em max(1em, env(safe-area-inset-bottom));
     overflow: hidden;
-    background-color: var(--phone-sheet);
+    background-color: var(--page-background);
     border-radius: 0;
     color: white;
     text-align: center;
+}
+
+/* hiding what's behind a menu, instead of covering it up, leaves the page as the only thing with a color. so safari's bars always match it (see anim.css) */
+@supports selector(:has(a)) {
+    body:has(.player-sheet) main {
+        visibility: hidden;
+    }
+
+    .chakra-modal__content-container:has(.player-sheet) {
+        position: absolute;
+    }
+
+    .player-sheet.player-screen {
+        background-color: transparent;
+    }
 }
 
 .player-sheet-header {

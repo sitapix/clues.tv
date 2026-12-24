@@ -21,6 +21,7 @@ import FitScreen from "../common/FitScreen";
 import ServerMessageAlert from "../common/ServerMessage";
 import Timer from "../common/Timer";
 import { socket } from "../../misc/socket";
+import { useStillPage } from "../../misc/still-page";
 import { useTapCooldown } from "../../misc/tap-cooldown";
 import { Layer } from "../../misc/ui-constants";
 import { useVisibleHeight } from "../../misc/visible-height";
@@ -167,6 +168,7 @@ export default function PlayerLayout() {
     // the clock is running, and nobody else's score is going to help. a wager is different, because it depends on everyone's scores
     const isAnswering = componentState === PlayerComponentState.Response && context.sessionState === SessionState.ClueResponse;
 
+    useStillPage();
     const visibleHeight = useVisibleHeight(componentState === PlayerComponentState.Response);
     const isKeyboardOpen = !!visibleHeight && visibleHeight < MIN_SCORE_TILES_HEIGHT_PX;
     const isCramped = !!visibleHeight && visibleHeight < CRAMPED_HEIGHT_PX;
@@ -201,7 +203,7 @@ export default function PlayerLayout() {
                 style={visibleHeight ? { height: visibleHeight } : undefined}
                 {...tapHandlers}
             >
-                <FitScreen>
+                <FitScreen staysSameWhileTyping={componentState !== PlayerComponentState.Response}>
                     <SwitchTransition>
                         <CSSTransition
                             key={componentState}
