@@ -3,6 +3,8 @@
 
 ## _Unreleased_
 
+## _Version 2.0.4_
+
 ### On your phone
 - Text boxes don't offer to fill in your contact info or passwords
 - If there's a typo in the game code, you'll find out as soon as you've typed it
