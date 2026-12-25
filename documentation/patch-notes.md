@@ -3,6 +3,8 @@
 
 ## _Unreleased_
 
+## _Version 2.0.6_
+
 ### On your phone
 - If you've made the page smaller in Safari, the buzzer and everything else still go all the way across the screen
 - The pause button and the menu's tabs are larger, so they're easier to tap. The credits are at the bottom of Help now
