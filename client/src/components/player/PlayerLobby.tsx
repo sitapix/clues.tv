@@ -275,15 +275,16 @@ export default function PlayerLobby() {
 
             {/* anyone who scanned a QR code already knows what they're here for */}
             {!joinCode && !isCreating && (
-                <Stack direction={"column"} marginTop={"calc(2 * var(--space-apart))"} gap={"var(--space-together)"}>
-                    <Text className={"muted-text"}>Don't have a code? All you need is your phone</Text>
+                <>
+                    <Text className={"or-line"}>or</Text>
                     <Button onClick={() => updateIsCreating(true)} className={"secondary-button"} width={"100%"}>
                         Start a game with friends
                     </Button>
+                    <Text className={"or-line"}>or</Text>
                     <Button onClick={() => setSettingUpSolo(true)} className={"secondary-button"} width={"100%"}>
                         Play solo
                     </Button>
-                </Stack>
+                </>
             )}
 
             {/* the same goes for this */}

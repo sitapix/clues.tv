@@ -60,8 +60,9 @@ The box at the bottom is the buzzer, or whatever there is to say instead. It's t
 | `--radius` | 12px | Anything that's on the page by itself: buttons, text boxes, cards and tiles |
 | `--radius-box` | 40px | The box at the bottom |
 | `--radius-inside` | 8px | Anything that's inside of a card or a button, like a signature |
+| `--radius-panel` | 48px at 1080p | Any box on the TV that isn't part of the board |
 
-Two corners only look right inside of each other if the inner one is rounder by exactly how far in it is. That's why the buttons in the box look like pills: 40px, minus the outline, minus the space around them, is 24px, and that's half of a button.
+Two corners only look right inside of each other if the inner one is rounder by exactly how far in it is. That's why the buttons in the box look like pills: 40px, minus the outline, minus the space around them, is 24px, and that's half of a button. A box on the TV works the same way. Whatever's in it is `--panel-space` away from the edge, so its corner goes around the corner of a button.
 
 ## Outlines
 
@@ -71,7 +72,7 @@ Two corners only look right inside of each other if the inner one is rounder by 
 | `--outline-picked` | 3px | This is the one you picked, or it's someone's turn |
 | `--outline-box` | 4px | The buzzers are open, or this is how it went |
 
-A line between two rows is 1px.
+A line between two rows is 1px. So is the one with "or" in it, which goes between choices that lead to completely different places, like joining a game, starting one or playing alone.
 
 ## Text
 
@@ -113,7 +114,26 @@ Color is never the only way to tell. There's always a word, an icon or an outlin
 
 ## Movement
 
-Something only moves because of what just happened. A button gives way as soon as it's touched (`--press-duration`), and the money pops when someone wins or loses it. Phones that ask for less movement don't get any of it.
+Something only moves because of what just happened, and it shows where things come from. There are four speeds. Pick one by what it's doing, and not by how it feels.
+
+| Name | Time | Use it when | For example |
+|---|---|---|---|
+| `--time-press` | 0.12s | It's under someone's finger | A button gives way as soon as it's touched |
+| `--time-show` | 0.2s | Something shows up, or it's gone | A menu, or what the box says |
+| `--time-pop` | 0.4s | Somebody won or lost something | The money, or the correct answer |
+| `--time-travel` | 0.5s | Something goes from one place to another | A clue comes out of its spot on the board |
+
+| Name | Use it for |
+|---|---|
+| `--ease-out` | Almost everything. It starts right away, and then it settles |
+| `--ease-travel` | Anything that travels. It picks up speed first |
+| `--ease-pop` | Good news. It goes a little too far, which anywhere else would look like it's celebrating |
+
+- **Things come from somewhere.** A clue grows out of the amount that someone picked, on the TV and on every phone
+- **Nobody waits for it.** Every button works while things are still moving. Closing a menu closes it right away, and the game is what fades back in
+- **What you just touched stays put.** The button that closes a menu is exactly where the one that opened it was
+- **Leaving is a fade.** Nobody needs to see where something went once they're done with it
+- Devices that ask for less movement don't get any of it
 
 ## When it doesn't fit
 
@@ -136,4 +156,11 @@ height: 11em;
 
 ## The TV
 
-The menus follow all of this. The board doesn't, because it copies the proportions of a real one.
+There are two kinds of things on the TV:
+
+- **The board**, which is anything that a real one would have: the amounts, the clue, the categories and the podiums. It's square, and it copies the proportions of a real one instead of following any of this
+- **Everything else**, which is in front of the board. It's round (`--radius-panel`), and it has a hard shadow (`--shadow-panel`), just like the buzzer has an edge. The lobby, the menu, whoever is answering and the timer are all like this
+
+"Buzz in!" looks exactly like the buzzer on everyone's phone, and it shows up at the same moment. The clue steps back once the answer is up on both of them.
+
+Everything is sized for a couch. Anything that's meant for the people on it is at least 24px at 1080p. Settings can be smaller, because whoever's changing them is right next to the screen.

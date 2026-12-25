@@ -14,6 +14,15 @@ const STYLE_SHEETS = [
     "PlayerScoreboard",
     "PlayerScoreTiles"
 ];
+// corners, shadows and speeds are the same everywhere, even on the TV
+const ALL_STYLE_SHEETS = [
+    "client/src/style/anim.css",
+    "client/src/style/index.css",
+    ...readdirSync(STYLE_PATH)
+        .filter(name => name.endsWith(".css"))
+        .map(name => `${STYLE_PATH}/${name}`)
+];
+
 const COMPONENT_PATHS = ["client/src/components/player", "client/src/components/common"];
 
 // some of these are on the TV as well, where there's a lot more room
@@ -45,7 +54,15 @@ function getLine(text: string, index: number) {
     return text.slice(0, index).split("\n").length;
 }
 
-function getStyleSheetProblems(path: string) {
+// "0s" and a percentage aren't a speed that someone picked
+function hasOwnSpeed(value: string) {
+    return /(^|[\s,(])\d*\.?\d*[1-9]\d*m?s\b/.test(value) || /cubic-bezier|\bease(-in|-out)?\b(?!\))|\blinear\b/.test(value.replace(/var\([^()]*\)/g, ""));
+}
+
+const isShared = (property: string, value: string) =>
+    /^(animation|transition)/.test(property) ? hasOwnSpeed(value) : /^(border[\w-]*radius|box-shadow)$/.test(property) && hasOwnSize(property, value);
+
+function getStyleSheetProblems(path: string, isProblem = (property: string, value: string) => SIZE_PROPERTY.test(property) && hasOwnSize(property, value)) {
     const text = readFileSync(path, "utf8");
     const problems: string[] = [];
 
@@ -59,7 +76,7 @@ function getStyleSheetProblems(path: string) {
             continue;
         }
 
-        if (property && value && !isOneOff && SIZE_PROPERTY.test(property) && hasOwnSize(property, value)) {
+        if (property && value && !isOneOff && isProblem(property, value)) {
             problems.push(`${path}:${getLine(text, match.index)} ${property}: ${value}`);
         }
 
@@ -87,6 +104,12 @@ const HELP =
 
 test("every size on a phone comes from the design system", () => {
     const problems = STYLE_SHEETS.flatMap(name => getStyleSheetProblems(`${STYLE_PATH}/${name}.css`));
+    assert.deepEqual(problems, [], HELP);
+});
+
+test("everything moves at one of the same few speeds, and has the same corners and shadows", () => {
+    // turning movement off isn't a speed
+    const problems = ALL_STYLE_SHEETS.flatMap(path => getStyleSheetProblems(path, isShared)).filter(problem => !problem.includes("!important"));
     assert.deepEqual(problems, [], HELP);
 });
 

@@ -53,8 +53,8 @@ the size doesn't depend on the font size, so that the buzzer doesn't move when i
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
     transition:
-        transform 0.08s ease-out,
-        box-shadow 0.08s ease-out;
+        transform var(--time-press) var(--ease-out),
+        box-shadow var(--time-press) var(--ease-out);
 }
 
 .buzzer.armed {

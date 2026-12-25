@@ -32,21 +32,22 @@
 .home-box {
     display: flex;
     flex-direction: column;
-    gap: 0.5em;
+    gap: var(--space-together);
     width: 26em;
     max-width: 100%;
-    padding: 1.75em;
+    padding: var(--panel-space);
     background-color: var(--phone-sheet);
-    box-shadow: 7px 7px black;
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-panel);
     color: var(--panel-text);
 }
 
 /* these line up with each other, no matter how much there is to read above them */
 .home-actions {
     flex-direction: column;
-    gap: 0.75em;
+    gap: var(--space-together);
     margin-block-start: auto;
-    padding-block-start: 1em;
+    padding-block-start: var(--space-edge);
 }
 
 .home-error {
@@ -73,9 +74,9 @@
 
 .session-state-appear #host-home,
 .session-state-enter #host-home {
-    animation: fade-in 0.4s ease-out both;
+    animation: fade-in var(--time-show) var(--ease-out) both;
 }
 
 .session-state-exit #host-home {
-    animation: fade-in 0.2s ease-out reverse both;
+    animation: fade-out var(--time-show) var(--ease-out) both;
 }

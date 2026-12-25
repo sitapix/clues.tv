@@ -21,6 +21,7 @@
 
 /* values don't fade in, they just turn on. the board stops using this as soon as it's full */
 .board-value-fill {
+    /* one-off: it's a light bulb */
     animation: board-value-on 60ms linear both;
 }
 

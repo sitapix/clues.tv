@@ -2,14 +2,19 @@
     position: fixed;
     inset: 0;
     flex-direction: column;
-    justify-content: center;
     align-items: center;
-    gap: var(--space-between);
-    animation: fade-in 0.2s ease-out both;
+    animation: fade-in var(--time-show) var(--ease-out) both;
 }
 
+#pause-screen.screen {
+    justify-content: center;
+    gap: var(--space-between);
+}
+
+/* the menu, and whatever we know about ourselves, are still on top of it */
 #pause-screen.player-screen {
     background-color: var(--page-background);
+    z-index: 8;
 }
 
 #pause-screen .resume-button {

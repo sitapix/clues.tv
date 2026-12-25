@@ -6,6 +6,7 @@ import {
     PlayerResponseType,
     PlayerSocket,
     PlayerState,
+    SessionAnnouncement,
     SessionState,
     TriviaClueBonus,
     TriviaClueDecision
@@ -13,10 +14,10 @@ import {
 import { useEffect, useState } from "react";
 import { isMobile } from "react-device-detect";
 
-import PlayerClue, { PlayerCategoryCard } from "./PlayerClue";
+import PlayerClue, { PlayerBonusCard, PlayerCategoryCard } from "./PlayerClue";
 import PlayerDecisions from "./PlayerDecisions";
 import PlayerPracticeBuzzer from "./PlayerPracticeBuzzer";
-import PlayerScoreboard from "./PlayerScoreboard";
+import PlayerScoreboard, { MAX_LIVE_SCOREBOARD_PLAYERS } from "./PlayerScoreboard";
 import PlayerScoreTiles from "./PlayerScoreTiles";
 import PlayerStatus, { type PlayerStatusInfo } from "./PlayerStatus";
 import { getAnsweringStatus, getJudgingStatus, getRuledStatus } from "./responder-status";
@@ -28,9 +29,6 @@ import { SESSION_ANNOUNCEMENT_DETAILS, SESSION_ANNOUNCEMENT_MESSAGES } from "../
 import { canKeepScreenAwake } from "../../misc/wake-lock";
 import { useClueView, useSession } from "../../session/session-context";
 import { setSettingUpSolo } from "../../session/session-store";
-
-// a small phone has room for this many without having to shrink anything
-const MAX_LIVE_SCOREBOARD_PLAYERS = 8;
 
 interface PlayerIdleProps {
     player: Player;
@@ -55,6 +53,7 @@ export default function PlayerIdle({ player: initialPlayer, onEditSignature, pro
     const canPlayAgain = isPhoneHost || (hasBigScreen && !!promptStartGame);
 
     const hasClue = isPlaying || isLastClue;
+    const isBonus = announcement === SessionAnnouncement.ClueBonusWager || announcement === SessionAnnouncement.ClueBonusAllPlay;
 
     // without a big screen, this is the only place to see what the host is reading
     const readingCategory =
@@ -81,6 +80,21 @@ export default function PlayerIdle({ player: initialPlayer, onEditSignature, pro
         const players = Object.values(context.sessionPlayers);
         const isSpotlight = context.spotlightResponderID === context.ownPlayerID;
         const spotlightName = spotlightResponder && formatPlayerName(spotlightResponder.name);
+
+        // the card already says which one it is, so this is about what happens next. nobody should have to know the rules
+        if (announcement === SessionAnnouncement.ClueBonusWager) {
+            return isSpotlight
+                ? { title: "You found it!", player, detail: "You decide how much it's worth" }
+                : {
+                      title: spotlightName ? `${spotlightName} found it` : "Somebody found it",
+                      player: spotlightResponder,
+                      detail: "They decide how much it's worth"
+                  };
+        }
+
+        if (announcement === SessionAnnouncement.ClueBonusAllPlay) {
+            return { title: "Everyone answers", detail: "No buzzing, and wrong guesses are free" };
+        }
 
         // not every announcement has something to say
         const announcementMessage = announcement !== undefined && SESSION_ANNOUNCEMENT_MESSAGES[announcement];
@@ -295,7 +309,9 @@ export default function PlayerIdle({ player: initialPlayer, onEditSignature, pro
     if (!isLobby) {
         return (
             <Flex className={"buzzer-screen"}>
-                {hasClue && !isGameOver ? (
+                {isBonus ? (
+                    <PlayerBonusCard announcement={announcement} />
+                ) : hasClue && !isGameOver ? (
                     <PlayerClue isLarge />
                 ) : readingCategory ? (
                     <PlayerCategoryCard label={"The category is"} name={readingCategory.name} />

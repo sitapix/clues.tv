@@ -1,10 +1,13 @@
-import { Button, Flex, Text } from "@chakra-ui/react";
+import { Box, Button, Flex, Text } from "@chakra-ui/react";
 import { HostSocket, PauseReason, SessionState } from "clues-shared";
 import { useEffect, useState } from "react";
 
+import FitScreen from "./FitScreen";
 import { socket } from "../../misc/socket";
 import { Layer } from "../../misc/ui-constants";
 import { useSession } from "../../session/session-context";
+import PlayerScoreboard, { MAX_LIVE_SCOREBOARD_PLAYERS } from "../player/PlayerScoreboard";
+import PlayerStatus from "../player/PlayerStatus";
 
 import "../../style/components/PauseScreen.css";
 
@@ -15,7 +18,7 @@ export default function PauseScreen() {
     const context = useSession();
     const [isVisible, setIsVisible] = useState(false);
 
-    const { pauseReason, isPlayer, isSpectator, isSolo, isPhoneHost, hasBigScreen } = context;
+    const { pauseReason, isPlayer, isSpectator, isSolo, isPhoneHost, hasBigScreen, sessionPlayers } = context;
     const canResume = isPhoneHost || (!isPlayer && !isSpectator);
     const isInGame = context.sessionState !== SessionState.Lobby && context.sessionState !== SessionState.GameOver;
 
@@ -72,24 +75,46 @@ export default function PauseScreen() {
         return isSolo ? "Reconnecting. Hang tight" : `${hasBigScreen ? "TV" : "The host"} disconnected. Hang tight`;
     };
 
+    const resumeButton = pauseReason === PauseReason.Manual && canResume && (
+        <Button
+            onClick={() => socket.emit(HostSocket.UpdatePaused, false)}
+            className={isPlayer ? "primary-button" : "resume-button"}
+            {...(!isPlayer && { size: "lg" })}
+            autoFocus
+        >
+            Resume
+        </Button>
+    );
+
+    // it's in the same places as the rest of the game. the clue isn't, because pausing would be an easy way to get more time to think about it
+    if (isPlayer) {
+        return (
+            <Flex id={"pause-screen"} className={"player-screen"}>
+                <FitScreen>
+                    <Flex className={"buzzer-screen"}>
+                        <Box className={"live-scoreboard"}>
+                            {Object.keys(sessionPlayers).length > 1 && <PlayerScoreboard maxLivePlayers={MAX_LIVE_SCOREBOARD_PLAYERS} />}
+                        </Box>
+
+                        <Box className={"buzzer-space message-space"}>
+                            <PlayerStatus status={{ title: getTitle(), detail: getDetail() }} variant={"panel"}>
+                                {resumeButton}
+                            </PlayerStatus>
+                        </Box>
+                    </Flex>
+                </FitScreen>
+            </Flex>
+        );
+    }
+
     return (
-        // a player's menu should always be within reach
-        <Flex id={"pause-screen"} className={isPlayer ? "player-screen" : "monitor screen"} zIndex={isPlayer ? Layer.Bottom : Layer.Top} role={"status"}>
-            <Text className={"title-text"} fontSize={isPlayer ? "1.75em" : "4.5em"} lineHeight={1.2}>
+        <Flex id={"pause-screen"} className={"monitor screen"} zIndex={Layer.Top} role={"status"}>
+            <Text className={"title-text"} fontSize={"4.5em"} lineHeight={1.2}>
                 {getTitle()}
             </Text>
-            <Text fontSize={isPlayer ? "1em" : "1.5em"}>{getDetail()}</Text>
+            <Text fontSize={"1.5em"}>{getDetail()}</Text>
 
-            {pauseReason === PauseReason.Manual && canResume && (
-                <Button
-                    onClick={() => socket.emit(HostSocket.UpdatePaused, false)}
-                    className={isPlayer ? "primary-button" : "resume-button"}
-                    size={"lg"}
-                    autoFocus
-                >
-                    Resume
-                </Button>
-            )}
+            {resumeButton}
         </Flex>
     );
 }

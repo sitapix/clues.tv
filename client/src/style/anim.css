@@ -8,6 +8,13 @@
     }
 }
 
+/* playing the other one backwards would also play its curve backwards. then it'd wait before it does anything */
+@keyframes fade-out {
+    to {
+        opacity: 0;
+    }
+}
+
 /* it never fades out all the way, so there's always something to read */
 @keyframes pulse {
     from {
@@ -64,6 +71,37 @@
 .podium,
 .timer-wrapper {
     will-change: transform;
+}
+
+@keyframes announcement-zoom {
+    from {
+        transform: scale(0);
+    }
+
+    to {
+        transform: none;
+    }
+}
+
+/* a card grows out of its spot on the board. the TV and the phones both do this, and whoever uses it says where that is */
+@keyframes zoom-from-panel {
+    from {
+        transform: translate(var(--panel-x), var(--panel-y)) scale(var(--panel-scale-x), var(--panel-scale-y));
+    }
+
+    to {
+        transform: none;
+    }
+}
+
+@keyframes zoom-to-panel {
+    from {
+        transform: none;
+    }
+
+    to {
+        transform: translate(var(--panel-x), var(--panel-y)) scale(var(--panel-scale-x), var(--panel-scale-y));
+    }
 }
 
 /* I miss playing Kahoot... */
@@ -212,6 +250,7 @@
 .kaleidoscope-background,
 .kaleidoscope-canvas,
 .kaleidoscope-canvas body {
+    /* one-off: as slow as it was in the original */
     animation: kaleidoscope-cycle 28s linear -2s infinite;
 }
 

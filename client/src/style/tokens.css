@@ -24,8 +24,22 @@ are for is in documentation/design-system.md */
     /* whatever is behind a button decides which color stands out from it */
     --focus-ring: white;
 
+    /* how long something takes depends on what it's doing, and not on which screen it's on */
+    /* it's right under a finger */
+    --time-press: 120ms;
+    /* something shows up, or it's gone */
+    --time-show: 200ms;
+    /* somebody won or lost something */
+    --time-pop: 400ms;
+    /* something goes from one place to another, so there's enough time to see where it came from */
+    --time-travel: 500ms;
+
+    /* it starts right away, and then it settles */
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-    --press-duration: 120ms;
+    /* it picks up speed first, like anything else that has to get somewhere */
+    --ease-travel: cubic-bezier(0.4, 0, 0.1, 1);
+    /* it goes a little too far. that's only for good news, because anything else would look like it's celebrating */
+    --ease-pop: cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 
 /* the TV gets to look like a quiz show. a phone is something you glance at, so it's as plain as possible:
@@ -164,6 +178,11 @@ to it is. older browsers go by the text instead, which is only a few pixels off 
     --radius: 0.75rem;
     /* the box at the bottom and the buzzer, which are the same shape */
     --radius-box: 2.5rem;
+    /* a panel on the TV. a button that's --panel-space away from its edge follows its corner */
+    --radius-panel: 2rem;
+    --panel-space: calc(var(--radius-panel) - var(--radius));
+    /* everything on the TV looks like it's a few inches in front of the board. the buzzer has the same kind of edge */
+    --shadow-panel: 0.3rem 0.3rem black;
     /* anything that's inside of something else follows its corner */
     --radius-inside: calc(var(--radius) - 0.25rem);
 

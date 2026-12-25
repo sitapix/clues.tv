@@ -76,17 +76,11 @@ button.clue-value-button:active:not(:disabled) {
     background-color: var(--clues-yellow);
     color: var(--ink);
     text-shadow: none;
-    animation: clue-picked 250ms ease-out;
+    animation: clue-picked var(--time-show) var(--ease-out);
 }
 
 @keyframes clue-picked {
     from {
         transform: scale(1.12);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .clue-selection .clue-value-button.picked {
-        animation: none;
     }
 }

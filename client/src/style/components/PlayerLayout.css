@@ -41,6 +41,22 @@
     color: var(--phone-muted);
 }
 
+/* goes between different ways to play. without it, they look like steps, or like a list of settings */
+.or-line {
+    display: flex;
+    align-items: center;
+    gap: var(--space-between);
+    margin-block: var(--space-between);
+    color: var(--phone-muted);
+}
+
+.or-line::before,
+.or-line::after {
+    content: "";
+    flex: 1;
+    border-block-start: 1px solid var(--phone-outline);
+}
+
 .player-screen .error-text {
     color: var(--phone-incorrect);
 }
@@ -414,6 +430,48 @@
     margin: 0;
 }
 
+/* it starts out as the gold amount that someone just picked (see clue-origin.ts) */
+.player-clue[data-from-board] {
+    position: relative;
+    transform-origin: top left;
+    animation:
+        zoom-from-panel var(--time-travel) var(--ease-travel) backwards,
+        clue-leaves-board var(--time-travel) var(--ease-out) backwards;
+}
+
+/* it's in front of everything else, but only for as long as it's on the way */
+@keyframes clue-leaves-board {
+    from {
+        background-color: var(--clues-yellow);
+        z-index: 2;
+    }
+
+    /* halfway between gold and blue is a muddy gray, so it can't stay there */
+    12% {
+        background-color: var(--clues-blue);
+    }
+
+    to {
+        z-index: 2;
+    }
+}
+
+.player-bonus-text {
+    color: var(--clues-gold);
+    font-weight: 900;
+    line-height: var(--line-tight);
+    text-align: center;
+    text-transform: uppercase;
+    /* the same letters as on the TV */
+    text-shadow:
+        0.015em 0.015em 0 black,
+        0.03em 0.03em 0 black,
+        0.045em 0.045em 0 black,
+        0.06em 0.06em 0 black;
+    /* one-off: the card gets there first */
+    animation: announcement-zoom var(--time-pop) var(--ease-pop) 0.35s both;
+}
+
 .player-clue-label {
     color: var(--phone-muted);
     font-weight: 700;
@@ -423,7 +481,7 @@
 /* everyone's done with the clue by now, so it makes room for the answer */
 .player-clue.revealed .player-clue-question {
     color: oklch(89.3% 0.053 282.9);
-    transition: color 0.2s ease-out;
+    transition: color var(--time-show) var(--ease-out);
 }
 
 /* this is only here for a few seconds, so it's the first thing to look at. it covers the bottom of the clue from edge to edge */
@@ -432,7 +490,7 @@
     padding: var(--space-together) var(--space-edge) var(--space-between);
     color: var(--ink);
     background-color: var(--clues-yellow);
-    animation: answer-pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+    animation: answer-pop var(--time-pop) var(--ease-pop) both;
 }
 
 .player-clue-answer-label {
@@ -545,7 +603,7 @@
 .player-status-message {
     max-width: 100%;
     overflow-wrap: anywhere;
-    animation: status-pop 0.2s ease-out both;
+    animation: status-pop var(--time-show) var(--ease-out) both;
 }
 
 .player-status .title-text {
@@ -706,13 +764,14 @@ the words are in the middle of whatever room there is, and anything there is to 
 
 .player-status.panel .player-status-detail {
     font-size: var(--text-large);
+    text-wrap: balance;
 }
 
 /* winning should feel like it */
 .player-status.panel .player-status-text > .score-change {
     font-size: var(--text-huge);
     line-height: var(--line-tight);
-    animation: score-pop 0.45s var(--ease-out) both;
+    animation: score-pop var(--time-pop) var(--ease-out) both;
 }
 
 .player-status.panel.correct {
@@ -813,7 +872,7 @@ the words are in the middle of whatever room there is, and anything there is to 
 .score-change {
     flex-shrink: 0;
     white-space: nowrap;
-    animation: fade-in 0.3s ease-out both;
+    animation: fade-in var(--time-show) var(--ease-out) both;
 }
 
 .score-change.correct {
@@ -853,6 +912,30 @@ the words are in the middle of whatever room there is, and anything there is to 
     .player-sheet.player-screen {
         background-color: transparent;
     }
+}
+
+/* the button that closes this is exactly where the one that opened it was, so it can't move. everything else comes up from below it */
+.player-sheet.player-screen {
+    animation: fade-in var(--time-show) var(--ease-out) both;
+}
+
+.player-sheet-body {
+    animation: sheet-rise var(--time-pop) var(--ease-out) backwards;
+}
+
+@keyframes sheet-rise {
+    from {
+        transform: translateY(var(--space-apart));
+    }
+}
+
+/* closing it never makes anyone wait. the game was behind it the whole time, so it's the part that comes back */
+main:has(> .player-screen) {
+    animation: fade-in var(--time-show) var(--ease-out);
+}
+
+body:has(.player-sheet) main {
+    animation: none;
 }
 
 .player-sheet-header {

@@ -38,15 +38,7 @@ export default function HostAppeal({ appeal }: { appeal: ClueAppeal | undefined 
     const shownAppeal = appeal || lastAppealRef.current;
 
     return (
-        <CSSTransition
-            nodeRef={appealRef}
-            in={isVisible}
-            timeout={{ appear: 300, enter: 300, exit: 200 }}
-            classNames={"host-appeal"}
-            appear
-            mountOnEnter
-            unmountOnExit
-        >
+        <CSSTransition nodeRef={appealRef} in={isVisible} timeout={200} classNames={"host-appeal"} appear mountOnEnter unmountOnExit>
             <Box ref={appealRef} id={"host-appeal"} className={"screen"} zIndex={Layer.Middle} role={"status"}>
                 {shownAppeal && (
                     <>

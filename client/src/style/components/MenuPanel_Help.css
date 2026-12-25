@@ -67,7 +67,7 @@
     flex-shrink: 0;
     font-size: var(--text-large);
     color: var(--phone-muted);
-    transition: transform 0.15s var(--ease-out);
+    transition: transform var(--time-show) var(--ease-out);
 }
 
 .help-topic[open] summary svg {

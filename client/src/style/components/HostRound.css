@@ -29,7 +29,7 @@
     display: flex;
     height: 100%;
     width: max-content;
-    transition: transform 0.7s cubic-bezier(0.45, 0, 0.2, 1);
+    transition: transform var(--time-travel) var(--ease-travel);
 }
 
 .category-card {
@@ -45,35 +45,15 @@
 .category-cards-enter,
 .clue-card-appear,
 .clue-card-enter {
-    animation: zoom-from-panel 0.6s cubic-bezier(0.4, 0, 0.2, 1) both;
+    animation: zoom-from-panel var(--time-travel) var(--ease-travel) both;
 }
 
 .category-cards-exit {
-    animation: zoom-to-panel 0.5s cubic-bezier(0.4, 0, 0.2, 1) both;
+    animation: zoom-to-panel var(--time-travel) var(--ease-travel) both;
 }
 
 /* once a clue is over, it's just a quick cut back to the board */
 .clue-card-exit,
 .session-state-exit #host-round {
-    animation: fade-in 0.2s linear reverse both;
-}
-
-@keyframes zoom-from-panel {
-    from {
-        transform: translate(var(--panel-x), var(--panel-y)) scale(var(--panel-scale-x), var(--panel-scale-y));
-    }
-
-    to {
-        transform: none;
-    }
-}
-
-@keyframes zoom-to-panel {
-    from {
-        transform: none;
-    }
-
-    to {
-        transform: translate(var(--panel-x), var(--panel-y)) scale(var(--panel-scale-x), var(--panel-scale-y));
-    }
+    animation: fade-out var(--time-show) var(--ease-out) both;
 }

@@ -29,7 +29,7 @@
 
 /* there's other gold on screen while they're typing, so it needs more than a color */
 #mobile-timer-wrapper.low #timer p {
-    animation: timer-pulse 0.4s ease-out;
+    animation: timer-pulse var(--time-pop) var(--ease-out);
 }
 
 @keyframes timer-pulse {
@@ -58,22 +58,15 @@
 
 .timer-appear .timer-wrapper,
 .timer-enter .timer-wrapper {
-    animation-name: slide-from-left;
-    animation-duration: 0.5s;
-    animation-timing-function: ease-out;
-    animation-fill-mode: both;
+    animation: slide-from-left var(--time-travel) var(--ease-out) both;
 }
 
 .timer-exit .timer-wrapper {
-    animation-name: slide-from-left;
-    animation-duration: 0.5s;
-    animation-timing-function: ease-in-out;
-    animation-fill-mode: both;
-    animation-direction: reverse;
+    animation: slide-from-left var(--time-travel) var(--ease-travel) reverse both;
 }
 
 /* this one takes the place of the player's signature, so it shows up right on top of it instead of sliding past */
 :is(.timer-appear, .timer-enter, .timer-exit) #mobile-timer-wrapper {
     animation-name: fade-in;
-    animation-duration: 0.15s;
+    animation-duration: var(--time-show);
 }

@@ -8,6 +8,9 @@ import { useClueView, useSession } from "../../session/session-context";
 
 import "../../style/components/PlayerScoreboard.css";
 
+// a small phone has room for this many without having to shrink anything
+export const MAX_LIVE_SCOREBOARD_PLAYERS = 8;
+
 interface PlayerScoreboardProps {
     // the game is still going, so this says whose turn it is. it only has room for this many players. that always includes us, and whoever
     // everyone's waiting on

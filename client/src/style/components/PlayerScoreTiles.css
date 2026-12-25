@@ -23,7 +23,7 @@
     box-shadow: inset 0 0 0 var(--outline-picked) transparent;
     text-align: start;
     line-height: var(--line-tight);
-    transition: box-shadow 0.2s ease-out;
+    transition: box-shadow var(--time-show) var(--ease-out);
 }
 
 /* there's only ever one of these at a time. gold is for whoever's turn it is */

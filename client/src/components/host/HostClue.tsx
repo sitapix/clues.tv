@@ -52,7 +52,7 @@ export default function HostClue({ triviaCategory, triviaClue, showCorrectAnswer
     const isChecking = context.sessionState === SessionState.WaitingForClueDecision && triviaClue.bonus !== TriviaClueBonus.AllWager;
 
     return (
-        <Box id={"clue"} className={isChecking ? "checking" : ""}>
+        <Box id={"clue"} className={isChecking ? "checking" : showCorrectAnswer ? "revealed" : ""}>
             <Box id={"clue-header"} onClick={() => handleDebugCommand(DebugCommand.UpdateSessionState, SessionState.PromptClueSelection)}>
                 <Heading size={"lg"} className={"category-text"}>
                     {triviaCategory.name}
@@ -85,13 +85,13 @@ export default function HostClue({ triviaCategory, triviaClue, showCorrectAnswer
                     key={triviaClue.id}
                     nodeRef={correctAnswerRef}
                     in={showCorrectAnswer}
-                    timeout={250}
+                    timeout={200}
                     classNames={"correct-answer"}
                     appear
                     mountOnEnter
                 >
                     <Box ref={correctAnswerRef} height={"100%"}>
-                        <FitText text={triviaClue.answer} maxFontSizeEm={2.75} minFontSizeEm={1} className={"board-text gold-text"} />
+                        <FitText text={triviaClue.answer} maxFontSizeEm={3.25} minFontSizeEm={1} className={"board-text gold-text"} />
                     </Box>
                 </CSSTransition>
             </Box>

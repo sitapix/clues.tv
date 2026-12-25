@@ -9,7 +9,7 @@ interface SignatureButtonProps {
     onClick: () => void;
     // there might not be a player yet
     playerName?: string;
-    // some screens only have room for part of the label, or for none of it
+    // some screens only have room for one word, or for none at all
     size?: "full" | "short" | "tile";
 }
 
@@ -21,20 +21,20 @@ export default function SignatureButton({ onClick, playerName = "", size = "full
 
     const name = playerName.trim() || player?.name || "";
     const signatureImageBase64 = player?.signatureImageBase64 || savedSignature.imageBase64;
-    const label = `${signatureImageBase64 ? "Edit" : "Draw"} ${size === "short" ? "" : "your "}signature`;
+    const label = `${signatureImageBase64 ? "Edit" : "Draw"} your signature`;
 
     return (
         <Button
             onClick={onClick}
             className={`secondary-button signature-button ${size === "tile" ? "only-tile" : ""}`}
-            aria-label={size === "tile" ? label : undefined}
+            aria-label={size === "full" ? undefined : label}
             title={size === "tile" ? label : undefined}
         >
             <Box as={"span"} className={"signature-button-tile signature-tile"}>
                 <Signature player={{ name, signatureImageBase64 }} />
                 <FaPen className={"signature-button-pen"} aria-hidden />
             </Box>
-            {size !== "tile" && <span>{label}</span>}
+            {size !== "tile" && <span>{size === "short" ? "Signature" : label}</span>}
         </Button>
     );
 }

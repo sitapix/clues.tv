@@ -39,9 +39,10 @@
 #game-over-title,
 #game-over-buttons,
 #remaining-players {
-    animation: fade-in 0.5s ease-out 1.3s both;
+    /* one-off: once all of the podiums are up */
+    animation: fade-in var(--time-pop) var(--ease-out) 1s both;
 }
 
 .session-state-exit #game-over {
-    animation: slide-from-bottom 1s ease-in-out reverse both;
+    animation: slide-from-bottom var(--time-travel) var(--ease-travel) reverse both;
 }

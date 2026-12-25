@@ -23,7 +23,7 @@
     padding: 0 var(--space-edge) 0 var(--space-inside);
     background-color: var(--phone-surface);
     border-radius: var(--radius);
-    animation: change-scoreboard-position 0.9s cubic-bezier(0.3, 0, 0.1, 1);
+    animation: change-scoreboard-position var(--time-travel) var(--ease-travel);
 }
 
 .player-scoreboard-box.you {

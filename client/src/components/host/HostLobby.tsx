@@ -207,19 +207,13 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
                         <Heading className={"title-text"} fontSize={"1.75em"}>
                             Join on your phone
                         </Heading>
-                        <Text className={"muted-text"}>Everyone plays on their own phone</Text>
-
                         <Box id={"qr-code-box"}>
                             <QRCodeSVG value={`${joinOrigin}/?join=${context.sessionName}`} marginSize={1} title={"Scan to join this game"} />
                         </Box>
 
-                        <Text className={"muted-text"}>Scan with your camera, or go to</Text>
-                        <Text fontSize={"1.25em"} fontWeight={"bold"}>
-                            {joinOrigin.replace(/^https?:\/\//, "")}
-                        </Text>
-                        <Text className={"muted-text"} marginTop={"0.75em"}>
-                            and enter
-                        </Text>
+                        <Text className={"lobby-note"}>Scan with your camera, or go to</Text>
+                        <Text id={"lobby-address"}>{joinOrigin.replace(/^https?:\/\//, "")}</Text>
+                        <Text className={"lobby-note"}>and enter</Text>
                         <Text id={"lobby-game-code"}>{context.sessionName}</Text>
                     </Box>
 
@@ -230,7 +224,7 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
                                 <Heading className={"title-text"} fontSize={"2.25em"}>
                                     {numPlayers ? `Players (${numPlayers})` : "Players"}
                                 </Heading>
-                                {numPeople > 0 && <Text className={"muted-text"}>Tap your buzzer to light up your name</Text>}
+                                {numPeople > 0 && <Text className={"lobby-note"}>Tap your buzzer to light up your name</Text>}
                             </Box>
 
                             {!context.isSpectator && (

@@ -17,6 +17,7 @@
 
 ### On your phone
 - Everything stays in the same place for the whole game: the clue at the top, everyone's scores under it, and a big box at the bottom that tells you what's going on. That box is also your buzzer, so there's only one place to look
+- On the first screen, it's clearer that joining a game, starting one with friends and playing solo are three different choices
 - The practice buzzer in the lobby is right where the real one will be
 - The clue is a lot larger
 - The big box shows one thing at a time, in large text: what someone's answering, or how much they won or lost. Their signature is next to it, so you can tell who it is right away
@@ -29,6 +30,13 @@
 - After an All Play, you see how you did and how many people got it, and the clue stays where it was. Everyone's answers are behind a button, and they stay open until you close them, unless it's your turn
 - Buttons, text boxes and the space between everything are the same size on every screen, and the buttons in the big box are always in the same place
 - On a small phone, the empty space shrinks before the words do, so there's more that you can read
+- A clue grows out of the amount that was picked on your phone too, just like it does on the TV
+- Finding a Wild Wager or an All Play fills the whole card on your phone, and tells you what happens next
+- When the game's paused, you can see everyone's scores, and the button to resume it is at the bottom
+- Menus open and close smoothly, without making you wait
+- On the TV, everything that's in front of the board is round, and "Buzz in!" looks just like the buzzer in your hand
+- On the TV, the answer is larger, and the clue fades back once it's up
+- The lobby's instructions for joining are easier to read from the couch
 - A really long clue can't push the answer box behind the keyboard on a small phone
 - Scores don't run off the side of the scoreboard when someone has a long name
 

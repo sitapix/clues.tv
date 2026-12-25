@@ -35,11 +35,11 @@
 
 #lobby-leave .chakra-popover__content {
     width: 17em;
-    padding: 1em;
+    padding: var(--panel-space);
     background-color: var(--phone-sheet);
     border: none;
-    border-radius: var(--radius);
-    box-shadow: 7px 7px black;
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-panel);
     color: var(--panel-text);
     text-align: start;
 }
@@ -56,9 +56,10 @@
     display: flex;
     flex-direction: column;
     height: 36em;
-    padding: 1.5em;
+    padding: var(--panel-space);
     background-color: var(--phone-sheet);
-    box-shadow: 7px 7px black;
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-panel);
     color: var(--panel-text);
 }
 
@@ -82,7 +83,19 @@
     height: auto;
 }
 
-/* everyone needs to be able to read this from the couch */
+/* these are for whoever's on the couch, and everything else in here is for whoever's at the computer */
+.lobby-note {
+    color: var(--phone-muted);
+    font-size: 1.25em;
+}
+
+#lobby-address {
+    margin-block-end: var(--space-between);
+    font-size: 1.6em;
+    font-weight: bold;
+    line-height: var(--line-tight);
+}
+
 #lobby-game-code {
     color: var(--panel-accent);
     font-size: 4.75em;
@@ -167,7 +180,7 @@
     padding: 0.4em 1em;
     background-color: var(--phone-surface);
     border-radius: var(--radius);
-    animation: status-pop 0.25s ease-out both;
+    animation: status-pop var(--time-show) var(--ease-out) both;
 }
 
 .lobby-player > * {
@@ -179,6 +192,7 @@
     inset: 0;
     background-color: var(--clues-yellow);
     border-radius: var(--radius);
+    /* one-off: long enough to look up from your phone and see it */
     animation: practice-buzz 0.8s ease-out both;
 }
 
@@ -338,14 +352,20 @@
         font-size: 3em;
     }
 
+    /* nobody's on a couch with one of these */
+    .lobby-note {
+        font-size: 1em;
+    }
+
     /* always within reach, no matter how many players there are to scroll through */
     #start-buttons {
         position: sticky;
         inset-block-end: -1.5em;
         z-index: 1;
-        margin: 0 -1.25em -1.25em;
-        padding: 0.75em 1.25em 1.25em;
+        margin: 0 calc(-1 * var(--panel-space)) calc(-1 * var(--panel-space));
+        padding: var(--space-between) var(--panel-space) var(--panel-space);
         background-color: var(--phone-sheet);
+        border-radius: 0 0 var(--radius-panel) var(--radius-panel);
     }
 
     #lobby-columns {
@@ -355,7 +375,6 @@
 
     .lobby-box {
         height: auto;
-        padding: 1.25em;
     }
 
     #join-box {
@@ -418,45 +437,45 @@
 
 .session-state-appear #lobby-header,
 .session-state-enter #lobby-header {
-    animation: slide-from-top 1s ease-in-out 50ms both;
+    animation: slide-from-top var(--time-travel) var(--ease-travel) both;
 }
 
 .session-state-exit #lobby-header {
-    animation: slide-from-top 1s ease-in-out reverse both;
+    animation: slide-from-top var(--time-travel) var(--ease-travel) reverse both;
 }
 
 .session-state-appear #join-box,
 .session-state-enter #join-box {
-    animation: slide-from-left 1s ease-in-out 50ms both;
+    animation: slide-from-left var(--time-travel) var(--ease-travel) both;
 }
 
 .session-state-exit #join-box {
-    animation: slide-from-left 1s ease-in-out reverse both;
+    animation: slide-from-left var(--time-travel) var(--ease-travel) reverse both;
 }
 
 .session-state-appear #joined-players-box,
 .session-state-enter #joined-players-box {
-    animation: slide-from-bottom 1s ease-in-out 50ms both;
+    animation: slide-from-bottom var(--time-travel) var(--ease-travel) both;
 }
 
 .session-state-exit #joined-players-box {
-    animation: slide-from-bottom 1s ease-in-out reverse both;
+    animation: slide-from-bottom var(--time-travel) var(--ease-travel) reverse both;
 }
 
 .session-state-appear #game-box,
 .session-state-enter #game-box {
-    animation: slide-from-right 1s ease-in-out 50ms both;
+    animation: slide-from-right var(--time-travel) var(--ease-travel) both;
 }
 
 .session-state-exit #game-box {
-    animation: slide-from-right 1s ease-in-out reverse both;
+    animation: slide-from-right var(--time-travel) var(--ease-travel) reverse both;
 }
 
 .session-state-appear #lobby-leave,
 .session-state-enter #lobby-leave {
-    animation: fade-in 1s ease-in-out 50ms both;
+    animation: fade-in var(--time-travel) var(--ease-out) both;
 }
 
 .session-state-exit #lobby-leave {
-    animation: fade-in 1s ease-in-out reverse both;
+    animation: fade-out var(--time-travel) var(--ease-out) both;
 }
