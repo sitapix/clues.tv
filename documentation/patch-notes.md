@@ -3,6 +3,11 @@
 
 ## _Unreleased_
 
+## _Version 2.0.7_
+
+### On your phone
+- Sliders are easier to grab, so you don't scroll the page by accident
+
 ## _Version 2.0.6_
 
 ### On your phone

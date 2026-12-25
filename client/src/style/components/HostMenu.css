@@ -162,6 +162,16 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
     background: var(--track-color);
 }
 
+/* a finger that lands right next to a slider would scroll the page instead. so there's more to touch than there is to see */
+@media (pointer: coarse) {
+    .setting .chakra-slider::after {
+        content: "";
+        position: absolute;
+        inset-block: calc(50% - 24px);
+        inset-inline: calc(var(--thumb-size) / -2);
+    }
+}
+
 .setting .chakra-slider__track {
     height: var(--track-height);
     background-color: var(--track-color);
