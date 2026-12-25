@@ -25,6 +25,25 @@
     text-shadow: 1px 1px black;
 }
 
+/* the button itself looks like the ones on the other side (see HostMenu.css) */
+#lobby-leave {
+    position: fixed;
+    inset-inline-start: 1em;
+    inset-block-start: 1em;
+    z-index: 1;
+}
+
+#lobby-leave .chakra-popover__content {
+    width: 17em;
+    padding: 1em;
+    background-color: var(--phone-sheet);
+    border: none;
+    border-radius: var(--phone-radius);
+    box-shadow: 7px 7px black;
+    color: var(--panel-text);
+    text-align: start;
+}
+
 #lobby-columns {
     display: flex;
     flex-wrap: wrap;
@@ -282,36 +301,8 @@
     flex: 1;
 }
 
-#lobby-footer {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-    gap: 0.5em 1em;
-    min-height: 2em;
-    /* the boxes have a shadow, which would otherwise almost touch this */
-    margin-block-start: 0.75em;
-    color: white;
-}
-
 #custom-game-summary {
     text-align: start;
-}
-
-#lobby-footer .chakra-button {
-    font-size: 1em;
-}
-
-#host-lobby .footer-button {
-    background-color: var(--phone-tint);
-    border-radius: var(--phone-radius);
-    color: white;
-}
-
-@media (hover: hover) and (pointer: fine) {
-    #host-lobby .footer-button:hover {
-        background-color: var(--tint-hover);
-    }
 }
 
 #test-clues-notice {
@@ -459,11 +450,11 @@
     animation: slide-from-right 1s ease-in-out reverse both;
 }
 
-.session-state-appear #lobby-footer,
-.session-state-enter #lobby-footer {
+.session-state-appear #lobby-leave,
+.session-state-enter #lobby-leave {
     animation: fade-in 1s ease-in-out 50ms both;
 }
 
-.session-state-exit #lobby-footer {
+.session-state-exit #lobby-leave {
     animation: fade-in 1s ease-in-out reverse both;
 }

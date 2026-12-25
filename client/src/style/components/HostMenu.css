@@ -70,11 +70,6 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
     }
 }
 
-/* these are on top of the background instead of a panel */
-#lobby-footer {
-    --focus-ring: white;
-}
-
 /* choices. the one that's picked is always outlined */
 .choices {
     gap: 0.5em;
@@ -340,10 +335,26 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
     inset-block-end: auto;
 }
 
-#host-buttons button {
+#host-buttons button,
+#lobby-leave > button {
     background-color: var(--phone-sheet);
     border-radius: var(--phone-radius);
     color: white;
+}
+
+/* the leave button needs the rest of the room on a phone. the names are still there for screen readers */
+@media (max-width: 500px) {
+    #host-buttons.in-lobby button > span:last-child {
+        position: absolute;
+        height: 1px;
+        width: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+
+    #host-buttons.in-lobby .chakra-button__icon {
+        margin: 0;
+    }
 }
 
 #host-buttons:not(.in-lobby) button:not(:focus-visible) {

@@ -3,6 +3,9 @@
 
 ## _Unreleased_
 
+### The lobby
+- The leave button is in the top left corner now, instead of right under the start button
+
 ## _Version 2.0.9_
 
 ### The host

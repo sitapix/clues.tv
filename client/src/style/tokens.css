@@ -16,7 +16,6 @@
     /* these could be a color-mix(), but older browsers would make the button see-through instead */
     --yellow-hover: oklch(89.8% 0.159 94.5);
     --danger-hover: oklch(56.1% 0.207 27.2);
-    --tint-hover: oklch(10.6% 0.074 264.1 / 85%);
     /* the buzzers are open */
     --live: oklch(55.7% 0.211 27.6);
     --live-deep: oklch(40.6% 0.155 27.7);

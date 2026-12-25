@@ -1,5 +1,5 @@
 import { CloseIcon } from "@chakra-ui/icons";
-import { Box, Button, Center, Flex, Heading, IconButton, Text } from "@chakra-ui/react";
+import { Box, Button, Center, Flex, Heading, IconButton, Popover, PopoverContent, PopoverTrigger, Text } from "@chakra-ui/react";
 import {
     BotLevel,
     getEnumName,
@@ -14,7 +14,8 @@ import {
     TriviaGameSettingsPreset
 } from "clues-shared";
 import { QRCodeSVG } from "qrcode.react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { GoArrowLeft } from "react-icons/go";
 
 import { ChoiceButton, ClueYearSlider } from "./HostControls";
 import Signature from "../common/Signature";
@@ -125,6 +126,7 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
     }, []);
 
     const joinOrigin = useJoinOrigin();
+    const stayButtonRef = useRef<HTMLButtonElement>(null);
 
     const emitStartGame = () => {
         setIsStarting(true);
@@ -162,168 +164,178 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
     );
 
     return (
-        <Box id={"host-lobby"} className={"host-panel"}>
-            <Box id={"lobby-header"}>
-                <Heading className={"logo-text"} fontSize={"4.5em"}>
-                    Clues!
-                </Heading>
-                <Text className={"title-text"} fontSize={"1.4em"}>
-                    A free couch co-op trivia game
-                </Text>
-            </Box>
-
-            <Box id={"lobby-columns"}>
-                {/* how to join */}
-                <Box id={"join-box"} className={"lobby-box"}>
-                    <Heading className={"title-text"} fontSize={"1.75em"}>
-                        Join on your phone
-                    </Heading>
-                    <Text className={"muted-text"}>Everyone plays on their own phone</Text>
-
-                    <Box id={"qr-code-box"}>
-                        <QRCodeSVG value={`${joinOrigin}/?join=${context.sessionName}`} marginSize={1} title={"Scan to join this game"} />
-                    </Box>
-
-                    <Text className={"muted-text"}>Scan with your camera, or go to</Text>
-                    <Text fontSize={"1.25em"} fontWeight={"bold"}>
-                        {joinOrigin.replace(/^https?:\/\//, "")}
-                    </Text>
-                    <Text className={"muted-text"} marginTop={"0.75em"}>
-                        and enter
-                    </Text>
-                    <Text id={"lobby-game-code"}>{context.sessionName}</Text>
-                </Box>
-
-                {/* who's here. this is what everyone is looking at while they wait */}
-                <Box id={"joined-players-box"} className={"lobby-box"}>
-                    <Flex id={"joined-players-header"}>
-                        <Box textAlign={"left"}>
-                            <Heading className={"title-text"} fontSize={"2.25em"}>
-                                {numPlayers ? `Players (${numPlayers})` : "Players"}
-                            </Heading>
-                            {numPeople > 0 && <Text className={"muted-text"}>Tap your buzzer to light up your name</Text>}
-                        </Box>
-
-                        {!context.isSpectator && (
-                            <Flex id={"add-bot-box"} className={"choices"}>
-                                <Text className={"setting-name"}>{numBots < MAX_BOTS ? "Add a bot" : "No more bots"}</Text>
-                                {BOT_LEVELS.map(({ level, name, description }) => (
-                                    <ChoiceButton
-                                        key={level}
-                                        title={description}
-                                        isDisabled={numBots >= MAX_BOTS}
-                                        onClick={() => socket.emit(HostSocket.AddBot, level)}
-                                    >
-                                        {name}
-                                    </ChoiceButton>
-                                ))}
-                            </Flex>
-                        )}
-                    </Flex>
-
-                    <Box id={"joined-players-list-box"} className={getListClassName(sortedSessionPlayers.length)}>
-                        {sortedSessionPlayers.length ? (
-                            sortedSessionPlayers.map(([playerID, player]) =>
-                                JoinedPlayerBox(
-                                    player,
-                                    numPracticeBuzzes[playerID],
-                                    context.isSpectator ? undefined : () => socket.emit(HostSocket.RemovePlayer, playerID)
-                                )
-                            )
-                        ) : (
-                            <Center id={"no-players"}>
-                                <Text>
-                                    <b>Nobody's here yet</b>
-                                    <br />
-                                    Players will show up as they join
-                                </Text>
-                            </Center>
-                        )}
-                    </Box>
-
-                    {/* what we're playing */}
-                    <Box id={"game-box"}>
-                        {context.isUsingTestClues && (
-                            <Text id={"test-clues-notice"} role={"status"}>
-                                <b>These aren't real clues.</b> This server isn't connected to a clue database, so it's only good for testing
-                            </Text>
-                        )}
-
-                        <Flex id={"game-choices"}>
-                            <Flex className={"choices"} role={"group"} aria-label={"Game"}>
-                                {GAME_PRESETS.map(({ preset, name, description }) =>
-                                    ModeButton(name, description, gameSettingsPreset === preset, () => selectGameSettingsPreset(preset))
-                                )}
-                                {ModeButton(
-                                    "Custom",
-                                    isCustomGame && !context.isSpectator ? "Change settings" : "Your own rules",
-                                    isCustomGame,
-                                    openCustomGameMenu
-                                )}
-                            </Flex>
-
-                            {isCustomGame ? (
-                                context.customGameSettings && <CustomGameSummary gameSettings={context.customGameSettings} />
-                            ) : (
-                                <ClueYearSlider
-                                    minClueYear={minClueYear}
-                                    maxClueYear={maxClueYear}
-                                    isDisabled={context.isSpectator}
-                                    onChangeEnd={selectClueYearRange}
-                                />
-                            )}
-                        </Flex>
-
-                        <Box aria-live={"polite"}>
-                            {!isCustomGame && gamePreviewCategoryNames?.length === 0 && (
-                                <Flex id={"no-clues-notice"}>
-                                    <Text>Couldn't find enough clues. Try again, or use a wider range of years</Text>
-                                    {!context.isSpectator && (
-                                        <Button onClick={retryGamePreview} className={"secondary-button"} size={"sm"} flexShrink={0}>
-                                            Try again
-                                        </Button>
-                                    )}
-                                </Flex>
-                            )}
-                        </Box>
-                    </Box>
-
-                    {context.isSpectator ? (
-                        <Text>You're watching this game. It'll start when the host is ready</Text>
-                    ) : (
-                        <Flex id={"start-buttons"}>
-                            <Button
-                                onClick={emitStartGame}
-                                isDisabled={!numPeople}
-                                isLoading={isStarting}
-                                loadingText={"Starting"}
-                                className={"primary-button"}
-                                size={"lg"}
-                            >
-                                {numPeople ? "Start game" : numBots ? "Join on your phone to play" : "Waiting for players"}
+        <>
+            {/* across from the menu. it's as far away from the start button as possible */}
+            <Box id={"lobby-leave"}>
+                <Popover
+                    isOpen={isConfirmingLeave}
+                    onOpen={leave}
+                    onClose={() => setIsConfirmingLeave(false)}
+                    initialFocusRef={stayButtonRef}
+                    placement={"bottom-start"}
+                >
+                    <PopoverTrigger>
+                        <Button leftIcon={<GoArrowLeft size={"1.2em"} />}>{context.isSpectator ? "Stop watching" : "Leave"}</Button>
+                    </PopoverTrigger>
+                    <PopoverContent className={"host-panel"} aria-label={"Leave this game?"}>
+                        <Text marginBottom={"0.75em"}>End this game for everyone who joined?</Text>
+                        <Flex gap={"0.5em"}>
+                            <Button ref={stayButtonRef} onClick={() => setIsConfirmingLeave(false)} className={"secondary-button"} flex={1}>
+                                Stay
+                            </Button>
+                            <Button onClick={() => emitLeaveSession(false)} className={"danger-button"} flex={1}>
+                                Leave
                             </Button>
                         </Flex>
-                    )}
-                </Box>
+                    </PopoverContent>
+                </Popover>
             </Box>
 
-            <Flex id={"lobby-footer"}>
-                {isConfirmingLeave ? (
-                    <>
-                        <Text>End this game for everyone who joined?</Text>
-                        <Button onClick={() => setIsConfirmingLeave(false)} size={"sm"} className={"footer-button"}>
-                            Stay
-                        </Button>
-                        <Button onClick={() => emitLeaveSession(false)} size={"sm"} className={"danger-button"}>
-                            Leave
-                        </Button>
-                    </>
-                ) : (
-                    <Button onClick={leave} size={"sm"} className={"footer-button"}>
-                        {context.isSpectator ? "Stop watching" : "Leave this game"}
-                    </Button>
-                )}
-            </Flex>
-        </Box>
+            <Box id={"host-lobby"} className={"host-panel"}>
+                <Box id={"lobby-header"}>
+                    <Heading className={"logo-text"} fontSize={"4.5em"}>
+                        Clues!
+                    </Heading>
+                    <Text className={"title-text"} fontSize={"1.4em"}>
+                        A free couch co-op trivia game
+                    </Text>
+                </Box>
+
+                <Box id={"lobby-columns"}>
+                    {/* how to join */}
+                    <Box id={"join-box"} className={"lobby-box"}>
+                        <Heading className={"title-text"} fontSize={"1.75em"}>
+                            Join on your phone
+                        </Heading>
+                        <Text className={"muted-text"}>Everyone plays on their own phone</Text>
+
+                        <Box id={"qr-code-box"}>
+                            <QRCodeSVG value={`${joinOrigin}/?join=${context.sessionName}`} marginSize={1} title={"Scan to join this game"} />
+                        </Box>
+
+                        <Text className={"muted-text"}>Scan with your camera, or go to</Text>
+                        <Text fontSize={"1.25em"} fontWeight={"bold"}>
+                            {joinOrigin.replace(/^https?:\/\//, "")}
+                        </Text>
+                        <Text className={"muted-text"} marginTop={"0.75em"}>
+                            and enter
+                        </Text>
+                        <Text id={"lobby-game-code"}>{context.sessionName}</Text>
+                    </Box>
+
+                    {/* who's here. this is what everyone is looking at while they wait */}
+                    <Box id={"joined-players-box"} className={"lobby-box"}>
+                        <Flex id={"joined-players-header"}>
+                            <Box textAlign={"left"}>
+                                <Heading className={"title-text"} fontSize={"2.25em"}>
+                                    {numPlayers ? `Players (${numPlayers})` : "Players"}
+                                </Heading>
+                                {numPeople > 0 && <Text className={"muted-text"}>Tap your buzzer to light up your name</Text>}
+                            </Box>
+
+                            {!context.isSpectator && (
+                                <Flex id={"add-bot-box"} className={"choices"}>
+                                    <Text className={"setting-name"}>{numBots < MAX_BOTS ? "Add a bot" : "No more bots"}</Text>
+                                    {BOT_LEVELS.map(({ level, name, description }) => (
+                                        <ChoiceButton
+                                            key={level}
+                                            title={description}
+                                            isDisabled={numBots >= MAX_BOTS}
+                                            onClick={() => socket.emit(HostSocket.AddBot, level)}
+                                        >
+                                            {name}
+                                        </ChoiceButton>
+                                    ))}
+                                </Flex>
+                            )}
+                        </Flex>
+
+                        <Box id={"joined-players-list-box"} className={getListClassName(sortedSessionPlayers.length)}>
+                            {sortedSessionPlayers.length ? (
+                                sortedSessionPlayers.map(([playerID, player]) =>
+                                    JoinedPlayerBox(
+                                        player,
+                                        numPracticeBuzzes[playerID],
+                                        context.isSpectator ? undefined : () => socket.emit(HostSocket.RemovePlayer, playerID)
+                                    )
+                                )
+                            ) : (
+                                <Center id={"no-players"}>
+                                    <Text>
+                                        <b>Nobody's here yet</b>
+                                        <br />
+                                        Players will show up as they join
+                                    </Text>
+                                </Center>
+                            )}
+                        </Box>
+
+                        {/* what we're playing */}
+                        <Box id={"game-box"}>
+                            {context.isUsingTestClues && (
+                                <Text id={"test-clues-notice"} role={"status"}>
+                                    <b>These aren't real clues.</b> This server isn't connected to a clue database, so it's only good for testing
+                                </Text>
+                            )}
+
+                            <Flex id={"game-choices"}>
+                                <Flex className={"choices"} role={"group"} aria-label={"Game"}>
+                                    {GAME_PRESETS.map(({ preset, name, description }) =>
+                                        ModeButton(name, description, gameSettingsPreset === preset, () => selectGameSettingsPreset(preset))
+                                    )}
+                                    {ModeButton(
+                                        "Custom",
+                                        isCustomGame && !context.isSpectator ? "Change settings" : "Your own rules",
+                                        isCustomGame,
+                                        openCustomGameMenu
+                                    )}
+                                </Flex>
+
+                                {isCustomGame ? (
+                                    context.customGameSettings && <CustomGameSummary gameSettings={context.customGameSettings} />
+                                ) : (
+                                    <ClueYearSlider
+                                        minClueYear={minClueYear}
+                                        maxClueYear={maxClueYear}
+                                        isDisabled={context.isSpectator}
+                                        onChangeEnd={selectClueYearRange}
+                                    />
+                                )}
+                            </Flex>
+
+                            <Box aria-live={"polite"}>
+                                {!isCustomGame && gamePreviewCategoryNames?.length === 0 && (
+                                    <Flex id={"no-clues-notice"}>
+                                        <Text>Couldn't find enough clues. Try again, or use a wider range of years</Text>
+                                        {!context.isSpectator && (
+                                            <Button onClick={retryGamePreview} className={"secondary-button"} size={"sm"} flexShrink={0}>
+                                                Try again
+                                            </Button>
+                                        )}
+                                    </Flex>
+                                )}
+                            </Box>
+                        </Box>
+
+                        {context.isSpectator ? (
+                            <Text>You're watching this game. It'll start when the host is ready</Text>
+                        ) : (
+                            <Flex id={"start-buttons"}>
+                                <Button
+                                    onClick={emitStartGame}
+                                    isDisabled={!numPeople}
+                                    isLoading={isStarting}
+                                    loadingText={"Starting"}
+                                    className={"primary-button"}
+                                    size={"lg"}
+                                >
+                                    {numPeople ? "Start game" : numBots ? "Join on your phone to play" : "Waiting for players"}
+                                </Button>
+                            </Flex>
+                        )}
+                    </Box>
+                </Box>
+            </Box>
+        </>
     );
 }

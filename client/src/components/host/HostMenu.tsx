@@ -74,7 +74,7 @@ export default function HostMenu({ section, setSection }: HostMenuProps) {
             <Flex id={"host-buttons"} className={isLobby ? "in-lobby" : ""} zIndex={context.debugMode && section === undefined ? Layer.Fixed : Layer.Middle}>
                 {isLobby && canUseFullscreen && !isFullscreen && (
                     <Button onClick={toggleFullscreen} leftIcon={<GoScreenFull size={"1.2em"} />}>
-                        Fullscreen
+                        <span>Fullscreen</span>
                     </Button>
                 )}
 
@@ -82,7 +82,7 @@ export default function HostMenu({ section, setSection }: HostMenuProps) {
                     onClick={() => setSection(isInGame ? HostMenuSection.Players : context.isAtHome ? HostMenuSection.Display : HostMenuSection.Sound)}
                     leftIcon={<GoGear size={"1.2em"} />}
                 >
-                    Menu
+                    <span>Menu</span>
                 </Button>
             </Flex>
 
