@@ -11,6 +11,7 @@ import {
     PlayerResponseType,
     PlayerSocket,
     ServerSocket,
+    SessionAnnouncement,
     SessionState,
     type SoloSetup,
     TriviaClueBonus,
@@ -214,5 +215,56 @@ describe("solo", () => {
         handleHostEvent(socket, HostSocket.LeaveSession, () => {});
         assert.equal(getGame(soloName), undefined);
         assert.equal(getSocketGame(socket), undefined);
+    });
+
+    const settle = async () => {
+        for (let i = 0; i < 5; i++) {
+            await new Promise(resolve => setTimeout(resolve, 5));
+        }
+    };
+
+    test("one tap skips all of the category names", async () => {
+        const socket = connect("phone");
+        await startSolo(socket);
+        const { session } = getSocketGame(socket)!;
+
+        handleHostEvent(socket, HostSocket.SkipAhead, session.state, null);
+        await settle();
+        assert.equal(session.state, SessionState.PromptClueSelection);
+
+        // there's nothing to skip while someone's picking
+        handleHostEvent(socket, HostSocket.SkipAhead, session.state, null);
+        await settle();
+        assert.equal(session.state, SessionState.PromptClueSelection);
+    });
+
+    test("a tap can't skip something that wasn't on screen yet", async () => {
+        const socket = connect("phone");
+        await startSolo(socket);
+        const { session } = getSocketGame(socket)!;
+
+        for (const [state, announcement] of [[SessionState.ReadingClueDecision, null], [session.state, SessionAnnouncement.StartRound], []]) {
+            handleHostEvent(socket, HostSocket.SkipAhead, state, announcement);
+        }
+
+        await settle();
+        assert.equal(session.state, SessionState.ReadingCategoryNames);
+    });
+
+    test("nothing gets skipped while the game is paused, or if anyone else is playing", async () => {
+        const socket = connect("phone");
+        await startSolo(socket);
+        const { session } = getSocketGame(socket)!;
+
+        handleHostEvent(socket, HostSocket.UpdatePaused, true);
+        handleHostEvent(socket, HostSocket.SkipAhead, session.state, null);
+        handleHostEvent(socket, HostSocket.UpdatePaused, false);
+        await settle();
+        assert.equal(session.state, SessionState.ReadingCategoryNames);
+
+        session.isSolo = false;
+        handleHostEvent(socket, HostSocket.SkipAhead, session.state, null);
+        await settle();
+        assert.equal(session.state, SessionState.ReadingCategoryNames);
     });
 });

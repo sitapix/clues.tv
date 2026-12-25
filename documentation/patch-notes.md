@@ -3,6 +3,11 @@
 
 ## _Unreleased_
 
+## _Version 2.0.8_
+
+### Playing solo
+- Tap the fast forward button in the bottom right corner to skip the category names, the start of a round, or the result of a clue
+
 ## _Version 2.0.7_
 
 ### On your phone

@@ -30,6 +30,13 @@ import { formatDebugLog } from "../misc/log.js";
 // gives the board time to fill up before the first category is read. the first round doesn't need this, because we welcome everyone to the game first
 const BOARD_FILL_VOICE_DELAY_MS = 1500;
 
+// there's nothing to do during any of these but wait. a clue isn't one of them, because the bots need to hear it too
+const SKIPPABLE_TIMER_TYPES: SessionTimeoutType[] = [
+    SessionTimeoutType.Announcement,
+    SessionTimeoutType.ReadingCategoryName,
+    SessionTimeoutType.ReadingClueDecision
+];
+
 const MAX_CLUE_SELECTION_NUDGES = 2;
 
 // everyone loses their connection when the server restarts. it only takes a moment to get it back, but someone might've left in the meantime
@@ -790,6 +797,32 @@ export class GameFlow {
             // pretend that we're already on the last one
             this.session.readingCategoryIndex = currentRound.settings.numCategories - 1;
             this.stage.restartTimer(SessionTimeoutType.ReadingCategoryName, 0);
+        }
+    }
+
+    // nobody else is waiting in a solo game, so they don't have to sit through anything they've already read. it only works if they're still looking at
+    // the same thing, otherwise a double tap would skip whatever comes next too
+    skipAhead(sessionState: unknown, announcement: unknown) {
+        const { session, stage } = this;
+
+        if (!session.isSolo || session.isPaused || sessionState !== session.state || announcement !== session.currentAnnouncement) {
+            return;
+        }
+
+        const type = SKIPPABLE_TIMER_TYPES.find(type => stage.isTimerRunning(type));
+        if (type === undefined) {
+            return;
+        }
+
+        // this might not have started yet, and it'd be about something that's already over
+        session.setCurrentVoiceLine("");
+        session.currentVoiceLineFinished = true;
+
+        // they're all on the board anyway
+        if (type === SessionTimeoutType.ReadingCategoryName) {
+            this.skipCategoryNames();
+        } else {
+            stage.finishTimer(type);
         }
     }
 
