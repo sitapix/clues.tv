@@ -2,6 +2,7 @@ import { Input, type InputProps } from "@chakra-ui/react";
 import { parseSessionName } from "clues-shared";
 import { type RefObject, useRef } from "react";
 
+import { NO_AUTOFILL } from "../../misc/no-autofill";
 import { useFocusOnMount } from "../../misc/still-page";
 
 interface SessionNameInputProps extends Omit<InputProps, "value" | "onChange"> {
@@ -18,6 +19,7 @@ export default function SessionNameInput({ value, onChange, inputRef, autoFocus 
 
     return (
         <Input
+            {...NO_AUTOFILL}
             {...props}
             ref={ref}
             value={value}
@@ -25,7 +27,6 @@ export default function SessionNameInput({ value, onChange, inputRef, autoFocus 
             onFocus={e => e.target.select()}
             onChange={e => onChange(parseSessionName(e.target.value))}
             autoCapitalize={"characters"}
-            autoComplete={"off"}
             autoCorrect={"off"}
             spellCheck={false}
         />

@@ -14,6 +14,7 @@ import {
 } from "@chakra-ui/react";
 import { TriviaGameSettings } from "clues-shared";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { NO_AUTOFILL } from "../../misc/no-autofill";
 
 const SLIDER_KEYS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End"]);
 
@@ -171,6 +172,7 @@ export function SettingStepper({ label, description, value, min, max, step = 1, 
                     −
                 </button>
                 <Input
+                    {...NO_AUTOFILL}
                     aria-label={label}
                     inputMode={"numeric"}
                     value={draft ?? value}

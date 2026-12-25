@@ -14,6 +14,7 @@ import { useState } from "react";
 
 import Signature from "../common/Signature";
 import { formatDollarValueString, formatPlayerName } from "../../misc/client-utils";
+import { NO_AUTOFILL } from "../../misc/no-autofill";
 import { socket } from "../../misc/socket";
 import { useSession } from "../../session/session-context";
 
@@ -78,6 +79,7 @@ function ScoreFixer({ playerID, player }: { playerID: SocketID; player: Player }
                     Take away
                 </Button>
                 <Input
+                    {...NO_AUTOFILL}
                     value={amountText}
                     onChange={e => setAmountText(e.target.value.replace(/\D/g, ""))}
                     aria-label={"Dollars"}
