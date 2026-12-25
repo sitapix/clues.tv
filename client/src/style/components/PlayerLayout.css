@@ -148,8 +148,8 @@
     border: 2px solid transparent;
     border-radius: var(--phone-radius);
     height: 2.4em;
-    /* iphones zoom in on anything smaller than 16px */
-    font-size: max(16px, 1.25em);
+    /* iphones zoom in on anything smaller than this (see still-page.ts) */
+    font-size: max(var(--min-field-font-size, 16px), 1.25em);
     /* never center a text box. the cursor would start out in the middle of the placeholder */
     text-align: start;
 }
@@ -179,7 +179,7 @@
     min-width: 0;
     height: 3rem;
     padding: 0 0.75em;
-    font-size: max(16px, 1.15em);
+    font-size: max(var(--min-field-font-size, 16px), 1.15em);
 }
 
 .player-screen .response-row .primary-button {
@@ -713,7 +713,7 @@
     background-color: var(--phone-surface);
     border: 2px solid transparent;
     border-radius: var(--phone-radius);
-    font-size: max(16px, 1em);
+    font-size: max(var(--min-field-font-size, 16px), 1em);
 }
 
 .player-sheet textarea:focus-visible {

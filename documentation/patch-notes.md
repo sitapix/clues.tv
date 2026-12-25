@@ -3,6 +3,11 @@
 
 ## _Unreleased_
 
+### On your phone
+- Going from one text box to another doesn't make everything smaller for a moment
+- Tapping twice doesn't zoom in
+- If you've made the page smaller or larger in Safari, typing doesn't zoom in, and everything still fits above the keyboard
+
 ## _Version 2.0.2_
 
 ### On your phone
