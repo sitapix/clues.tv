@@ -1,5 +1,5 @@
 import { Box, Button, Flex, FormControl, FormErrorMessage, FormLabel, Heading, Input, Stack, Text } from "@chakra-ui/react";
-import { clampVoiceSpeed, HostSocket, PlayerSocket, SESSION_NAME_LENGTH } from "clues-shared";
+import { clampVoiceSpeed, HostSocket, isSessionNameComplete, PlayerSocket, SESSION_NAME_LENGTH } from "clues-shared";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { isMobile } from "react-device-detect";
 
@@ -59,7 +59,10 @@ export default function PlayerLobby() {
 
     useFocusOnMount(playerNameRef, !showSessionName && !playerName);
 
-    const canSubmit = (isCreating || !!sessionName.trim()) && !!playerName.trim();
+    const canSubmit = (isCreating || isSessionNameComplete(sessionName)) && !!playerName.trim();
+
+    // anyone who scanned a QR code already knows what they're here for
+    const showChoices = !joinCode && !isCreating;
 
     useEffect(() => {
         if (!isQAPlayer || !qaSessionName || !qaPlayerName || didQAAutoJoinRef.current || localStorage[LocalStorageKey.SessionName]) {
@@ -73,7 +76,7 @@ export default function PlayerLobby() {
 
     // it's easier to fix a typo now than after typing in a name too
     useEffect(() => {
-        if (!showSessionName || isCreating || sessionName.length !== SESSION_NAME_LENGTH) {
+        if (!showSessionName || isCreating || !isSessionNameComplete(sessionName)) {
             return;
         }
 
@@ -200,7 +203,7 @@ export default function PlayerLobby() {
     };
 
     return (
-        <Box>
+        <Box className={showChoices ? "join-screen" : ""}>
             {isCreating ? (
                 <PlayerBackButton label={"Back"} isDisabled={isLoading} onClick={goBack} />
             ) : (
@@ -210,7 +213,7 @@ export default function PlayerLobby() {
             <Heading fontSize={"var(--text-huge)"} className={"logo-text"}>
                 Clues!
             </Heading>
-            <Text>
+            <Text className={"join-hint"}>
                 {isCreating ? (
                     "Everyone plays on their own phone. You'll get a code to share"
                 ) : showSessionName ? (
@@ -273,10 +276,10 @@ export default function PlayerLobby() {
                 </Stack>
             </form>
 
-            {/* anyone who scanned a QR code already knows what they're here for */}
-            {!joinCode && !isCreating && (
-                <>
-                    <Text className={"or-line"}>or</Text>
+            {showChoices && <Text className={"or-line"}>or</Text>}
+
+            {showChoices && (
+                <Box>
                     <Button onClick={() => updateIsCreating(true)} className={"secondary-button"} width={"100%"}>
                         Start a game with friends
                     </Button>
@@ -284,14 +287,12 @@ export default function PlayerLobby() {
                     <Button onClick={() => setSettingUpSolo(true)} className={"secondary-button"} width={"100%"}>
                         Play solo
                     </Button>
-                </>
-            )}
-
-            {/* the same goes for this */}
-            {isMobile && !joinCode && !isCreating && (
-                <Text className={"muted-text"} marginTop={"var(--space-apart)"} fontSize={"var(--text-small)"}>
-                    Have a TV? Open <b>{window.location.host}</b> on it to play on the big screen
-                </Text>
+                    {isMobile && (
+                        <Text className={"muted-text join-tv-hint"}>
+                            Have a TV? Open <b>{window.location.host}</b> on it to play on the big screen
+                        </Text>
+                    )}
+                </Box>
             )}
         </Box>
     );

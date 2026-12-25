@@ -143,7 +143,7 @@ export default function PhoneLobby({ onEditSignature }: PhoneLobbyProps) {
                 {!isPhoneHost && <Text role={"status"}>You're in! Waiting for the host to start</Text>}
 
                 {/* next to each other, because the host's phone barely has room for everything else */}
-                <Flex className={"phone-lobby-actions"}>
+                <Flex className={"phone-lobby-actions stays-on-screen"}>
                     <SignatureButton onClick={onEditSignature} size={"short"} />
 
                     {isPhoneHost && (

@@ -5,6 +5,7 @@ import { test } from "node:test";
 
 import {
     isSessionNameAllowed,
+    isSessionNameComplete,
     parseSessionName,
     getEnumName,
     getPresetGameSettings,
@@ -316,6 +317,12 @@ test("a game code is whatever's left of what someone typed", () => {
     assert.equal(parseSessionName("ko"), "K");
     assert.equal(parseSessionName("kq0"), "K");
     assert.equal(parseSessionName("kcwnb"), "KCWN");
+
+    assert.ok(isSessionNameComplete("kcwn"));
+
+    for (const text of ["", "kcw", "kcwo", "    "]) {
+        assert.ok(!isSessionNameComplete(text), text);
+    }
 });
 
 test("player names", () => {

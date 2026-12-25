@@ -57,6 +57,35 @@
     border-block-start: 1px solid var(--phone-outline);
 }
 
+.join-tv-hint {
+    margin-block-start: var(--space-apart);
+    font-size: var(--text-small);
+}
+
+/* a short phone would rather have words it can read than a big logo. this goes by the whole phone, because some browsers get shorter when the
+keyboard opens, and nothing should move because of that */
+@media (orientation: portrait) and (max-device-height: 700px) {
+    .player-screen .join-screen .logo-text {
+        font-size: var(--text-message);
+    }
+}
+
+/* the box says that it's for a code, and nobody needs a TV to play */
+@media (orientation: portrait) and (max-device-height: 600px) {
+    .join-screen :is(.join-hint, .join-tv-hint) {
+        display: none;
+    }
+
+    .join-screen .or-line {
+        margin-block: var(--space-inside);
+    }
+
+    /* the same goes for what the category is, once the keyboard is open */
+    .cramped .player-clue-label {
+        display: none;
+    }
+}
+
 .player-screen .error-text {
     color: var(--phone-incorrect);
 }
@@ -103,6 +132,30 @@
     display: flex;
     flex-direction: column;
     min-height: 100%;
+}
+
+/* there's too much to fit, even at its smallest. nobody should have to go looking for the button, so everything else goes behind it */
+.fit-screen[data-scrolls] .stays-on-screen {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 1;
+    padding-block-start: var(--space-edge);
+    background: linear-gradient(transparent, var(--page-background) var(--space-edge));
+}
+
+/* the edge of the screen is under it, and nothing should peek out from there */
+.fit-screen[data-scrolls] :is(.stays-on-screen, .message-space) {
+    box-shadow: 0 var(--screen-bottom) var(--page-background);
+}
+
+/* anyone using a keyboard needs to see what they're on, and not only what's in front of it */
+.fit-screen[data-scrolls] :is(button, input, [role="slider"]) {
+    scroll-margin-block-end: calc(var(--control-height) + 2 * var(--space-apart));
+}
+
+/* the box has round corners, and the scores shouldn't be in them */
+.fit-screen[data-scrolls] .message-space {
+    background: linear-gradient(transparent, var(--page-background) var(--radius-box));
 }
 
 .player-component {
@@ -225,6 +278,12 @@
 
 .response-row {
     gap: var(--space-together);
+}
+
+/* the box to type in gives up its space first. the words on a button need room on both sides */
+.player-screen .response-row .primary-button {
+    flex-shrink: 0;
+    padding-inline: var(--space-between);
 }
 
 .response-options {
@@ -1089,6 +1148,45 @@ goes on the right. older browsers keep everything in one column */
             max-width: var(--wide-column-width);
         }
 
+        /* joining is on the left, and everything else is on the right. a phone that's held upright could also be this short once the keyboard
+        opens, but it's never this wide */
+        @media (min-width: 560px) {
+            .player-screen > .fit-screen:has(.join-screen) {
+                max-width: var(--wide-column-width);
+            }
+
+            .join-screen {
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+                align-items: center;
+                column-gap: var(--space-apart);
+            }
+
+            .join-screen > .logo-text {
+                grid-column: 1 / -1;
+            }
+
+            .player-screen .join-screen .logo-text {
+                font-size: var(--text-message);
+            }
+
+            .join-hint {
+                display: none;
+            }
+
+            .join-screen > .or-line {
+                flex-direction: column;
+                align-self: stretch;
+                margin-block: var(--space-edge) 0;
+            }
+
+            .join-screen > .or-line::before,
+            .join-screen > .or-line::after {
+                border-block-start: 0;
+                border-inline-start: 1px solid var(--phone-outline);
+            }
+        }
+
         .player-sheet .fit-screen:has(.signature-editor),
         .player-sheet:has(.signature-editor) .player-sheet-header {
             max-width: var(--wide-column-width);
@@ -1118,6 +1216,29 @@ goes on the right. older browsers keep everything in one column */
         .buzzer-screen > .buzzer-space {
             align-self: stretch;
             height: auto;
+        }
+
+        /* next to a long scoreboard, it's as tall as the screen instead */
+        .fit-screen[data-scrolls] .buzzer-screen > .message-space {
+            inset-block: 0 auto;
+            max-height: var(--screen-height);
+            background: none;
+        }
+
+        .player-screen :is(.phone-lobby, .solo-setup) > :is(.phone-lobby-column, .solo-setup-column) {
+            display: flex;
+        }
+
+        /* who's playing is on the left, and which game it is is on the right */
+        .player-screen > .fit-screen:has(.solo-setup) {
+            max-width: var(--wide-column-width);
+        }
+
+        .player-screen .solo-setup {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            align-items: start;
+            column-gap: var(--space-apart);
         }
 
         .player-screen .buzzer-screen {

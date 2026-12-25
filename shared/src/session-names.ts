@@ -24,3 +24,8 @@ export function parseSessionName(text: string) {
         .join("")
         .toUpperCase();
 }
+
+// there's no point in looking for a game until the whole code is there
+export function isSessionNameComplete(text: string) {
+    return parseSessionName(text).length === SESSION_NAME_LENGTH;
+}

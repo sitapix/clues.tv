@@ -12,6 +12,8 @@
     /* a signature, with the same space on every side of it */
     --row-height: calc(var(--signature-small) + 2 * var(--space-inside));
     gap: var(--space-together);
+    /* they only pass over each other, and never over the box at the bottom */
+    isolation: isolate;
 }
 
 /* rows pass over each other when players trade places, so they can't be see-through */

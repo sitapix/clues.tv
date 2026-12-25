@@ -18,6 +18,9 @@
 ### On your phone
 - Everything stays in the same place for the whole game: the clue at the top, everyone's scores under it, and a big box at the bottom that tells you what's going on. That box is also your buzzer, so there's only one place to look
 - On the first screen, it's clearer that joining a game, starting one with friends and playing solo are three different choices
+- The join button doesn't light up until you've typed the whole code, on your phone and on the TV. A link with only part of a code in it asks you for the code
+- On a small phone, no text is too tiny to read, and the button for whatever's next is always on screen. With a lot of players, their scores don't cover up "You won!" and "Play again" anymore
+- Joining a game and setting up a solo game fit on a phone that's held sideways
 - The practice buzzer in the lobby is right where the real one will be
 - The clue is a lot larger
 - The big box shows one thing at a time, in large text: what someone's answering, or how much they won or lost. Their signature is next to it, so you can tell who it is right away

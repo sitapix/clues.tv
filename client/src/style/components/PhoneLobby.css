@@ -1,3 +1,9 @@
+/* a phone that's held sideways has two columns (see PlayerLayout.css). in one column, the start button needs to stay on screen for all of it, and
+not only for its own half */
+:is(.phone-lobby, .solo-setup) > :is(.phone-lobby-column, .solo-setup-column) {
+    display: contents;
+}
+
 .phone-lobby {
     flex: 1;
     flex-direction: column;
@@ -8,6 +14,18 @@
     flex-direction: column;
     gap: var(--space-apart);
     min-width: 0;
+}
+
+.solo-setup,
+.solo-setup-column {
+    flex-direction: column;
+    gap: var(--space-apart);
+    min-width: 0;
+    text-align: start;
+}
+
+.solo-setup {
+    margin-block-start: var(--space-apart);
 }
 
 .phone-lobby-code {

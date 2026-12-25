@@ -1,4 +1,4 @@
-import { Box, Button, Flex, FormControl, Heading, Input, Stack, Text } from "@chakra-ui/react";
+import { Box, Button, Flex, FormControl, Heading, Input, Text } from "@chakra-ui/react";
 import {
     BotLevel,
     clampVoiceSpeed,
@@ -28,6 +28,8 @@ import { LocalStorageKey } from "../../misc/ui-constants";
 import { useSession } from "../../session/session-context";
 import { sendSavedSignature, setSettingUpSolo } from "../../session/session-store";
 import { ChoiceButton, ClueYearSlider } from "../host/HostControls";
+
+import "../../style/components/PhoneLobby.css";
 
 const START_TIMEOUT_MS = 30000;
 
@@ -147,96 +149,109 @@ export default function SoloSetup({ onEditSignature }: SoloSetupProps) {
             </Heading>
 
             <form onSubmit={emitStartSolo}>
-                <Stack direction={"column"} gap={"var(--space-apart)"} marginTop={"var(--space-apart)"} textAlign={"left"}>
-                    <Flex alignItems={"flex-end"} gap={"var(--space-together)"}>
-                        <FormControl flex={1}>
-                            <PlayerNameLabel playerName={playerName} />
-                            <Input
-                                ref={playerNameRef}
-                                value={playerName}
-                                onChange={e => setPlayerName(e.target.value)}
-                                placeholder={"Enter your name"}
-                                maxLength={MAX_PLAYER_NAME_LENGTH}
-                                autoCapitalize={"words"}
-                                {...NO_AUTOFILL}
-                                autoCorrect={"off"}
-                                spellCheck={false}
-                                enterKeyHint={"done"}
-                            />
-                        </FormControl>
-                        <SignatureButton onClick={onEditSignature} playerName={playerName} size={"tile"} />
-                    </Flex>
-
-                    <Box role={"group"} aria-label={"Number of bots"}>
-                        <Text className={"setting-name"} marginBottom={"var(--space-together)"}>
-                            Bots to play against
-                        </Text>
-                        <Flex className={"choices"}>
-                            {Array.from({ length: MAX_BOTS + 1 }, (_, numBots) => (
-                                <ChoiceButton
-                                    // biome-ignore lint/suspicious/noArrayIndexKey: the index is the number of bots
-                                    key={numBots}
-                                    isSelected={setup.numBots === numBots}
-                                    onClick={() => update({ numBots })}
-                                >
-                                    {numBots || "None"}
-                                </ChoiceButton>
-                            ))}
+                <Flex className={"solo-setup"}>
+                    <Flex className={"solo-setup-column"}>
+                        <Flex alignItems={"flex-end"} gap={"var(--space-together)"}>
+                            <FormControl flex={1}>
+                                <PlayerNameLabel playerName={playerName} />
+                                <Input
+                                    ref={playerNameRef}
+                                    value={playerName}
+                                    onChange={e => setPlayerName(e.target.value)}
+                                    placeholder={"Enter your name"}
+                                    maxLength={MAX_PLAYER_NAME_LENGTH}
+                                    autoCapitalize={"words"}
+                                    {...NO_AUTOFILL}
+                                    autoCorrect={"off"}
+                                    spellCheck={false}
+                                    enterKeyHint={"done"}
+                                />
+                            </FormControl>
+                            <SignatureButton onClick={onEditSignature} playerName={playerName} size={"tile"} />
                         </Flex>
-                    </Box>
 
-                    {setup.numBots > 0 && (
-                        <Box role={"group"} aria-label={"How good the bots are"}>
+                        <Box role={"group"} aria-label={"Number of bots"}>
                             <Text className={"setting-name"} marginBottom={"var(--space-together)"}>
-                                How good are they?
+                                Bots to play against
                             </Text>
                             <Flex className={"choices"}>
-                                {BOT_LEVELS.map(({ level, name, description }) => (
-                                    <ChoiceButton key={level} isSelected={setup.botLevel === level} onClick={() => update({ botLevel: level })}>
+                                {Array.from({ length: MAX_BOTS + 1 }, (_, numBots) => (
+                                    <ChoiceButton
+                                        // biome-ignore lint/suspicious/noArrayIndexKey: the index is the number of bots
+                                        key={numBots}
+                                        isSelected={setup.numBots === numBots}
+                                        onClick={() => update({ numBots })}
+                                    >
+                                        {numBots || "None"}
+                                    </ChoiceButton>
+                                ))}
+                            </Flex>
+                        </Box>
+
+                        {setup.numBots > 0 && (
+                            <Box role={"group"} aria-label={"How good the bots are"}>
+                                <Text className={"setting-name"} marginBottom={"var(--space-together)"}>
+                                    How good are they?
+                                </Text>
+                                <Flex className={"choices"}>
+                                    {BOT_LEVELS.map(({ level, name, description }) => (
+                                        <ChoiceButton key={level} isSelected={setup.botLevel === level} onClick={() => update({ botLevel: level })}>
+                                            {name}
+                                            <span className={"choice-description"}>{description}</span>
+                                        </ChoiceButton>
+                                    ))}
+                                </Flex>
+                            </Box>
+                        )}
+                    </Flex>
+
+                    <Flex className={"solo-setup-column"}>
+                        <Box role={"group"} aria-label={"Game"}>
+                            <Text className={"setting-name"} marginBottom={"var(--space-together)"}>
+                                Game
+                            </Text>
+                            <Flex className={"choices"}>
+                                {GAME_PRESETS.map(({ preset, name, description }) => (
+                                    <ChoiceButton
+                                        key={preset}
+                                        isSelected={setup.preset === preset}
+                                        onClick={() => update({ preset, ...getPresetClueYears(preset) })}
+                                    >
                                         {name}
                                         <span className={"choice-description"}>{description}</span>
                                     </ChoiceButton>
                                 ))}
                             </Flex>
+
+                            <Box marginTop={"var(--space-between)"}>
+                                <ClueYearSlider
+                                    minClueYear={setup.minClueYear}
+                                    maxClueYear={setup.maxClueYear}
+                                    onChangeEnd={(minClueYear, maxClueYear) => update({ minClueYear, maxClueYear })}
+                                />
+                            </Box>
                         </Box>
-                    )}
 
-                    <Box role={"group"} aria-label={"Game"}>
-                        <Text className={"setting-name"} marginBottom={"var(--space-together)"}>
-                            Game
-                        </Text>
-                        <Flex className={"choices"}>
-                            {GAME_PRESETS.map(({ preset, name, description }) => (
-                                <ChoiceButton
-                                    key={preset}
-                                    isSelected={setup.preset === preset}
-                                    onClick={() => update({ preset, ...getPresetClueYears(preset) })}
-                                >
-                                    {name}
-                                    <span className={"choice-description"}>{description}</span>
-                                </ChoiceButton>
-                            ))}
-                        </Flex>
-
-                        <Box marginTop={"var(--space-between)"}>
-                            <ClueYearSlider
-                                minClueYear={setup.minClueYear}
-                                maxClueYear={setup.maxClueYear}
-                                onChangeEnd={(minClueYear, maxClueYear) => update({ minClueYear, maxClueYear })}
-                            />
+                        <Box className={"stays-on-screen"}>
+                            <Button
+                                type={"submit"}
+                                isDisabled={!canStart}
+                                isLoading={isStarting}
+                                loadingText={"Starting"}
+                                className={"primary-button"}
+                                width={"100%"}
+                            >
+                                Start game
+                            </Button>
                         </Box>
-                    </Box>
 
-                    <Button type={"submit"} isDisabled={!canStart} isLoading={isStarting} loadingText={"Starting"} className={"primary-button"}>
-                        Start game
-                    </Button>
-
-                    {didTimeOut && (
-                        <Text role={"alert"} className={"error-text"} textAlign={"center"}>
-                            Couldn't reach the server. Try again in a moment
-                        </Text>
-                    )}
-                </Stack>
+                        {didTimeOut && (
+                            <Text role={"alert"} className={"error-text"} textAlign={"center"}>
+                                Couldn't reach the server. Try again in a moment
+                            </Text>
+                        )}
+                    </Flex>
+                </Flex>
             </form>
         </Box>
     );

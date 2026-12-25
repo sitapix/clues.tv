@@ -140,8 +140,10 @@ Something only moves because of what just happened, and it shows where things co
 Nobody should have to scroll in the middle of a game, so [FitScreen](../client/src/components/common/FitScreen.tsx) makes room in this order:
 
 1. The spaces get smaller, down to half
-2. Then the text does, down to 60%
-3. Then it scrolls
+2. Then the text does, down to 75%. That's 12px, and nobody should have to read anything smaller
+3. Then it scrolls. Whatever there is to do next stays at the bottom of the screen (`.stays-on-screen`), and everything else goes behind it
+
+A phone that's held sideways has two columns instead of one that scrolls.
 
 ## When a size isn't in here
 

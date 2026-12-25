@@ -1,8 +1,8 @@
 import { Box } from "@chakra-ui/react";
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 
-// anything smaller than this isn't readable. scrolling is the last resort
-const MIN_SCALE = 0.6;
+// that's 12px, and anything smaller isn't readable (see --text-small). scrolling is the last resort, but it beats squinting
+const MIN_SCALE = 0.75;
 // nobody misses the space between things as much as they'd miss being able to read. so that's the first thing to go, but never all of it
 const MIN_SPACE_SCALE = 0.5;
 // how much of the search is only about space
@@ -63,6 +63,10 @@ export default function FitScreen({ children, ignoresKeyboard = false }: FitScre
         const fit = () => {
             const availableHeight = getAvailableHeight();
 
+            content.style.setProperty("--screen-height", `${availableHeight}px`);
+            // whatever there is to do next stays on screen while everything else scrolls (see .stays-on-screen)
+            screen.toggleAttribute("data-scrolls", false);
+
             if (!screen.clientHeight || tryTightness(0, availableHeight)) {
                 return;
             }
@@ -80,7 +84,7 @@ export default function FitScreen({ children, ignoresKeyboard = false }: FitScre
                 }
             }
 
-            tryTightness(max, availableHeight);
+            screen.toggleAttribute("data-scrolls", !tryTightness(max, availableHeight));
         };
 
         fit();
