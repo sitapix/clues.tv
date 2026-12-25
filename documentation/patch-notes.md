@@ -3,6 +3,12 @@
 
 ## _Unreleased_
 
+## _Version 2.0.2_
+
+### On your phone
+- The page doesn't jump anymore when you tap on something to type
+- The buzzer goes all the way across the screen, so it's easier to reach with either thumb
+
 ## _Version 2.0.1_
 
 ### On your phone

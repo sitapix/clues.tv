@@ -9,6 +9,7 @@ import { useBackButton } from "../../misc/back-button";
 import { getClientID } from "../../misc/client-utils";
 import { isQAPlayer, qaPlayerName, qaSessionName } from "../../misc/qa-dashboard";
 import { socket } from "../../misc/socket";
+import { focusField, useFocusOnMount } from "../../misc/still-page";
 import { LocalStorageKey } from "../../misc/ui-constants";
 import { useSession } from "../../session/session-context";
 import { goHome, setSettingUpSolo } from "../../session/session-store";
@@ -46,12 +47,15 @@ export default function PlayerLobby() {
     const [errorMessage, setErrorMessage] = useState("");
     const didQAAutoJoinRef = useRef(false);
     const sessionNameRef = useRef<HTMLInputElement>(null);
+    const playerNameRef = useRef<HTMLInputElement>(null);
 
     // anyone who scanned the QR code already told us which game they want to join
     const [showSessionName, setShowSessionName] = useState(!joinCode);
 
     // starting a game of their own only takes a name
     const [isCreating, setIsCreating] = useState(false);
+
+    useFocusOnMount(playerNameRef, !showSessionName && !playerName);
 
     const canSubmit = (isCreating || !!sessionName.trim()) && !!playerName.trim();
 
@@ -68,7 +72,7 @@ export default function PlayerLobby() {
     // take them right to what they need to fix. it could already be focused, which wouldn't select it again
     useEffect(() => {
         if (error === LobbyError.SessionName) {
-            sessionNameRef.current?.focus();
+            focusField(sessionNameRef.current);
             sessionNameRef.current?.select();
         }
     }, [error]);
@@ -209,12 +213,12 @@ export default function PlayerLobby() {
                     <FormControl isInvalid={error === LobbyError.PlayerName}>
                         <PlayerNameLabel playerName={playerName} />
                         <Input
+                            ref={playerNameRef}
                             value={playerName}
                             onChange={e => updatePlayerName(e.target.value)}
                             placeholder={"Enter your name"}
                             size={"lg"}
                             maxLength={MAX_PLAYER_NAME_LENGTH}
-                            autoFocus={!showSessionName && !playerName}
                             autoCapitalize={"words"}
                             autoComplete={"off"}
                             autoCorrect={"off"}
