@@ -26,11 +26,11 @@
 
 .host-appeal-appear,
 .host-appeal-enter {
-    animation: host-appeal-drop 0.3s ease-out both;
+    animation: host-appeal-drop var(--time-show) var(--ease-out) both;
 }
 
 .host-appeal-exit {
-    animation: host-appeal-drop 0.2s ease-in reverse both;
+    animation: host-appeal-drop var(--time-show) var(--ease-travel) reverse both;
 }
 
 @keyframes host-appeal-drop {

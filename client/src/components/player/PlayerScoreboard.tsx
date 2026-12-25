@@ -8,13 +8,13 @@ import { useClueView, useSession } from "../../session/session-context";
 
 import "../../style/components/PlayerScoreboard.css";
 
-const ROW_HEIGHT_EM = 2.75;
-const ROW_GAP_EM = 0.25;
+// a small phone has room for this many without having to shrink anything
+export const MAX_LIVE_SCOREBOARD_PLAYERS = 8;
 
 interface PlayerScoreboardProps {
     // the game is still going, so this says whose turn it is. it only has room for this many players. that always includes us, and whoever
     // everyone's waiting on
-    maxLivePlayers?: number;
+    maxLivePlayers?: number | undefined;
 }
 
 // how everyone is doing whenever there's nothing else to look at. otherwise, there's only room for PlayerScoreTiles
@@ -37,7 +37,7 @@ export default function PlayerScoreboard({ maxLivePlayers }: PlayerScoreboardPro
                 Scoreboard
             </Heading>
 
-            <SimpleGrid gap={`${ROW_GAP_EM}em`} marginTop={"0.5em"}>
+            <SimpleGrid className={"player-scoreboard"} columns={1}>
                 {shownPlayers.map(([playerID, player], index) => {
                     const activity = isLive && getActivity(playerID);
                     const place = getPlace(player.score, scores);
@@ -46,14 +46,12 @@ export default function PlayerScoreboard({ maxLivePlayers }: PlayerScoreboardPro
                     const zIndex = numPlayers - index;
                     // nobody trades places while they're only waiting
                     const positionChange = isLive ? 0 : player.positionChange;
-                    const heightChange = `${positionChange * (ROW_HEIGHT_EM + ROW_GAP_EM)}em`;
 
                     return (
                         <Flex
                             key={`${player.clientID}-${positionChange}`}
                             className={`player-scoreboard-box ${playerID === context.ownPlayerID ? "you" : ""} ${activity ? "active" : ""}`}
-                            style={{ "--height-change": heightChange } as React.CSSProperties}
-                            height={`${ROW_HEIGHT_EM}em`}
+                            style={{ "--position-change": positionChange } as React.CSSProperties}
                             zIndex={zIndex}
                             opacity={player.connected ? 1 : 0.5}
                         >
@@ -68,9 +66,9 @@ export default function PlayerScoreboard({ maxLivePlayers }: PlayerScoreboardPro
 
                             {activity && <span className={"player-scoreboard-activity"}>{activity}</span>}
 
-                            <Flex alignItems={"center"} gap={"0.4em"} flexShrink={0} whiteSpace={"nowrap"}>
+                            <Flex alignItems={"center"} gap={"var(--space-together)"} flexShrink={0} whiteSpace={"nowrap"}>
                                 {place === 1 && player.score > 0 && <PiCrownSimpleFill aria-label={"In the lead"} />}
-                                <Text className={`score-text ${player.score < 0 ? "in-debt" : ""}`} fontSize={getScoreFontSize(player.score, 1.25)}>
+                                <Text className={`score-text ${player.score < 0 ? "in-debt" : ""}`} fontSize={getScoreFontSize(player.score, 1.2)}>
                                     {formatDollarValueString(player.score)}
                                 </Text>
                             </Flex>

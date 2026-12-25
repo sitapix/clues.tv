@@ -51,10 +51,10 @@ export default function ConnectionStatus() {
             transform={"translateX(-50%)"}
             zIndex={Layer.ServerMessageAlert}
             className={"mobile-box"}
-            padding={"0.5em 1em"}
+            padding={"var(--space-together) var(--space-edge)"}
             display={"flex"}
             alignItems={"center"}
-            gap={"0.75em"}
+            gap={"var(--space-together)"}
             whiteSpace={"nowrap"}
         >
             <Spinner size={"sm"} /> <b>Connection lost. Reconnecting...</b>

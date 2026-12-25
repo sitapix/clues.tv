@@ -30,6 +30,7 @@ Run the first three checks and `npm test` before you call something done. The wo
 - Text in the app is plain and in sentence case. A single phrase doesn't end with a period
 - If players would notice a change, add it to the unreleased section of [documentation/patch-notes.md](documentation/patch-notes.md), written for them. Leave out anything only a developer would care about
 - Colors come from the variables in `client/src/style/tokens.css`, and fonts are in `client/src/style/font.css`
+- Sizes, spaces, corners, outlines and how fast things move come from there too. [documentation/design-system.md](documentation/design-system.md) says what each one is for, how buttons look and where they go. Read it before changing how anything looks or moves. A size or a speed that isn't in it needs a comment that starts with `one-off:` and says why, or a test fails
 
 ## Git and releases
 

@@ -13,12 +13,14 @@ body {
 
 .box {
     background-color: white;
-    box-shadow: 7px 7px black;
+    border-radius: var(--radius-panel);
+    box-shadow: var(--shadow-panel);
 }
 
 .mobile-box {
     background-color: white;
-    box-shadow: 5px 5px black;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-panel);
 }
 
 .box,
@@ -105,6 +107,12 @@ body {
     text-shadow: none;
 }
 
+.bot-signature {
+    /* the same color as the ink in PlayerSignature */
+    fill: #f2f6ff;
+    font-weight: 400;
+}
+
 .signature-screen img {
     height: 100%;
     width: 100%;
@@ -120,9 +128,9 @@ button:not(.buzzer, [role="tab"]) {
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
     transition:
-        transform var(--press-duration) var(--ease-out),
-        opacity var(--press-duration) var(--ease-out),
-        background-color var(--press-duration) var(--ease-out);
+        transform var(--time-press) var(--ease-out),
+        opacity var(--time-press) var(--ease-out),
+        background-color var(--time-press) var(--ease-out);
 }
 
 button:not(.buzzer, [role="tab"]):active:not(:disabled) {
@@ -134,7 +142,7 @@ button:not(.buzzer, [role="tab"]):active:not(:disabled) {
 }
 
 :is(a, button, select, [role="slider"]):focus-visible {
-    outline: 3px solid var(--focus-ring);
+    outline: var(--outline-picked) solid var(--focus-ring);
     outline-offset: 2px;
     box-shadow: none;
 }
@@ -144,6 +152,7 @@ button:not(.buzzer, [role="tab"]):active:not(:disabled) {
     height: 180px;
     width: 180px;
     opacity: 0.4;
+    /* one-off: it's only there to look nice, so it's too slow to notice */
     animation: drift 30s linear infinite alternate;
 }
 

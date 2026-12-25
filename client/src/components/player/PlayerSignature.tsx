@@ -1,11 +1,14 @@
-import { Box, Button, Flex, Heading, IconButton } from "@chakra-ui/react";
-import { type Player, PlayerSocket } from "clues-shared";
+import { Box, Button, Flex, Heading, IconButton, Text } from "@chakra-ui/react";
+import type { SignaturePath } from "clues-shared";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FaRedo, FaTrash, FaUndo } from "react-icons/fa";
 import { ReactSketchCanvas, type ReactSketchCanvasRef } from "react-sketch-canvas";
 
-import { useBackButton } from "../../misc/back-button";
-import { socket } from "../../misc/socket";
+import PlayerSheet from "./PlayerSheet";
+import FitScreen from "../common/FitScreen";
+import { isSignatureTooDetailed, useSavedSignature } from "../../misc/saved-signature";
+import { useSession } from "../../session/session-context";
+import { updateSignature } from "../../session/session-store";
 
 const INK_COLOR = "#f2f6ff";
 
@@ -14,14 +17,14 @@ const INK_COLOR = "#f2f6ff";
 const CANVAS_WIDTH_PX = 288;
 const CANVAS_HEIGHT_PX = 192;
 
-interface PlayerSignatureProps {
-    player: Player;
-    setIsEditingSignature: (isEditingSignature: boolean) => void;
+interface SignatureEditorProps {
+    initialPaths: SignaturePath[];
+    hasDraft: boolean;
+    onDraw: (paths: SignaturePath[]) => void;
+    onSave: () => void;
 }
 
-export default function PlayerSignature({ player, setIsEditingSignature }: PlayerSignatureProps) {
-    useBackButton(true, () => setIsEditingSignature(false));
-
+function SignatureEditor({ initialPaths, hasDraft, onDraw, onSave }: SignatureEditorProps) {
     const canvasRef = useRef<ReactSketchCanvasRef>(null);
     const didLoadSignatureRef = useRef(false);
 
@@ -42,7 +45,8 @@ export default function PlayerSignature({ player, setIsEditingSignature }: Playe
         return () => resizeObserver.disconnect();
     }, []);
 
-    const [hasChanges, setHasChanges] = useState(false);
+    const [hasChanges, setHasChanges] = useState(hasDraft);
+    const [isTooDetailed, setIsTooDetailed] = useState(false);
 
     // the canvas has its own history, but it doesn't tell us where we are in it.
     // it also breaks if we redo when there's nothing to redo, so these have to match it exactly
@@ -57,12 +61,12 @@ export default function PlayerSignature({ player, setIsEditingSignature }: Playe
         didLoadSignatureRef.current = true;
 
         // load one stroke at a time, so that each of them can be undone separately
-        for (const path of player.signatureCanvasPath) {
+        for (const path of initialPaths) {
             canvasRef.current?.loadPaths([path]);
         }
 
-        setNumUndos(player.signatureCanvasPath.length);
-    }, [player.signatureCanvasPath]);
+        setNumUndos(initialPaths.length);
+    }, [initialPaths]);
 
     const onStroke = () => {
         setNumUndos(numUndos => numUndos + 1);
@@ -102,16 +106,19 @@ export default function PlayerSignature({ player, setIsEditingSignature }: Playe
         // a blank image would look like a mistake. without one, we'll go back to showing the first letter of their name
         const imageBase64 = canvasPath.length ? await canvas.exportImage("png") : "";
 
-        socket.emit(PlayerSocket.UpdateSignature, imageBase64, canvasPath);
-        setIsEditingSignature(false);
+        const signature = { imageBase64, canvasPath };
+
+        if (isSignatureTooDetailed(signature)) {
+            setIsTooDetailed(true);
+            return;
+        }
+
+        updateSignature(signature);
+        onSave();
     };
 
     return (
         <Box className={"signature-editor"}>
-            <Heading className={"title-text"} fontSize={"1.6em"}>
-                {player.signatureImageBase64 ? "Edit" : "Draw"} your signature
-            </Heading>
-
             <Box ref={spaceRef} className={"signature-space"}>
                 {/* there's nothing to redo as soon as a new stroke begins */}
                 <Box
@@ -120,7 +127,15 @@ export default function PlayerSignature({ player, setIsEditingSignature }: Playe
                     style={{ height: CANVAS_HEIGHT_PX * scale, width: CANVAS_WIDTH_PX * scale }}
                 >
                     <Box className={"signature-canvas"} style={{ height: CANVAS_HEIGHT_PX, width: CANVAS_WIDTH_PX, transform: `scale(${scale})` }}>
-                        <ReactSketchCanvas ref={canvasRef} style={{}} onStroke={onStroke} strokeWidth={6} strokeColor={INK_COLOR} canvasColor={"transparent"} />
+                        <ReactSketchCanvas
+                            ref={canvasRef}
+                            style={{}}
+                            onStroke={onStroke}
+                            onChange={onDraw}
+                            strokeWidth={6}
+                            strokeColor={INK_COLOR}
+                            canvasColor={"transparent"}
+                        />
                     </Box>
                 </Box>
             </Box>
@@ -131,14 +146,63 @@ export default function PlayerSignature({ player, setIsEditingSignature }: Playe
                 <IconButton className={"secondary-button"} aria-label={"Start over"} icon={<FaTrash />} onClick={clearCanvas} />
             </Flex>
 
-            <Flex className={"signature-buttons"}>
-                <Button onClick={() => setIsEditingSignature(false)} className={"secondary-button"} size={"lg"}>
-                    Cancel
-                </Button>
-                <Button isDisabled={!hasChanges} onClick={saveSignature} className={"primary-button"} size={"lg"} flex={1}>
-                    Save
-                </Button>
-            </Flex>
+            {isTooDetailed && (
+                <Text role={"alert"} className={"error-text"}>
+                    That drawing is too detailed to save. Try something simpler
+                </Text>
+            )}
+
+            <Button isDisabled={!hasChanges} onClick={saveSignature} className={"primary-button"} flexShrink={0}>
+                Save
+            </Button>
         </Box>
+    );
+}
+
+interface PlayerSignatureProps {
+    isOpen: boolean;
+    onClose: () => void;
+}
+
+// this covers up whatever they were doing instead of replacing it, so that they can go right back to it
+export default function PlayerSignature({ isOpen, onClose }: PlayerSignatureProps) {
+    const { sessionPlayers, ownPlayerID } = useSession();
+    const player = sessionPlayers[ownPlayerID];
+    const savedSignature = useSavedSignature();
+
+    // the game doesn't wait for anyone to finish drawing. if it's their turn, they can pick this up again later
+    const draftRef = useRef<SignaturePath[] | undefined>(undefined);
+
+    const handleClose = () => {
+        draftRef.current = undefined;
+        onClose();
+    };
+
+    const hasSignature = !!(player?.signatureImageBase64 || savedSignature.imageBase64);
+
+    return (
+        <PlayerSheet
+            label={"Your signature"}
+            isOpen={isOpen}
+            onClose={handleClose}
+            header={
+                <Heading as={"h2"} className={"title-text"} fontSize={"var(--text-title)"}>
+                    {hasSignature ? "Edit" : "Draw"} your signature
+                </Heading>
+            }
+        >
+            <Box className={"player-sheet-body"}>
+                <FitScreen>
+                    <SignatureEditor
+                        initialPaths={draftRef.current ?? (player?.signatureImageBase64 ? player.signatureCanvasPath : savedSignature.canvasPath)}
+                        hasDraft={!!draftRef.current}
+                        onDraw={paths => {
+                            draftRef.current = paths;
+                        }}
+                        onSave={handleClose}
+                    />
+                </FitScreen>
+            </Box>
+        </PlayerSheet>
     );
 }

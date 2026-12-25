@@ -11,11 +11,13 @@
     color: var(--clues-gold);
     text-transform: uppercase;
     line-height: 1.1;
-    animation: announcement-zoom 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.1) 0.35s both;
+    /* one-off: the card gets there first */
+    animation: announcement-zoom var(--time-pop) var(--ease-pop) 0.35s both;
 }
 
 .announcement-text.spin {
-    animation: announcement-spin 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) 0.35s both;
+    /* one-off: two whole turns, for the best thing on the board */
+    animation: announcement-spin 0.9s var(--ease-out) 0.35s both;
 }
 
 .announcement-detail {
@@ -26,8 +28,8 @@
     line-height: 1.25;
     text-align: center;
     text-wrap: balance;
-    /* one thing at a time. this shows up once the title has landed */
-    animation: fade-in 0.3s linear 0.9s both;
+    /* one-off: once the title has landed */
+    animation: fade-in var(--time-show) var(--ease-out) 0.9s both;
 }
 
 /* announcements that cover the board are already inside of a card */
@@ -39,24 +41,14 @@
 
 .session-state-appear > .announcement,
 .session-state-enter > .announcement {
-    animation: announcement-card-zoom 0.4s cubic-bezier(0.4, 0, 0.2, 1) both;
+    animation: announcement-card-zoom var(--time-travel) var(--ease-travel) both;
 }
 
 .session-state-exit > .announcement {
-    animation: fade-in 0.2s linear reverse both;
+    animation: fade-out var(--time-show) var(--ease-out) both;
 }
 
 @keyframes announcement-card-zoom {
-    from {
-        transform: scale(0);
-    }
-
-    to {
-        transform: none;
-    }
-}
-
-@keyframes announcement-zoom {
     from {
         transform: scale(0);
     }

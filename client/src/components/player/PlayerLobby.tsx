@@ -1,5 +1,5 @@
 import { Box, Button, Flex, FormControl, FormErrorMessage, FormLabel, Heading, Input, Stack, Text } from "@chakra-ui/react";
-import { clampVoiceSpeed, HostSocket, PlayerSocket, SESSION_NAME_LENGTH } from "clues-shared";
+import { clampVoiceSpeed, HostSocket, isSessionNameComplete, PlayerSocket, SESSION_NAME_LENGTH } from "clues-shared";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { isMobile } from "react-device-detect";
 
@@ -13,7 +13,7 @@ import { socket } from "../../misc/socket";
 import { focusField, useFocusOnMount } from "../../misc/still-page";
 import { LocalStorageKey } from "../../misc/ui-constants";
 import { useSession } from "../../session/session-context";
-import { goHome, setSettingUpSolo } from "../../session/session-store";
+import { goHome, sendSavedSignature, setSettingUpSolo } from "../../session/session-store";
 
 export const MAX_PLAYER_NAME_LENGTH = 20;
 const CONNECT_TIMEOUT_MS = 8000;
@@ -59,7 +59,10 @@ export default function PlayerLobby() {
 
     useFocusOnMount(playerNameRef, !showSessionName && !playerName);
 
-    const canSubmit = (isCreating || !!sessionName.trim()) && !!playerName.trim();
+    const canSubmit = (isCreating || isSessionNameComplete(sessionName)) && !!playerName.trim();
+
+    // anyone who scanned a QR code already knows what they're here for
+    const showChoices = !joinCode && !isCreating;
 
     useEffect(() => {
         if (!isQAPlayer || !qaSessionName || !qaPlayerName || didQAAutoJoinRef.current || localStorage[LocalStorageKey.SessionName]) {
@@ -73,7 +76,7 @@ export default function PlayerLobby() {
 
     // it's easier to fix a typo now than after typing in a name too
     useEffect(() => {
-        if (!showSessionName || isCreating || sessionName.length !== SESSION_NAME_LENGTH) {
+        if (!showSessionName || isCreating || !isSessionNameComplete(sessionName)) {
             return;
         }
 
@@ -115,6 +118,7 @@ export default function PlayerLobby() {
                 if (timeoutError) {
                     setError(LobbyError.Timeout);
                 } else if (success) {
+                    sendSavedSignature();
                     localStorage.setItem(LocalStorageKey.PlayerName, playerName.trim());
                 } else {
                     setError(LobbyError.PlayerName);
@@ -187,6 +191,7 @@ export default function PlayerLobby() {
                     } else if (resetSessionName && resetPlayerName) {
                         // success! remember their name for next time
                         localStorage.setItem(LocalStorageKey.PlayerName, playerName.trim());
+                        sendSavedSignature();
                     } else if (resetSessionName) {
                         setShowSessionName(true);
                         setError(LobbyError.SessionName);
@@ -198,17 +203,17 @@ export default function PlayerLobby() {
     };
 
     return (
-        <Box>
+        <Box className={showChoices ? "join-screen" : ""}>
             {isCreating ? (
                 <PlayerBackButton label={"Back"} isDisabled={isLoading} onClick={goBack} />
             ) : (
                 canGoHome && <PlayerBackButton label={"Back"} isDisabled={isLoading} onClick={goHome} />
             )}
 
-            <Heading fontSize={"3em"} className={"logo-text"}>
+            <Heading fontSize={"var(--text-huge)"} className={"logo-text"}>
                 Clues!
             </Heading>
-            <Text>
+            <Text className={"join-hint"}>
                 {isCreating ? (
                     "Everyone plays on their own phone. You'll get a code to share"
                 ) : showSessionName ? (
@@ -221,7 +226,7 @@ export default function PlayerLobby() {
             </Text>
 
             <form onSubmit={handleSubmit}>
-                <Stack direction={"column"} gap={"1em"} marginTop={"1em"}>
+                <Stack direction={"column"} gap={"var(--space-apart)"} marginTop={"var(--space-apart)"}>
                     {showSessionName && !isCreating && (
                         <FormControl isInvalid={error === LobbyError.SessionName}>
                             <FormLabel>Game code</FormLabel>
@@ -230,7 +235,6 @@ export default function PlayerLobby() {
                                 onChange={updateSessionName}
                                 inputRef={sessionNameRef}
                                 placeholder={`Enter ${SESSION_NAME_LENGTH}-letter code`}
-                                size={"lg"}
                                 autoFocus={!sessionName}
                                 enterKeyHint={"next"}
                             />
@@ -245,7 +249,6 @@ export default function PlayerLobby() {
                             value={playerName}
                             onChange={e => updatePlayerName(e.target.value)}
                             placeholder={"Enter your name"}
-                            size={"lg"}
                             maxLength={MAX_PLAYER_NAME_LENGTH}
                             autoCapitalize={"words"}
                             {...NO_AUTOFILL}
@@ -262,7 +265,6 @@ export default function PlayerLobby() {
                         isLoading={isLoading}
                         loadingText={isCreating ? "Getting ready" : "Joining"}
                         className={"primary-button"}
-                        size={"lg"}
                     >
                         {isCreating ? "Get a code" : "Join game"}
                     </Button>
@@ -274,24 +276,23 @@ export default function PlayerLobby() {
                 </Stack>
             </form>
 
-            {/* anyone who scanned a QR code already knows what they're here for */}
-            {!joinCode && !isCreating && (
-                <Stack direction={"column"} marginTop={"2em"} gap={"0.6em"}>
-                    <Text className={"muted-text"}>Don't have a code? All you need is your phone</Text>
+            {showChoices && <Text className={"or-line"}>or</Text>}
+
+            {showChoices && (
+                <Box>
                     <Button onClick={() => updateIsCreating(true)} className={"secondary-button"} width={"100%"}>
                         Start a game with friends
                     </Button>
+                    <Text className={"or-line"}>or</Text>
                     <Button onClick={() => setSettingUpSolo(true)} className={"secondary-button"} width={"100%"}>
                         Play solo
                     </Button>
-                </Stack>
-            )}
-
-            {/* the same goes for this */}
-            {isMobile && !joinCode && !isCreating && (
-                <Text className={"muted-text"} marginTop={"1.5em"} fontSize={"0.9em"}>
-                    Have a TV? Open <b>{window.location.host}</b> on it to play on the big screen
-                </Text>
+                    {isMobile && (
+                        <Text className={"muted-text join-tv-hint"}>
+                            Have a TV? Open <b>{window.location.host}</b> on it to play on the big screen
+                        </Text>
+                    )}
+                </Box>
             )}
         </Box>
     );

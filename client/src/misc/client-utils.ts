@@ -1,3 +1,5 @@
+import { isSessionNameComplete, parseSessionName } from "clues-shared";
+
 import { LocalStorageKey } from "./ui-constants";
 
 export function formatDollarValueString(value: number) {
@@ -47,9 +49,12 @@ export function getClientID(): string {
 }
 
 // session name prefilled by scanning the host lobby QR code (e.g. clues.tv/?join=bcdf)
-export const joinSessionName = new URLSearchParams(window.location.search).get("join") || "";
+const joinParam = new URLSearchParams(window.location.search).get("join") || "";
 
-if (joinSessionName) {
+// a link that got cut off can't join anything. it's better to ask for the code than to get stuck on a broken one
+export const joinSessionName = isSessionNameComplete(joinParam) ? parseSessionName(joinParam) : "";
+
+if (joinParam) {
     const url = new URL(window.location.href);
     url.searchParams.delete("join");
     history.replaceState(null, "", url);

@@ -1,10 +1,20 @@
 .clue-selection {
-    gap: 0.5em;
+    gap: var(--space-together);
+}
+
+/* always along the bottom, even when there are only a few categories left */
+.clue-selection > .player-status {
+    margin-block-start: auto;
+}
+
+/* the board shouldn't move when someone's name needs a second line */
+.clue-selection > .player-status .title-text {
+    font-size: var(--text-large);
 }
 
 .clue-selection-values {
     flex: 1;
-    gap: 0.375em;
+    gap: var(--space-together);
 }
 
 /* the rows use up whatever room there is, because bigger buttons are easier to hit */
@@ -12,16 +22,17 @@
     display: flex;
     flex: 1 0 auto;
     flex-direction: column;
+    /* one-off: with only a few categories left, these would look like something else */
     max-height: 5.5em;
 }
 
 .clue-selection-category-name {
     font-family: "Oswald", sans-serif;
     font-weight: 500;
-    line-height: 1.2;
+    line-height: var(--line-tight);
     text-align: start;
     text-transform: uppercase;
-    margin-block-end: 0.15em;
+    margin-block-end: var(--space-inside);
 }
 
 .clue-value-button {
@@ -31,10 +42,11 @@
     justify-content: center;
     flex: 1 1 0;
     min-width: 0;
+    /* one-off: nobody should have to scroll to see the whole board, so these get to shrink along with it */
     min-height: 2.35em;
-    border-radius: var(--phone-radius);
+    border-radius: var(--radius);
     background-color: var(--clues-blue);
-    font-size: 1.1em;
+    font-size: var(--text-large);
 }
 
 button.clue-value-button:active:not(:disabled) {
@@ -45,15 +57,6 @@ button.clue-value-button:active:not(:disabled) {
 .clue-value-button.played {
     background-color: transparent;
     box-shadow: inset 0 0 0 1px var(--phone-surface-bright);
-}
-
-/* there's a button next to this, and the board shouldn't move when someone's name needs a second line */
-.clue-selection.watching .title-text {
-    font-size: 1.3em;
-}
-
-.clue-selection.watching .player-status-message {
-    max-height: 3em;
 }
 
 .clue-selection-category.not-picked .clue-selection-category-name {
@@ -73,17 +76,11 @@ button.clue-value-button:active:not(:disabled) {
     background-color: var(--clues-yellow);
     color: var(--ink);
     text-shadow: none;
-    animation: clue-picked 250ms ease-out;
+    animation: clue-picked var(--time-show) var(--ease-out);
 }
 
 @keyframes clue-picked {
     from {
         transform: scale(1.12);
-    }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .clue-selection .clue-value-button.picked {
-        animation: none;
     }
 }

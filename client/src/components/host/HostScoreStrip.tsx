@@ -1,6 +1,6 @@
 import { Box } from "@chakra-ui/react";
 import { getSortedSessionPlayers, SessionState } from "clues-shared";
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 
 import { formatDollarValueString, formatPlayerName } from "../../misc/client-utils";
 import { useSession } from "../../session/session-context";
@@ -13,6 +13,11 @@ const ORDER_CHANGE_DELAY_MS = 1900;
 const CLEAR_CHANGE_DELAY_MS = 2500;
 
 const MAX_CELL_WIDTH_EM = 14;
+
+// the strip is always about this wide, and each digit needs this much of it
+const STRIP_WIDTH_EM = 66;
+const CELL_PADDING_EM = 0.8;
+const DIGIT_WIDTH_EM = 0.8;
 
 type Scores = Record<string, number>;
 
@@ -66,6 +71,10 @@ export default function HostScoreStrip() {
     const visibleOrder = [...order.filter(clientID => clientID in latestScores), ...latestOrder.filter(clientID => !order.includes(clientID))];
     const cellWidth = `min(${100 / Math.max(players.length, 1)}%, ${MAX_CELL_WIDTH_EM}em)`;
 
+    // a few huge scores in a large group would run into each other
+    const getScoreScale = (score: number) =>
+        Math.min(1, (STRIP_WIDTH_EM / Math.max(players.length, 1) - CELL_PADDING_EM) / (formatDollarValueString(score).length * DIGIT_WIDTH_EM));
+
     // the elements themselves always stay in the same order, so that the browser can slide them around
     const stablePlayers = [...players].sort((a, b) => a.clientID.localeCompare(b.clientID));
 
@@ -85,7 +94,11 @@ export default function HostScoreStrip() {
                         style={{ width: cellWidth, left: `calc(50% + ${index - players.length / 2} * ${cellWidth})` }}
                     >
                         <span className={"host-score-name"}>{formatPlayerName(player.name)}</span>
-                        <span key={score} className={`host-score-value score-text ${score < 0 ? "negative" : ""} ${change ? "changed" : ""}`}>
+                        <span
+                            key={score}
+                            className={`host-score-value score-text ${score < 0 ? "negative" : ""} ${change ? "changed" : ""}`}
+                            style={{ "--score-scale": getScoreScale(score) } as CSSProperties}
+                        >
                             {formatDollarValueString(score)}
                         </span>
 

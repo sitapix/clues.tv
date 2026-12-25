@@ -200,7 +200,11 @@ describe("clue view", () => {
 
         assert.deepEqual(getBoard({}), { isBoardOpen: true, isShowingPick: false });
         assert.deepEqual(getBoard({ sessionState: SessionState.ReadingClueSelection }), { isBoardOpen: true, isShowingPick: true });
-        assert.deepEqual(getBoard({ announcement: SessionAnnouncement.ClueBonusWager }), { isBoardOpen: true, isShowingPick: true });
+        assert.deepEqual(
+            getBoard({ sessionState: SessionState.ReadingClueSelection, announcement: SessionAnnouncement.ClueBonusWager }),
+            { isBoardOpen: false, isShowingPick: false },
+            "a bonus covers the board"
+        );
         assert.deepEqual(getBoard({ announcement: SessionAnnouncement.StartRound }), { isBoardOpen: false, isShowingPick: false });
         assert.deepEqual(getBoard({ sessionState: SessionState.ReadingClue }), { isBoardOpen: false, isShowingPick: false });
     });

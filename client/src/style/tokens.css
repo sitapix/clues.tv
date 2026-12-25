@@ -1,4 +1,5 @@
-/* every color and curve that's used in more than one place. the backgrounds themselves are in background-theme.ts */
+/* every color, size and curve that's used in more than one place. the backgrounds themselves are in background-theme.ts, and what all of the sizes
+are for is in documentation/design-system.md */
 :root {
     /* everything behind the app. the theme replaces this one (see Background) */
     --page-background: #0b0b9a;
@@ -16,7 +17,6 @@
     /* these could be a color-mix(), but older browsers would make the button see-through instead */
     --yellow-hover: oklch(89.8% 0.159 94.5);
     --danger-hover: oklch(56.1% 0.207 27.2);
-    --tint-hover: oklch(10.6% 0.074 264.1 / 85%);
     /* the buzzers are open */
     --live: oklch(55.7% 0.211 27.6);
     --live-deep: oklch(40.6% 0.155 27.7);
@@ -24,8 +24,22 @@
     /* whatever is behind a button decides which color stands out from it */
     --focus-ring: white;
 
+    /* how long something takes depends on what it's doing, and not on which screen it's on */
+    /* it's right under a finger */
+    --time-press: 120ms;
+    /* something shows up, or it's gone */
+    --time-show: 200ms;
+    /* somebody won or lost something */
+    --time-pop: 400ms;
+    /* something goes from one place to another, so there's enough time to see where it came from */
+    --time-travel: 500ms;
+
+    /* it starts right away, and then it settles */
     --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-    --press-duration: 120ms;
+    /* it picks up speed first, like anything else that has to get somewhere */
+    --ease-travel: cubic-bezier(0.4, 0, 0.1, 1);
+    /* it goes a little too far. that's only for good news, because anything else would look like it's celebrating */
+    --ease-pop: cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 
 /* the TV gets to look like a quiz show. a phone is something you glance at, so it's as plain as possible:
@@ -46,14 +60,145 @@ one dark surface, one accent color, and nothing that's only there for decoration
     /* these only fill in something that happened to this player */
     --result-correct: oklch(50.9% 0.14 146.4);
     --result-incorrect: var(--danger);
-    /* not in ems, so that a text box and the button under it match, even though their text doesn't */
-    --phone-radius: 0.75rem;
+    /* the only text sizes on a phone, other than the logo and the clue. anything in between looks like a mistake */
+    /* anything smaller than 12px might as well not be there */
+    --text-small: max(0.875em, 12px);
+    --text-large: 1.2em;
+    --text-title: 1.5em;
+    /* whatever the box at the bottom says. it should be readable at arm's length */
+    --text-message: 1.75em;
+    /* there's only ever one of these on screen: the buzzer, the money or the name of the game */
+    --text-huge: 3em;
+    --line-tight: 1.2;
+    /* the clue is short, but it's more than a few words. any more than this, and it'd have to be smaller */
+    --line-clue: 1.3;
+    /* whole paragraphs, which are only in the menu */
+    --line-reading: 1.5;
     /* lines get hard to read if they're any wider than this on a tablet */
     --column-width: 26em;
     /* a phone that's held sideways has two columns */
     --wide-column-width: 52em;
     /* the host's panels are light, so this is where they get their color from */
     --panel-accent: var(--phone-surface-bright);
+}
+
+/* these are measured where they're set, instead of where they're used. so the same space is always the same size, no matter how large the text next
+to it is. older browsers go by the text instead, which is only a few pixels off */
+@property --space-inside {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 4px;
+}
+
+@property --space-together {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 8px;
+}
+
+@property --space-between {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 12px;
+}
+
+@property --space-edge {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 16px;
+}
+
+@property --space-apart {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 20px;
+}
+
+@property --control-height {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 48px;
+}
+
+@property --signature-small {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 32px;
+}
+
+@property --signature-medium {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 44px;
+}
+
+@property --signature-large {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 60px;
+}
+
+/* anything that has its own idea of how large text is has to measure them again (see FitScreen) */
+:root,
+.fit-screen-content,
+.host-panel {
+    /* the parts of one thing, i.e. a name and its score */
+    --space-inside: calc(0.25em * var(--space-fit, 1));
+    /* things that belong together, i.e. a label and what it's for, or a few buttons in a row */
+    --space-together: calc(0.5em * var(--space-fit, 1));
+    /* one thing and the next, i.e. what the box says and the button under it */
+    --space-between: calc(0.75em * var(--space-fit, 1));
+    /* from the edge of something to whatever is in it */
+    --space-edge: calc(1em * var(--space-fit, 1));
+    /* one group and the next, i.e. two settings */
+    --space-apart: calc(1.25em * var(--space-fit, 1));
+
+    /* every button and every text box, so that any two of them line up. it's easy to hit without looking, and it never gets too small for a thumb */
+    --control-height: max(3em, 44px);
+
+    /* next to other text, in the top row, and when it's who everyone is waiting for */
+    --signature-small: 2em;
+    --signature-medium: 2.75em;
+    --signature-large: 3.75em;
+}
+
+:root {
+    /* the top row. it's only as tall as a thumb needs, because the clue gets everything that's left */
+    --header-height: max(2.75rem, 44px);
+    /* how far everything stays from the edges of the screen, the notch and the home bar */
+    --screen-top: max(0.5rem, env(safe-area-inset-top));
+    --screen-bottom: max(1rem, env(safe-area-inset-bottom));
+    --screen-left: max(1rem, env(safe-area-inset-left));
+    --screen-right: max(1rem, env(safe-area-inset-right));
+
+    /* the box at the bottom, which is the buzzer or whatever there is to say instead. a third of the screen is as much as the clue can spare */
+    --box-height: min(18.75rem, 34vh);
+
+    /* corners don't shrink with anything. otherwise a text box and the button next to it wouldn't match */
+    --radius: 0.75rem;
+    /* the box at the bottom and the buzzer, which are the same shape */
+    --radius-box: 2.5rem;
+    /* a panel on the TV. a button that's --panel-space away from its edge follows its corner */
+    --radius-panel: 2rem;
+    --panel-space: calc(var(--radius-panel) - var(--radius));
+    /* everything on the TV looks like it's a few inches in front of the board. the buzzer has the same kind of edge */
+    --shadow-panel: 0.3rem 0.3rem black;
+    /* anything that's inside of something else follows its corner */
+    --radius-inside: calc(var(--radius) - 0.25rem);
+
+    /* it can be tapped, but it doesn't have to be */
+    --outline-tap: 2px;
+    /* it's the one they picked, or it's someone's turn */
+    --outline-picked: 3px;
+    /* it's live, or it's how it went */
+    --outline-box: 4px;
+}
+
+/* older phones only know vh, which doesn't leave any room for the browser's own buttons */
+@supports (height: 1dvh) {
+    :root {
+        --box-height: min(18.75rem, 34dvh);
+    }
 }
 
 /* safari lets everyone make websites smaller, which makes a phone's page as wide as a small tablet's. the device itself is still the same size though,

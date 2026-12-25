@@ -1,6 +1,7 @@
 import { Button, Flex, Heading, Select, Tabs, TabList, TabPanel, TabPanels, Tab, useDisclosure } from "@chakra-ui/react";
 import { getEnumName, getEnumValues, isEnumValue, PlayerState } from "clues-shared";
 import { useState } from "react";
+import { PiListBold } from "react-icons/pi";
 
 import PlayerSettings from "./PlayerSettings";
 import PlayerSheet from "./PlayerSheet";
@@ -14,7 +15,11 @@ import { emitLeaveSession } from "../../misc/leave-session";
 import { Layer } from "../../misc/ui-constants";
 import { useSession } from "../../session/session-context";
 
-export default function PlayerMenu() {
+interface PlayerMenuProps {
+    onEditSignature: () => void;
+}
+
+export default function PlayerMenu({ onEditSignature }: PlayerMenuProps) {
     const context = useSession();
     const { isOpen, onOpen, onClose } = useDisclosure();
     const [tabIndex, setTabIndex] = useState(0);
@@ -25,6 +30,12 @@ export default function PlayerMenu() {
 
     // a game is easy to leave by accident, and everyone else would have to wait. so make sure that they meant it
     useBackButton(context.isPlayer && !!context.sessionName, () => setIsAskingToLeave(true), true);
+
+    // whatever interrupts them needs to be right there when they're done, instead of behind a menu
+    const editSignature = () => {
+        onClose();
+        onEditSignature();
+    };
 
     const debugPlayerStateSelect = (
         <Select
@@ -49,8 +60,8 @@ export default function PlayerMenu() {
 
     return (
         <>
-            <Button onClick={onOpen} zIndex={zIndex} className={"menu-button"} width={"4.75rem"}>
-                Menu
+            <Button onClick={onOpen} zIndex={zIndex} className={"menu-button"} aria-label={"Menu"}>
+                <PiListBold />
             </Button>
 
             {/* this is empty until the menu opens, so it shouldn't take up any space next to the button */}
@@ -71,7 +82,7 @@ export default function PlayerMenu() {
                     <TabPanels className={"player-sheet-body"}>
                         <TabPanel>
                             <FitScreen>
-                                <PlayerSettings />
+                                <PlayerSettings onEditSignature={editSignature} />
                             </FitScreen>
                         </TabPanel>
                         {hasSound && (
@@ -105,16 +116,16 @@ export default function PlayerMenu() {
                 isOpen={isAskingToLeave}
                 onClose={() => setIsAskingToLeave(false)}
                 header={
-                    <Heading as={"h2"} className={"title-text"} fontSize={"1.4em"}>
+                    <Heading as={"h2"} className={"title-text"} fontSize={"var(--text-title)"}>
                         Leave this game?
                     </Heading>
                 }
             >
-                <Flex className={"player-sheet-body"} direction={"column"} gap={"0.75em"} paddingTop={"1em"}>
-                    <Button onClick={() => setIsAskingToLeave(false)} className={"primary-button"} size={"lg"} flexShrink={0}>
+                <Flex className={"player-sheet-body"} direction={"column"} gap={"var(--space-together)"}>
+                    <Button onClick={() => setIsAskingToLeave(false)} className={"primary-button"} flexShrink={0}>
                         Keep playing
                     </Button>
-                    <Button onClick={() => emitLeaveSession(!context.isSolo)} className={"danger-button"} size={"lg"} flexShrink={0}>
+                    <Button onClick={() => emitLeaveSession(!context.isSolo)} className={"danger-button"} flexShrink={0}>
                         Leave game
                     </Button>
                 </Flex>

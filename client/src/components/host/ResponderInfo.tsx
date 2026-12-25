@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { CSSTransition, SwitchTransition } from "react-transition-group";
 
 import AllPlayResults from "./AllPlayResults";
+import FitText from "../common/FitText";
 import Signature from "../common/Signature";
 import { formatDollarValueString, formatPlayerName } from "../../misc/client-utils";
 import { useClueView, useSession } from "../../session/session-context";
@@ -220,8 +221,11 @@ export default function ResponderInfo({
                                     )}
                                 </Box>
 
-                                <Box key={response} className={"responder-response"} textAlign={"left"} fontSize={"2em"} whiteSpace={"nowrap"}>
-                                    <i>{response.toUpperCase()}</i>
+                                {/* a long answer gets smaller and uses a second line, so that nobody has to guess how it ends */}
+                                <Box key={response} className={"responder-response"}>
+                                    <FitText text={response} maxFontSizeEm={2} minFontSizeEm={1} canScroll={false}>
+                                        <i>{response.toUpperCase()}</i>
+                                    </FitText>
                                 </Box>
                             </Stack>
                         )}

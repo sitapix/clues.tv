@@ -19,7 +19,7 @@ export default function SkipButton() {
 
     // it always takes up space, so that nothing moves when it shows up
     return (
-        <Button onClick={skip} className={`secondary-button skip-button ${canSkip ? "" : "unavailable"}`} aria-label={"Skip"} padding={0}>
+        <Button onClick={skip} className={`secondary-button skip-button ${canSkip ? "" : "unavailable"}`} aria-label={"Skip"}>
             <PiFastForwardFill />
         </Button>
     );

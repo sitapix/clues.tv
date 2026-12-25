@@ -1,12 +1,17 @@
 import { Box, Button, Flex, Slider, SliderFilledTrack, SliderThumb, SliderTrack, Text } from "@chakra-ui/react";
 import { useState } from "react";
 
+import SignatureButton from "./SignatureButton";
 import BackgroundSettings from "../common/BackgroundSettings";
 import { emitLeaveSession } from "../../misc/leave-session";
 import { getUIScale, MAX_UI_SCALE, MIN_UI_SCALE, updateUIScale } from "../../misc/ui-scale";
 import { useSession } from "../../session/session-context";
 
-export default function PlayerSettings() {
+interface PlayerSettingsProps {
+    onEditSignature: () => void;
+}
+
+export default function PlayerSettings({ onEditSignature }: PlayerSettingsProps) {
     const context = useSession();
 
     const [isConfirmingLeave, setIsConfirmingLeave] = useState(false);
@@ -36,15 +41,19 @@ export default function PlayerSettings() {
                 </Slider>
             </Box>
 
-            <Text className={"setting-name"} marginTop={"1em"}>
+            <Text className={"setting-name"} marginTop={"var(--space-apart)"}>
                 Background
             </Text>
             <BackgroundSettings />
 
+            <Box marginTop={"var(--space-apart)"}>
+                <SignatureButton onClick={onEditSignature} />
+            </Box>
+
             {/* as far away from everything else as possible */}
             {context.sessionName && (
-                <Box marginTop={"auto"} paddingTop={"1.5em"}>
-                    <Text className={"muted-text"} marginBottom={"0.6em"}>
+                <Box marginTop={"auto"} paddingTop={"var(--space-apart)"}>
+                    <Text className={"muted-text"} marginBottom={"var(--space-together)"}>
                         {isConfirmingLeave ? (
                             "Leave this game?"
                         ) : context.isSolo ? (
@@ -57,7 +66,7 @@ export default function PlayerSettings() {
                     </Text>
 
                     {isConfirmingLeave ? (
-                        <Flex gap={"0.6em"}>
+                        <Flex gap={"var(--space-together)"}>
                             <Button onClick={() => setIsConfirmingLeave(false)} className={"secondary-button"} flex={1}>
                                 Stay
                             </Button>

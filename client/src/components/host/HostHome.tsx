@@ -1,5 +1,5 @@
 import { Box, Button, Flex, Heading, Text } from "@chakra-ui/react";
-import { HostSocket, SESSION_NAME_LENGTH } from "clues-shared";
+import { HostSocket, isSessionNameComplete, SESSION_NAME_LENGTH } from "clues-shared";
 import { type FormEvent, useEffect, useState } from "react";
 
 import SessionNameInput from "../common/SessionNameInput";
@@ -67,7 +67,7 @@ export default function HostHome() {
         e.preventDefault();
 
         const sessionName = code.trim();
-        if (!sessionName || isBusy) {
+        if (!isSessionNameComplete(sessionName) || isBusy) {
             return;
         }
 
@@ -163,7 +163,7 @@ export default function HostHome() {
                         <Flex gap={"0.75em"}>
                             <Button
                                 type={"submit"}
-                                isDisabled={!code.trim() || (isBusy && request !== HomeRequest.Join)}
+                                isDisabled={!isSessionNameComplete(code) || (isBusy && request !== HomeRequest.Join)}
                                 isLoading={request === HomeRequest.Join}
                                 className={"primary-button"}
                                 size={"lg"}
@@ -173,7 +173,7 @@ export default function HostHome() {
                             </Button>
                             <Button
                                 onClick={watch}
-                                isDisabled={!code.trim() || (isBusy && request !== HomeRequest.Watch)}
+                                isDisabled={!isSessionNameComplete(code) || (isBusy && request !== HomeRequest.Watch)}
                                 isLoading={request === HomeRequest.Watch}
                                 className={"secondary-button"}
                                 size={"lg"}

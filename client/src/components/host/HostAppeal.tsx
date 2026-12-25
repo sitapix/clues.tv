@@ -38,22 +38,12 @@ export default function HostAppeal({ appeal }: { appeal: ClueAppeal | undefined 
     const shownAppeal = appeal || lastAppealRef.current;
 
     return (
-        <CSSTransition
-            nodeRef={appealRef}
-            in={isVisible}
-            timeout={{ appear: 300, enter: 300, exit: 200 }}
-            classNames={"host-appeal"}
-            appear
-            mountOnEnter
-            unmountOnExit
-        >
+        <CSSTransition nodeRef={appealRef} in={isVisible} timeout={200} classNames={"host-appeal"} appear mountOnEnter unmountOnExit>
             <Box ref={appealRef} id={"host-appeal"} className={"screen"} zIndex={Layer.Middle} role={"status"}>
                 {shownAppeal && (
                     <>
                         <Text className={"title-text"} fontSize={"1.4em"}>
-                            {shownAppeal.isOverturned
-                                ? "Ruling overturned!"
-                                : `Wrong call? ${shownAppeal.numVotes} of ${shownAppeal.numVotesNeeded} votes to overturn`}
+                            {shownAppeal.isOverturned ? "Ruling overturned!" : `Overturn it? ${shownAppeal.numVotes} of ${shownAppeal.numVotesNeeded} votes`}
                         </Text>
 
                         <Text fontSize={"1.25em"} noOfLines={1}>

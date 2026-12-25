@@ -1,13 +1,4 @@
-import {
-    type Player,
-    PlayerState,
-    SessionAnnouncement,
-    SessionState,
-    type SocketID,
-    TriviaClueBonus,
-    TriviaClueDecision,
-    type TriviaClueDecisionInfo
-} from "clues-shared";
+import { type Player, PlayerState, SessionState, type SocketID, TriviaClueBonus, TriviaClueDecision, type TriviaClueDecisionInfo } from "clues-shared";
 
 import type { SessionSnapshot } from "./session-snapshot";
 
@@ -35,12 +26,8 @@ export function getClueView({ announcement, sessionState, sessionPlayers, spotli
     // is there a clue on screen right now?
     const isPlaying = !!triviaClue && sessionState >= SessionState.ReadingClueSelection && sessionState <= SessionState.ReadingClueDecision;
 
-    // everyone's finding out which clue was just picked. the final clue isn't one that anyone gets to pick
-    const isShowingPick =
-        !!triviaClue &&
-        (sessionState === SessionState.ReadingClueSelection ||
-            announcement === SessionAnnouncement.ClueBonusWager ||
-            announcement === SessionAnnouncement.ClueBonusAllPlay);
+    // everyone's finding out which clue was just picked. a bonus has a lot more to say than that, so it covers the board
+    const isShowingPick = !!triviaClue && sessionState === SessionState.ReadingClueSelection && announcement === undefined;
 
     // is there any reason to look at the board? every other announcement has something else to say first
     const isBoardOpen = isShowingPick || (sessionState === SessionState.PromptClueSelection && announcement === undefined);

@@ -2,6 +2,8 @@ import {
     getEnumName,
     HostServerSocket,
     isEnumValue,
+    MAX_SIGNATURE_IMAGE_LENGTH,
+    MAX_SIGNATURE_PATHS,
     PlayerSocket,
     ServerSocket,
     ServerSocketMessage,
@@ -20,9 +22,6 @@ import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 import { formatNameText, formatText, isSameName, validatePlayerName } from "../misc/text-utils.js";
 
 // nothing that comes from a client can be trusted. once we know that a message makes sense, GameFlow (or ClueFlow) decides what to do about it
-
-const MAX_SIGNATURE_IMAGE_LENGTH = 300 * 1000;
-const MAX_SIGNATURE_PATHS = 1000;
 
 function handleConnect(
     socket: GameSocket,

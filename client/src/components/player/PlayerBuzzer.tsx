@@ -3,7 +3,9 @@ import { PlayerSocket, SessionState, SessionTimeoutType, TriviaClueDecision } fr
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import PlayerClue from "./PlayerClue";
-import PlayerStatus from "./PlayerStatus";
+import PlayerScoreTiles from "./PlayerScoreTiles";
+import PlayerStatus, { type PlayerStatusInfo } from "./PlayerStatus";
+import { getAnsweringStatus, getJudgingStatus, getRuledStatus } from "./responder-status";
 import { formatPlayerName } from "../../misc/client-utils";
 import { socket } from "../../misc/socket";
 import { getActionWindowElapsedMs, isActionWindowOpen, useIsActionWindowOpen } from "../../session/action-window";
@@ -22,7 +24,7 @@ const BUZZ_CONFIRMATION_TIMEOUT_MS = 1200;
 export let didBuzzLast = false;
 
 // this stays on screen for as long as a player might still get to buzz in, even while someone else is answering.
-// the only thing that changes is what it says, so nobody ever has to go looking for it
+// whatever's going on takes the place of the button, so nobody ever has to go looking for either of them
 export default function PlayerBuzzer() {
     const context = useSession();
     const { spotlightResponder, spotlightDecision, getDecision } = useClueView();
@@ -134,19 +136,10 @@ export default function PlayerBuzzer() {
 
     const isOwnTurn = context.spotlightResponderID === context.ownPlayerID;
 
-    // color isn't enough to tell whether it's live. some people can't tell this red apart from the background
-    const getLabel = () => {
-        if (!locked) {
-            return buzzed ? "Buzzed!" : failed ? "Didn't go through. Tap again" : armed ? "Buzz" : tooSoon ? "Too soon!" : "Wait…";
-        }
-
-        // this is only here for a moment, while the buzzer is on its way out
-        return isOwnTurn ? "Buzzed!" : tooSoon ? "Too soon!" : "Wait…";
-    };
-
-    const getStatus = () => {
+    const getWaitingLabel = () => {
+        // these take turns on the button, so that there's nothing else to read but the clue
         if (context.sessionState === SessionState.ReadingClue) {
-            return "Listen…";
+            return "Wait…";
         }
 
         if (!locked) {
@@ -154,48 +147,73 @@ export default function PlayerBuzzer() {
             const [firstPlayer] = missedPlayers;
 
             if (!firstPlayer) {
-                return isWindowOpen || buzzed ? "Buzz if you know it" : "Listen…";
+                return "Wait…";
             }
 
             return missedPlayers.length > 1 ? `${missedPlayers.length} players missed it` : `${formatPlayerName(firstPlayer.name)} missed it`;
         }
 
-        if (isOwnTurn) {
-            return "You're up!";
+        return "Wait…";
+    };
+
+    // there's nothing to press while someone else has their turn, so this shouldn't look like a button
+    const getMessage = (): PlayerStatusInfo | undefined => {
+        // our own turn is only here for a moment, while the buzzer is on its way out
+        if (!locked || isOwnTurn || context.sessionState === SessionState.ReadingClue) {
+            return undefined;
         }
 
         if (!spotlightResponder) {
-            return "Time's up!";
+            return { title: "Time's up!" };
         }
 
-        const name = formatPlayerName(spotlightResponder.name);
-
         if (context.sessionState === SessionState.ReadingClueDecision && spotlightDecision?.decision === TriviaClueDecision.Incorrect) {
-            return `${name} missed it`;
+            return getRuledStatus(spotlightResponder, false, spotlightDecision.clueValue);
         }
 
         if (context.sessionState === SessionState.WaitingForClueDecision) {
-            return `Is ${name} right?`;
+            return getJudgingStatus(spotlightResponder, context.hasBigScreen);
         }
 
-        return didBuzzLast ? `${name} got the buzz` : `${name} is answering`;
+        return getAnsweringStatus(spotlightResponder, context.hasBigScreen, didBuzzLast ? "got the buzz" : undefined);
+    };
+
+    const message = getMessage();
+
+    // color isn't enough to tell whether it's live. some people can't tell this red apart from the background
+    const getLabel = () => {
+        if (locked ? isOwnTurn : buzzed) {
+            return "Buzzed!";
+        }
+
+        if (!locked && failed) {
+            return "Didn't go through. Tap again";
+        }
+
+        return armed ? "Buzz" : tooSoon ? "Too soon!" : getWaitingLabel();
     };
 
     // buzz as soon as the button is touched, rather than waiting for the finger to be lifted
     return (
         <Flex className={"buzzer-screen"}>
-            <PlayerStatus status={{ title: getStatus() }} />
-            <PlayerClue />
+            <PlayerClue isLarge />
 
-            <Box className={"buzzer-space"}>
-                <button
-                    type={"button"}
-                    className={`buzzer ${armed ? "armed" : ""} ${buzzed && !locked ? "buzzed" : ""} ${failed && !locked ? "failed" : ""}`}
-                    aria-disabled={!armed}
-                    onPointerDown={attemptBuzz}
-                >
-                    <span role={"status"}>{getLabel()}</span>
-                </button>
+            {/* above the buzzer, where a hand can't cover them up */}
+            <PlayerScoreTiles isChangeInStatus />
+
+            <Box className={`buzzer-space ${message ? "message-space" : ""}`}>
+                {message ? (
+                    <PlayerStatus status={message} variant={"panel"} />
+                ) : (
+                    <button
+                        type={"button"}
+                        className={`buzzer ${armed ? "armed" : ""} ${buzzed && !locked ? "buzzed" : ""} ${failed && !locked ? "failed" : ""}`}
+                        aria-disabled={!armed}
+                        onPointerDown={attemptBuzz}
+                    >
+                        <span role={"status"}>{getLabel()}</span>
+                    </button>
+                )}
             </Box>
         </Flex>
     );

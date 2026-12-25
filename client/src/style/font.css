@@ -1,6 +1,7 @@
 /* the game and the app have different voices, so that nobody mistakes one of our messages for a clue.
 the game: Merriweather for clues, answers and announcements, Oswald for category names and scores, and Anton for the board's dollar values.
-the app: Archivo for everything else (see theme.ts) */
+the app: Archivo for everything else (see theme.ts).
+the bots also have some handwriting (see BotSignature) */
 
 /* only used for the name of the game */
 .logo-text {

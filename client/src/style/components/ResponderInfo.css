@@ -28,46 +28,47 @@
     align-items: center;
 }
 
-/* the most important moment of every clue. it should be obvious from the corner of your eye */
+/* the most important moment of every clue. it should be obvious from the corner of your eye, and it's the same buzzer that everyone's holding */
 .clue-card .box.screen.buzzers-open {
     background-color: var(--live);
+    border: 0.15em solid white;
+    /* one-off: the edge of the buzzer. it's as deep as the one on a phone, next to how tall it is */
+    box-shadow: 0 0.35em 0 var(--live-deep);
 }
 
 .checking-text {
-    animation: fade-in 0.3s linear 0.3s both;
+    /* one-off: most answers are checked before this, and it shouldn't flicker for those */
+    animation: fade-in var(--time-show) var(--ease-out) 0.3s both;
 }
 
 /* a wager turns into a response during the final reveal */
 .responder-response {
-    animation: fade-in 0.3s ease-out both;
+    height: 3.2em;
+    text-align: start;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    animation: fade-in var(--time-show) var(--ease-out) both;
 }
 
 /* clue decision anims */
 
 .clue-decision-enter {
-    animation-name: fade-in;
-    animation-duration: 0.2s;
-    animation-timing-function: ease-in-out;
-    animation-fill-mode: both;
+    animation: fade-in var(--time-show) var(--ease-out) both;
 }
 
 .clue-decision-exit {
-    animation-name: fade-in;
-    animation-duration: 0.2s;
-    animation-timing-function: ease-in-out;
-    animation-direction: reverse;
-    animation-fill-mode: both;
+    animation: fade-out var(--time-show) var(--ease-out) both;
 }
 
 /* responder info anims */
 
 .responder-info-appear,
 .responder-info-enter {
-    animation: responder-info-pop 0.2s ease-out both;
+    animation: responder-info-pop var(--time-show) var(--ease-out) both;
 }
 
 .responder-info-exit {
-    animation: fade-in 0.15s linear reverse both;
+    animation: fade-out var(--time-press) var(--ease-out) both;
 }
 
 @keyframes responder-info-pop {

@@ -25,7 +25,7 @@ export default function HostWager({ triviaCategory, triviaClue, numSubmittedResp
             </Text>
 
             <Box id={"wager-category"}>
-                <FitText text={triviaCategory.name} maxFontSizeEm={10} minFontSizeEm={2} className={"category-text"} />
+                <FitText text={triviaCategory.name} maxFontSizeEm={10} minFontSizeEm={2} canScroll={false} className={"category-text"} />
             </Box>
 
             <Box height={"7.5em"} flexShrink={0}>

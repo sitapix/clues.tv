@@ -93,7 +93,7 @@ export default function HostRound({ triviaRound, readingCategoryIndex, card, hid
             <CSSTransition
                 nodeRef={categoryCardsRef}
                 in={showCategoryCards}
-                timeout={{ appear: 650, enter: 650, exit: 500 }}
+                timeout={{ appear: 550, enter: 550, exit: 500 }}
                 classNames={"category-cards"}
                 appear
                 mountOnEnter
@@ -107,7 +107,7 @@ export default function HostRound({ triviaRound, readingCategoryIndex, card, hid
                                 key={`category-card-${categoryIndex}`}
                                 className={"category-card monitor screen"}
                             >
-                                <FitText text={triviaCategory.name} maxFontSizeEm={11} minFontSizeEm={2} className={"category-text"} />
+                                <FitText text={triviaCategory.name} maxFontSizeEm={11} minFontSizeEm={2} canScroll={false} className={"category-text"} />
                             </Box>
                         ))}
                     </Box>
@@ -117,7 +117,7 @@ export default function HostRound({ triviaRound, readingCategoryIndex, card, hid
             <CSSTransition
                 nodeRef={cardRef}
                 in={showCard}
-                timeout={{ appear: 650, enter: 650, exit: 200 }}
+                timeout={{ appear: 550, enter: 550, exit: 200 }}
                 classNames={"clue-card"}
                 appear
                 mountOnEnter

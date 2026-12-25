@@ -17,8 +17,8 @@
     border-block-end: 0.2em solid transparent;
     line-height: 1.15;
     transition:
-        left 0.6s cubic-bezier(0.3, 0, 0.1, 1),
-        border-color 0.2s linear;
+        left var(--time-travel) var(--ease-travel),
+        border-color var(--time-show) var(--ease-out);
 }
 
 .host-score.spotlight {
@@ -34,7 +34,8 @@
 
 .host-score-value {
     color: var(--clues-yellow);
-    font-size: 1.35em;
+    font-size: calc(1.35em * var(--score-scale));
+    line-height: calc(1.15 / var(--score-scale));
     white-space: nowrap;
 }
 
@@ -43,7 +44,7 @@
 }
 
 .host-score-value.changed {
-    animation: host-score-pop 0.4s ease-out both;
+    animation: host-score-pop var(--time-pop) var(--ease-out) both;
 }
 
 /* starts above the score, and then lands on top of it right as it changes */
@@ -55,6 +56,7 @@
     z-index: 1;
     font-size: 1.6em;
     white-space: nowrap;
+    /* one-off: long enough to read from the couch, and it lands right when the score changes (see HostScoreStrip) */
     animation: host-score-change 1s ease-in 0.4s both;
 }
 

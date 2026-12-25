@@ -1,46 +1,70 @@
-/* the buzzer gets whatever space the clue doesn't need. it's along the bottom, so that it's always within reach of a thumb */
+/* along the bottom, so that it's always within reach of a thumb. it's always the same size, and the clue gets everything that's left */
 .buzzer-space {
+    /* one-off: how far the buzzer moves when it's pressed. this isn't in ems, so that it's still in the same place once it's armed */
+    --buzzer-depth: 0.6rem;
     position: relative;
-    flex: 1;
-    min-height: 8em;
+    flex-shrink: 0;
+    height: var(--box-height);
+}
+
+/* the scores are already close enough to it */
+.buzzer-screen > #player-score-tiles {
+    margin-block-start: 0;
+}
+
+/* the buzzer is still here for a moment after the next screen has asked for its own scores. there's only room for one of them */
+.fit-screen:has(.buzzer-screen) ~ #player-score-tiles {
+    display: none;
 }
 
 /* the gap below it is room for its bottom edge. it can't affect how much space there is, because that's what decides how tall it is */
 .buzzer-space .buzzer {
     position: absolute;
     inset-inline: 0;
-    inset-block-end: 0.6rem;
-    height: min(100% - 0.75rem, 18rem);
+    inset-block-end: var(--buzzer-depth);
+    height: calc(100% - var(--buzzer-depth));
+}
+
+/* a message can have more to say than a button. the clue makes room for it */
+.message-space {
+    display: flex;
+    height: auto;
+    min-height: var(--box-height);
+    padding-block-end: var(--buzzer-depth);
+    /* a long scoreboard scrolls behind it */
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 1;
 }
 
 /* it's a race, and a thumb rests near a corner instead of in the middle. so it goes all the way across, for either hand.
 the size doesn't depend on the font size, so that the buzzer doesn't move when it's armed */
 .buzzer {
     width: 100%;
-    border: 2px solid var(--phone-outline);
-    border-radius: 2.5rem;
+    border: var(--outline-tap) solid var(--phone-outline);
+    border-radius: var(--radius-box);
     background-color: var(--buzzer-waiting);
     color: white;
-    font-size: 1.35em;
+    font-size: var(--text-message);
     font-weight: 700;
-    line-height: 1.25;
-    padding: 0 1em;
+    line-height: var(--line-tight);
+    padding: 0 var(--space-edge);
     overflow-wrap: anywhere;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
     transition:
-        transform 0.08s ease-out,
-        box-shadow 0.08s ease-out;
+        transform var(--time-press) var(--ease-out),
+        box-shadow var(--time-press) var(--ease-out);
 }
 
 .buzzer.armed {
     background-color: var(--live);
     /* not everyone can see that it turned red */
-    border: 4px solid white;
-    box-shadow: 0 0.6rem 0 var(--live-deep);
+    border: var(--outline-box) solid white;
+    box-shadow: 0 var(--buzzer-depth) 0 var(--live-deep);
     color: white;
     cursor: pointer;
-    font-size: 2.75em;
+    font-size: var(--text-huge);
     padding: 0;
     text-transform: uppercase;
     white-space: nowrap;
@@ -50,21 +74,14 @@ the size doesn't depend on the font size, so that the buzzer doesn't move when i
 .buzzer.buzzed {
     background-color: var(--live-deep);
     border-color: transparent;
-    transform: translateY(0.45rem);
+    transform: translateY(calc(var(--buzzer-depth) * 0.75));
     box-shadow: none;
 }
 
 /* this one has a lot more to say */
 .buzzer.armed.failed {
-    padding: 0 1em;
-    font-size: 1.5em;
+    padding: 0 var(--space-edge);
+    font-size: var(--text-title);
     text-transform: none;
     white-space: normal;
-}
-
-/* the lobby has other things to fit */
-.buzzer.practice {
-    height: calc(min(11rem, 26dvh) * var(--fit, 1));
-    margin: 0.5rem 0 0.75rem;
-    font-size: 2em;
 }

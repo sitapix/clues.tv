@@ -1,10 +1,11 @@
 import { Box, Button, Flex, Heading, Text, useDisclosure } from "@chakra-ui/react";
-import { BotLevel, HostSocket, MAX_BOTS, type Player, PlayerSocket } from "clues-shared";
+import { BotLevel, HostSocket, MAX_BOTS, PlayerSocket } from "clues-shared";
 import { useState } from "react";
 import { FaTimes } from "react-icons/fa";
 
 import PhoneInvite, { PhoneGameCode } from "./PhoneInvite";
 import PlayerSheet from "./PlayerSheet";
+import SignatureButton from "./SignatureButton";
 import FitScreen from "../common/FitScreen";
 import { formatPlayerName } from "../../misc/client-utils";
 import { GAME_PRESETS } from "../../misc/game-presets";
@@ -22,12 +23,11 @@ const BOT_LEVELS = [
 ];
 
 interface PhoneLobbyProps {
-    player: Player;
-    setIsEditingSignature: (isEditingSignature: boolean) => void;
+    onEditSignature: () => void;
 }
 
 // the lobby of a game without a big screen. everyone can see who's here and invite someone else, and the host gets to decide the rest
-export default function PhoneLobby({ player, setIsEditingSignature }: PhoneLobbyProps) {
+export default function PhoneLobby({ onEditSignature }: PhoneLobbyProps) {
     const context = useSession();
     const { isOpen, onOpen, onClose } = useDisclosure();
     const [isStarting, setIsStarting] = useState(false);
@@ -63,7 +63,7 @@ export default function PhoneLobby({ player, setIsEditingSignature }: PhoneLobby
 
                 {/* there's no need for a list of just themselves */}
                 <Box hidden={isAlone}>
-                    <Heading as={"h2"} className={"phone-lobby-heading"} fontSize={"1.2em"}>
+                    <Heading as={"h2"} className={"phone-lobby-heading setting-name"} fontSize={"1em"}>
                         Players ({players.length})
                     </Heading>
                     <Box as={"ul"} className={"phone-lobby-players"}>
@@ -93,21 +93,24 @@ export default function PhoneLobby({ player, setIsEditingSignature }: PhoneLobby
             <Flex className={"phone-lobby-column"}>
                 {isPhoneHost && (
                     <>
-                        <Box role={"group"} aria-label={"Add a bot"}>
-                            <Text className={"setting-name"} marginBottom={"0.4em"}>
-                                {numBots < MAX_BOTS ? "Add a bot" : "No more bots"}
-                            </Text>
-                            <Flex className={"choices"}>
-                                {BOT_LEVELS.map(({ level, name }) => (
-                                    <ChoiceButton key={level} isDisabled={numBots >= MAX_BOTS} onClick={() => socket.emit(HostSocket.AddBot, level)}>
-                                        {name}
-                                    </ChoiceButton>
-                                ))}
-                            </Flex>
-                        </Box>
+                        {/* with this many players, there are better things to do with the space */}
+                        {numBots < MAX_BOTS && (
+                            <Box role={"group"} aria-label={"Add a bot"}>
+                                <Text className={"setting-name"} marginBottom={"var(--space-together)"}>
+                                    Add a bot
+                                </Text>
+                                <Flex className={"choices"}>
+                                    {BOT_LEVELS.map(({ level, name }) => (
+                                        <ChoiceButton key={level} onClick={() => socket.emit(HostSocket.AddBot, level)}>
+                                            {name}
+                                        </ChoiceButton>
+                                    ))}
+                                </Flex>
+                            </Box>
+                        )}
 
                         <Box role={"group"} aria-label={"Game"}>
-                            <Text className={"setting-name"} marginBottom={"0.4em"}>
+                            <Text className={"setting-name"} marginBottom={"var(--space-together)"}>
                                 Game
                             </Text>
                             <Flex className={"choices"}>
@@ -119,14 +122,14 @@ export default function PhoneLobby({ player, setIsEditingSignature }: PhoneLobby
                                 ))}
                             </Flex>
 
-                            <Box marginTop={"0.75em"}>
+                            <Box marginTop={"var(--space-between)"}>
                                 <ClueYearSlider minClueYear={minClueYear} maxClueYear={maxClueYear} onChangeEnd={selectClueYearRange} />
                             </Box>
                         </Box>
 
                         {isMissingClues && (
                             <Box role={"alert"}>
-                                <Text className={"error-text"} marginBottom={"0.4em"}>
+                                <Text className={"error-text"} marginBottom={"var(--space-together)"}>
                                     Couldn't find enough clues. Try again, or use a wider range of years
                                 </Text>
                                 <Button onClick={retryGamePreview} className={"secondary-button"}>
@@ -140,19 +143,11 @@ export default function PhoneLobby({ player, setIsEditingSignature }: PhoneLobby
                 {!isPhoneHost && <Text role={"status"}>You're in! Waiting for the host to start</Text>}
 
                 {/* next to each other, because the host's phone barely has room for everything else */}
-                <Flex className={"phone-lobby-actions"}>
-                    <Button
-                        onClick={() => setIsEditingSignature(true)}
-                        className={"secondary-button"}
-                        size={isPhoneHost ? "lg" : "md"}
-                        flex={1}
-                        whiteSpace={"normal"}
-                    >
-                        {player.signatureImageBase64 ? "Edit signature" : "Draw signature"}
-                    </Button>
+                <Flex className={"phone-lobby-actions stays-on-screen"}>
+                    <SignatureButton onClick={onEditSignature} size={"short"} />
 
                     {isPhoneHost && (
-                        <Button onClick={emitStartGame} isLoading={isStarting} loadingText={"Starting"} className={"primary-button"} size={"lg"} flex={1}>
+                        <Button onClick={emitStartGame} isLoading={isStarting} loadingText={"Starting"} className={"primary-button"} flex={1}>
                             Start game
                         </Button>
                     )}
@@ -164,7 +159,7 @@ export default function PhoneLobby({ player, setIsEditingSignature }: PhoneLobby
                 isOpen={isOpen}
                 onClose={onClose}
                 header={
-                    <Heading as={"h2"} className={"title-text"} fontSize={"1.4em"}>
+                    <Heading as={"h2"} className={"title-text"} fontSize={"var(--text-title)"}>
                         Invite friends
                     </Heading>
                 }

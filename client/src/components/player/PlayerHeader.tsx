@@ -1,5 +1,5 @@
 import { Box, Flex, Text } from "@chakra-ui/react";
-import type { Player } from "clues-shared";
+import { type Player, SessionState, TriviaClueBonus } from "clues-shared";
 import { PiCrownSimpleFill } from "react-icons/pi";
 
 import ScoreChange from "./ScoreChange";
@@ -14,7 +14,14 @@ interface PlayerHeaderProps {
 // a player should never have to go looking for how they're doing. this is the only place that shows their own score
 export default function PlayerHeader({ player }: PlayerHeaderProps) {
     const context = useSession();
-    const change = useClueView().getScoreChange(context.ownPlayerID);
+    const { triviaClue, getScoreChange } = useClueView();
+
+    // there's already a big splash of color that says how much we just won or lost (see PlayerIdle)
+    const isInStatus =
+        context.sessionState === SessionState.ReadingClueDecision &&
+        (context.spotlightResponderID === context.ownPlayerID || triviaClue?.bonus === TriviaClueBonus.AllPlay);
+
+    const change = isInStatus ? 0 : getScoreChange(context.ownPlayerID);
 
     const scores = Object.values(context.sessionPlayers).map(sessionPlayer => sessionPlayer.score);
     const place = getPlace(player.score, scores);
@@ -27,8 +34,9 @@ export default function PlayerHeader({ player }: PlayerHeaderProps) {
                 <Signature player={player} />
             </Box>
 
-            <Box textAlign={"left"} lineHeight={1.15} whiteSpace={"nowrap"} aria-label={"Your score"} role={"group"}>
-                <Text className={`score-text ${player.score < 0 ? "in-debt" : ""}`} fontSize={getScoreFontSize(player.score, 1.6)}>
+            {/* one-off: a score and a place are exactly as tall as the top row, so everything in it lines up */}
+            <Box textAlign={"left"} lineHeight={1.1} whiteSpace={"nowrap"} aria-label={"Your score"} role={"group"}>
+                <Text className={`score-text ${player.score < 0 ? "in-debt" : ""}`} fontSize={getScoreFontSize(player.score, 1.5)}>
                     {formatDollarValueString(player.score)}
                 </Text>
                 {(change !== 0 || scores.length > 1) && (

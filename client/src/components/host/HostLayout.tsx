@@ -146,14 +146,14 @@ export default function HostLayout() {
 
     const { component, state: componentState } = getHostComponent();
 
-    // the lobby and the final scores take their time sliding around. everything on the board is a lot snappier
-    const isSlowTransition = componentState === HostComponentState.Lobby || componentState === HostComponentState.GameOver;
-    const transitionTimeout = isSlowTransition ? { appear: 1050, enter: 1050, exit: 1000 } : { appear: 450, enter: 450, exit: 200 };
+    // the lobby and the final scores slide all the way off of the screen, and everything on the board only fades (see --time-travel and --time-show)
+    const isSliding = componentState === HostComponentState.Lobby || componentState === HostComponentState.GameOver;
+    const transitionTimeout = { appear: 550, enter: 550, exit: isSliding ? 500 : 200 };
 
     return (
         <Box overflow={"hidden"}>
             {isMuted && isSoundNeeded && (
-                <button type={"button"} id={"sound-prompt"} className={isLobby ? "in-lobby" : ""}>
+                <button type={"button"} id={"sound-prompt"} className={`${isLobby ? "in-lobby" : ""} ${context.isSpectator ? "watching" : ""}`}>
                     <GoMute />
                     <span>Click for sound</span>
                 </button>

@@ -8,7 +8,8 @@
 .podium {
     font-size: min(2.1vw, 3.7vh);
     width: 10.5em;
-    animation: podium-rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    /* one-off: whoever won is worth waiting for */
+    animation: podium-rise 0.8s var(--ease-out) both;
 }
 
 .podium.winner {
@@ -50,10 +51,16 @@
 
 .podium-name {
     margin-block-start: 0.4em;
-    overflow: hidden;
+    /* always two lines tall, so that a long name doesn't push its podium up */
+    height: 2.4em;
     font-weight: bold;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    line-height: 1.2;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+}
+
+.crowded .podium-signature {
+    height: 4.5em;
 }
 
 #remaining-players {
