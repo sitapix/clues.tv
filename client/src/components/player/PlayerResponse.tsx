@@ -5,6 +5,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 import PlayerClue from "./PlayerClue";
 import PlayerStatus from "./PlayerStatus";
 import { formatDollarValueString } from "../../misc/client-utils";
+import { NO_AUTOFILL } from "../../misc/no-autofill";
 import { socket } from "../../misc/socket";
 import { focusField } from "../../misc/still-page";
 import { isActionWindowOpen, useIsActionWindowOpen } from "../../session/action-window";
@@ -129,7 +130,7 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
                         maxLength={isWager ? 9 : MAX_CLUE_RESPONSE_LENGTH}
                         enterKeyHint={"send"}
                         autoCapitalize={"none"}
-                        autoComplete={"off"}
+                        {...NO_AUTOFILL}
                         autoCorrect={"off"}
                         spellCheck={false}
                     />

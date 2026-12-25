@@ -20,6 +20,7 @@ import { prepareVoice } from "../../audio/voice";
 import { useBackButton } from "../../misc/back-button";
 import { getClientID } from "../../misc/client-utils";
 import { GAME_PRESETS } from "../../misc/game-presets";
+import { NO_AUTOFILL } from "../../misc/no-autofill";
 import { socket } from "../../misc/socket";
 import { useFocusOnMount } from "../../misc/still-page";
 import { LocalStorageKey } from "../../misc/ui-constants";
@@ -151,7 +152,7 @@ export default function SoloSetup() {
                             size={"lg"}
                             maxLength={MAX_PLAYER_NAME_LENGTH}
                             autoCapitalize={"words"}
-                            autoComplete={"off"}
+                            {...NO_AUTOFILL}
                             autoCorrect={"off"}
                             spellCheck={false}
                             enterKeyHint={"done"}

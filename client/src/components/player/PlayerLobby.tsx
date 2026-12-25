@@ -8,6 +8,7 @@ import SessionNameInput from "../common/SessionNameInput";
 import { useBackButton } from "../../misc/back-button";
 import { getClientID } from "../../misc/client-utils";
 import { isQAPlayer, qaPlayerName, qaSessionName } from "../../misc/qa-dashboard";
+import { NO_AUTOFILL } from "../../misc/no-autofill";
 import { socket } from "../../misc/socket";
 import { focusField, useFocusOnMount } from "../../misc/still-page";
 import { LocalStorageKey } from "../../misc/ui-constants";
@@ -48,6 +49,7 @@ export default function PlayerLobby() {
     const didQAAutoJoinRef = useRef(false);
     const sessionNameRef = useRef<HTMLInputElement>(null);
     const playerNameRef = useRef<HTMLInputElement>(null);
+    const didSubmitRef = useRef(false);
 
     // anyone who scanned the QR code already told us which game they want to join
     const [showSessionName, setShowSessionName] = useState(!joinCode);
@@ -69,9 +71,33 @@ export default function PlayerLobby() {
         socket.emit(PlayerSocket.Connect, qaSessionName, getClientID(), qaPlayerName, () => {});
     }, []);
 
-    // take them right to what they need to fix. it could already be focused, which wouldn't select it again
+    // it's easier to fix a typo now than after typing in a name too
     useEffect(() => {
-        if (error === LobbyError.SessionName) {
+        if (!showSessionName || isCreating || sessionName.length !== SESSION_NAME_LENGTH) {
+            return;
+        }
+
+        let isStale = false;
+
+        socket.timeout(CONNECT_TIMEOUT_MS).emit(HostSocket.CheckSessionName, sessionName, (timeoutError: Error | null, exists: boolean) => {
+            // if we can't find out, joining will
+            if (isStale || timeoutError || exists || didSubmitRef.current) {
+                return;
+            }
+
+            setErrorMessage(`Couldn't find a game with the code "${sessionName.toUpperCase()}". Check the host's screen and try again`);
+            setError(LobbyError.SessionName);
+        });
+
+        return () => {
+            isStale = true;
+        };
+    }, [sessionName, showSessionName, isCreating]);
+
+    // take them right to what they need to fix. it could already be focused, which wouldn't select it again.
+    // if we only just noticed while they were typing their name, moving them would put the rest of it in the wrong place
+    useEffect(() => {
+        if (error === LobbyError.SessionName && (didSubmitRef.current || document.activeElement !== playerNameRef.current)) {
             focusField(sessionNameRef.current);
             sessionNameRef.current?.select();
         }
@@ -115,6 +141,7 @@ export default function PlayerLobby() {
 
     // an error is only about what they typed last time
     const updateSessionName = (newSessionName: string) => {
+        didSubmitRef.current = false;
         setSessionName(newSessionName);
         setError(undefined);
     };
@@ -135,6 +162,7 @@ export default function PlayerLobby() {
             return;
         }
 
+        didSubmitRef.current = true;
         setIsLoading(true);
         setError(undefined);
 
@@ -220,7 +248,7 @@ export default function PlayerLobby() {
                             size={"lg"}
                             maxLength={MAX_PLAYER_NAME_LENGTH}
                             autoCapitalize={"words"}
-                            autoComplete={"off"}
+                            {...NO_AUTOFILL}
                             autoCorrect={"off"}
                             spellCheck={false}
                             enterKeyHint={"go"}
