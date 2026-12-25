@@ -1,8 +1,6 @@
 import { Box } from "@chakra-ui/react";
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 
-import { isTyping } from "../../misc/still-page";
-
 // anything smaller than this isn't readable. scrolling is the last resort
 const MIN_SCALE = 0.6;
 const NUM_SEARCH_STEPS = 6;
@@ -11,15 +9,16 @@ const NUM_SEARCH_STEPS = 6;
 // anything that isn't can use the --fit variable instead
 interface FitScreenProps {
     children: ReactNode;
-    // on some phones, the keyboard makes the screen smaller. nobody wants a whole form to shrink because of that, just to type their name
-    staysSameWhileTyping?: boolean;
+    // some browsers make the page smaller when the keyboard opens, no matter what we ask for (see index.html). nobody wants a whole form to shrink
+    // because of that, just to type their name
+    ignoresKeyboard?: boolean;
 }
 
-export default function FitScreen({ children, staysSameWhileTyping = false }: FitScreenProps) {
+export default function FitScreen({ children, ignoresKeyboard = false }: FitScreenProps) {
     const screenRef = useRef<HTMLDivElement>(null);
     const contentRef = useRef<HTMLDivElement>(null);
-    const staysSameRef = useRef(staysSameWhileTyping);
-    staysSameRef.current = staysSameWhileTyping;
+    const ignoresKeyboardRef = useRef(ignoresKeyboard);
+    ignoresKeyboardRef.current = ignoresKeyboard;
 
     useLayoutEffect(() => {
         const screen = screenRef.current;
@@ -28,22 +27,33 @@ export default function FitScreen({ children, staysSameWhileTyping = false }: Fi
             return;
         }
 
-        const tryScale = (scale: number) => {
-            content.style.fontSize = `${scale}em`;
-            content.style.setProperty("--fit", `${scale}`);
-            return content.offsetHeight <= screen.clientHeight + 1;
-        };
-
         let fullHeight = 0;
+        let fullWidth = 0;
 
-        const fit = () => {
-            if (staysSameRef.current && isTyping() && screen.clientHeight < fullHeight) {
-                return;
+        // there's no telling whether the keyboard is still open, about to close, or only going from one field to the next. so a phone that gets shorter
+        // without turning sideways hasn't really changed size at all
+        const getAvailableHeight = () => {
+            const isPhone = window.matchMedia("(pointer: coarse)").matches;
+
+            if (!isPhone || !ignoresKeyboardRef.current || screen.clientWidth !== fullWidth) {
+                fullHeight = 0;
+                fullWidth = screen.clientWidth;
             }
 
-            fullHeight = screen.clientHeight;
+            fullHeight = Math.max(fullHeight, screen.clientHeight);
+            return fullHeight;
+        };
 
-            if (!screen.clientHeight || tryScale(1)) {
+        const tryScale = (scale: number, availableHeight: number) => {
+            content.style.fontSize = `${scale}em`;
+            content.style.setProperty("--fit", `${scale}`);
+            return content.offsetHeight <= availableHeight + 1;
+        };
+
+        const fit = () => {
+            const availableHeight = getAvailableHeight();
+
+            if (!screen.clientHeight || tryScale(1, availableHeight)) {
                 return;
             }
 
@@ -53,14 +63,14 @@ export default function FitScreen({ children, staysSameWhileTyping = false }: Fi
             for (let i = 0; i < NUM_SEARCH_STEPS; i++) {
                 const scale = (min + max) / 2;
 
-                if (tryScale(scale)) {
+                if (tryScale(scale, availableHeight)) {
                     min = scale;
                 } else {
                     max = scale;
                 }
             }
 
-            tryScale(min);
+            tryScale(min, availableHeight);
         };
 
         fit();

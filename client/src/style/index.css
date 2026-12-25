@@ -1,5 +1,7 @@
 html {
     background-color: var(--page-background);
+    /* tapping twice in a row is part of the game, and it shouldn't zoom in. pinching still does */
+    touch-action: manipulation;
 }
 
 body {

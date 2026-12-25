@@ -1,12 +1,17 @@
 import { useEffect, useLayoutEffect } from "react";
 
+import { getPageZoom, isZoomedIn } from "./page-zoom";
+
 const TEXT_FIELD_SELECTOR = "input:not([type=checkbox], [type=radio], [type=range]), textarea";
 
 // a small iphone barely has enough room for the join form, so this can't be much
 const FIELD_MARGIN_PX = 4;
 
 // a keyboard takes up around 35% of an iphone's screen, no matter how large the phone is. we only have to guess until we've seen the real one
-const LIKELY_KEYBOARD_HEIGHT_PX = window.screen.height * 0.37;
+const getLikelyKeyboardHeight = () => (window.screen.height * 0.37) / getPageZoom();
+
+// iphones zoom in on a field until its text looks like it's this large
+const MIN_FIELD_FONT_SIZE_PX = 16;
 
 // anything shorter than this is just safari's own bars coming and going
 const MIN_KEYBOARD_HEIGHT_PX = 120;
@@ -18,13 +23,10 @@ const viewport = window.visualViewport;
 
 let fullWidth = viewport?.width ?? window.innerWidth;
 let fullHeight = viewport?.height ?? window.innerHeight;
-let keyboardHeight = LIKELY_KEYBOARD_HEIGHT_PX;
+// undefined until we've seen it
+let keyboardHeight: number | undefined;
 
-function isZoomedIn() {
-    return !!viewport && viewport.scale > 1.01;
-}
-
-export function isTyping() {
+function isTyping() {
     return !!document.activeElement?.matches(TEXT_FIELD_SELECTOR);
 }
 
@@ -35,7 +37,7 @@ function willStayVisible(field: HTMLElement) {
     }
 
     const { top, bottom } = field.getBoundingClientRect();
-    return top >= 0 && bottom + FIELD_MARGIN_PX <= fullHeight - keyboardHeight;
+    return top >= 0 && bottom + FIELD_MARGIN_PX <= fullHeight - (keyboardHeight ?? getLikelyKeyboardHeight());
 }
 
 // iphones move the whole page up when the keyboard opens, even if the field was never behind it. putting it back afterwards looks like a glitch, so it
@@ -78,16 +80,25 @@ export function useStillPage() {
             }
         };
 
+        // someone who makes the whole page smaller still shouldn't have it zoom in on them
+        const updateFieldFontSize = () => {
+            const fontSizePx = Math.max(MIN_FIELD_FONT_SIZE_PX, Math.ceil(MIN_FIELD_FONT_SIZE_PX / getPageZoom()));
+            document.documentElement.style.setProperty("--min-field-font-size", `${fontSizePx}px`);
+        };
+
+        updateFieldFontSize();
+
         const handleResize = () => {
             if (!viewport || isZoomedIn()) {
                 return;
             }
 
-            // they turned their phone, so it's a different keyboard
+            // they turned their phone or changed the size of the page, so it's a different keyboard
             if (viewport.width !== fullWidth) {
                 fullWidth = viewport.width;
                 fullHeight = window.innerHeight;
-                keyboardHeight = LIKELY_KEYBOARD_HEIGHT_PX;
+                keyboardHeight = undefined;
+                updateFieldFontSize();
             } else if (viewport.height > fullHeight) {
                 fullHeight = viewport.height;
             } else if (isTyping() && fullHeight - viewport.height > MIN_KEYBOARD_HEIGHT_PX) {

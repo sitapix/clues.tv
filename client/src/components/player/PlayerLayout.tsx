@@ -49,6 +49,9 @@ type PlayerComponentState = (typeof PlayerComponentState)[keyof typeof PlayerCom
 // the board needs all the space it can get, and our own score is always in the header
 const SCORE_TILE_STATES: PlayerComponentState[] = [PlayerComponentState.Idle, PlayerComponentState.Buzzer, PlayerComponentState.Response];
 
+// the answer screen isn't one of these. it has to fit above the keyboard
+const FORM_STATES: PlayerComponentState[] = [PlayerComponentState.Lobby, PlayerComponentState.SoloSetup];
+
 // even the largest phones don't have this much room above the keyboard
 const MIN_SCORE_TILES_HEIGHT_PX = 450;
 
@@ -203,7 +206,7 @@ export default function PlayerLayout() {
                 style={visibleHeight ? { height: visibleHeight } : undefined}
                 {...tapHandlers}
             >
-                <FitScreen staysSameWhileTyping={componentState !== PlayerComponentState.Response}>
+                <FitScreen ignoresKeyboard={FORM_STATES.includes(componentState)}>
                     <SwitchTransition>
                         <CSSTransition
                             key={componentState}
