@@ -107,7 +107,7 @@ export function ClueYearSlider({ minClueYear, maxClueYear, isDisabled = false, o
     };
 
     return (
-        <Box className={"setting"}>
+        <Box className={"setting range"}>
             <Flex className={"setting-row"}>
                 <Text className={"setting-name"}>Clues from</Text>
                 <Text className={"setting-value"}>{years[0] === years[1] ? years[0] : `${years[0]} to ${years[1]}`}</Text>

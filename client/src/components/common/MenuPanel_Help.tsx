@@ -3,6 +3,7 @@ import { SessionState } from "clues-shared";
 import { type SyntheticEvent, useState } from "react";
 import { GoChevronDown } from "react-icons/go";
 
+import MenuPanel_Credits from "./MenuPanel_Credits";
 import { getCurrentHelpTopicID, getHelpSections } from "../../misc/help-topics";
 import { useClueView, useSession } from "../../session/session-context";
 
@@ -15,7 +16,12 @@ function scrollToOpenTopic({ currentTarget: topic }: SyntheticEvent<HTMLDetailsE
     }
 }
 
-export default function MenuPanel_Help() {
+interface MenuPanelHelpProps {
+    // a phone doesn't have room for a tab that hardly anyone needs
+    hasCredits?: boolean;
+}
+
+export default function MenuPanel_Help({ hasCredits = false }: MenuPanelHelpProps) {
     const context = useSession();
     const { sessionState, sessionName, isPlayer, isSpectator, isPhoneHost, hasBigScreen, isSettingUpSolo } = context;
     const clueView = useClueView();
@@ -57,6 +63,18 @@ export default function MenuPanel_Help() {
                     ))}
                 </Box>
             ))}
+
+            {hasCredits && (
+                <Box className={"help-section"}>
+                    <details name={"help"} className={"help-topic"} onToggle={scrollToOpenTopic}>
+                        <summary>
+                            Credits
+                            <GoChevronDown aria-hidden />
+                        </summary>
+                        <MenuPanel_Credits />
+                    </details>
+                </Box>
+            )}
         </Box>
     );
 }

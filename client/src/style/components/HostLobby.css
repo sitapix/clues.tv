@@ -263,7 +263,7 @@
 }
 
 #game-choices .setting {
-    margin: 0 0.5em 0 0;
+    margin: 0;
 }
 
 #no-clues-notice {
@@ -289,6 +289,8 @@
     align-items: center;
     gap: 0.5em 1em;
     min-height: 2em;
+    /* the boxes have a shadow, which would otherwise almost touch this */
+    margin-block-start: 0.75em;
     color: white;
 }
 

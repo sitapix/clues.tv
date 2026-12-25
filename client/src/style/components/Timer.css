@@ -18,7 +18,7 @@
     /* exactly covers up the player's signature */
     width: 4em;
     background-color: white;
-    border-radius: 0.6em;
+    border-radius: var(--phone-radius);
     color: var(--ink);
 }
 

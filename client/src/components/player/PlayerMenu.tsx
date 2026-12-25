@@ -6,7 +6,6 @@ import PlayerSettings from "./PlayerSettings";
 import PlayerSheet from "./PlayerSheet";
 import SoloSoundSettings from "./SoloSoundSettings";
 import FitScreen from "../common/FitScreen";
-import MenuPanel_Credits from "../common/MenuPanel_Credits";
 import MenuPanel_Debug from "../common/MenuPanel_Debug";
 import MenuPanel_Help from "../common/MenuPanel_Help";
 import { useBackButton } from "../../misc/back-button";
@@ -50,7 +49,7 @@ export default function PlayerMenu() {
 
     return (
         <>
-            <Button onClick={onOpen} zIndex={zIndex} className={"menu-button"} width={"4.25rem"}>
+            <Button onClick={onOpen} zIndex={zIndex} className={"menu-button"} width={"4.75rem"}>
                 Menu
             </Button>
 
@@ -65,7 +64,6 @@ export default function PlayerMenu() {
                             <Tab>Settings</Tab>
                             {hasSound && <Tab>Sound</Tab>}
                             <Tab>Help</Tab>
-                            <Tab>Credits</Tab>
                             {context.debugMode && <Tab>Debug</Tab>}
                         </TabList>
                     }
@@ -85,12 +83,7 @@ export default function PlayerMenu() {
                         )}
                         {/* there's too much to read here to shrink it, so this one scrolls */}
                         <TabPanel>
-                            <MenuPanel_Help />
-                        </TabPanel>
-                        <TabPanel>
-                            <FitScreen>
-                                <MenuPanel_Credits />
-                            </FitScreen>
+                            <MenuPanel_Help hasCredits />
                         </TabPanel>
 
                         {/* no player will ever see this one, so it's allowed to scroll */}
