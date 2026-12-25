@@ -3,6 +3,8 @@
 
 ## _Unreleased_
 
+## _Version 2.0.9_
+
 ### The host
 - The host spells out more initials, like POWs, RBIs and LEDs, instead of trying to say them as words
 - The host says W.E.B. Du Bois the way he did
