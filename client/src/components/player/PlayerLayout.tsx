@@ -15,6 +15,7 @@ import PlayerMenu from "./PlayerMenu";
 import PlayerResponse from "./PlayerResponse";
 import PlayerScoreTiles from "./PlayerScoreTiles";
 import PlayerSignature from "./PlayerSignature";
+import SkipButton from "./SkipButton";
 import SoloAudio from "./SoloAudio";
 import SoloSetup from "./SoloSetup";
 import FitScreen from "../common/FitScreen";
@@ -223,6 +224,9 @@ export default function PlayerLayout() {
                         </CSSTransition>
                     </SwitchTransition>
                 </FitScreen>
+
+                {/* the board and the buzzer both need this corner, and there's always something to do on those */}
+                {context.isSolo && isInGame && componentState === PlayerComponentState.Idle && <SkipButton />}
 
                 {/* always along the bottom edge, no matter how much there is to fit above it */}
                 {showScoreTiles && <PlayerScoreTiles />}

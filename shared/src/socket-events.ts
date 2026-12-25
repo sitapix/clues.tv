@@ -89,6 +89,8 @@ export interface ClientToServerEvents extends Record<CheatSocket, () => void> {
     [HostSocket.PlayAgain]: () => void;
     [HostSocket.UpdatePaused]: (isPaused: boolean) => void;
     [HostSocket.UpdateReviewingAnswer]: (isReviewingAnswer: boolean) => void;
+    // what was on screen when they tapped it, in case the game has moved on since then
+    [HostSocket.SkipAhead]: (sessionState: SessionState, announcement: Nullable<SessionAnnouncement>) => void;
     [HostSocket.AddBot]: (level: BotLevel) => void;
     [HostSocket.RemovePlayer]: (playerID: SocketID) => void;
     // clueID is whichever clue the host was looking at, in case the game has moved on since then

@@ -493,6 +493,7 @@ const creatorHandlers: { [E in CreatorEvent]: (socket: GameSocket, game: GameFlo
     [HostSocket.PlayAgain]: handlePlayAgain,
     [HostSocket.UpdatePaused]: (_, game, isPaused) => game.setPaused(PauseReason.Manual, !!isPaused),
     [HostSocket.UpdateReviewingAnswer]: (_, game, isReviewingAnswer) => game.setReviewingAnswer(!!isReviewingAnswer),
+    [HostSocket.SkipAhead]: (_, game, sessionState, announcement) => game.skipAhead(sessionState, announcement ?? undefined),
     [HostSocket.AddBot]: handleAddBot,
     [HostSocket.RemovePlayer]: handleRemovePlayer,
     [HostSocket.OverturnRuling]: handleOverturnRuling,
