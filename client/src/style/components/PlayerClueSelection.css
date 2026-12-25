@@ -1,5 +1,5 @@
 .clue-selection {
-    gap: 0.5em;
+    gap: var(--space-together);
 }
 
 /* always along the bottom, even when there are only a few categories left */
@@ -14,7 +14,7 @@
 
 .clue-selection-values {
     flex: 1;
-    gap: 0.375em;
+    gap: var(--space-together);
 }
 
 /* the rows use up whatever room there is, because bigger buttons are easier to hit */
@@ -22,16 +22,17 @@
     display: flex;
     flex: 1 0 auto;
     flex-direction: column;
+    /* one-off: with only a few categories left, these would look like something else */
     max-height: 5.5em;
 }
 
 .clue-selection-category-name {
     font-family: "Oswald", sans-serif;
     font-weight: 500;
-    line-height: 1.2;
+    line-height: var(--line-tight);
     text-align: start;
     text-transform: uppercase;
-    margin-block-end: 0.15em;
+    margin-block-end: var(--space-inside);
 }
 
 .clue-value-button {
@@ -41,8 +42,9 @@
     justify-content: center;
     flex: 1 1 0;
     min-width: 0;
+    /* one-off: nobody should have to scroll to see the whole board, so these get to shrink along with it */
     min-height: 2.35em;
-    border-radius: var(--phone-radius);
+    border-radius: var(--radius);
     background-color: var(--clues-blue);
     font-size: var(--text-large);
 }

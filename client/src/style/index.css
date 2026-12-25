@@ -140,7 +140,7 @@ button:not(.buzzer, [role="tab"]):active:not(:disabled) {
 }
 
 :is(a, button, select, [role="slider"]):focus-visible {
-    outline: 3px solid var(--focus-ring);
+    outline: var(--outline-picked) solid var(--focus-ring);
     outline-offset: 2px;
     box-shadow: none;
 }

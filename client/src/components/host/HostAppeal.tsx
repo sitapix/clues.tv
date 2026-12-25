@@ -51,9 +51,7 @@ export default function HostAppeal({ appeal }: { appeal: ClueAppeal | undefined 
                 {shownAppeal && (
                     <>
                         <Text className={"title-text"} fontSize={"1.4em"}>
-                            {shownAppeal.isOverturned
-                                ? "Ruling overturned!"
-                                : `Wrong call? ${shownAppeal.numVotes} of ${shownAppeal.numVotesNeeded} votes to overturn`}
+                            {shownAppeal.isOverturned ? "Ruling overturned!" : `Overturn it? ${shownAppeal.numVotes} of ${shownAppeal.numVotesNeeded} votes`}
                         </Text>
 
                         <Text fontSize={"1.25em"} noOfLines={1}>

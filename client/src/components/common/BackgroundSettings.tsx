@@ -27,7 +27,7 @@ export default function BackgroundSettings() {
 
     return (
         <>
-            <Flex gap={"0.6em"} marginTop={"0.6em"}>
+            <Flex gap={"var(--space-together)"} marginTop={"var(--space-together)"}>
                 {Object.values(BackgroundTheme).map(theme => (
                     <button
                         type={"button"}

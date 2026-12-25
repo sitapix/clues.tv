@@ -52,7 +52,7 @@
 .home-error {
     padding: 0.4em 0.8em;
     background-color: var(--danger);
-    border-radius: var(--phone-radius);
+    border-radius: var(--radius);
     color: white;
 }
 

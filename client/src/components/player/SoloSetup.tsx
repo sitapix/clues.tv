@@ -142,13 +142,13 @@ export default function SoloSetup({ onEditSignature }: SoloSetupProps) {
         <Box>
             {context.isSettingUpSolo && <PlayerBackButton label={"Back"} isDisabled={isStarting} onClick={goBack} />}
 
-            <Heading fontSize={"2em"} className={"logo-text"}>
+            <Heading fontSize={"var(--text-message)"} className={"logo-text"}>
                 Play solo
             </Heading>
 
             <form onSubmit={emitStartSolo}>
-                <Stack direction={"column"} gap={"1.25em"} marginTop={"1em"} textAlign={"left"}>
-                    <Flex alignItems={"flex-end"} gap={"0.5em"}>
+                <Stack direction={"column"} gap={"var(--space-apart)"} marginTop={"var(--space-apart)"} textAlign={"left"}>
+                    <Flex alignItems={"flex-end"} gap={"var(--space-together)"}>
                         <FormControl flex={1}>
                             <PlayerNameLabel playerName={playerName} />
                             <Input
@@ -156,7 +156,6 @@ export default function SoloSetup({ onEditSignature }: SoloSetupProps) {
                                 value={playerName}
                                 onChange={e => setPlayerName(e.target.value)}
                                 placeholder={"Enter your name"}
-                                size={"lg"}
                                 maxLength={MAX_PLAYER_NAME_LENGTH}
                                 autoCapitalize={"words"}
                                 {...NO_AUTOFILL}
@@ -169,7 +168,7 @@ export default function SoloSetup({ onEditSignature }: SoloSetupProps) {
                     </Flex>
 
                     <Box role={"group"} aria-label={"Number of bots"}>
-                        <Text className={"setting-name"} marginBottom={"0.5em"}>
+                        <Text className={"setting-name"} marginBottom={"var(--space-together)"}>
                             Bots to play against
                         </Text>
                         <Flex className={"choices"}>
@@ -188,7 +187,7 @@ export default function SoloSetup({ onEditSignature }: SoloSetupProps) {
 
                     {setup.numBots > 0 && (
                         <Box role={"group"} aria-label={"How good the bots are"}>
-                            <Text className={"setting-name"} marginBottom={"0.5em"}>
+                            <Text className={"setting-name"} marginBottom={"var(--space-together)"}>
                                 How good are they?
                             </Text>
                             <Flex className={"choices"}>
@@ -203,7 +202,7 @@ export default function SoloSetup({ onEditSignature }: SoloSetupProps) {
                     )}
 
                     <Box role={"group"} aria-label={"Game"}>
-                        <Text className={"setting-name"} marginBottom={"0.5em"}>
+                        <Text className={"setting-name"} marginBottom={"var(--space-together)"}>
                             Game
                         </Text>
                         <Flex className={"choices"}>
@@ -219,7 +218,7 @@ export default function SoloSetup({ onEditSignature }: SoloSetupProps) {
                             ))}
                         </Flex>
 
-                        <Box marginTop={"0.75em"}>
+                        <Box marginTop={"var(--space-between)"}>
                             <ClueYearSlider
                                 minClueYear={setup.minClueYear}
                                 maxClueYear={setup.maxClueYear}
@@ -228,7 +227,7 @@ export default function SoloSetup({ onEditSignature }: SoloSetupProps) {
                         </Box>
                     </Box>
 
-                    <Button type={"submit"} isDisabled={!canStart} isLoading={isStarting} loadingText={"Starting"} className={"primary-button"} size={"lg"}>
+                    <Button type={"submit"} isDisabled={!canStart} isLoading={isStarting} loadingText={"Starting"} className={"primary-button"}>
                         Start game
                     </Button>
 

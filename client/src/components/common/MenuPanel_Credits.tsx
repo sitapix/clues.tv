@@ -30,20 +30,27 @@ const CREDITS: Credit[] = [
 
 export default function MenuPanel_Credits() {
     return (
-        <Box textAlign={"left"} fontSize={"0.95em"}>
+        <Box textAlign={"left"}>
             {CREDITS.map(({ label, names }) => (
                 <Box key={label} className={"credit"}>
-                    <Text className={"muted-text"} fontSize={"0.85em"}>
+                    <Text className={"muted-text"} fontSize={"var(--text-small)"}>
                         {label}
                     </Text>
                     <Text>{names.join(", ")}</Text>
                 </Box>
             ))}
 
-            <Link href={SOURCE_CODE_LINK} isExternal display={"inline-block"} textDecoration={"underline"} padding={"0.6em 0"}>
+            <Link href={SOURCE_CODE_LINK} isExternal display={"inline-block"} textDecoration={"underline"} padding={"var(--space-between) 0"}>
                 Source code
             </Link>
-            <Link href={PATCH_NOTES_LINK} isExternal display={"inline-block"} textDecoration={"underline"} padding={"0.6em 0"} marginLeft={"1.5em"}>
+            <Link
+                href={PATCH_NOTES_LINK}
+                isExternal
+                display={"inline-block"}
+                textDecoration={"underline"}
+                padding={"var(--space-between) 0"}
+                marginLeft={"var(--space-apart)"}
+            >
                 Patch notes
             </Link>
         </Box>

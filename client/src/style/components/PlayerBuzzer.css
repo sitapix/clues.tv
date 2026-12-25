@@ -1,10 +1,10 @@
 /* along the bottom, so that it's always within reach of a thumb. it's always the same size, and the clue gets everything that's left */
 .buzzer-space {
+    /* one-off: how far the buzzer moves when it's pressed. this isn't in ems, so that it's still in the same place once it's armed */
+    --buzzer-depth: 0.6rem;
     position: relative;
     flex-shrink: 0;
-    height: min(18.75rem, 34vh);
-    /* biome-ignore lint/suspicious/noDuplicateProperties: older phones don't know this one, so they use the one above */
-    height: min(18.75rem, 34dvh);
+    height: var(--box-height);
 }
 
 /* the scores are already close enough to it */
@@ -21,18 +21,16 @@
 .buzzer-space .buzzer {
     position: absolute;
     inset-inline: 0;
-    inset-block-end: 0.6rem;
-    height: calc(100% - 0.75rem);
+    inset-block-end: var(--buzzer-depth);
+    height: calc(100% - var(--buzzer-depth));
 }
 
 /* a message can have more to say than a button. the clue makes room for it */
 .message-space {
     display: flex;
     height: auto;
-    min-height: min(18.75rem, 34vh);
-    /* biome-ignore lint/suspicious/noDuplicateProperties: older phones don't know this one, so they use the one above */
-    min-height: min(18.75rem, 34dvh);
-    padding-block: 0.15rem 0.6rem;
+    min-height: var(--box-height);
+    padding-block-end: var(--buzzer-depth);
     /* a long scoreboard scrolls behind it */
     position: sticky;
     inset-block-end: 0;
@@ -43,14 +41,14 @@
 the size doesn't depend on the font size, so that the buzzer doesn't move when it's armed */
 .buzzer {
     width: 100%;
-    border: 2px solid var(--phone-outline);
-    border-radius: 2.5rem;
+    border: var(--outline-tap) solid var(--phone-outline);
+    border-radius: var(--radius-box);
     background-color: var(--buzzer-waiting);
     color: white;
     font-size: var(--text-message);
     font-weight: 700;
-    line-height: 1.25;
-    padding: 0 1em;
+    line-height: var(--line-tight);
+    padding: 0 var(--space-edge);
     overflow-wrap: anywhere;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
@@ -59,21 +57,14 @@ the size doesn't depend on the font size, so that the buzzer doesn't move when i
         box-shadow 0.08s ease-out;
 }
 
-.buzzer-response {
-    display: block;
-    font-size: 0.75em;
-    margin-block-start: 0.2em;
-    font-weight: 400;
-}
-
 .buzzer.armed {
     background-color: var(--live);
     /* not everyone can see that it turned red */
-    border: 4px solid white;
-    box-shadow: 0 0.6rem 0 var(--live-deep);
+    border: var(--outline-box) solid white;
+    box-shadow: 0 var(--buzzer-depth) 0 var(--live-deep);
     color: white;
     cursor: pointer;
-    font-size: 2.75em;
+    font-size: var(--text-huge);
     padding: 0;
     text-transform: uppercase;
     white-space: nowrap;
@@ -83,14 +74,14 @@ the size doesn't depend on the font size, so that the buzzer doesn't move when i
 .buzzer.buzzed {
     background-color: var(--live-deep);
     border-color: transparent;
-    transform: translateY(0.45rem);
+    transform: translateY(calc(var(--buzzer-depth) * 0.75));
     box-shadow: none;
 }
 
 /* this one has a lot more to say */
 .buzzer.armed.failed {
-    padding: 0 1em;
-    font-size: 1.5em;
+    padding: 0 var(--space-edge);
+    font-size: var(--text-title);
     text-transform: none;
     white-space: normal;
 }

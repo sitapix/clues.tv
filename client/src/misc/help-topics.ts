@@ -164,11 +164,13 @@ function getProblems({ isPlayer, isJoined, isSolo, hasBigScreen, isInCharge }: H
                 ...(isPlayer
                     ? [
                           isSolo
-                              ? 'Tap "Wrong call?" next to the answer and it gets overturned.'
-                              : 'Tap "Wrong call?" next to the answer. If more than half of the players agree, it gets overturned. Bots don\'t vote.',
+                              ? 'Tap "I was right" under the result and it gets overturned.'
+                              : 'Tap the button under the result, like "I was right" or "That\'s not right". If more than half of the players agree, it gets overturned. Bots don\'t vote.',
                           "Do it before the next clue is picked. If you don't see it, look behind \"Last answer\". Final Clue answers can't be voted on."
                       ]
-                    : ['Players can tap "Wrong call?" on their phones. If more than half of them agree, it gets overturned. Bots don\'t vote.']),
+                    : [
+                          'Players can tap the button under the result on their phones, like "I was right". If more than half of them agree, it gets overturned. Bots don\'t vote.'
+                      ]),
                 ...(hasBigScreen && !isSolo
                     ? [
                           isInCharge

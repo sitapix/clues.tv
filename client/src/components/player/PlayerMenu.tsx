@@ -121,11 +121,11 @@ export default function PlayerMenu({ onEditSignature }: PlayerMenuProps) {
                     </Heading>
                 }
             >
-                <Flex className={"player-sheet-body"} direction={"column"} gap={"0.75em"} paddingTop={"1em"}>
-                    <Button onClick={() => setIsAskingToLeave(false)} className={"primary-button"} size={"lg"} flexShrink={0}>
+                <Flex className={"player-sheet-body"} direction={"column"} gap={"var(--space-together)"}>
+                    <Button onClick={() => setIsAskingToLeave(false)} className={"primary-button"} flexShrink={0}>
                         Keep playing
                     </Button>
-                    <Button onClick={() => emitLeaveSession(!context.isSolo)} className={"danger-button"} size={"lg"} flexShrink={0}>
+                    <Button onClick={() => emitLeaveSession(!context.isSolo)} className={"danger-button"} flexShrink={0}>
                         Leave game
                     </Button>
                 </Flex>

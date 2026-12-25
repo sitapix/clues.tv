@@ -12,13 +12,14 @@
 }
 
 #mobile-timer-wrapper {
-    inset-block-start: max(0.5rem, env(safe-area-inset-top));
-    inset-inline-start: max(1em, env(safe-area-inset-left));
-    height: 2.75em;
+    inset-block-start: var(--screen-top);
+    inset-inline-start: var(--screen-left);
     /* exactly covers up the player's signature */
-    width: 4em;
+    height: var(--header-height);
+    width: auto;
+    aspect-ratio: 3 / 2;
     background-color: white;
-    border-radius: var(--phone-radius);
+    border-radius: var(--radius);
     color: var(--ink);
 }
 

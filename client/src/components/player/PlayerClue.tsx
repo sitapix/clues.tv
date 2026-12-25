@@ -10,6 +10,9 @@ function getClueSizeEm(question: string) {
     return question.length <= 60 ? 2 : question.length <= 130 ? 1.75 : 1.4;
 }
 
+// about as much as fits on one line. a longer answer takes the space away from the clue
+const MAX_LARGE_ANSWER_LENGTH = 24;
+
 interface PlayerCategoryCardProps {
     label: string;
     name: string;
@@ -87,7 +90,9 @@ export default function PlayerClue({ isLarge = false }: PlayerClueProps) {
             {showAnswer && (
                 <Box className={"player-clue-answer"} role={"status"}>
                     <Text className={"player-clue-answer-label"}>Correct answer</Text>
-                    <Text className={"player-clue-answer-text show-text"}>{triviaClue.answer}</Text>
+                    <Text className={`player-clue-answer-text show-text ${triviaClue.answer.length > MAX_LARGE_ANSWER_LENGTH ? "long" : ""}`}>
+                        {triviaClue.answer}
+                    </Text>
                 </Box>
             )}
         </Box>

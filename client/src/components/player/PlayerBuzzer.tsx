@@ -1,9 +1,11 @@
 import { Box, Flex } from "@chakra-ui/react";
-import { PlayerResponseType, PlayerSocket, SessionState, SessionTimeoutType, TriviaClueDecision } from "clues-shared";
+import { PlayerSocket, SessionState, SessionTimeoutType, TriviaClueDecision } from "clues-shared";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import PlayerClue from "./PlayerClue";
 import PlayerScoreTiles from "./PlayerScoreTiles";
+import PlayerStatus, { type PlayerStatusInfo } from "./PlayerStatus";
+import { getAnsweringStatus, getJudgingStatus, getRuledStatus } from "./responder-status";
 import { formatPlayerName } from "../../misc/client-utils";
 import { socket } from "../../misc/socket";
 import { getActionWindowElapsedMs, isActionWindowOpen, useIsActionWindowOpen } from "../../session/action-window";
@@ -22,7 +24,7 @@ const BUZZ_CONFIRMATION_TIMEOUT_MS = 1200;
 export let didBuzzLast = false;
 
 // this stays on screen for as long as a player might still get to buzz in, even while someone else is answering.
-// the only thing that changes is what it says, so nobody ever has to go looking for it
+// whatever's going on takes the place of the button, so nobody ever has to go looking for either of them
 export default function PlayerBuzzer() {
     const context = useSession();
     const { spotlightResponder, spotlightDecision, getDecision } = useClueView();
@@ -151,26 +153,35 @@ export default function PlayerBuzzer() {
             return missedPlayers.length > 1 ? `${missedPlayers.length} players missed it` : `${formatPlayerName(firstPlayer.name)} missed it`;
         }
 
-        if (!spotlightResponder) {
-            return "Time's up!";
+        return "Wait…";
+    };
+
+    // there's nothing to press while someone else has their turn, so this shouldn't look like a button
+    const getMessage = (): PlayerStatusInfo | undefined => {
+        // our own turn is only here for a moment, while the buzzer is on its way out
+        if (!locked || isOwnTurn || context.sessionState === SessionState.ReadingClue) {
+            return undefined;
         }
 
-        const name = formatPlayerName(spotlightResponder.name);
+        if (!spotlightResponder) {
+            return { title: "Time's up!" };
+        }
 
         if (context.sessionState === SessionState.ReadingClueDecision && spotlightDecision?.decision === TriviaClueDecision.Incorrect) {
-            return `${name} missed it`;
+            return getRuledStatus(spotlightResponder, false, spotlightDecision.clueValue);
         }
 
         if (context.sessionState === SessionState.WaitingForClueDecision) {
-            return `Is ${name} right?`;
+            return getJudgingStatus(spotlightResponder, context.hasBigScreen);
         }
 
-        return didBuzzLast ? `${name} got the buzz` : `${name} is answering`;
+        return getAnsweringStatus(spotlightResponder, context.hasBigScreen, didBuzzLast ? "got the buzz" : undefined);
     };
+
+    const message = getMessage();
 
     // color isn't enough to tell whether it's live. some people can't tell this red apart from the background
     const getLabel = () => {
-        // our own turn is only here for a moment, while the buzzer is on its way out
         if (locked ? isOwnTurn : buzzed) {
             return "Buzzed!";
         }
@@ -182,32 +193,27 @@ export default function PlayerBuzzer() {
         return armed ? "Buzz" : tooSoon ? "Too soon!" : getWaitingLabel();
     };
 
-    // everyone else can see this on the big screen, if there is one
-    const otherResponse =
-        locked &&
-        !isOwnTurn &&
-        !context.hasBigScreen &&
-        context.sessionState >= SessionState.ClueResponse &&
-        spotlightResponder?.responses[PlayerResponseType.Clue];
-
     // buzz as soon as the button is touched, rather than waiting for the finger to be lifted
     return (
         <Flex className={"buzzer-screen"}>
             <PlayerClue isLarge />
 
             {/* above the buzzer, where a hand can't cover them up */}
-            <PlayerScoreTiles />
+            <PlayerScoreTiles isChangeInStatus />
 
-            <Box className={"buzzer-space"}>
-                <button
-                    type={"button"}
-                    className={`buzzer ${armed ? "armed" : ""} ${buzzed && !locked ? "buzzed" : ""} ${failed && !locked ? "failed" : ""}`}
-                    aria-disabled={!armed}
-                    onPointerDown={attemptBuzz}
-                >
-                    <span role={"status"}>{getLabel()}</span>
-                    {otherResponse && <span className={"buzzer-response"}>"{otherResponse}"</span>}
-                </button>
+            <Box className={`buzzer-space ${message ? "message-space" : ""}`}>
+                {message ? (
+                    <PlayerStatus status={message} variant={"panel"} />
+                ) : (
+                    <button
+                        type={"button"}
+                        className={`buzzer ${armed ? "armed" : ""} ${buzzed && !locked ? "buzzed" : ""} ${failed && !locked ? "failed" : ""}`}
+                        aria-disabled={!armed}
+                        onPointerDown={attemptBuzz}
+                    >
+                        <span role={"status"}>{getLabel()}</span>
+                    </button>
+                )}
             </Box>
         </Flex>
     );

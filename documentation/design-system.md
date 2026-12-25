@@ -1,0 +1,139 @@
+# Design system
+
+How Clues! looks on a phone and in every menu, and the reason behind each size. All of these are in [tokens.css](../client/src/style/tokens.css). Use them by name, and never type in a size of your own.
+
+## What makes it Clues!
+
+- **One big thing at a time.** Each screen has one thing to read or one thing to do, and it's the largest thing there
+- **Everything has a place.** You're at the top, the clue is under that, then the scores, and then the box. None of them move from one step of the game to the next
+- **The bottom is for your thumb.** Anything you do during a game happens in the bottom third of the screen
+- **Round holds round.** The box at the bottom is very round, so everything inside it follows its curve
+- **Color means something.** If it doesn't mean anything, it's blue
+- **People are their signatures.** They're faster to recognize than names are to read
+- **It talks like a person.** "I was right", instead of "Appeal decision"
+
+## Space
+
+There are five spaces. Pick one by what the two things are to each other, and not by how it looks. Things that are closer together look like they belong together, so the space is what explains the screen.
+
+| Name | Size | Use it between | For example |
+|---|---|---|---|
+| `--space-inside` | 4px | The parts of one thing | A name and its score |
+| `--space-together` | 8px | Things that belong together | A label and its text box, or two buttons in a row |
+| `--space-between` | 12px | One thing and the next | The clue and the scores, or what the box says and its button |
+| `--space-edge` | 16px | The edge of something and what's in it | The sides of the clue, or of the screen |
+| `--space-apart` | 20px | One group and the next | Two settings |
+
+A space is the same size no matter how large the text next to it is.
+
+## Buttons
+
+Every button and every text box is 48px tall (`--control-height`), so any two of them line up. It's easy to hit without looking, and it's never less than 44px, no matter how small the phone is. The top row is 44px (`--header-height`), because the clue needs everything that's left.
+
+What a button looks like says how much it matters:
+
+| Looks | Means | How many |
+|---|---|---|
+| Filled in with gold | This is what most people want to do next | One per screen at most |
+| Only an outline | You can, but you don't have to | As many as it needs, but fewer is better |
+| Filled in with red | You're about to leave or lose something | One, as far from everything else as it can be |
+| Faded, with no fill | You can't yet | |
+
+**Width.** A button fills its row. Two buttons in a row are the same width. The only button that's as wide as its own words is one that shares its row with something else, like "Lock it in" next to the text box.
+
+**Place.** A button is always under the words that it's about. If there's a gold one and an outlined one, gold is on top.
+
+## The box
+
+The box at the bottom is the buzzer, or whatever there is to say instead. It's the same size and in the same place either way, about a third of the screen (`--box-height`).
+
+- **The words** are in the middle of whatever room there is: who it's about, then the one big thing, then a detail if it needs one
+- **The button** is always along the bottom, with 12px (`--space-between`) above it, below it and on both sides. It never moves, no matter what the words are
+- **The skip button** is always in the bottom right corner. Its spot stays free even when there's nothing to skip, so the button next to it doesn't move either
+- **There's only ever one button** besides skip, except for when the game is over
+- **Never a list.** Its size would depend on how many people are playing, and it would push the clue off the screen. Say how it went in a few words, like "7 of 12 got it", and put the rest behind the button
+
+## Corners
+
+| Name | Size | Use it for |
+|---|---|---|
+| `--radius` | 12px | Anything that's on the page by itself: buttons, text boxes, cards and tiles |
+| `--radius-box` | 40px | The box at the bottom |
+| `--radius-inside` | 8px | Anything that's inside of a card or a button, like a signature |
+
+Two corners only look right inside of each other if the inner one is rounder by exactly how far in it is. That's why the buttons in the box look like pills: 40px, minus the outline, minus the space around them, is 24px, and that's half of a button.
+
+## Outlines
+
+| Name | Size | Means |
+|---|---|---|
+| `--outline-tap` | 2px | You can tap this |
+| `--outline-picked` | 3px | This is the one you picked, or it's someone's turn |
+| `--outline-box` | 4px | The buzzers are open, or this is how it went |
+
+A line between two rows is 1px.
+
+## Text
+
+| Name | Size | Use it for |
+|---|---|---|
+| `--text-small` | 14px, and never less than 12px | Something that's fine to miss |
+| 1em | 16px | Everything else |
+| `--text-large` | 19px | A detail in the box, or a name |
+| `--text-title` | 24px | The title of a menu, or the correct answer |
+| `--text-message` | 28px | What the box says |
+| `--text-huge` | 48px | The buzzer, the money or the name of the game. There's only ever one of these on screen |
+
+The clue doesn't have a size. It's as large as it can be, and everything else on screen gives up its space for it. That's why a long answer is one size smaller than a short one.
+
+Lines are close together (`--line-tight`), except for the clue (`--line-clue`) and whole paragraphs (`--line-reading`). Titles are extra bold, anything that matters is bold, and the rest isn't.
+
+## Signatures
+
+They're always three wide and two tall, like the space they're drawn in.
+
+| Name | Use it |
+|---|---|
+| `--signature-small` | In a row, or on a button |
+| `--signature-medium` | Next to someone's name in the box |
+| `--signature-large` | By itself in the box |
+
+## Color
+
+| Color | Means |
+|---|---|
+| Bright blue | The game: the clue and the board |
+| Gold | Yours to do, or what to look at first |
+| Red | The buzzers are open, or you're about to leave |
+| Green | You were right |
+| Pink | Somebody was wrong. It's never filled in, because red is the buzzer |
+| Dark blue | Everything else. It changes with the background they picked |
+
+Color is never the only way to tell. There's always a word, an icon or an outline as well.
+
+## Movement
+
+Something only moves because of what just happened. A button gives way as soon as it's touched (`--press-duration`), and the money pops when someone wins or loses it. Phones that ask for less movement don't get any of it.
+
+## When it doesn't fit
+
+Nobody should have to scroll in the middle of a game, so [FitScreen](../client/src/components/common/FitScreen.tsx) makes room in this order:
+
+1. The spaces get smaller, down to half
+2. Then the text does, down to 60%
+3. Then it scrolls
+
+## When a size isn't in here
+
+First, look for the one that means what you're trying to say. If there really isn't one, write down why, right above it:
+
+```css
+/* one-off: another phone has to be able to read it */
+height: 11em;
+```
+
+`tests/design-system.test.ts` fails if there's a size without a name or a reason. If the same reason shows up twice, it should probably have a name.
+
+## The TV
+
+The menus follow all of this. The board doesn't, because it copies the proportions of a real one.

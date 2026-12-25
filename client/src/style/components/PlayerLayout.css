@@ -1,8 +1,8 @@
 #player-top-bar {
     position: fixed;
-    inset-block-start: max(0.5rem, env(safe-area-inset-top));
-    inset-inline-end: max(1em, env(safe-area-inset-right));
-    gap: 0.5em;
+    inset-block-start: var(--screen-top);
+    inset-inline-end: var(--screen-right);
+    gap: var(--space-together);
 }
 
 .player-screen {
@@ -11,9 +11,8 @@
     /* biome-ignore lint/suspicious/noDuplicateProperties: older phones don't know this one, so they use the one above */
     height: 100dvh;
     width: 100%;
-    /* the top row, and a little space below it. it's only as tall as its buttons, because a phone needs all of this for the clue */
-    padding: calc(max(0.5rem, env(safe-area-inset-top)) + 3.25em) max(1em, env(safe-area-inset-right)) max(1em, env(safe-area-inset-bottom))
-        max(1em, env(safe-area-inset-left));
+    /* the top row has the same space above it and below it */
+    padding: calc(var(--screen-top) + var(--header-height) + var(--space-together)) var(--screen-right) var(--screen-bottom) var(--screen-left);
     overscroll-behavior: none;
     flex-direction: column;
     justify-content: flex-start;
@@ -51,7 +50,8 @@
 }
 
 .player-screen .section-label {
-    margin: 1.75em 0 0.6em;
+    /* closer to what it's about than to whatever came before it */
+    margin: var(--space-apart) 0 var(--space-together);
     color: var(--phone-muted);
     font-size: var(--text-small);
     font-weight: 700;
@@ -59,8 +59,15 @@
 }
 
 .signature-tile {
-    border-radius: var(--phone-radius);
+    flex-shrink: 0;
+    height: var(--signature-size);
+    aspect-ratio: 3 / 2;
+    border-radius: var(--radius-inside);
     overflow: hidden;
+}
+
+:is(#player-header, .player-screen) .empty-signature {
+    font-size: calc(var(--signature-size) * 0.55);
 }
 
 /* see FitScreen */
@@ -97,11 +104,11 @@
 
 /* there's barely any room above the keyboard on a small phone. they already know which category it is, unless that's all there is to go on */
 .player-screen.cramped {
-    padding-block-end: 0.5em;
+    padding-block-end: var(--space-together);
 }
 
 .cramped .response-screen {
-    gap: 0.5em;
+    gap: var(--space-together);
 }
 
 .cramped .player-clue-category:not(:only-child) {
@@ -114,55 +121,52 @@
 
 /* it scrolls if there's more to read. the text box can't, because nobody should have to go looking for it */
 .cramped .player-clue-space {
+    /* one-off: two lines, which is enough to tell that there's more */
     min-height: 3em;
 }
 
 /* buttons. these are normally sized in rems, which would stop them from shrinking along with everything else */
 .player-screen .chakra-button {
-    height: 2.75em;
-    min-width: 2.75em;
+    height: var(--control-height);
+    min-width: var(--control-height);
+    padding: 0 var(--space-edge);
     font-size: 1em;
-}
-
-.player-screen .chakra-button.primary-button {
-    height: 3em;
 }
 
 .player-screen button.danger-button {
     background-color: var(--danger);
     color: white;
-    border-radius: var(--phone-radius);
+    border-radius: var(--radius);
 }
 
 .player-screen button.primary-button {
     background-color: var(--clues-yellow);
     color: var(--ink);
-    border-radius: var(--phone-radius);
+    border-radius: var(--radius);
 }
 
 .player-screen button.secondary-button,
 #player-top-bar button.menu-button {
     background-color: transparent;
-    border: 2px solid var(--phone-outline);
+    border: var(--outline-tap) solid var(--phone-outline);
     color: white;
-    border-radius: var(--phone-radius);
+    border-radius: var(--radius);
 }
 
 /* these are only icons, because a score needs the space more than a word does */
 #player-top-bar button.menu-button {
+    height: var(--header-height);
+    min-width: var(--header-height);
     padding: 0;
-    font-size: 1.35rem;
-    min-width: max(2.75rem, 44px);
+    font-size: var(--text-title);
 }
 
-/* in the corner, where a thumb already is */
+/* in the corner, where a thumb already is. it's as far from the bottom as it is from the side, which makes it a circle (see --radius-in-box) */
 .player-screen .chakra-button.skip-button {
     position: absolute;
-    inset-block-start: 0.6rem;
-    inset-inline-end: 0.6rem;
-    height: max(2em, 44px);
-    min-width: max(2.6em, 44px);
-    border-radius: 1.75rem;
+    inset-block-end: var(--space-between);
+    inset-inline-end: var(--space-between);
+    padding: 0;
     font-size: var(--text-title);
 }
 
@@ -172,9 +176,10 @@
 
 .player-screen input {
     background-color: var(--phone-surface);
-    border: 2px solid transparent;
-    border-radius: var(--phone-radius);
-    height: 2.4em;
+    border: var(--outline-tap) solid transparent;
+    border-radius: var(--radius);
+    height: var(--control-height);
+    padding: 0 var(--space-between);
     /* iphones zoom in on anything smaller than this (see still-page.ts) */
     font-size: max(var(--min-field-font-size, 16px), var(--text-large));
     /* never center a text box. the cursor would start out in the middle of the placeholder */
@@ -203,33 +208,34 @@
 }
 
 .response-row {
-    gap: 0.6em;
+    gap: var(--space-together);
 }
 
 .response-options {
     justify-content: space-between;
     align-items: center;
-    gap: 0.5em;
-    margin-block-start: 0.6em;
+    gap: var(--space-together);
+    margin-block-start: var(--space-together);
     text-align: start;
 }
 
 /* the last thing in the row, even when there's nothing else to say */
 .response-options > .muted-text {
     flex: 1;
-    line-height: 1.2;
+    line-height: var(--line-tight);
 }
 
 /* always takes up space, so that nothing moves while they're typing */
 .wager-outcome {
+    /* one-off: a single line of text */
     min-height: 1.5em;
-    margin-block-start: 0.4em;
+    margin-block-start: var(--space-together);
 }
 
 /* faded gold looks like mud, and anything filled in looks like another text box */
 .player-screen button.primary-button:disabled {
     background-color: transparent;
-    box-shadow: inset 0 0 0 2px var(--phone-surface);
+    box-shadow: inset 0 0 0 var(--outline-tap) var(--phone-surface);
     color: var(--phone-muted);
     opacity: 1;
 }
@@ -240,22 +246,21 @@
     inset-block-start: 0;
     inset-inline-start: 0;
     inset-inline-end: 0;
-    padding: max(0.5rem, env(safe-area-inset-top)) 1em 0.5em max(1em, env(safe-area-inset-left));
+    padding: var(--screen-top) var(--screen-right) var(--space-together) var(--screen-left);
     align-items: center;
-    gap: 0.75em;
+    gap: var(--space-between);
     color: white;
     z-index: 9;
 }
 
 #player-header-signature {
-    flex-shrink: 0;
-    height: 2.75em;
-    width: 4em;
+    --signature-size: var(--header-height);
+    border-radius: var(--radius);
 }
 
 .player-header-place {
     align-items: center;
-    gap: 0.3em;
+    gap: var(--space-inside);
     color: var(--phone-muted);
 }
 
@@ -270,7 +275,7 @@
 .clue-selection {
     flex: 1;
     flex-direction: column;
-    gap: 0.75em;
+    gap: var(--space-between);
 }
 
 /* the drawing is as large as it can be */
@@ -279,7 +284,7 @@
     flex: 1;
     flex-direction: column;
     justify-content: center;
-    gap: 1em;
+    gap: var(--space-between);
 }
 
 .signature-space {
@@ -287,13 +292,16 @@
     aspect-ratio: 3 / 2;
     justify-content: center;
     align-items: center;
+    /* one-off: any smaller, and nobody could write their name in it */
     min-height: 9em;
     /* the size of the drawing depends on this one, so it can't be the other way around */
     overflow: hidden;
 }
 
+/* the size of this one comes from how much room there is */
 .signature-space > .signature-tile {
-    flex-shrink: 0;
+    aspect-ratio: auto;
+    border-radius: var(--radius);
 }
 
 .signature-canvas {
@@ -302,69 +310,53 @@
 
 .signature-buttons {
     justify-content: center;
-    gap: 0.75em;
+    gap: var(--space-together);
 }
 
-/* one of these is larger by default */
 .signature-buttons .chakra-button {
-    height: 3em;
+    flex: 1;
 }
 
 /* the tile is the part that they're about to change */
 .player-screen .signature-button.chakra-button {
-    gap: 0.75em;
+    gap: var(--space-between);
     width: 100%;
     height: auto;
-    min-height: 3em;
-    padding: 0.4em 0.75em;
+    min-height: var(--control-height);
+    padding: var(--space-inside) var(--space-together);
     white-space: normal;
 }
 
 .signature-button-tile {
+    --signature-size: var(--signature-small);
     position: relative;
-    flex-shrink: 0;
-    height: 2.2em;
-    width: 3.3em;
-    border-radius: 0.4em;
-}
-
-.signature-button .empty-signature {
-    font-size: 1.4em;
 }
 
 .signature-button-pen {
     position: absolute;
-    inset-block-end: 0.3em;
-    inset-inline-end: 0.3em;
-    height: 0.7em;
-    width: 0.7em;
+    inset-block-end: var(--space-inside);
+    inset-inline-end: var(--space-inside);
+    font-size: var(--text-small);
 }
 
-/* as tall as the text box next to it, so its text has to be the same size */
+/* right next to a text box, so there's nothing to see but the tile */
 .player-screen .signature-button.only-tile.chakra-button {
     flex-shrink: 0;
-    height: 2.4em;
-    min-height: 0;
-    width: 3.6em;
+    height: var(--control-height);
+    width: auto;
     padding: 0;
     overflow: hidden;
-    font-size: max(var(--min-field-font-size, 16px), var(--text-large));
-}
-
-.only-tile .signature-button-pen {
-    height: 0.5em;
-    width: 0.5em;
 }
 
 .only-tile .signature-button-tile {
-    height: 100%;
-    width: 100%;
+    --signature-size: calc(var(--control-height) - 2 * var(--outline-tap));
     border-radius: 0;
 }
 
 /* a tablet has a lot more room for this */
 @supports selector(:has(a)) {
     .player-sheet .fit-screen:has(.signature-editor) {
+        /* one-off: it's a drawing, and not something to read */
         max-width: max(36em, var(--column-width));
     }
 }
@@ -379,25 +371,25 @@
 
 .player-clue {
     flex-shrink: 0;
-    padding: 0.7em 1em 0.8em;
+    padding: var(--space-between) var(--space-edge);
     text-align: start;
     background-color: var(--clues-blue);
-    border-radius: var(--phone-radius);
+    border-radius: var(--radius);
     overflow: hidden;
 }
 
 .player-clue .player-clue-category {
     justify-content: space-between;
-    gap: 0.75em;
+    gap: var(--space-between);
     -webkit-text-stroke: 0;
-    line-height: 1.2;
+    line-height: var(--line-tight);
 }
 
 .player-clue-question {
-    margin-block-start: 0.4em;
+    margin-block-start: var(--space-together);
     font-size: var(--text-large);
     font-weight: bold;
-    line-height: 1.35;
+    line-height: var(--line-clue);
     text-wrap: pretty;
     overflow-wrap: anywhere;
 }
@@ -407,25 +399,25 @@
     display: flex;
     flex: 1;
     flex-direction: column;
-    gap: 0.5em;
+    gap: var(--space-together);
 }
 
 /* the text can't affect how much space there is, because that's what decides how large it is */
 .player-clue-space {
     position: relative;
     flex: 1;
+    /* one-off: three lines. it scrolls before it gets any shorter than that */
     min-height: 4em;
 }
 
 .player-clue-space .player-clue-question {
     margin: 0;
-    line-height: 1.3;
 }
 
 .player-clue-label {
     color: var(--phone-muted);
     font-weight: 700;
-    line-height: 1.2;
+    line-height: var(--line-tight);
 }
 
 /* everyone's done with the clue by now, so it makes room for the answer */
@@ -436,8 +428,8 @@
 
 /* this is only here for a few seconds, so it's the first thing to look at. it covers the bottom of the clue from edge to edge */
 .player-clue-answer {
-    margin: 0.7em -1em -0.8em;
-    padding: 0.5em 1em 0.6em;
+    margin: var(--space-between) calc(-1 * var(--space-edge)) calc(-1 * var(--space-between));
+    padding: var(--space-together) var(--space-edge) var(--space-between);
     color: var(--ink);
     background-color: var(--clues-yellow);
     animation: answer-pop 0.35s cubic-bezier(0.2, 1.4, 0.4, 1) both;
@@ -445,16 +437,19 @@
 
 .player-clue-answer-label {
     font-weight: 700;
-    line-height: 1.2;
+    line-height: var(--line-tight);
 }
 
 .player-clue-answer-text {
-    margin-block-start: 0.1em;
     font-size: var(--text-title);
     font-weight: 800;
-    line-height: 1.2;
+    line-height: var(--line-tight);
     text-wrap: balance;
     overflow-wrap: anywhere;
+}
+
+.player-clue-answer-text.long {
+    font-size: var(--text-large);
 }
 
 /* plenty of answers are only a lowercase word */
@@ -473,7 +468,7 @@
 
 .player-clue.last .player-clue-answer {
     background-color: transparent;
-    border-block-start: 2px solid var(--phone-outline);
+    border-block-start: 1px solid var(--phone-outline);
     color: var(--clues-yellow);
     animation: none;
 }
@@ -501,23 +496,23 @@
 
 .player-screen .choice-button {
     min-width: 0;
-    padding: 0.6em 0.2em;
+    padding: var(--space-inside);
 }
 
 .player-screen .choice-button[aria-pressed="true"] {
-    box-shadow: inset 0 0 0 3px var(--clues-yellow);
+    box-shadow: inset 0 0 0 var(--outline-picked) var(--clues-yellow);
 }
 
 .player-screen .setting {
-    --track-height: 0.4em;
-    /* everything else shrinks to fit on a small phone, but this still has to be big enough for a thumb */
+    --track-height: var(--space-together);
+    /* one-off: everything else shrinks to fit on a small phone, but this still has to be big enough for a thumb */
     --thumb-size: max(1.75em, 28px);
     --track-color: var(--phone-surface);
     --track-fill: var(--clues-yellow);
 }
 
 .player-sheet .setting {
-    margin-block-end: 1em;
+    margin-block-end: var(--space-apart);
 }
 
 .player-screen .setting-value {
@@ -525,8 +520,8 @@
 }
 
 .player-sheet .mute-button {
-    min-width: 2.75em;
-    min-height: 2.75em;
+    min-width: var(--control-height);
+    min-height: var(--control-height);
 }
 
 /* verdicts should be readable at a glance */
@@ -534,34 +529,33 @@
     display: flex;
     flex-shrink: 0;
     align-items: center;
-    gap: 0.75em;
-    min-height: 3em;
+    gap: var(--space-between);
+    min-height: var(--control-height);
     text-align: start;
 }
 
 .player-status-text {
     display: flex;
     flex: 1;
-    justify-content: space-between;
-    align-items: center;
-    gap: 0.75em;
+    flex-direction: column;
+    align-items: start;
     min-width: 0;
 }
 
 .player-status-message {
-    min-width: 0;
+    max-width: 100%;
     overflow-wrap: anywhere;
     animation: status-pop 0.2s ease-out both;
 }
 
 .player-status .title-text {
     font-size: var(--text-title);
-    line-height: 1.15;
+    line-height: var(--line-tight);
 }
 
 .player-status-detail {
     color: var(--phone-muted);
-    line-height: 1.2;
+    line-height: var(--line-tight);
 }
 
 .player-status .score-change {
@@ -571,8 +565,8 @@
 .player-status.neutral,
 .player-status.correct,
 .player-status.incorrect {
-    padding: 0.4em 0.85em;
-    border-radius: var(--phone-radius);
+    padding: var(--space-together) var(--space-edge);
+    border-radius: var(--radius);
 }
 
 .player-status.neutral {
@@ -582,12 +576,12 @@
 /* the outline is what makes these stand out in front of a red or green background */
 .player-status.correct {
     background-color: var(--result-correct);
-    box-shadow: inset 0 0 0 2px var(--phone-correct);
+    box-shadow: inset 0 0 0 var(--outline-tap) var(--phone-correct);
 }
 
 .player-status.incorrect {
     background-color: var(--result-incorrect);
-    box-shadow: inset 0 0 0 2px var(--phone-incorrect);
+    box-shadow: inset 0 0 0 var(--outline-tap) var(--phone-incorrect);
 }
 
 .player-status.correct :is(.score-change, .player-status-detail),
@@ -595,41 +589,117 @@
     color: white;
 }
 
-/* this takes turns with the buzzer, so it's exactly the same size and shape. it doesn't have an outline, because there's nothing to press */
+/* this takes turns with the buzzer, so it's exactly the same size and shape. it doesn't have an outline, because there's nothing to press.
+the words are in the middle of whatever room there is, and anything there is to press is always along the bottom, with the same space on every side */
 .player-status.panel {
+    /* a corner that's inside of another one only looks right if it's rounder by exactly how far in it is */
+    --radius-in-box: calc(var(--radius-box) - var(--outline-box) - var(--space-between));
+    position: relative;
     flex: 1;
     flex-direction: column;
-    justify-content: center;
-    gap: 0.4em;
+    gap: var(--space-between);
     /* a long name goes on a second line, instead of making this any wider */
     min-width: 0;
-    padding: 0.4em 1em;
+    padding: var(--space-between);
     background-color: var(--phone-surface);
-    border: 4px solid transparent;
-    border-radius: 2.5rem;
+    border: var(--outline-box) solid transparent;
+    border-radius: var(--radius-box);
     text-align: center;
 }
 
-.player-status.panel > :not(.skip-button) {
+.player-status.panel > * {
     width: 100%;
 }
 
+.player-status.panel .chakra-button {
+    flex-shrink: 0;
+    border-radius: var(--radius-in-box);
+}
+
+.player-status.panel .skip-button {
+    width: var(--control-height);
+}
+
+/* its corner is always kept free, even when there's nothing to skip. so the other button never moves */
+.player-status.panel > .skip-button ~ .chakra-button {
+    align-self: start;
+    width: calc(100% - var(--control-height) - var(--space-together));
+}
+
+/* takes the place of the button that they just pressed */
+.player-status-note {
+    display: flex;
+    flex-shrink: 0;
+    justify-content: center;
+    align-items: center;
+    min-height: var(--control-height);
+}
+
 .player-status.panel .player-status-message {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-together);
     max-width: 100%;
 }
 
-.player-status.panel .clue-decision {
-    padding: 0;
+/* whoever it's about goes on one line, and then there's more room for what everyone's waiting to see */
+.player-status.panel .with-signature.with-highlight {
+    flex-direction: row;
+}
+
+/* a long name can only go on a second line if it's allowed to get any narrower */
+.player-status.panel .with-signature.with-highlight .title-text {
+    min-width: 0;
+    font-size: var(--text-large);
+    text-align: start;
+}
+
+.player-status-signature {
+    --signature-size: var(--signature-large);
+}
+
+.with-highlight > .player-status-signature {
+    --signature-size: var(--signature-medium);
+}
+
+/* a shorter phone only has room for the next size down */
+@media (max-height: 600px) {
+    .player-status-signature {
+        --signature-size: var(--signature-medium);
+    }
+
+    .with-highlight > .player-status-signature {
+        --signature-size: var(--signature-small);
+    }
+}
+
+/* as tall as the money that comes after it, no matter how much there is to say */
+.player-status-answer {
+    display: grid;
+    align-items: center;
+    min-height: calc(var(--text-huge) * var(--line-tight));
+    max-width: 100%;
+}
+
+.player-status-answer > span {
+    font-size: var(--answer-size);
+    font-weight: 700;
+    line-height: var(--line-tight);
+    overflow-wrap: anywhere;
+    text-wrap: balance;
 }
 
 .player-status.panel .player-status-text {
-    flex: none;
-    flex-direction: column;
     justify-content: center;
-    gap: 0.15em;
+    align-items: center;
+    gap: var(--space-inside);
+    /* words can't go into the corners, which are a lot rounder than anything else */
+    padding: 0 var(--space-inside);
 }
 
 .player-status.panel .title-text {
+    max-width: 100%;
     font-size: var(--text-message);
     text-wrap: balance;
 }
@@ -638,12 +708,11 @@
     font-size: var(--text-large);
 }
 
-.player-status.panel .score-change {
-    line-height: 1.15;
-}
-
+/* winning should feel like it */
 .player-status.panel .player-status-text > .score-change {
-    font-size: 2em;
+    font-size: var(--text-huge);
+    line-height: var(--line-tight);
+    animation: score-pop 0.45s var(--ease-out) both;
 }
 
 .player-status.panel.correct {
@@ -665,15 +734,19 @@
 
 /* the board needs all of the space that it can get */
 .player-status.bar {
-    min-height: 3.5em;
-    padding: 0.4em 0.5em 0.4em 1em;
+    min-height: calc(var(--control-height) + 2 * var(--space-together));
+    padding: var(--space-together) var(--space-together) var(--space-together) var(--space-edge);
     background-color: var(--phone-surface);
-    border-radius: var(--phone-radius);
+    border-radius: var(--radius);
+}
+
+.player-status.bar .chakra-button {
+    border-radius: var(--radius-inside);
 }
 
 /* everyone's waiting for this player, so it has to stand out from whenever it's someone else's turn */
 .player-status.bar.yours {
-    box-shadow: inset 0 0 0 3px var(--clues-yellow);
+    box-shadow: inset 0 0 0 var(--outline-picked) var(--clues-yellow);
 }
 
 .player-status.bar.yours .title-text {
@@ -681,10 +754,6 @@
 }
 
 /* on top of a green panel */
-.player-status.correct :is(.clue-decision, .all-play-answers) :is(.score-change, .muted-text) {
-    color: white;
-}
-
 .player-status.correct .secondary-button {
     border-color: white;
 }
@@ -695,7 +764,24 @@
 }
 
 .idle-screen.centered .player-status-text {
-    justify-content: center;
+    align-items: center;
+}
+
+@keyframes score-pop {
+    from {
+        opacity: 0;
+        transform: scale(0.5);
+    }
+
+    60% {
+        opacity: 1;
+        transform: scale(1.1);
+    }
+
+    to {
+        opacity: 1;
+        transform: none;
+    }
 }
 
 @keyframes status-pop {
@@ -711,41 +797,16 @@
 }
 
 .clue-decision {
-    padding: 0.5em 0;
+    padding: var(--space-together) 0;
+}
+
+/* each of these already has some space of its own */
+.player-clue + .clue-decision {
+    margin-block-start: var(--space-inside);
 }
 
 .clue-decision + .clue-decision {
     border-block-start: 1px solid var(--phone-surface);
-}
-
-.all-play-answers {
-    display: grid;
-    grid-template-columns: auto fit-content(40%) minmax(0, 1fr);
-    align-items: baseline;
-    gap: 0.3em 0.6em;
-    list-style: none;
-    line-height: 1.25;
-    text-align: left;
-}
-
-.all-play-answer {
-    display: contents;
-}
-
-.all-play-answer .score-change {
-    align-self: start;
-    margin-block-start: 0.15em;
-}
-
-.all-play-answer-name {
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.all-play-answer-response {
-    font-weight: bold;
-    overflow-wrap: anywhere;
 }
 
 /* what someone just won or lost */
@@ -771,7 +832,7 @@
     align-items: center;
     min-height: 0;
     margin: 0;
-    padding: max(0.5rem, env(safe-area-inset-top)) 1em max(1em, env(safe-area-inset-bottom));
+    padding: var(--screen-top) var(--screen-right) var(--screen-bottom) var(--screen-left);
     overflow: hidden;
     background-color: var(--page-background);
     border-radius: 0;
@@ -798,38 +859,38 @@
     flex-shrink: 0;
     justify-content: space-between;
     align-items: center;
-    gap: 0.5em;
+    gap: var(--space-together);
     width: 100%;
     max-width: var(--column-width);
-    min-height: 3em;
-    margin-block-end: 1.25em;
-    /* stay clear of the close button, unless it's already far enough away */
-    padding-inline-end: clamp(0em, 17em - 50vw, 3.25em);
+    min-height: var(--header-height);
+    margin-block-end: var(--space-apart);
+    /* one-off: stay clear of the close button, unless it's already far enough away (half of --column-width, and the button) */
+    padding-inline-end: clamp(0em, 17em - 50vw, var(--header-height) + var(--space-together));
 }
 
 /* this goes all the way across, so it never is (see --column-width) */
 @media (max-device-width: 500px) and (orientation: portrait) {
     .player-sheet-header {
-        padding-inline-end: 3.25em;
+        padding-inline-end: calc(var(--header-height) + var(--space-together));
     }
 }
 
 /* exactly where the menu button was, so the same spot opens and closes it */
 .player-screen .chakra-button.close-button {
     position: absolute;
-    inset-block-start: max(0.5rem, env(safe-area-inset-top));
-    inset-inline-end: max(1em, env(safe-area-inset-right));
-    height: 2.5rem;
-    width: max(2.75rem, 44px);
+    inset-block-start: var(--screen-top);
+    inset-inline-end: var(--screen-right);
+    height: var(--header-height);
+    width: var(--header-height);
     min-width: 0;
+    padding: 0;
 }
 
 .player-screen .chakra-button.back-button {
     position: fixed;
-    inset-block-start: max(0.5rem, env(safe-area-inset-top));
-    inset-inline-start: max(1rem, env(safe-area-inset-left));
-    height: 2.5rem;
-    font-size: 1rem;
+    inset-block-start: var(--screen-top);
+    inset-inline-start: var(--screen-left);
+    height: var(--header-height);
 }
 
 .player-sheet-body {
@@ -856,17 +917,18 @@
 
 .player-sheet-tabs {
     flex: 1;
-    gap: 0.5em;
+    gap: var(--space-together);
 }
 
 .player-sheet-tabs button {
     flex: 1;
-    min-width: 44px;
-    padding: 0.7em 0.4em;
+    min-width: 0;
+    height: var(--header-height);
+    padding: 0;
     color: var(--phone-muted);
-    /* always leaves enough room for the close button */
+    /* one-off: always leaves enough room for the close button */
     font-size: min(1em, 4.2vw);
-    border-block-end: 3px solid transparent;
+    border-block-end: var(--outline-picked) solid transparent;
 }
 
 .player-sheet-tabs button[aria-selected="true"] {
@@ -886,8 +948,8 @@
 
 .setting-checkbox {
     align-self: flex-start;
-    min-height: 2.75em;
-    margin-block-start: 0.75em;
+    min-height: var(--control-height);
+    margin-block-start: var(--space-together);
 }
 
 .theme-swatch {
@@ -897,10 +959,10 @@
 
 .theme-swatch-color {
     display: block;
-    height: 3.5em;
-    margin-block-end: 0.4em;
-    border: 2px solid var(--phone-surface-bright);
-    border-radius: var(--phone-radius);
+    height: var(--control-height);
+    margin-block-end: var(--space-inside);
+    border: var(--outline-tap) solid var(--phone-surface-bright);
+    border-radius: var(--radius);
 }
 
 .theme-swatch[aria-pressed="true"] {
@@ -908,13 +970,13 @@
 }
 
 .theme-swatch[aria-pressed="true"] .theme-swatch-color {
-    border: 3px solid var(--clues-yellow);
+    border: var(--outline-picked) solid var(--clues-yellow);
 }
 
 .player-sheet textarea {
     background-color: var(--phone-surface);
-    border: 2px solid transparent;
-    border-radius: var(--phone-radius);
+    border: var(--outline-tap) solid transparent;
+    border-radius: var(--radius);
     font-size: max(var(--min-field-font-size, 16px), 1em);
 }
 
@@ -924,7 +986,7 @@
 }
 
 .credit {
-    padding: 0.45em 0;
+    padding: var(--space-together) 0;
 }
 
 .credit + .credit {
@@ -954,14 +1016,14 @@ goes on the right. older browsers keep everything in one column */
             grid-template-columns: repeat(2, minmax(0, 1fr));
             grid-template-rows: auto 1fr;
             align-items: start;
-            column-gap: 1.25em;
+            column-gap: var(--space-apart);
         }
 
         .player-screen .phone-lobby {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             align-items: start;
-            column-gap: 1.25em;
+            column-gap: var(--space-apart);
         }
 
         .buzzer-screen > .buzzer-space,
@@ -979,7 +1041,7 @@ goes on the right. older browsers keep everything in one column */
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             grid-template-rows: 1fr auto;
-            column-gap: 1.25em;
+            column-gap: var(--space-apart);
         }
 
         .response-screen > .player-clue {
@@ -1000,15 +1062,13 @@ goes on the right. older browsers keep everything in one column */
         }
 
         .player-screen.cramped .response-row :is(input, .primary-button) {
+            /* one-off: there's only about 150px above the keyboard, and all of it has to fit */
             height: 2.25rem;
             min-height: 0;
         }
 
-        .cramped .response-options {
-            margin-block-start: 0.4em;
-        }
-
         .player-screen.cramped .response-options .chakra-button {
+            /* one-off: the same height as the row above it */
             height: 2.25rem;
             min-height: 0;
         }
@@ -1025,10 +1085,11 @@ goes on the right. older browsers keep everything in one column */
         /* this is the only screen where the drawing is what there is to do, but nobody signs their name on the edge of the page */
         .signature-editor {
             display: grid;
+            /* one-off: wide enough for its longest button */
             grid-template-columns: minmax(0, 1fr) 14em;
             grid-template-rows: 1fr auto auto;
             align-items: start;
-            gap: 0.75em 1.25em;
+            gap: var(--space-between) var(--space-apart);
         }
 
         .signature-editor > .signature-space {
@@ -1043,7 +1104,7 @@ goes on the right. older browsers keep everything in one column */
             grid-template-rows: auto;
             grid-auto-rows: 1fr;
             align-items: stretch;
-            row-gap: 0.6em;
+            row-gap: var(--space-together);
         }
 
         .clue-selection > .player-status {

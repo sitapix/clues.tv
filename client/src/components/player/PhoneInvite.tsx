@@ -11,7 +11,7 @@ export function PhoneGameCode() {
     return (
         <Box>
             <Text className={"muted-text"}>Game code</Text>
-            <Heading as={"h1"} className={"phone-lobby-code"} fontSize={"3em"}>
+            <Heading as={"h1"} className={"phone-lobby-code"} fontSize={"var(--text-huge)"}>
                 {sessionName.toUpperCase()}
             </Heading>
         </Box>
@@ -58,11 +58,11 @@ export default function PhoneInvite({ isInLobby = false }: PhoneInviteProps) {
     return (
         <Box className={"phone-invite"}>
             {isInLobby ? (
-                <Flex alignItems={"center"} gap={"1em"} width={"100%"}>
+                <Flex alignItems={"center"} gap={"var(--space-edge)"} width={"100%"}>
                     {qrCode}
                     <Box flex={1} minWidth={0}>
                         <PhoneGameCode />
-                        <Text marginTop={"0.5em"} overflowWrap={"anywhere"}>
+                        <Text marginTop={"var(--space-together)"} overflowWrap={"anywhere"}>
                             Scan this, or enter the code at {joinAddress}
                         </Text>
                     </Box>

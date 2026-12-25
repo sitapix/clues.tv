@@ -152,7 +152,7 @@ function SignatureEditor({ initialPaths, hasDraft, onDraw, onSave }: SignatureEd
                 </Text>
             )}
 
-            <Button isDisabled={!hasChanges} onClick={saveSignature} className={"primary-button"} size={"lg"} flexShrink={0}>
+            <Button isDisabled={!hasChanges} onClick={saveSignature} className={"primary-button"} flexShrink={0}>
                 Save
             </Button>
         </Box>

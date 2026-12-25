@@ -16,9 +16,9 @@ export default class ErrorBoundary extends Component<{ children: ReactNode }, { 
 
         return (
             <Center height={"100dvh"} position={"relative"}>
-                <Box className={"box"} padding={"2em"} margin={"1em"}>
+                <Box className={"box"} padding={"var(--space-apart)"} margin={"var(--space-edge)"}>
                     <Heading className={"title-text"}>Oops!</Heading>
-                    <Text marginTop={"0.5em"} marginBottom={"1em"}>
+                    <Text marginTop={"var(--space-together)"} marginBottom={"var(--space-between)"}>
                         Something went wrong on this screen, but your game is still going
                     </Text>
                     <Button colorScheme={"blue"} onClick={() => location.reload()}>

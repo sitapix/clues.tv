@@ -4,7 +4,7 @@
     flex-direction: column;
     justify-content: center;
     align-items: center;
-    gap: 0.75em;
+    gap: var(--space-between);
     animation: fade-in 0.2s ease-out both;
 }
 
@@ -13,7 +13,7 @@
 }
 
 #pause-screen .resume-button {
-    margin-block-start: 1em;
+    margin-block-start: var(--space-between);
     background-color: var(--clues-yellow);
     color: var(--ink);
     text-shadow: none;

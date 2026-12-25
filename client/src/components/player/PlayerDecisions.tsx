@@ -1,20 +1,20 @@
 import { Box, Button, Heading, useDisclosure } from "@chakra-ui/react";
-import { getSortedSessionPlayers, HostSocket, SessionState, TriviaClueBonus, TriviaClueDecision } from "clues-shared";
+import { getSortedSessionPlayers, HostSocket, PlayerState, SessionState, TriviaClueDecision } from "clues-shared";
 import { useEffect } from "react";
 
-import AllPlayAnswers from "./AllPlayAnswers";
 import ClueDecisionInfo from "./ClueDecisionInfo";
 import PlayerClue from "./PlayerClue";
 import PlayerSheet from "./PlayerSheet";
+import RulingVote from "./RulingVote";
 import FitScreen from "../common/FitScreen";
 import { socket } from "../../misc/socket";
 import { useClueView, useSession } from "../../session/session-context";
 
-// there's only room for one of these where the buzzer usually is. the rest are behind a button
-const MAX_INLINE_DECISIONS = 1;
+// a long list of answers takes longer to read than the game waits for. so if they're still open when the board comes back, they stay open
+let openClueID: number | string | undefined;
 
 interface PlayerDecisionsProps {
-    // only a small button, for when there's something more important to look at
+    // the board is on screen, so the clue has to be behind the button as well
     collapsed?: boolean;
 }
 
@@ -22,7 +22,20 @@ interface PlayerDecisionsProps {
 export default function PlayerDecisions({ collapsed }: PlayerDecisionsProps) {
     const context = useSession();
     const { triviaClue, isPlaying, isLastClue } = useClueView();
-    const { isOpen, onOpen, onClose } = useDisclosure();
+
+    const clueID = getSortedSessionPlayers(context.sessionPlayers).find(([_, player]) => player.clueDecisionInfo)?.[1].clueDecisionInfo?.clue.id;
+    const isPicking = context.sessionPlayers[context.ownPlayerID]?.state === PlayerState.PromptClueSelection;
+
+    const { isOpen, onOpen, onClose } = useDisclosure({
+        // everyone's waiting on whoever is picking, so that can't be hidden behind anything
+        defaultIsOpen: !!collapsed && !isPicking && clueID !== undefined && clueID === openClueID,
+        onOpen: () => {
+            openClueID = clueID;
+        },
+        onClose: () => {
+            openClueID = undefined;
+        }
+    });
 
     // bots won't pick the next clue until we're done with this one
     const isReviewing = isOpen && !!collapsed && context.isSolo;
@@ -38,21 +51,23 @@ export default function PlayerDecisions({ collapsed }: PlayerDecisionsProps) {
         };
     }, [isReviewing]);
 
-    // the big screen gets to reveal it first
-    const isWaiting = context.sessionState === SessionState.WaitingForClueDecision;
-
     const decidedPlayers = getSortedSessionPlayers(context.sessionPlayers).filter(([_, { clueDecisionInfo: info }]) => {
         // it's too late to do anything about the last clue once there's a new one
         if (isPlaying && info?.clue.id !== triviaClue?.id) {
             return false;
         }
 
-        // some of the final decisions have been revealed already while we're waiting for the rest of them
-        return !!info && info.decision !== TriviaClueDecision.NeedsMoreDetail && (!isWaiting || info.clue.bonus === TriviaClueBonus.AllWager);
+        return !!info && info.decision !== TriviaClueDecision.NeedsMoreDetail;
     });
 
-    // only the host can change anything once the game is over
-    if ((!decidedPlayers.length && !(collapsed && isLastClue)) || context.sessionState === SessionState.GameOver) {
+    // the big screen gets to reveal it first, and only the host can change anything once the game is over.
+    // while someone's answering, anything about an earlier answer would look like it's about theirs
+    const isHidden =
+        context.sessionState === SessionState.ClueResponse ||
+        context.sessionState === SessionState.WaitingForClueDecision ||
+        context.sessionState === SessionState.GameOver;
+
+    if (isHidden || (!decidedPlayers.length && !(collapsed && isLastClue))) {
         return null;
     }
 
@@ -62,25 +77,21 @@ export default function PlayerDecisions({ collapsed }: PlayerDecisionsProps) {
     const { appeal } = context;
     const vote = collapsed && !context.hasBigScreen && appeal && !appeal.isOverturned && appeal.numVotes > 0;
 
-    if (!collapsed && decidedPlayers.length <= MAX_INLINE_DECISIONS) {
-        return <Box>{decisions}</Box>;
+    // what they said was just on screen, so all that's left is whether everyone agrees with the ruling
+    const [onlyDecision] = decidedPlayers;
+    if (onlyDecision && isPlaying && decidedPlayers.length === 1) {
+        const [playerID] = onlyDecision;
+        return <RulingVote playerID={playerID} showName={playerID !== context.spotlightResponderID} showVotes />;
     }
-
-    // everyone answered at once, so what they said is the whole point. the rest is only for arguing about it
-    const isAllPlay = !collapsed && decidedPlayers.every(([_, { clueDecisionInfo: info }]) => info?.clue.bonus === TriviaClueBonus.AllPlay);
 
     return (
         <>
-            {isAllPlay && <AllPlayAnswers players={decidedPlayers} />}
-
             <Button onClick={onOpen} className={"secondary-button"} flexShrink={0}>
                 {vote
-                    ? `Wrong call? ${appeal.numVotes} of ${appeal.numVotesNeeded} votes`
-                    : collapsed
-                      ? "Last answer"
-                      : isAllPlay
-                        ? "Wrong call?"
-                        : `See all ${decidedPlayers.length} answers`}
+                    ? `Overturn it? ${appeal.numVotes} of ${appeal.numVotesNeeded} votes`
+                    : isPlaying
+                      ? `See all ${decidedPlayers.length} answers`
+                      : "Last answer"}
             </Button>
 
             <PlayerSheet
@@ -89,7 +100,7 @@ export default function PlayerDecisions({ collapsed }: PlayerDecisionsProps) {
                 onClose={onClose}
                 header={
                     <Heading as={"h2"} className={"title-text"} fontSize={"var(--text-title)"}>
-                        {collapsed ? "Last answer" : "Answers"}
+                        {isPlaying ? "Answers" : "Last answer"}
                     </Heading>
                 }
             >

@@ -163,7 +163,7 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
                 )}
 
                 {isWagerInvalid && (
-                    <Text role={"alert"} marginTop={"0.5em"} className={"error-text"}>
+                    <Text role={"alert"} marginTop={"var(--space-together)"} className={"error-text"}>
                         This will count as {formatDollarValueString(actualWager)}
                     </Text>
                 )}

@@ -207,7 +207,7 @@ export default function PlayerLobby() {
                 canGoHome && <PlayerBackButton label={"Back"} isDisabled={isLoading} onClick={goHome} />
             )}
 
-            <Heading fontSize={"3em"} className={"logo-text"}>
+            <Heading fontSize={"var(--text-huge)"} className={"logo-text"}>
                 Clues!
             </Heading>
             <Text>
@@ -223,7 +223,7 @@ export default function PlayerLobby() {
             </Text>
 
             <form onSubmit={handleSubmit}>
-                <Stack direction={"column"} gap={"1em"} marginTop={"1em"}>
+                <Stack direction={"column"} gap={"var(--space-apart)"} marginTop={"var(--space-apart)"}>
                     {showSessionName && !isCreating && (
                         <FormControl isInvalid={error === LobbyError.SessionName}>
                             <FormLabel>Game code</FormLabel>
@@ -232,7 +232,6 @@ export default function PlayerLobby() {
                                 onChange={updateSessionName}
                                 inputRef={sessionNameRef}
                                 placeholder={`Enter ${SESSION_NAME_LENGTH}-letter code`}
-                                size={"lg"}
                                 autoFocus={!sessionName}
                                 enterKeyHint={"next"}
                             />
@@ -247,7 +246,6 @@ export default function PlayerLobby() {
                             value={playerName}
                             onChange={e => updatePlayerName(e.target.value)}
                             placeholder={"Enter your name"}
-                            size={"lg"}
                             maxLength={MAX_PLAYER_NAME_LENGTH}
                             autoCapitalize={"words"}
                             {...NO_AUTOFILL}
@@ -264,7 +262,6 @@ export default function PlayerLobby() {
                         isLoading={isLoading}
                         loadingText={isCreating ? "Getting ready" : "Joining"}
                         className={"primary-button"}
-                        size={"lg"}
                     >
                         {isCreating ? "Get a code" : "Join game"}
                     </Button>
@@ -278,7 +275,7 @@ export default function PlayerLobby() {
 
             {/* anyone who scanned a QR code already knows what they're here for */}
             {!joinCode && !isCreating && (
-                <Stack direction={"column"} marginTop={"2em"} gap={"0.6em"}>
+                <Stack direction={"column"} marginTop={"calc(2 * var(--space-apart))"} gap={"var(--space-together)"}>
                     <Text className={"muted-text"}>Don't have a code? All you need is your phone</Text>
                     <Button onClick={() => updateIsCreating(true)} className={"secondary-button"} width={"100%"}>
                         Start a game with friends
@@ -291,7 +288,7 @@ export default function PlayerLobby() {
 
             {/* the same goes for this */}
             {isMobile && !joinCode && !isCreating && (
-                <Text className={"muted-text"} marginTop={"1.5em"} fontSize={"var(--text-small)"}>
+                <Text className={"muted-text"} marginTop={"var(--space-apart)"} fontSize={"var(--text-small)"}>
                     Have a TV? Open <b>{window.location.host}</b> on it to play on the big screen
                 </Text>
             )}

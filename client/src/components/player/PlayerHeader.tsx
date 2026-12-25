@@ -34,6 +34,7 @@ export default function PlayerHeader({ player }: PlayerHeaderProps) {
                 <Signature player={player} />
             </Box>
 
+            {/* one-off: a score and a place are exactly as tall as the top row, so everything in it lines up */}
             <Box textAlign={"left"} lineHeight={1.1} whiteSpace={"nowrap"} aria-label={"Your score"} role={"group"}>
                 <Text className={`score-text ${player.score < 0 ? "in-debt" : ""}`} fontSize={getScoreFontSize(player.score, 1.5)}>
                     {formatDollarValueString(player.score)}

@@ -63,7 +63,7 @@ export default function PhoneLobby({ onEditSignature }: PhoneLobbyProps) {
 
                 {/* there's no need for a list of just themselves */}
                 <Box hidden={isAlone}>
-                    <Heading as={"h2"} className={"phone-lobby-heading"} fontSize={"var(--text-large)"}>
+                    <Heading as={"h2"} className={"phone-lobby-heading setting-name"} fontSize={"1em"}>
                         Players ({players.length})
                     </Heading>
                     <Box as={"ul"} className={"phone-lobby-players"}>
@@ -96,7 +96,7 @@ export default function PhoneLobby({ onEditSignature }: PhoneLobbyProps) {
                         {/* with this many players, there are better things to do with the space */}
                         {numBots < MAX_BOTS && (
                             <Box role={"group"} aria-label={"Add a bot"}>
-                                <Text className={"setting-name"} marginBottom={"0.4em"}>
+                                <Text className={"setting-name"} marginBottom={"var(--space-together)"}>
                                     Add a bot
                                 </Text>
                                 <Flex className={"choices"}>
@@ -110,7 +110,7 @@ export default function PhoneLobby({ onEditSignature }: PhoneLobbyProps) {
                         )}
 
                         <Box role={"group"} aria-label={"Game"}>
-                            <Text className={"setting-name"} marginBottom={"0.4em"}>
+                            <Text className={"setting-name"} marginBottom={"var(--space-together)"}>
                                 Game
                             </Text>
                             <Flex className={"choices"}>
@@ -122,14 +122,14 @@ export default function PhoneLobby({ onEditSignature }: PhoneLobbyProps) {
                                 ))}
                             </Flex>
 
-                            <Box marginTop={"0.75em"}>
+                            <Box marginTop={"var(--space-between)"}>
                                 <ClueYearSlider minClueYear={minClueYear} maxClueYear={maxClueYear} onChangeEnd={selectClueYearRange} />
                             </Box>
                         </Box>
 
                         {isMissingClues && (
                             <Box role={"alert"}>
-                                <Text className={"error-text"} marginBottom={"0.4em"}>
+                                <Text className={"error-text"} marginBottom={"var(--space-together)"}>
                                     Couldn't find enough clues. Try again, or use a wider range of years
                                 </Text>
                                 <Button onClick={retryGamePreview} className={"secondary-button"}>
@@ -147,7 +147,7 @@ export default function PhoneLobby({ onEditSignature }: PhoneLobbyProps) {
                     <SignatureButton onClick={onEditSignature} size={"short"} />
 
                     {isPhoneHost && (
-                        <Button onClick={emitStartGame} isLoading={isStarting} loadingText={"Starting"} className={"primary-button"} size={"lg"} flex={1}>
+                        <Button onClick={emitStartGame} isLoading={isStarting} loadingText={"Starting"} className={"primary-button"} flex={1}>
                             Start game
                         </Button>
                     )}

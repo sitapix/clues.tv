@@ -19,9 +19,16 @@
 - Everything stays in the same place for the whole game: the clue at the top, everyone's scores under it, and a big box at the bottom that tells you what's going on. That box is also your buzzer, so there's only one place to look
 - The practice buzzer in the lobby is right where the real one will be
 - The clue is a lot larger
+- The big box shows one thing at a time, in large text: what someone's answering, or how much they won or lost. Their signature is next to it, so you can tell who it is right away
+- If you don't agree with a ruling, tap "I was right" or "That's not right" instead of "Wrong call?". It's not in the way when you got it right
+- If your answer gets overturned, it doesn't say that nobody got it
+- The skip button in solo games is in the bottom corner of the box
 - When it's your turn to pick, the bottom of the board lights up
 - The category gets the whole card while the host reads it, and while anyone's making a wager
 - What you won or lost shows up once, instead of three times
+- After an All Play, you see how you did and how many people got it, and the clue stays where it was. Everyone's answers are behind a button, and they stay open until you close them, unless it's your turn
+- Buttons, text boxes and the space between everything are the same size on every screen, and the buttons in the big box are always in the same place
+- On a small phone, the empty space shrinks before the words do, so there's more that you can read
 - A really long clue can't push the answer box behind the keyboard on a small phone
 - Scores don't run off the side of the scoreboard when someone has a long name
 

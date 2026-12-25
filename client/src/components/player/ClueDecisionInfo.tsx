@@ -1,20 +1,11 @@
-import { Box, Button, Flex, Text } from "@chakra-ui/react";
-import {
-    canReverseDecision,
-    getNumRequiredReversalVotes,
-    getNumReversalVoters,
-    PlayerSocket,
-    SessionState,
-    type SocketID,
-    TriviaClueBonus,
-    TriviaClueDecision
-} from "clues-shared";
+import { Box, Flex, Text } from "@chakra-ui/react";
+import { getNumRequiredReversalVotes, getNumReversalVoters, SessionState, type SocketID, TriviaClueBonus, TriviaClueDecision } from "clues-shared";
 import { FaCheck, FaTimes } from "react-icons/fa";
 
 import { MAX_SCORE_TILES } from "./PlayerScoreTiles";
+import RulingVote from "./RulingVote";
 import ScoreChange from "./ScoreChange";
 import { formatPlayerName } from "../../misc/client-utils";
-import { socket } from "../../misc/socket";
 import { useSession } from "../../session/session-context";
 
 interface ClueDecisionInfoProps {
@@ -52,22 +43,14 @@ export default function ClueDecisionInfo({ playerID, alwaysShowChange }: ClueDec
     const numCurrentVoters = info.reversalVoterIDs.filter(voterID => context.sessionPlayers[voterID]?.connected).length;
     const numRequiredVoters = getNumRequiredReversalVotes(getNumReversalVoters(context.sessionPlayers));
 
-    const hasVotedToReverseDecision = info.reversalVoterIDs.includes(context.ownPlayerID);
-    const canVoteToReverseDecision = !hasVotedToReverseDecision && canReverseDecision(info);
-
-    const emitVoteToReverseDecision = () => {
-        // playerID is the socket ID of the player whose decision we want to reverse
-        socket.emit(PlayerSocket.VoteToReverseDecision, playerID);
-    };
-
     return (
         <Box className={"clue-decision"}>
-            <Flex alignItems={"center"} gap={"0.75em"}>
+            <Flex alignItems={"center"} gap={"var(--space-between)"}>
                 <Box className={`score-change ${isCorrect ? "correct" : "incorrect"}`} flexShrink={0} fontSize={"var(--text-large)"}>
                     <RulingIcon aria-label={isCorrect ? "Right" : "Wrong"} />
                 </Box>
 
-                <Box flex={1} minWidth={0} textAlign={"left"} lineHeight={1.25}>
+                <Box flex={1} minWidth={0} textAlign={"left"} lineHeight={"var(--line-tight)"}>
                     <Text className={"muted-text"}>
                         {isOwnDecision ? "You" : name} {info.response ? "said" : "didn't answer"}
                         {info.isReversal && <span className={"gold-text"}> (overturned)</span>}
@@ -91,16 +74,7 @@ export default function ClueDecisionInfo({ playerID, alwaysShowChange }: ClueDec
                     )}
                 </Box>
 
-                {canVoteToReverseDecision && (
-                    <Button
-                        onClick={emitVoteToReverseDecision}
-                        className={"secondary-button"}
-                        flexShrink={0}
-                        aria-label={`Wrong call? Vote to overturn the ruling for ${isOwnDecision ? "you" : name}`}
-                    >
-                        Wrong call?
-                    </Button>
-                )}
+                <RulingVote playerID={playerID} />
             </Flex>
         </Box>
     );

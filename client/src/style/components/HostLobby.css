@@ -38,7 +38,7 @@
     padding: 1em;
     background-color: var(--phone-sheet);
     border: none;
-    border-radius: var(--phone-radius);
+    border-radius: var(--radius);
     box-shadow: 7px 7px black;
     color: var(--panel-text);
     text-align: start;
@@ -74,7 +74,7 @@
     margin: 0.75em 0 0.6em;
     padding: 0.4em;
     background-color: white;
-    border-radius: var(--phone-radius);
+    border-radius: var(--radius);
 }
 
 #qr-code-box svg {
@@ -149,7 +149,7 @@
     grid-column: 1 / -1;
     height: 17em;
     border: 3px dashed var(--phone-surface-bright);
-    border-radius: var(--phone-radius);
+    border-radius: var(--radius);
     color: var(--phone-muted);
     font-size: 1.1em;
 }
@@ -166,7 +166,7 @@
     min-width: 0;
     padding: 0.4em 1em;
     background-color: var(--phone-surface);
-    border-radius: var(--phone-radius);
+    border-radius: var(--radius);
     animation: status-pop 0.25s ease-out both;
 }
 
@@ -178,7 +178,7 @@
     position: absolute;
     inset: 0;
     background-color: var(--clues-yellow);
-    border-radius: var(--phone-radius);
+    border-radius: var(--radius);
     animation: practice-buzz 0.8s ease-out both;
 }
 
@@ -277,8 +277,10 @@
     min-width: 0;
 }
 
-#game-choices .choice-button {
-    padding: 0.45em 0.5em;
+/* there are more words in these than there are next to the slider */
+#game-choices > .choices {
+    flex-grow: 1.6;
+    gap: var(--space-inside);
 }
 
 #game-choices .setting {
@@ -309,7 +311,7 @@
     margin-block-end: 0.75em;
     padding: 0.6em 0.8em;
     background-color: var(--danger);
-    border-radius: var(--phone-radius);
+    border-radius: var(--radius);
     color: white;
     text-align: start;
 }
