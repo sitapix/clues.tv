@@ -12,6 +12,23 @@
 ### The lobby
 - The leave button is in the top left corner now, instead of right under the start button
 
+### The background
+- The moving squares are on unless you turn them off in Settings
+
+### On your phone
+- Everything stays in the same place for the whole game: the clue at the top, everyone's scores under it, and a big box at the bottom that tells you what's going on. That box is also your buzzer, so there's only one place to look
+- The practice buzzer in the lobby is right where the real one will be
+- The clue is a lot larger
+- When it's your turn to pick, the bottom of the board lights up
+- The category gets the whole card while the host reads it, and while anyone's making a wager
+- What you won or lost shows up once, instead of three times
+- A really long clue can't push the answer box behind the keyboard on a small phone
+- Scores don't run off the side of the scoreboard when someone has a long name
+
+### On the TV
+- Long answers use a second line, instead of getting cut off
+- The final results show everyone's whole name, and huge scores don't run into each other in a large game
+
 ## _Version 2.0.9_
 
 ### The host

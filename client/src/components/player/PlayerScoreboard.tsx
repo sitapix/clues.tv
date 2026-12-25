@@ -14,7 +14,7 @@ const ROW_GAP_EM = 0.25;
 interface PlayerScoreboardProps {
     // the game is still going, so this says whose turn it is. it only has room for this many players. that always includes us, and whoever
     // everyone's waiting on
-    maxLivePlayers?: number;
+    maxLivePlayers?: number | undefined;
 }
 
 // how everyone is doing whenever there's nothing else to look at. otherwise, there's only room for PlayerScoreTiles
@@ -37,7 +37,7 @@ export default function PlayerScoreboard({ maxLivePlayers }: PlayerScoreboardPro
                 Scoreboard
             </Heading>
 
-            <SimpleGrid gap={`${ROW_GAP_EM}em`} marginTop={"0.5em"}>
+            <SimpleGrid columns={1} gap={`${ROW_GAP_EM}em`} marginTop={"0.5em"}>
                 {shownPlayers.map(([playerID, player], index) => {
                     const activity = isLive && getActivity(playerID);
                     const place = getPlace(player.score, scores);
@@ -70,7 +70,7 @@ export default function PlayerScoreboard({ maxLivePlayers }: PlayerScoreboardPro
 
                             <Flex alignItems={"center"} gap={"0.4em"} flexShrink={0} whiteSpace={"nowrap"}>
                                 {place === 1 && player.score > 0 && <PiCrownSimpleFill aria-label={"In the lead"} />}
-                                <Text className={`score-text ${player.score < 0 ? "in-debt" : ""}`} fontSize={getScoreFontSize(player.score, 1.25)}>
+                                <Text className={`score-text ${player.score < 0 ? "in-debt" : ""}`} fontSize={getScoreFontSize(player.score, 1.2)}>
                                     {formatDollarValueString(player.score)}
                                 </Text>
                             </Flex>

@@ -1,9 +1,9 @@
 import { Box, Flex } from "@chakra-ui/react";
-import { PlayerSocket, SessionState, SessionTimeoutType, TriviaClueDecision } from "clues-shared";
+import { PlayerResponseType, PlayerSocket, SessionState, SessionTimeoutType, TriviaClueDecision } from "clues-shared";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import PlayerClue from "./PlayerClue";
-import PlayerStatus from "./PlayerStatus";
+import PlayerScoreTiles from "./PlayerScoreTiles";
 import { formatPlayerName } from "../../misc/client-utils";
 import { socket } from "../../misc/socket";
 import { getActionWindowElapsedMs, isActionWindowOpen, useIsActionWindowOpen } from "../../session/action-window";
@@ -134,19 +134,10 @@ export default function PlayerBuzzer() {
 
     const isOwnTurn = context.spotlightResponderID === context.ownPlayerID;
 
-    // color isn't enough to tell whether it's live. some people can't tell this red apart from the background
-    const getLabel = () => {
-        if (!locked) {
-            return buzzed ? "Buzzed!" : failed ? "Didn't go through. Tap again" : armed ? "Buzz" : tooSoon ? "Too soon!" : "Wait…";
-        }
-
-        // this is only here for a moment, while the buzzer is on its way out
-        return isOwnTurn ? "Buzzed!" : tooSoon ? "Too soon!" : "Wait…";
-    };
-
-    const getStatus = () => {
+    const getWaitingLabel = () => {
+        // these take turns on the button, so that there's nothing else to read but the clue
         if (context.sessionState === SessionState.ReadingClue) {
-            return "Listen…";
+            return "Wait…";
         }
 
         if (!locked) {
@@ -154,14 +145,10 @@ export default function PlayerBuzzer() {
             const [firstPlayer] = missedPlayers;
 
             if (!firstPlayer) {
-                return isWindowOpen || buzzed ? "Buzz if you know it" : "Listen…";
+                return "Wait…";
             }
 
             return missedPlayers.length > 1 ? `${missedPlayers.length} players missed it` : `${formatPlayerName(firstPlayer.name)} missed it`;
-        }
-
-        if (isOwnTurn) {
-            return "You're up!";
         }
 
         if (!spotlightResponder) {
@@ -181,11 +168,35 @@ export default function PlayerBuzzer() {
         return didBuzzLast ? `${name} got the buzz` : `${name} is answering`;
     };
 
+    // color isn't enough to tell whether it's live. some people can't tell this red apart from the background
+    const getLabel = () => {
+        // our own turn is only here for a moment, while the buzzer is on its way out
+        if (locked ? isOwnTurn : buzzed) {
+            return "Buzzed!";
+        }
+
+        if (!locked && failed) {
+            return "Didn't go through. Tap again";
+        }
+
+        return armed ? "Buzz" : tooSoon ? "Too soon!" : getWaitingLabel();
+    };
+
+    // everyone else can see this on the big screen, if there is one
+    const otherResponse =
+        locked &&
+        !isOwnTurn &&
+        !context.hasBigScreen &&
+        context.sessionState >= SessionState.ClueResponse &&
+        spotlightResponder?.responses[PlayerResponseType.Clue];
+
     // buzz as soon as the button is touched, rather than waiting for the finger to be lifted
     return (
         <Flex className={"buzzer-screen"}>
-            <PlayerStatus status={{ title: getStatus() }} />
-            <PlayerClue />
+            <PlayerClue isLarge />
+
+            {/* above the buzzer, where a hand can't cover them up */}
+            <PlayerScoreTiles />
 
             <Box className={"buzzer-space"}>
                 <button
@@ -195,6 +206,7 @@ export default function PlayerBuzzer() {
                     onPointerDown={attemptBuzz}
                 >
                     <span role={"status"}>{getLabel()}</span>
+                    {otherResponse && <span className={"buzzer-response"}>"{otherResponse}"</span>}
                 </button>
             </Box>
         </Flex>

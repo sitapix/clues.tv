@@ -47,6 +47,12 @@ one dark surface, one accent color, and nothing that's only there for decoration
     --result-incorrect: var(--danger);
     /* not in ems, so that a text box and the button under it match, even though their text doesn't */
     --phone-radius: 0.75rem;
+    /* the only text sizes on a phone, other than the logo, the buzzer and the clue. anything in between looks like a mistake */
+    --text-small: 0.875em;
+    --text-large: 1.2em;
+    --text-title: 1.5em;
+    /* whatever the box at the bottom says. it should be readable at arm's length */
+    --text-message: 1.75em;
     /* lines get hard to read if they're any wider than this on a tablet */
     --column-width: 26em;
     /* a phone that's held sideways has two columns */

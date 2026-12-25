@@ -39,6 +39,10 @@
 
 /* a wager turns into a response during the final reveal */
 .responder-response {
+    height: 3.2em;
+    text-align: start;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
     animation: fade-in 0.3s ease-out both;
 }
 

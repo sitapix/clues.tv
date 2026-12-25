@@ -2,6 +2,16 @@
     gap: 0.5em;
 }
 
+/* always along the bottom, even when there are only a few categories left */
+.clue-selection > .player-status {
+    margin-block-start: auto;
+}
+
+/* the board shouldn't move when someone's name needs a second line */
+.clue-selection > .player-status .title-text {
+    font-size: var(--text-large);
+}
+
 .clue-selection-values {
     flex: 1;
     gap: 0.375em;
@@ -34,7 +44,7 @@
     min-height: 2.35em;
     border-radius: var(--phone-radius);
     background-color: var(--clues-blue);
-    font-size: 1.1em;
+    font-size: var(--text-large);
 }
 
 button.clue-value-button:active:not(:disabled) {
@@ -45,15 +55,6 @@ button.clue-value-button:active:not(:disabled) {
 .clue-value-button.played {
     background-color: transparent;
     box-shadow: inset 0 0 0 1px var(--phone-surface-bright);
-}
-
-/* there's a button next to this, and the board shouldn't move when someone's name needs a second line */
-.clue-selection.watching .title-text {
-    font-size: 1.3em;
-}
-
-.clue-selection.watching .player-status-message {
-    max-height: 3em;
 }
 
 .clue-selection-category.not-picked .clue-selection-category-name {

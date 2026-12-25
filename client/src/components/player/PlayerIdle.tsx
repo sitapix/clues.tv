@@ -13,13 +13,14 @@ import {
 import { useEffect, useState } from "react";
 import { isMobile } from "react-device-detect";
 
-import PlayerClue from "./PlayerClue";
+import PlayerClue, { PlayerCategoryCard } from "./PlayerClue";
 import PlayerDecisions from "./PlayerDecisions";
 import PlayerPracticeBuzzer from "./PlayerPracticeBuzzer";
 import PlayerScoreboard from "./PlayerScoreboard";
-import { MAX_SCORE_TILES } from "./PlayerScoreTiles";
+import PlayerScoreTiles from "./PlayerScoreTiles";
 import PlayerStatus, { type PlayerStatusInfo } from "./PlayerStatus";
 import SignatureButton from "./SignatureButton";
+import SkipButton from "./SkipButton";
 import { formatDollarValueString, formatOrdinal, formatPlayerName, getPlace } from "../../misc/client-utils";
 import { socket } from "../../misc/socket";
 import { SESSION_ANNOUNCEMENT_DETAILS, SESSION_ANNOUNCEMENT_MESSAGES } from "../../misc/ui-constants";
@@ -29,9 +30,6 @@ import { setSettingUpSolo } from "../../session/session-store";
 
 // a small phone has room for this many without having to shrink anything
 const MAX_LIVE_SCOREBOARD_PLAYERS = 8;
-
-// the last clue is still here, and so is everything there is to do about it
-const MAX_LIVE_SCOREBOARD_PLAYERS_WITH_CLUE = 4;
 
 interface PlayerIdleProps {
     player: Player;
@@ -55,11 +53,14 @@ export default function PlayerIdle({ player: initialPlayer, onEditSignature, pro
     // with a big screen, whoever could start the first game can start another one from their phone
     const canPlayAgain = isPhoneHost || (hasBigScreen && !!promptStartGame);
 
-    // there's nothing to do until the next clue, so the least we can do is show how everyone's doing
-    const isScoreboardLive = !isLobby && !isGameOver && !isPlaying && !isAlone;
+    const hasClue = isPlaying || isLastClue;
 
-    // the score tiles are at the bottom of the screen while the last clue is still here, unless there are too many players or not enough room for them
-    const hasScoreTiles = isLastClue && Object.keys(context.sessionPlayers).length - 1 <= MAX_SCORE_TILES;
+    // without a big screen, this is the only place to see what the host is reading
+    const readingCategory =
+        !hasBigScreen && context.sessionState === SessionState.ReadingCategoryNames ? context.triviaRound?.categories[context.readingCategoryIndex] : undefined;
+
+    // everyone's answers need all of the space that the scores would take up, and they already say who was right
+    const isAllPlayResults = context.sessionState === SessionState.ReadingClueDecision && triviaClue?.bonus === TriviaClueBonus.AllPlay;
 
     // biome-ignore lint/correctness/useExhaustiveDependencies: the state isn't used in here, but it's what we're waiting for
     useEffect(() => {
@@ -109,15 +110,12 @@ export default function PlayerIdle({ player: initialPlayer, onEditSignature, pro
             }
             case SessionState.ReadingCategoryNames: {
                 const categories = context.triviaRound?.categories ?? [];
-                const readingCategory = categories[context.readingCategoryIndex];
 
-                if (!hasBigScreen) {
-                    return readingCategory
-                        ? { title: readingCategory.name.toUpperCase(), detail: `Category ${context.readingCategoryIndex + 1} of ${categories.length}` }
-                        : { title: "Here come the categories" };
+                if (readingCategory) {
+                    return { title: `Category ${context.readingCategoryIndex + 1} of ${categories.length}` };
                 }
 
-                return { title: "Here come the categories", detail: "Watch the big screen" };
+                return { title: "Here come the categories", detail: hasBigScreen ? "Watch the big screen" : undefined };
             }
             case SessionState.PromptClueSelection: {
                 const clueSelector = players.find(player => player.state === PlayerState.PromptClueSelection);
@@ -166,7 +164,9 @@ export default function PlayerIdle({ player: initialPlayer, onEditSignature, pro
                     return { title: `${spotlightName} is wagering` };
                 }
 
-                return { title: `${spotlightName} is answering` };
+                // the big screen already shows this one
+                const response = !hasBigScreen && spotlightResponder?.responses[PlayerResponseType.Clue];
+                return { title: `${spotlightName} is answering`, detail: response ? `"${response}"` : undefined };
             }
             case SessionState.WaitingForClueDecision: {
                 if (triviaClue?.bonus === TriviaClueBonus.AllWager) {
@@ -190,11 +190,13 @@ export default function PlayerIdle({ player: initialPlayer, onEditSignature, pro
                 }
 
                 const didRespond = isSpotlight || !!triviaClue?.isAllPlayClue();
-                const response = player.responses[PlayerResponseType.Clue];
+                const response = didRespond
+                    ? player.responses[PlayerResponseType.Clue]
+                    : !hasBigScreen && spotlightResponder?.responses[PlayerResponseType.Clue];
 
                 return {
                     title: didRespond || !spotlightName ? "Is it right?" : `Is ${spotlightName} right?`,
-                    detail: didRespond && response ? `You said "${response}"` : undefined
+                    detail: response ? `${didRespond ? "You said " : ""}"${response}"` : undefined
                 };
             }
             case SessionState.ReadingClueDecision: {
@@ -249,7 +251,7 @@ export default function PlayerIdle({ player: initialPlayer, onEditSignature, pro
                 const place = getPlace(player.score, scores);
 
                 if (isAlone) {
-                    return { title: "Game over!", detail: `You finished with ${formatDollarValueString(player.score)}` };
+                    return { title: "Game over!" };
                 }
 
                 const isTied = scores.filter(score => score === player.score).length > 1;
@@ -265,65 +267,89 @@ export default function PlayerIdle({ player: initialPlayer, onEditSignature, pro
         }
     };
 
-    return (
-        <Flex className={`idle-screen ${isLobby || isGameOver ? "centered" : ""}`}>
-            {isLobby && (
-                <Heading fontSize={"3em"} className={"logo-text"} marginBottom={"0.25em"}>
-                    Clues!
-                </Heading>
-            )}
-
-            <PlayerStatus status={getStatus()} />
-            <PlayerClue />
-
-            {isLobby && (
-                <Stack direction={"column"} marginTop={"1em"} gap={"0.75em"}>
-                    {promptStartGame && (
-                        <Button onClick={emitStartGame} isLoading={isLoading} loadingText={"Starting"} className={"primary-button"} size={"lg"}>
-                            Start game
-                        </Button>
-                    )}
-
-                    <PlayerPracticeBuzzer />
-
-                    <SignatureButton onClick={onEditSignature} />
-
-                    {isMobile && !canKeepScreenAwake && (
-                        <Text className={"muted-text"} fontSize={"0.9em"}>
-                            Turn off auto-lock in your phone's settings so it stays awake
-                        </Text>
-                    )}
-                </Stack>
-            )}
-
-            {isGameOver && !canPlayAgain && (
-                <Text className={"muted-text"} marginTop={"1em"}>
-                    {hasBigScreen && gameStarter ? formatPlayerName(gameStarter.name) : "The host"} can start another game
-                </Text>
-            )}
-
-            {isGameOver && canPlayAgain && (
-                <Stack direction={"column"} marginTop={"1em"} gap={"0.75em"}>
-                    <Button onClick={() => socket.emit(isPhoneHost ? HostSocket.PlayAgain : PlayerSocket.PlayAgain)} className={"primary-button"} size={"lg"}>
-                        Play again
-                    </Button>
-                    {/* everyone else goes back to the lobby first, which already has all of this */}
-                    {isSolo && (
-                        <Button onClick={() => setSettingUpSolo(true)} className={"secondary-button"}>
-                            Change the bots or the game
-                        </Button>
-                    )}
-                </Stack>
-            )}
-
-            <Box className={"idle-actions"}>
-                <PlayerDecisions />
-                {isGameOver && !isAlone && <PlayerScoreboard />}
-                {isScoreboardLive && (
-                    <Box className={`live-scoreboard ${hasScoreTiles ? "sideways-only" : ""}`}>
-                        <PlayerScoreboard maxLivePlayers={isLastClue ? MAX_LIVE_SCOREBOARD_PLAYERS_WITH_CLUE : MAX_LIVE_SCOREBOARD_PLAYERS} />
+    // the same places as the buzzer screen: the clue, everyone's scores, and then what's going on. so nothing moves from one moment to the next
+    if (!isLobby) {
+        return (
+            <Flex className={"buzzer-screen"}>
+                {hasClue && !isGameOver ? (
+                    <PlayerClue isLarge />
+                ) : readingCategory ? (
+                    <PlayerCategoryCard label={"The category is"} name={readingCategory.name} />
+                ) : isGameOver && isAlone ? (
+                    <PlayerCategoryCard label={"You finished with"} name={formatDollarValueString(player.score)} />
+                ) : (
+                    <Box className={"live-scoreboard"}>
+                        {!isAlone && <PlayerScoreboard maxLivePlayers={isGameOver ? undefined : MAX_LIVE_SCOREBOARD_PLAYERS} />}
                     </Box>
                 )}
+
+                {hasClue && !isGameOver && !isAllPlayResults && <PlayerScoreTiles isChangeInStatus />}
+
+                <Box className={"buzzer-space message-space"}>
+                    <PlayerStatus status={getStatus()} variant={"panel"}>
+                        <PlayerDecisions />
+                        {isSolo && !isGameOver && <SkipButton />}
+
+                        {isGameOver && !canPlayAgain && (
+                            <Text className={"muted-text"}>
+                                {hasBigScreen && gameStarter ? formatPlayerName(gameStarter.name) : "The host"} can start another game
+                            </Text>
+                        )}
+
+                        {isGameOver && canPlayAgain && (
+                            <Stack direction={"column"} gap={"0.75em"}>
+                                <Button
+                                    onClick={() => socket.emit(isPhoneHost ? HostSocket.PlayAgain : PlayerSocket.PlayAgain)}
+                                    className={"primary-button"}
+                                    size={"lg"}
+                                >
+                                    Play again
+                                </Button>
+                                {/* everyone else goes back to the lobby first, which already has all of this */}
+                                {isSolo && (
+                                    <Button onClick={() => setSettingUpSolo(true)} className={"secondary-button"}>
+                                        Change the bots or the game
+                                    </Button>
+                                )}
+                            </Stack>
+                        )}
+                    </PlayerStatus>
+                </Box>
+            </Flex>
+        );
+    }
+
+    return (
+        <Flex className={"buzzer-screen"}>
+            <Box className={"idle-screen centered"}>
+                <Heading fontSize={"3em"} className={"logo-text"}>
+                    Clues!
+                </Heading>
+
+                <PlayerStatus status={getStatus()} />
+
+                {promptStartGame && (
+                    <Button onClick={emitStartGame} isLoading={isLoading} loadingText={"Starting"} className={"primary-button"} size={"lg"}>
+                        Start game
+                    </Button>
+                )}
+
+                <SignatureButton onClick={onEditSignature} />
+
+                {isMobile && !canKeepScreenAwake && (
+                    <Text className={"muted-text"} fontSize={"var(--text-small)"}>
+                        Turn off auto-lock in your phone's settings so it stays awake
+                    </Text>
+                )}
+
+                <Text className={"muted-text"} marginTop={"auto"}>
+                    Try your buzzer and watch the TV
+                </Text>
+            </Box>
+
+            {/* right where it's going to be for the entire game */}
+            <Box className={"buzzer-space"}>
+                <PlayerPracticeBuzzer />
             </Box>
         </Flex>
     );

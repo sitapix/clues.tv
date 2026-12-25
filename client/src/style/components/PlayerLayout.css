@@ -1,6 +1,6 @@
 #player-top-bar {
     position: fixed;
-    inset-block-start: max(1em, env(safe-area-inset-top));
+    inset-block-start: max(0.5rem, env(safe-area-inset-top));
     inset-inline-end: max(1em, env(safe-area-inset-right));
     gap: 0.5em;
 }
@@ -11,7 +11,8 @@
     /* biome-ignore lint/suspicious/noDuplicateProperties: older phones don't know this one, so they use the one above */
     height: 100dvh;
     width: 100%;
-    padding: calc(max(1em, env(safe-area-inset-top)) + 3.75em) max(1em, env(safe-area-inset-right)) max(1em, env(safe-area-inset-bottom))
+    /* the top row, and a little space below it. it's only as tall as its buttons, because a phone needs all of this for the clue */
+    padding: calc(max(0.5rem, env(safe-area-inset-top)) + 3.25em) max(1em, env(safe-area-inset-right)) max(1em, env(safe-area-inset-bottom))
         max(1em, env(safe-area-inset-left));
     overscroll-behavior: none;
     flex-direction: column;
@@ -52,7 +53,7 @@
 .player-screen .section-label {
     margin: 1.75em 0 0.6em;
     color: var(--phone-muted);
-    font-size: 0.9em;
+    font-size: var(--text-small);
     font-weight: 700;
     text-align: start;
 }
@@ -111,6 +112,11 @@
     margin-block-start: 0;
 }
 
+/* it scrolls if there's more to read. the text box can't, because nobody should have to go looking for it */
+.cramped .player-clue-space {
+    min-height: 3em;
+}
+
 /* buttons. these are normally sized in rems, which would stop them from shrinking along with everything else */
 .player-screen .chakra-button {
     height: 2.75em;
@@ -119,8 +125,7 @@
 }
 
 .player-screen .chakra-button.primary-button {
-    height: 2.8em;
-    font-size: 1.1em;
+    height: 3em;
 }
 
 .player-screen button.danger-button {
@@ -143,19 +148,22 @@
     border-radius: var(--phone-radius);
 }
 
-/* there's nothing in the pause button but an icon, and it's right next to the menu */
+/* these are only icons, because a score needs the space more than a word does */
 #player-top-bar button.menu-button {
+    padding: 0;
+    font-size: 1.35rem;
     min-width: max(2.75rem, 44px);
 }
 
 /* in the corner, where a thumb already is */
 .player-screen .chakra-button.skip-button {
-    flex-shrink: 0;
-    align-self: flex-end;
+    position: absolute;
+    inset-block-start: 0.6rem;
+    inset-inline-end: 0.6rem;
     height: max(2em, 44px);
     min-width: max(2.6em, 44px);
-    margin-block-start: 0.75rem;
-    font-size: 1.4em;
+    border-radius: 1.75rem;
+    font-size: var(--text-title);
 }
 
 .skip-button.unavailable {
@@ -168,7 +176,7 @@
     border-radius: var(--phone-radius);
     height: 2.4em;
     /* iphones zoom in on anything smaller than this (see still-page.ts) */
-    font-size: max(var(--min-field-font-size, 16px), 1.25em);
+    font-size: max(var(--min-field-font-size, 16px), var(--text-large));
     /* never center a text box. the cursor would start out in the middle of the placeholder */
     text-align: start;
 }
@@ -198,18 +206,24 @@
     gap: 0.6em;
 }
 
-.player-screen .response-row input {
-    flex: 1;
-    min-width: 0;
-    height: 3rem;
-    padding: 0 0.75em;
-    font-size: max(var(--min-field-font-size, 16px), 1.15em);
+.response-options {
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5em;
+    margin-block-start: 0.6em;
+    text-align: start;
 }
 
-.player-screen .response-row .primary-button {
-    flex-shrink: 0;
-    height: 3rem;
-    padding: 0 0.9em;
+/* the last thing in the row, even when there's nothing else to say */
+.response-options > .muted-text {
+    flex: 1;
+    line-height: 1.2;
+}
+
+/* always takes up space, so that nothing moves while they're typing */
+.wager-outcome {
+    min-height: 1.5em;
+    margin-block-start: 0.4em;
 }
 
 /* faded gold looks like mud, and anything filled in looks like another text box */
@@ -226,7 +240,7 @@
     inset-block-start: 0;
     inset-inline-start: 0;
     inset-inline-end: 0;
-    padding: max(1em, env(safe-area-inset-top)) 1em 0.5em max(1em, env(safe-area-inset-left));
+    padding: max(0.5rem, env(safe-area-inset-top)) 1em 0.5em max(1em, env(safe-area-inset-left));
     align-items: center;
     gap: 0.75em;
     color: white;
@@ -235,7 +249,7 @@
 
 #player-header-signature {
     flex-shrink: 0;
-    height: 3em;
+    height: 2.75em;
     width: 4em;
 }
 
@@ -246,6 +260,10 @@
 }
 
 /* every screen of the game: what's going on, the clue, and then whatever there is to do about it */
+.idle-screen {
+    display: flex;
+}
+
 .idle-screen,
 .buzzer-screen,
 .response-screen,
@@ -330,7 +348,7 @@
     width: 3.6em;
     padding: 0;
     overflow: hidden;
-    font-size: max(var(--min-field-font-size, 16px), 1.25em);
+    font-size: max(var(--min-field-font-size, 16px), var(--text-large));
 }
 
 .only-tile .signature-button-pen {
@@ -351,20 +369,12 @@
     }
 }
 
-/* everything that comes after the clue */
-.idle-actions {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75em;
-}
-
-.idle-actions:empty,
-.sideways-only {
-    display: none;
+.live-scoreboard {
+    flex: 1;
 }
 
 .live-scoreboard .section-label {
-    margin-block-start: 0.4em;
+    margin-block-start: 0;
 }
 
 .player-clue {
@@ -385,16 +395,37 @@
 
 .player-clue-question {
     margin-block-start: 0.4em;
-    font-size: 1.2em;
+    font-size: var(--text-large);
     font-weight: bold;
     line-height: 1.35;
     text-wrap: pretty;
     overflow-wrap: anywhere;
 }
 
-.player-clue-response {
-    margin-block-start: 0.6em;
-    overflow-wrap: anywhere;
+/* there's nothing else to look at yet, so it's as large as it can be */
+.player-clue.large {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.5em;
+}
+
+/* the text can't affect how much space there is, because that's what decides how large it is */
+.player-clue-space {
+    position: relative;
+    flex: 1;
+    min-height: 4em;
+}
+
+.player-clue-space .player-clue-question {
+    margin: 0;
+    line-height: 1.3;
+}
+
+.player-clue-label {
+    color: var(--phone-muted);
+    font-weight: 700;
+    line-height: 1.2;
 }
 
 /* everyone's done with the clue by now, so it makes room for the answer */
@@ -419,7 +450,7 @@
 
 .player-clue-answer-text {
     margin-block-start: 0.1em;
-    font-size: 1.6em;
+    font-size: var(--text-title);
     font-weight: 800;
     line-height: 1.2;
     text-wrap: balance;
@@ -524,7 +555,7 @@
 }
 
 .player-status .title-text {
-    font-size: 1.5em;
+    font-size: var(--text-title);
     line-height: 1.15;
 }
 
@@ -534,7 +565,7 @@
 }
 
 .player-status .score-change {
-    font-size: 1.5em;
+    font-size: var(--text-title);
 }
 
 .player-status.neutral,
@@ -562,6 +593,100 @@
 .player-status.correct :is(.score-change, .player-status-detail),
 .player-status.incorrect :is(.score-change, .player-status-detail) {
     color: white;
+}
+
+/* this takes turns with the buzzer, so it's exactly the same size and shape. it doesn't have an outline, because there's nothing to press */
+.player-status.panel {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.4em;
+    /* a long name goes on a second line, instead of making this any wider */
+    min-width: 0;
+    padding: 0.4em 1em;
+    background-color: var(--phone-surface);
+    border: 4px solid transparent;
+    border-radius: 2.5rem;
+    text-align: center;
+}
+
+.player-status.panel > :not(.skip-button) {
+    width: 100%;
+}
+
+.player-status.panel .player-status-message {
+    max-width: 100%;
+}
+
+.player-status.panel .clue-decision {
+    padding: 0;
+}
+
+.player-status.panel .player-status-text {
+    flex: none;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.15em;
+}
+
+.player-status.panel .title-text {
+    font-size: var(--text-message);
+    text-wrap: balance;
+}
+
+.player-status.panel .player-status-detail {
+    font-size: var(--text-large);
+}
+
+.player-status.panel .score-change {
+    line-height: 1.15;
+}
+
+.player-status.panel .player-status-text > .score-change {
+    font-size: 2em;
+}
+
+.player-status.panel.correct {
+    background-color: var(--result-correct);
+    border-color: var(--phone-correct);
+    box-shadow: none;
+}
+
+/* the buzzer is red, and it was just here. so this one only gets the outline */
+.player-status.panel.incorrect {
+    background-color: var(--phone-surface);
+    border-color: var(--phone-incorrect);
+    box-shadow: none;
+}
+
+.player-status.panel.incorrect .player-status-text > .score-change {
+    color: var(--phone-incorrect);
+}
+
+/* the board needs all of the space that it can get */
+.player-status.bar {
+    min-height: 3.5em;
+    padding: 0.4em 0.5em 0.4em 1em;
+    background-color: var(--phone-surface);
+    border-radius: var(--phone-radius);
+}
+
+/* everyone's waiting for this player, so it has to stand out from whenever it's someone else's turn */
+.player-status.bar.yours {
+    box-shadow: inset 0 0 0 3px var(--clues-yellow);
+}
+
+.player-status.bar.yours .title-text {
+    color: var(--clues-yellow);
+}
+
+/* on top of a green panel */
+.player-status.correct :is(.clue-decision, .all-play-answers) :is(.score-change, .muted-text) {
+    color: white;
+}
+
+.player-status.correct .secondary-button {
+    border-color: white;
 }
 
 /* there's nothing else to line up with outside of a game */
@@ -646,7 +771,7 @@
     align-items: center;
     min-height: 0;
     margin: 0;
-    padding: max(0.75em, env(safe-area-inset-top)) 1em max(1em, env(safe-area-inset-bottom));
+    padding: max(0.5rem, env(safe-area-inset-top)) 1em max(1em, env(safe-area-inset-bottom));
     overflow: hidden;
     background-color: var(--page-background);
     border-radius: 0;
@@ -679,28 +804,29 @@
     min-height: 3em;
     margin-block-end: 1.25em;
     /* stay clear of the close button, unless it's already far enough away */
-    padding-inline-end: clamp(0em, 19em - 50vw, 5.25em);
+    padding-inline-end: clamp(0em, 17em - 50vw, 3.25em);
 }
 
 /* this goes all the way across, so it never is (see --column-width) */
 @media (max-device-width: 500px) and (orientation: portrait) {
     .player-sheet-header {
-        padding-inline-end: 5.25em;
+        padding-inline-end: 3.25em;
     }
 }
 
 /* exactly where the menu button was, so the same spot opens and closes it */
 .player-screen .chakra-button.close-button {
     position: absolute;
-    inset-block-start: max(1em, env(safe-area-inset-top));
+    inset-block-start: max(0.5rem, env(safe-area-inset-top));
     inset-inline-end: max(1em, env(safe-area-inset-right));
     height: 2.5rem;
-    width: 4.75rem;
+    width: max(2.75rem, 44px);
+    min-width: 0;
 }
 
 .player-screen .chakra-button.back-button {
     position: fixed;
-    inset-block-start: max(1rem, env(safe-area-inset-top));
+    inset-block-start: max(0.5rem, env(safe-area-inset-top));
     inset-inline-start: max(1rem, env(safe-area-inset-left));
     height: 2.5rem;
     font-size: 1rem;
@@ -739,7 +865,7 @@
     padding: 0.7em 0.4em;
     color: var(--phone-muted);
     /* always leaves enough room for the close button */
-    font-size: min(1.05em, 4.2vw);
+    font-size: min(1em, 4.2vw);
     border-block-end: 3px solid transparent;
 }
 
@@ -766,7 +892,7 @@
 
 .theme-swatch {
     flex: 1;
-    font-size: 0.9em;
+    font-size: var(--text-small);
 }
 
 .theme-swatch-color {
@@ -814,7 +940,7 @@
 goes on the right. older browsers keep everything in one column */
 @supports selector(:has(a)) {
     @media (orientation: landscape) and (max-height: 500px) {
-        .player-screen > .fit-screen:has(.buzzer-screen, .response-screen, .clue-selection, .phone-lobby, .idle-screen:not(.centered)) {
+        .player-screen > .fit-screen:has(.buzzer-screen, .response-screen, .clue-selection, .phone-lobby) {
             max-width: var(--wide-column-width);
         }
 
@@ -823,7 +949,7 @@ goes on the right. older browsers keep everything in one column */
             max-width: var(--wide-column-width);
         }
 
-        .player-screen :is(.buzzer-screen, .response-screen, .clue-selection, .idle-screen:not(.centered):has(> .idle-actions:not(:empty))) {
+        .player-screen :is(.response-screen, .clue-selection) {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             grid-template-rows: auto 1fr;
@@ -839,18 +965,52 @@ goes on the right. older browsers keep everything in one column */
         }
 
         .buzzer-screen > .buzzer-space,
-        .response-screen > form,
-        .idle-screen > .idle-actions {
+        .response-screen > form {
             grid-column: 2;
             grid-row: 1 / -1;
         }
 
         .buzzer-screen > .buzzer-space {
             align-self: stretch;
+            height: auto;
         }
 
-        .idle-actions > .sideways-only {
-            display: block;
+        .player-screen .buzzer-screen {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-rows: 1fr auto;
+            column-gap: 1.25em;
+        }
+
+        .response-screen > .player-clue {
+            grid-row: 1 / -1;
+        }
+
+        :is(.buzzer-screen, .response-screen) > .player-clue {
+            align-self: stretch;
+        }
+
+        /* the keyboard leaves room for a couple of rows, and what they can wager is the most important part */
+        .cramped .player-clue-space {
+            min-height: 0;
+        }
+
+        .cramped .wager-outcome {
+            display: none;
+        }
+
+        .player-screen.cramped .response-row :is(input, .primary-button) {
+            height: 2.25rem;
+            min-height: 0;
+        }
+
+        .cramped .response-options {
+            margin-block-start: 0.4em;
+        }
+
+        .player-screen.cramped .response-options .chakra-button {
+            height: 2.25rem;
+            min-height: 0;
         }
 
         /* it's obvious what this is, and a small phone needs the room for one more player */

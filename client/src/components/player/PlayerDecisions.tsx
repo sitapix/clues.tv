@@ -10,8 +10,8 @@ import FitScreen from "../common/FitScreen";
 import { socket } from "../../misc/socket";
 import { useClueView, useSession } from "../../session/session-context";
 
-// any more than this wouldn't fit without making everything else tiny
-const MAX_INLINE_DECISIONS = 2;
+// there's only room for one of these where the buzzer usually is. the rest are behind a button
+const MAX_INLINE_DECISIONS = 1;
 
 interface PlayerDecisionsProps {
     // only a small button, for when there's something more important to look at
@@ -88,7 +88,7 @@ export default function PlayerDecisions({ collapsed }: PlayerDecisionsProps) {
                 isOpen={isOpen}
                 onClose={onClose}
                 header={
-                    <Heading as={"h2"} className={"title-text"} fontSize={"1.4em"}>
+                    <Heading as={"h2"} className={"title-text"} fontSize={"var(--text-title)"}>
                         {collapsed ? "Last answer" : "Answers"}
                     </Heading>
                 }

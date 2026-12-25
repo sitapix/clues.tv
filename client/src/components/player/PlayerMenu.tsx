@@ -1,6 +1,7 @@
 import { Button, Flex, Heading, Select, Tabs, TabList, TabPanel, TabPanels, Tab, useDisclosure } from "@chakra-ui/react";
 import { getEnumName, getEnumValues, isEnumValue, PlayerState } from "clues-shared";
 import { useState } from "react";
+import { PiListBold } from "react-icons/pi";
 
 import PlayerSettings from "./PlayerSettings";
 import PlayerSheet from "./PlayerSheet";
@@ -59,8 +60,8 @@ export default function PlayerMenu({ onEditSignature }: PlayerMenuProps) {
 
     return (
         <>
-            <Button onClick={onOpen} zIndex={zIndex} className={"menu-button"} width={"4.75rem"}>
-                Menu
+            <Button onClick={onOpen} zIndex={zIndex} className={"menu-button"} aria-label={"Menu"}>
+                <PiListBold />
             </Button>
 
             {/* this is empty until the menu opens, so it shouldn't take up any space next to the button */}
@@ -115,7 +116,7 @@ export default function PlayerMenu({ onEditSignature }: PlayerMenuProps) {
                 isOpen={isAskingToLeave}
                 onClose={() => setIsAskingToLeave(false)}
                 header={
-                    <Heading as={"h2"} className={"title-text"} fontSize={"1.4em"}>
+                    <Heading as={"h2"} className={"title-text"} fontSize={"var(--text-title)"}>
                         Leave this game?
                     </Heading>
                 }

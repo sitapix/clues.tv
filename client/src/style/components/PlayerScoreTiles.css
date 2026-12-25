@@ -15,7 +15,7 @@
     display: flex;
     flex-direction: column;
     justify-content: center;
-    height: 4em;
+    height: 3.4em;
     padding: 0 0.75em;
     background-color: var(--phone-surface);
     border-radius: var(--phone-radius);
@@ -55,12 +55,12 @@
 
 .score-tile-detail {
     margin-inline-start: auto;
-    font-size: calc(1em * var(--amount-scale));
+    font-size: calc(1em * var(--amount-scale, 1));
     font-weight: 700;
 }
 
 .score-tile-score {
-    font-size: calc(1.5em * var(--amount-scale));
+    font-size: calc(var(--text-title) * var(--amount-scale));
     line-height: 1.2;
     white-space: nowrap;
 }
@@ -69,28 +69,32 @@
     gap: 0.3em;
 }
 
+/* a large score needs the whole width, so this sits on top of it instead */
+.small .crown {
+    position: absolute;
+    inset-block-start: -0.75em;
+    inset-inline-start: calc(50% - 0.5em);
+}
+
 .small .score-tile {
-    height: 4.25em;
+    position: relative;
+    height: 3em;
     padding: 0 0.15em;
-    text-align: center;
 }
 
 .small .score-tile-top {
     justify-content: center;
-    gap: 0.15em;
-    height: 1.2em;
-    font-size: 0.9em;
+    gap: 0.2em;
 }
 
 .small .score-tile-detail {
     margin-inline-start: 0;
-    font-size: calc(min(1em, 3.6vw) * var(--amount-scale));
 }
 
-.small .score-tile-score {
-    font-size: calc(min(1.25em, 4.6vw) * var(--amount-scale));
+.small :is(.score-tile-score, .score-tile-detail) {
+    font-size: calc(min(var(--text-large), 4.6vw) * var(--amount-scale));
 }
 
 .small .score-tile-name {
-    font-size: 0.875em;
+    font-size: var(--text-small);
 }

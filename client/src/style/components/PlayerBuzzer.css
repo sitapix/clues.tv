@@ -1,8 +1,20 @@
-/* the buzzer gets whatever space the clue doesn't need. it's along the bottom, so that it's always within reach of a thumb */
+/* along the bottom, so that it's always within reach of a thumb. it's always the same size, and the clue gets everything that's left */
 .buzzer-space {
     position: relative;
-    flex: 1;
-    min-height: 8em;
+    flex-shrink: 0;
+    height: min(18.75rem, 34vh);
+    /* biome-ignore lint/suspicious/noDuplicateProperties: older phones don't know this one, so they use the one above */
+    height: min(18.75rem, 34dvh);
+}
+
+/* the scores are already close enough to it */
+.buzzer-screen > #player-score-tiles {
+    margin-block-start: 0;
+}
+
+/* the buzzer is still here for a moment after the next screen has asked for its own scores. there's only room for one of them */
+.fit-screen:has(.buzzer-screen) ~ #player-score-tiles {
+    display: none;
 }
 
 /* the gap below it is room for its bottom edge. it can't affect how much space there is, because that's what decides how tall it is */
@@ -10,7 +22,21 @@
     position: absolute;
     inset-inline: 0;
     inset-block-end: 0.6rem;
-    height: min(100% - 0.75rem, 18rem);
+    height: calc(100% - 0.75rem);
+}
+
+/* a message can have more to say than a button. the clue makes room for it */
+.message-space {
+    display: flex;
+    height: auto;
+    min-height: min(18.75rem, 34vh);
+    /* biome-ignore lint/suspicious/noDuplicateProperties: older phones don't know this one, so they use the one above */
+    min-height: min(18.75rem, 34dvh);
+    padding-block: 0.15rem 0.6rem;
+    /* a long scoreboard scrolls behind it */
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 1;
 }
 
 /* it's a race, and a thumb rests near a corner instead of in the middle. so it goes all the way across, for either hand.
@@ -21,7 +47,7 @@ the size doesn't depend on the font size, so that the buzzer doesn't move when i
     border-radius: 2.5rem;
     background-color: var(--buzzer-waiting);
     color: white;
-    font-size: 1.35em;
+    font-size: var(--text-message);
     font-weight: 700;
     line-height: 1.25;
     padding: 0 1em;
@@ -31,6 +57,13 @@ the size doesn't depend on the font size, so that the buzzer doesn't move when i
     transition:
         transform 0.08s ease-out,
         box-shadow 0.08s ease-out;
+}
+
+.buzzer-response {
+    display: block;
+    font-size: 0.75em;
+    margin-block-start: 0.2em;
+    font-weight: 400;
 }
 
 .buzzer.armed {
@@ -60,11 +93,4 @@ the size doesn't depend on the font size, so that the buzzer doesn't move when i
     font-size: 1.5em;
     text-transform: none;
     white-space: normal;
-}
-
-/* the lobby has other things to fit */
-.buzzer.practice {
-    height: calc(min(11rem, 26dvh) * var(--fit, 1));
-    margin: 0.5rem 0 0.75rem;
-    font-size: 2em;
 }

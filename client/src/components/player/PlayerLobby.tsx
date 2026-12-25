@@ -291,7 +291,7 @@ export default function PlayerLobby() {
 
             {/* the same goes for this */}
             {isMobile && !joinCode && !isCreating && (
-                <Text className={"muted-text"} marginTop={"1.5em"} fontSize={"0.9em"}>
+                <Text className={"muted-text"} marginTop={"1.5em"} fontSize={"var(--text-small)"}>
                     Have a TV? Open <b>{window.location.host}</b> on it to play on the big screen
                 </Text>
             )}

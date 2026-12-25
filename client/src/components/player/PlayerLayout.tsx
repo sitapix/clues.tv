@@ -15,7 +15,6 @@ import PlayerMenu from "./PlayerMenu";
 import PlayerResponse from "./PlayerResponse";
 import PlayerScoreTiles from "./PlayerScoreTiles";
 import PlayerSignature from "./PlayerSignature";
-import SkipButton from "./SkipButton";
 import SoloAudio from "./SoloAudio";
 import SoloSetup from "./SoloSetup";
 import FitScreen from "../common/FitScreen";
@@ -45,9 +44,6 @@ const PlayerComponentState = {
 } as const;
 
 type PlayerComponentState = (typeof PlayerComponentState)[keyof typeof PlayerComponentState];
-
-// the board needs all the space it can get, and our own score is always in the header
-const SCORE_TILE_STATES: PlayerComponentState[] = [PlayerComponentState.Idle, PlayerComponentState.Buzzer, PlayerComponentState.Response];
 
 // the answer screen isn't one of these. it has to fit above the keyboard
 const FORM_STATES: PlayerComponentState[] = [PlayerComponentState.Lobby, PlayerComponentState.SoloSetup];
@@ -165,18 +161,13 @@ export default function PlayerLayout() {
     const { component, state: componentState } = getPlayerComponent();
     const { isCoolingDown, tapHandlers } = useTapCooldown(componentState === PlayerComponentState.Buzzer, activePrompt === PlayerState.PromptClueSelection);
 
-    // the clock is running, and nobody else's score is going to help. a wager is different, because it depends on everyone's scores
-    const isAnswering = componentState === PlayerComponentState.Response && context.sessionState === SessionState.ClueResponse;
-
     useStillPage();
     const visibleHeight = useVisibleHeight(componentState === PlayerComponentState.Response);
     const isKeyboardOpen = !!visibleHeight && visibleHeight < MIN_SCORE_TILES_HEIGHT_PX;
     const isCramped = !!visibleHeight && visibleHeight < CRAMPED_HEIGHT_PX;
 
-    // everyone's score is already on screen (see PlayerIdle)
-    const isScoreboardOpen = componentState === PlayerComponentState.Idle && !clueView.isPlaying && !clueView.isLastClue;
-
-    const showScoreTiles = isInGame && !isScoreboardOpen && !isAnswering && !isKeyboardOpen && SCORE_TILE_STATES.includes(componentState);
+    // a wager depends on everyone's scores, but there's only room for them without a keyboard. every other screen brings its own
+    const showScoreTiles = context.sessionState === SessionState.WagerResponse && componentState === PlayerComponentState.Response && !isKeyboardOpen;
 
     return (
         <>
@@ -190,7 +181,7 @@ export default function PlayerLayout() {
             <Flex id={"player-top-bar"} zIndex={Layer.Middle}>
                 {context.isPhoneHost && isInGame && !context.pauseReason && (
                     // there's a score next to this, so it can't take up much space
-                    <Button onClick={() => socket.emit(HostSocket.UpdatePaused, true)} className={"menu-button"} aria-label={"Pause"} padding={0}>
+                    <Button onClick={() => socket.emit(HostSocket.UpdatePaused, true)} className={"menu-button"} aria-label={"Pause"}>
                         <PiPauseFill />
                     </Button>
                 )}
@@ -222,10 +213,7 @@ export default function PlayerLayout() {
                     </SwitchTransition>
                 </FitScreen>
 
-                {/* the board and the buzzer both need this corner, and there's always something to do on those */}
-                {context.isSolo && isInGame && componentState === PlayerComponentState.Idle && <SkipButton />}
-
-                {/* always along the bottom edge, no matter how much there is to fit above it */}
+                {/* right above where the keyboard would be */}
                 {showScoreTiles && <PlayerScoreTiles />}
             </Flex>
         </>

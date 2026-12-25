@@ -59,7 +59,8 @@ export function updateBackgroundTheme(theme: BackgroundTheme) {
 }
 
 export function getBackgroundParticlesEnabled(): boolean {
-    return localStorage[LocalStorageKey.BackgroundParticles] === "true";
+    // these are on until someone turns them off
+    return localStorage[LocalStorageKey.BackgroundParticles] !== "false";
 }
 
 export function updateBackgroundParticlesEnabled(enabled: boolean) {

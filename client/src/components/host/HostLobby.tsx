@@ -157,7 +157,7 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
     const isCustomGame = gameSettingsPreset === TriviaGameSettingsPreset.Custom;
 
     const ModeButton = (name: string, description: string, isSelected: boolean, onClick: () => void) => (
-        <ChoiceButton isDisabled={context.isSpectator} isSelected={isSelected} onClick={onClick}>
+        <ChoiceButton key={name} isDisabled={context.isSpectator} isSelected={isSelected} onClick={onClick}>
             <b>{name}</b>
             <span className={"choice-description"}>{description}</span>
         </ChoiceButton>

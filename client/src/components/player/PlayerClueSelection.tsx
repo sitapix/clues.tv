@@ -54,7 +54,7 @@ export default function PlayerClueSelection() {
     const getStatus = (): PlayerStatusInfo => {
         // we hear about everyone's state right before our own prompt
         if (isPicking || (!isShowingPick && currentPickerID === ownPlayerID)) {
-            return { title: "Your pick!", detail: wasNudged ? "Everyone's waiting for you" : undefined };
+            return { title: "Your pick!", detail: wasNudged ? "Everyone's waiting for you" : "Tap an amount", tone: "yours" };
         }
 
         if (!isShowingPick) {
@@ -111,10 +111,6 @@ export default function PlayerClueSelection() {
 
     return (
         <Flex className={`clue-selection ${isPicking ? "" : "watching"}`}>
-            <PlayerStatus status={getStatus()}>
-                <PlayerDecisions collapsed />
-            </PlayerStatus>
-
             {triviaRound?.categories.map(
                 (category: TriviaCategory, categoryIndex: number) =>
                     // picking the last clue of a category shouldn't make it disappear before anyone sees which one it was
@@ -133,6 +129,10 @@ export default function PlayerClueSelection() {
                         </Box>
                     )
             )}
+
+            <PlayerStatus status={getStatus()} variant={"bar"}>
+                <PlayerDecisions collapsed />
+            </PlayerStatus>
         </Flex>
     );
 }

@@ -8,14 +8,17 @@ import { formatDollarValueString } from "../../misc/client-utils";
 export interface PlayerStatusInfo {
     title: string;
     detail?: string | undefined;
-    // the only time that this is a bright color is when something happened to us. anyone else's result is "neutral"
-    tone?: "correct" | "incorrect" | "neutral";
+    // the only time that this is a bright color is when something happened to us, or when it's "yours" to do something about.
+    // anyone else's result is "neutral"
+    tone?: "correct" | "incorrect" | "neutral" | "yours";
     change?: number | undefined;
 }
 
 interface PlayerStatusProps {
     status: PlayerStatusInfo;
-    // the button that goes with it
+    // "panel" is exactly where the buzzer would be, and "bar" is only as tall as it has to be. outside of a game, it's only text
+    variant?: "panel" | "bar";
+    // whatever goes with it, i.e. a button
     children?: ReactNode;
 }
 
@@ -24,14 +27,14 @@ export function joinSentences(sentences: string[]) {
     return sentences.map((sentence, i) => (i < sentences.length - 1 && !/[.!?…]$/.test(sentence) ? `${sentence}.` : sentence)).join(" ");
 }
 
-// what's going on right now. it's in the same place on every screen of the game
-export default function PlayerStatus({ status: { title, detail, tone, change }, children }: PlayerStatusProps) {
+// what's going on right now. during a game it's always at the bottom, so there's only one place to look for it
+export default function PlayerStatus({ status: { title, detail, tone, change }, variant, children }: PlayerStatusProps) {
     const changeText = change && `${change > 0 ? "plus" : "minus"} ${formatDollarValueString(Math.abs(change))}`;
     const message = joinSentences([title, detail, changeText].filter(text => !!text) as string[]);
     useEffect(() => announce(message), [message]);
 
     return (
-        <Box className={`player-status ${tone ?? ""}`}>
+        <Box className={`player-status ${variant ?? ""} ${tone ?? ""}`}>
             <Box className={"player-status-text"}>
                 <Box key={`${title}-${detail}`} className={"player-status-message"}>
                     <Text className={"title-text"}>{title}</Text>

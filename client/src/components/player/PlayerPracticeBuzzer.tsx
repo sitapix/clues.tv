@@ -1,4 +1,3 @@
-import { Text } from "@chakra-ui/react";
 import { PlayerSocket } from "clues-shared";
 
 import { socket } from "../../misc/socket";
@@ -13,12 +12,9 @@ export default function PlayerPracticeBuzzer() {
     };
 
     return (
-        <>
-            {/* a click without any detail came from a keyboard. everything else was already handled as soon as it was touched */}
-            <button type={"button"} className={"buzzer practice armed"} onPointerDown={emitPracticeBuzz} onClick={e => e.detail === 0 && emitPracticeBuzz()}>
-                Buzz
-            </button>
-            <Text className={"muted-text"}>Try your buzzer and watch the TV</Text>
-        </>
+        // a click without any detail came from a keyboard. everything else was already handled as soon as it was touched
+        <button type={"button"} className={"buzzer armed"} onPointerDown={emitPracticeBuzz} onClick={e => e.detail === 0 && emitPracticeBuzz()}>
+            Buzz
+        </button>
     );
 }

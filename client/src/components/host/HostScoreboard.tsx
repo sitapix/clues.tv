@@ -8,6 +8,9 @@ import "../../style/components/HostScoreboard.css";
 
 const NUM_PODIUM_PLAYERS = 3;
 
+// any more than this below the podiums, and they have to be shorter to make room
+const MAX_UNCROWDED_PLAYERS = 3;
+
 interface PodiumProps {
     player: Player;
     place: number;
@@ -52,7 +55,9 @@ export default function HostScoreboard({ sessionPlayers }: { sessionPlayers: Ses
 
     return (
         <>
-            <Flex id={"podiums"}>{podiums}</Flex>
+            <Flex id={"podiums"} className={remainingPlayers.length > MAX_UNCROWDED_PLAYERS ? "crowded" : ""}>
+                {podiums}
+            </Flex>
 
             {/* everyone gets to see how they did, even if they didn't make the podium */}
             {remainingPlayers.length > 0 && (

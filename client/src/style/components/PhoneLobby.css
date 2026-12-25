@@ -54,10 +54,8 @@
     gap: 0.5em;
 }
 
-/* the main button is usually a little taller */
 .player-screen .phone-lobby-actions .chakra-button.chakra-button {
     height: 3em;
-    font-size: 1.05em;
 }
 
 .phone-lobby-actions > .chakra-button {

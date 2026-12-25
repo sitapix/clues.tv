@@ -4,6 +4,7 @@ import {
     getNumRequiredReversalVotes,
     getNumReversalVoters,
     PlayerSocket,
+    SessionState,
     type SocketID,
     TriviaClueBonus,
     TriviaClueDecision
@@ -40,8 +41,10 @@ export default function ClueDecisionInfo({ playerID, alwaysShowChange }: ClueDec
     const name = formatPlayerName(player.name);
     const RulingIcon = isCorrect ? FaCheck : FaTimes;
 
-    // everyone's score is already right underneath this, except for when there are too many of them. final wagers are only there for a moment
+    // the status already says it while it's being revealed. after that, everyone's score is already right underneath this, except for when there are too many of them. final wagers are only there for a moment
+    const isChangeInStatus = context.sessionState === SessionState.ReadingClueDecision && playerID === context.spotlightResponderID;
     const showChange =
+        !isChangeInStatus &&
         info.clueValue !== 0 &&
         (alwaysShowChange || Object.keys(context.sessionPlayers).length > MAX_SCORE_TILES + 1 || info.clue.bonus === TriviaClueBonus.AllWager);
 
@@ -60,7 +63,7 @@ export default function ClueDecisionInfo({ playerID, alwaysShowChange }: ClueDec
     return (
         <Box className={"clue-decision"}>
             <Flex alignItems={"center"} gap={"0.75em"}>
-                <Box className={`score-change ${isCorrect ? "correct" : "incorrect"}`} flexShrink={0} fontSize={"1.3em"}>
+                <Box className={`score-change ${isCorrect ? "correct" : "incorrect"}`} flexShrink={0} fontSize={"var(--text-large)"}>
                     <RulingIcon aria-label={isCorrect ? "Right" : "Wrong"} />
                 </Box>
 
@@ -68,21 +71,25 @@ export default function ClueDecisionInfo({ playerID, alwaysShowChange }: ClueDec
                     <Text className={"muted-text"}>
                         {isOwnDecision ? "You" : name} {info.response ? "said" : "didn't answer"}
                         {info.isReversal && <span className={"gold-text"}> (overturned)</span>}
+                        {showChange && (
+                            <>
+                                {" "}
+                                <ScoreChange change={isCorrect ? info.clueValue : -info.clueValue} />
+                            </>
+                        )}
                     </Text>
                     {info.response && (
-                        <Text fontWeight={"bold"} fontSize={"1.1em"} overflowWrap={"anywhere"}>
+                        <Text fontWeight={"bold"} overflowWrap={"anywhere"}>
                             "{info.response}"
                         </Text>
                     )}
 
                     {numCurrentVoters > 0 && !info.isReversal && (
-                        <Text className={"gold-text"} fontSize={"0.9em"} role={"status"}>
+                        <Text className={"gold-text"} fontSize={"var(--text-small)"} role={"status"}>
                             {numCurrentVoters} of {numRequiredVoters} votes to overturn
                         </Text>
                     )}
                 </Box>
-
-                {showChange && <ScoreChange change={isCorrect ? info.clueValue : -info.clueValue} />}
 
                 {canVoteToReverseDecision && (
                     <Button

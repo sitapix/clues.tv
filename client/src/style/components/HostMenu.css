@@ -98,7 +98,7 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
     display: block;
     margin-block-start: 0.2em;
     color: var(--phone-muted);
-    font-size: max(0.75em, 11px);
+    font-size: max(0.75em, 12px);
     font-weight: normal;
 }
 

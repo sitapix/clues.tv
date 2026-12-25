@@ -63,7 +63,7 @@ export default function PhoneLobby({ onEditSignature }: PhoneLobbyProps) {
 
                 {/* there's no need for a list of just themselves */}
                 <Box hidden={isAlone}>
-                    <Heading as={"h2"} className={"phone-lobby-heading"} fontSize={"1.2em"}>
+                    <Heading as={"h2"} className={"phone-lobby-heading"} fontSize={"var(--text-large)"}>
                         Players ({players.length})
                     </Heading>
                     <Box as={"ul"} className={"phone-lobby-players"}>
@@ -93,18 +93,21 @@ export default function PhoneLobby({ onEditSignature }: PhoneLobbyProps) {
             <Flex className={"phone-lobby-column"}>
                 {isPhoneHost && (
                     <>
-                        <Box role={"group"} aria-label={"Add a bot"}>
-                            <Text className={"setting-name"} marginBottom={"0.4em"}>
-                                {numBots < MAX_BOTS ? "Add a bot" : "No more bots"}
-                            </Text>
-                            <Flex className={"choices"}>
-                                {BOT_LEVELS.map(({ level, name }) => (
-                                    <ChoiceButton key={level} isDisabled={numBots >= MAX_BOTS} onClick={() => socket.emit(HostSocket.AddBot, level)}>
-                                        {name}
-                                    </ChoiceButton>
-                                ))}
-                            </Flex>
-                        </Box>
+                        {/* with this many players, there are better things to do with the space */}
+                        {numBots < MAX_BOTS && (
+                            <Box role={"group"} aria-label={"Add a bot"}>
+                                <Text className={"setting-name"} marginBottom={"0.4em"}>
+                                    Add a bot
+                                </Text>
+                                <Flex className={"choices"}>
+                                    {BOT_LEVELS.map(({ level, name }) => (
+                                        <ChoiceButton key={level} onClick={() => socket.emit(HostSocket.AddBot, level)}>
+                                            {name}
+                                        </ChoiceButton>
+                                    ))}
+                                </Flex>
+                            </Box>
+                        )}
 
                         <Box role={"group"} aria-label={"Game"}>
                             <Text className={"setting-name"} marginBottom={"0.4em"}>
@@ -156,7 +159,7 @@ export default function PhoneLobby({ onEditSignature }: PhoneLobbyProps) {
                 isOpen={isOpen}
                 onClose={onClose}
                 header={
-                    <Heading as={"h2"} className={"title-text"} fontSize={"1.4em"}>
+                    <Heading as={"h2"} className={"title-text"} fontSize={"var(--text-title)"}>
                         Invite friends
                     </Heading>
                 }

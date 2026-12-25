@@ -35,6 +35,13 @@ export default function FitText({ text, maxFontSizeEm, minFontSizeEm, canScroll 
                 fontSizeEm = Math.max(fontSizeEm * FONT_SIZE_STEP, minFontSizeEm);
                 textElement.style.fontSize = `${fontSizeEm}em`;
             }
+
+            // anyone using a keyboard has to be able to get to this before they can scroll it
+            if (canScroll && textElement.offsetHeight > container.clientHeight + 1) {
+                container.tabIndex = 0;
+            } else {
+                container.removeAttribute("tabindex");
+            }
         };
 
         fit();

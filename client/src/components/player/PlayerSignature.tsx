@@ -186,7 +186,7 @@ export default function PlayerSignature({ isOpen, onClose }: PlayerSignatureProp
             isOpen={isOpen}
             onClose={handleClose}
             header={
-                <Heading as={"h2"} className={"title-text"} fontSize={"1.4em"}>
+                <Heading as={"h2"} className={"title-text"} fontSize={"var(--text-title)"}>
                     {hasSignature ? "Edit" : "Draw"} your signature
                 </Heading>
             }

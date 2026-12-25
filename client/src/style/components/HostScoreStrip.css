@@ -34,7 +34,8 @@
 
 .host-score-value {
     color: var(--clues-yellow);
-    font-size: 1.35em;
+    font-size: calc(1.35em * var(--score-scale));
+    line-height: calc(1.15 / var(--score-scale));
     white-space: nowrap;
 }
 
