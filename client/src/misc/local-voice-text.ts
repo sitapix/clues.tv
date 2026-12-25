@@ -1,3 +1,5 @@
+import { LITTLE_WORDS, type LittleWord } from "clues-shared";
+
 import { speakPronunciations } from "./local-voice-pronunciations";
 
 // the local voice's text front end is tiny, and mispronounces some things that show up in clues all the time ("Henry VIII", "WWI", "7:30").
@@ -252,7 +254,8 @@ const CAPITALIZED_INITIALS = new Set(
         "HMO HOA IAEA IAU IB ICD ICJ ICTY IDK IED IG IHS IMO IP IPA IRA IRC IRL ISS IUCN IVF IWF IWW JJA KBOO KDKA KFPU KO KPI LAUSD LAX LGA LMFAO LSO MBE MBTA MCO MCU " +
         "MDA MFA MIA MIT MLA MMORPG MOS NALC NASL NCO NGRI NHRA NIL NMAI NMWA NWA NWSA NYT OAS OB OC OCBD OCS ODI OG OGD OJ OKC OMB OP OSA OSS OT PCOS PE PFE POV RAA " +
         "REI REO RIAA ROI ROTC SAS SEO SFO SGA SMU SRO SSO TCA TCI TGIF TMUS UA UCF UCI UCMJ UCSD UFP UHF UHNWI UN UNC UNCF UNHCR UNSG UPC UPS URI URL URW USCG " +
-        "USHMM USP USPA USPTO UT UVA UX VBAC VIP VLA VOD WBAL WCO WCTU WFIL WSOP WTA XO YA"
+        "USHMM USP USPA USPTO UT UVA UX VBAC VIP VLA VOD WBAL WCO WCTU WFIL WSOP WTA XO YA " +
+        "AAU ABM ALA BCAA BET CME EMP EMT EVA FAQ FDNY GI GMO IBF ID KBO LED LFO MRE NEO NYCB PDA POW PTSA RAF RBI RSI SAT SEC TFA VMA VOC WBA WHA"
     ).split(" ")
 );
 
@@ -427,6 +430,12 @@ function speakInitialsWithNumbers(text: string) {
 }
 
 function speakInitials(text: string) {
+    // "P.O.W.s" would have an S as its last letter
+    text = text.replace(/(?<![\w.])((?:[A-Z]\.)+[A-Z])\.['’]?s(?![\w'’])/g, "$1's");
+
+    // "POW! Right in the kisser!"
+    text = text.replace(/\bPOW(?=!)/g, "pow");
+
     return text.replace(/(?<![\w.'’])([A-Za-z]{2,6}?)(['’]?s)?(?![\w'’]|\.\w)/g, (match, letters: string, suffix = "", offset: number) => {
         // "PBS" isn't more than one "PB"
         if (VOWELLESS_WORDS.has(match.toLowerCase()) || SINGULAR_INITIALS.has(match.toLowerCase())) {
@@ -450,6 +459,76 @@ function speakInitials(text: string) {
         return isPartOfWord || /[aeiouy]/i.test(letters) || letters.length > 4 ? match : letters.toUpperCase() + suffix;
     });
 }
+
+// how these sound when nobody's rushing through them
+const CLEAR_LITTLE_WORDS: Record<LittleWord, string> = {
+    a: "ˈA",
+    an: "ˈæn",
+    and: "ˈænd",
+    am: "ˈæm",
+    are: "ˈɑɹ",
+    as: "ˈæz",
+    at: "ˈæt",
+    be: "bˈi",
+    been: "bˈɪn",
+    but: "bˈʌt",
+    by: "bˈI",
+    can: "kˈæn",
+    could: "kˈʊd",
+    for: "fˈɔɹ",
+    from: "fɹˈʌm",
+    had: "hˈæd",
+    has: "hˈæz",
+    have: "hˈæv",
+    he: "hˈi",
+    her: "hˈɜɹ",
+    him: "hˈɪm",
+    his: "hˈɪz",
+    i: "ˈI",
+    if: "ˈɪf",
+    in: "ˈɪn",
+    is: "ˈɪz",
+    it: "ˈɪt",
+    its: "ˈɪts",
+    me: "mˈi",
+    must: "mˈʌst",
+    my: "mˈI",
+    of: "ˈʌv",
+    on: "ˈɔn",
+    or: "ˈɔɹ",
+    our: "ˈWəɹ",
+    shall: "ʃˈæl",
+    she: "ʃˈi",
+    should: "ʃˈʊd",
+    so: "sˈO",
+    some: "sˈʌm",
+    than: "ðˈæn",
+    that: "ðˈæt",
+    the: "ðˈʌ",
+    their: "ðˈɛɹ",
+    them: "ðˈɛm",
+    there: "ðˈɛɹ",
+    they: "ðˈA",
+    this: "ðˈɪs",
+    to: "tˈu",
+    up: "ˈʌp",
+    us: "ˈʌs",
+    was: "wˈʌz",
+    we: "wˈi",
+    were: "wˈɜɹ",
+    what: "wˈʌt",
+    when: "wˈɛn",
+    where: "wˈɛɹ",
+    which: "wˈɪʧ",
+    who: "hˈu",
+    will: "wˈɪl",
+    with: "wˈɪð",
+    would: "wˈʊd",
+    you: "jˈu",
+    your: "jˈʊɹ"
+};
+
+const QUOTED_LITTLE_WORD_PATTERN = new RegExp(`"(${LITTLE_WORDS.join("|")})"`, "gi");
 
 export function formatLocalVoiceText(text: string) {
     text = text.replace(/\bM&Ms\b/g, "M and M's");
@@ -545,5 +624,8 @@ export function formatLocalVoiceText(text: string) {
     text = speakPronunciations(text);
 
     // "A&E" isn't "a and E"
-    return text.replace(/(?<![\w.'&])A ?& ?(?=[A-Z]\b)/g, "ˈA & ");
+    text = text.replace(/(?<![\w.'&])A ?& ?(?=[A-Z]\b)/g, "ˈA & ");
+
+    // the only quotes left are around little words. the voice slows down for them too
+    return text.replace(QUOTED_LITTLE_WORD_PATTERN, (_, word: string) => `“${CLEAR_LITTLE_WORDS[word.toLowerCase() as LittleWord]}”`);
 }

@@ -188,7 +188,9 @@ function playSpeechSynthesisVoiceInternal(voiceType: VoiceType, voiceLine: strin
     }
 
     const voiceToken = currentVoiceToken;
-    const utterance = new SpeechSynthesisUtterance(voiceLine);
+
+    // some of these voices would say "quote" out loud
+    const utterance = new SpeechSynthesisUtterance(voiceLine.replaceAll('"', ""));
 
     // an interrupted utterance only finds out later, and someone else might be speaking by then
     const finishSpeaking = () => {

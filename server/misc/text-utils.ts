@@ -1,5 +1,5 @@
 import cleanTextUtils from "clean-text-utils";
-import { MAX_CLUE_RESPONSE_LENGTH, VoiceLineType } from "clues-shared";
+import { LITTLE_WORDS, MAX_CLUE_RESPONSE_LENGTH, VoiceLineType } from "clues-shared";
 import { isProfane } from "no-profanity";
 import { englishDataset, englishRecommendedTransformers, RegExpMatcher } from "obscenity";
 
@@ -382,14 +382,25 @@ function expandAbbreviations(text: string) {
     return text;
 }
 
+// a little word that's in quotes by itself is usually about the word, so the voice has to say it clearly: 'when "in" comes before "merciful"'.
+// but if there's a blank right after it, it's only the start of a longer quote: '"on" this school', or '"if" he "picked a peck"'
+const QUOTED_LITTLE_WORD_PATTERN = new RegExp(
+    `(?<!\\w)"(${LITTLE_WORDS.join("|")})([.,;:!?]?)"(?!\\w| (?:this|these|those|one of|which of|of these|do this|him|her|he|she|it|it's|they|them|we|_+)\\b)`,
+    "gi"
+);
+
 export function formatSpokenVoiceLine(text: string, type: VoiceLineType) {
     text = formatText(text);
 
     // invisible characters that ended up in the clue as text
     text = text.replace(/&(?:NoBreak|ZWNJ|nbsp);/gi, "");
 
-    // quotation marks shouldn't be spoken or accidentally interrupt the voice's flow
-    text = text.replace(/["“”]/g, "");
+    // quotation marks shouldn't be spoken or accidentally interrupt the voice's flow, except for the ones around a little word
+    text = text.replace(QUOTED_LITTLE_WORD_PATTERN, (match, word: string, punctuation: string) => {
+        // "IT" and "US" are probably something else
+        return word.length > 1 && word === word.toUpperCase() ? match : `“${word}”${punctuation}`;
+    });
+    text = text.replace(/"/g, "").replace(/[“”]/g, '"');
 
     // "_____" should be spoken as "blank"
     text = text.replace(/_+/g, "blank");

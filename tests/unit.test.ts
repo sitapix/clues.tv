@@ -69,6 +69,29 @@ test("spoken lines keep single periods", () => {
     assert.equal(formatSpokenVoiceLine("wait.... what", VoiceLineType.ReadClue), "wait; what");
 });
 
+test("little words are said clearly when they're quoted by themselves", () => {
+    const spokenTexts: Record<string, [string, string]> = {
+        'When "in" comes before this word meaning "merciful", it\'s nasty': [
+            'When "in" comes before this word meaning merciful, it\'s nasty',
+            "When “ˈɪn” comes before this word meaning merciful, it's nasty"
+        ],
+        'Add an "A" to "the," or “Or”': ['Add an "A" to "the", or "Or"', "Add an “ˈA” to “ðˈʌ”, or “ˈɔɹ”"],
+
+        // these are only the start of a longer quote
+        '"On" this school': ["On this school", "On this school"],
+        '"If" he "picked a peck"': ["If he picked a peck", "If he picked a peck"],
+        '"To" ____ "or not"': ["To blank or not", "To blank or not"],
+
+        // and these aren't little words
+        '"in the" air & "IT" & "A"ccounting': ["in the air & IT & Accounting", "in the air & IT & Accounting"]
+    };
+
+    for (const [text, [spokenText, localText]] of Object.entries(spokenTexts)) {
+        assert.equal(formatSpokenVoiceLine(text, VoiceLineType.ReadClue), spokenText);
+        assert.equal(formatLocalVoiceText(spokenText), localText);
+    }
+});
+
 test("abbreviations are spoken as words", () => {
     const spokenTexts: Record<string, string> = {
         "This 13th c. Italian's memoirs": "This 13th century Italian's memoirs",
@@ -215,6 +238,13 @@ test("local voice text is spelled out", () => {
         "hmm, shh": "hmm, shush",
         "In L.A. or D.C.": "In L.A. or D.C.",
         "an HBCU's CFO": "an H.B.C.U's C.F.O",
+        "slaves & POWs": "slaves & P.O.W's",
+        "P.O.W.s, G.I.s & a P.O.W. camp": "P.O.W's, G.I's & a P.O.W. camp",
+        "POW! Right in the kisser!": "pow! Right in the kisser!",
+        "1000 RBIs, said the SEC's CEO": "1000 R.B.I's, said the S.E.C's C.E.O",
+        "W.E.B. Du Bois' book, by W.E.B. DuBois": "W.E.B. dubˈYs book, by W.E.B. dubˈYs",
+        "Blanche DuBois": "Blanche dubwˈɑ",
+        "super PACs": "super pˈæks",
         "Cio-Cio-San": "ʧˈO ʧˈO San",
 
         // these are written in the voice's own phonemes, because it gets them wrong otherwise
