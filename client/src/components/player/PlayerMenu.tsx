@@ -14,7 +14,11 @@ import { emitLeaveSession } from "../../misc/leave-session";
 import { Layer } from "../../misc/ui-constants";
 import { useSession } from "../../session/session-context";
 
-export default function PlayerMenu() {
+interface PlayerMenuProps {
+    onEditSignature: () => void;
+}
+
+export default function PlayerMenu({ onEditSignature }: PlayerMenuProps) {
     const context = useSession();
     const { isOpen, onOpen, onClose } = useDisclosure();
     const [tabIndex, setTabIndex] = useState(0);
@@ -25,6 +29,12 @@ export default function PlayerMenu() {
 
     // a game is easy to leave by accident, and everyone else would have to wait. so make sure that they meant it
     useBackButton(context.isPlayer && !!context.sessionName, () => setIsAskingToLeave(true), true);
+
+    // whatever interrupts them needs to be right there when they're done, instead of behind a menu
+    const editSignature = () => {
+        onClose();
+        onEditSignature();
+    };
 
     const debugPlayerStateSelect = (
         <Select
@@ -71,7 +81,7 @@ export default function PlayerMenu() {
                     <TabPanels className={"player-sheet-body"}>
                         <TabPanel>
                             <FitScreen>
-                                <PlayerSettings />
+                                <PlayerSettings onEditSignature={editSignature} />
                             </FitScreen>
                         </TabPanel>
                         {hasSound && (

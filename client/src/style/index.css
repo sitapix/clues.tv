@@ -105,6 +105,12 @@ body {
     text-shadow: none;
 }
 
+.bot-signature {
+    /* the same color as the ink in PlayerSignature */
+    fill: #f2f6ff;
+    font-weight: 400;
+}
+
 .signature-screen img {
     height: 100%;
     width: 100%;

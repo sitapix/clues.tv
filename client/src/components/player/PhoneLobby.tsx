@@ -1,10 +1,11 @@
 import { Box, Button, Flex, Heading, Text, useDisclosure } from "@chakra-ui/react";
-import { BotLevel, HostSocket, MAX_BOTS, type Player, PlayerSocket } from "clues-shared";
+import { BotLevel, HostSocket, MAX_BOTS, PlayerSocket } from "clues-shared";
 import { useState } from "react";
 import { FaTimes } from "react-icons/fa";
 
 import PhoneInvite, { PhoneGameCode } from "./PhoneInvite";
 import PlayerSheet from "./PlayerSheet";
+import SignatureButton from "./SignatureButton";
 import FitScreen from "../common/FitScreen";
 import { formatPlayerName } from "../../misc/client-utils";
 import { GAME_PRESETS } from "../../misc/game-presets";
@@ -22,12 +23,11 @@ const BOT_LEVELS = [
 ];
 
 interface PhoneLobbyProps {
-    player: Player;
-    setIsEditingSignature: (isEditingSignature: boolean) => void;
+    onEditSignature: () => void;
 }
 
 // the lobby of a game without a big screen. everyone can see who's here and invite someone else, and the host gets to decide the rest
-export default function PhoneLobby({ player, setIsEditingSignature }: PhoneLobbyProps) {
+export default function PhoneLobby({ onEditSignature }: PhoneLobbyProps) {
     const context = useSession();
     const { isOpen, onOpen, onClose } = useDisclosure();
     const [isStarting, setIsStarting] = useState(false);
@@ -141,15 +141,7 @@ export default function PhoneLobby({ player, setIsEditingSignature }: PhoneLobby
 
                 {/* next to each other, because the host's phone barely has room for everything else */}
                 <Flex className={"phone-lobby-actions"}>
-                    <Button
-                        onClick={() => setIsEditingSignature(true)}
-                        className={"secondary-button"}
-                        size={isPhoneHost ? "lg" : "md"}
-                        flex={1}
-                        whiteSpace={"normal"}
-                    >
-                        {player.signatureImageBase64 ? "Edit signature" : "Draw signature"}
-                    </Button>
+                    <SignatureButton onClick={onEditSignature} size={"short"} />
 
                     {isPhoneHost && (
                         <Button onClick={emitStartGame} isLoading={isStarting} loadingText={"Starting"} className={"primary-button"} size={"lg"} flex={1}>

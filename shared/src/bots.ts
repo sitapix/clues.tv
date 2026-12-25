@@ -11,6 +11,9 @@ export type BotLevel = (typeof BotLevel)[keyof typeof BotLevel];
 
 export const MAX_BOTS = 5;
 
+// nobody should ever wonder who the real people are
+export const BOT_NAMES = ["beep", "bolt", "circuit", "gizmo", "pixel", "sprocket", "static", "widget"];
+
 // what someone who's playing by themselves gets to choose
 export interface SoloSetup {
     numBots: number;

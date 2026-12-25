@@ -13,7 +13,11 @@ import { theme } from "./style/theme";
 
 import "@fontsource/anton/400.css";
 import "@fontsource/caprasimo/400.css";
+import "@fontsource/covered-by-your-grace/400.css";
+import "@fontsource/gochi-hand/400.css";
+import "@fontsource/just-another-hand/400.css";
 import "@fontsource/oswald/700.css";
+import "@fontsource/permanent-marker/400.css";
 import "@fontsource-variable/archivo/wght.css";
 import "@fontsource-variable/archivo/wght-italic.css";
 import "@fontsource-variable/merriweather/wght.css";

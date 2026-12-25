@@ -13,7 +13,7 @@ import { socket } from "../../misc/socket";
 import { focusField, useFocusOnMount } from "../../misc/still-page";
 import { LocalStorageKey } from "../../misc/ui-constants";
 import { useSession } from "../../session/session-context";
-import { goHome, setSettingUpSolo } from "../../session/session-store";
+import { goHome, sendSavedSignature, setSettingUpSolo } from "../../session/session-store";
 
 export const MAX_PLAYER_NAME_LENGTH = 20;
 const CONNECT_TIMEOUT_MS = 8000;
@@ -115,6 +115,7 @@ export default function PlayerLobby() {
                 if (timeoutError) {
                     setError(LobbyError.Timeout);
                 } else if (success) {
+                    sendSavedSignature();
                     localStorage.setItem(LocalStorageKey.PlayerName, playerName.trim());
                 } else {
                     setError(LobbyError.PlayerName);
@@ -187,6 +188,7 @@ export default function PlayerLobby() {
                     } else if (resetSessionName && resetPlayerName) {
                         // success! remember their name for next time
                         localStorage.setItem(LocalStorageKey.PlayerName, playerName.trim());
+                        sendSavedSignature();
                     } else if (resetSessionName) {
                         setShowSessionName(true);
                         setError(LobbyError.SessionName);

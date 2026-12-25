@@ -10,6 +10,7 @@ export const LocalStorageKey = {
     BigScreenUIScale: "bigScreenUIScale",
     ClassicVoiceURI: "classicVoiceURI",
     PlayerName: "playerName",
+    Signature: "signature",
     SoloSetup: "soloSetup",
     SoloVoiceSpeed: "soloVoiceSpeed"
 } as const;

@@ -19,6 +19,7 @@ import PlayerPracticeBuzzer from "./PlayerPracticeBuzzer";
 import PlayerScoreboard from "./PlayerScoreboard";
 import { MAX_SCORE_TILES } from "./PlayerScoreTiles";
 import PlayerStatus, { type PlayerStatusInfo } from "./PlayerStatus";
+import SignatureButton from "./SignatureButton";
 import { formatDollarValueString, formatOrdinal, formatPlayerName, getPlace } from "../../misc/client-utils";
 import { socket } from "../../misc/socket";
 import { SESSION_ANNOUNCEMENT_DETAILS, SESSION_ANNOUNCEMENT_MESSAGES } from "../../misc/ui-constants";
@@ -34,11 +35,11 @@ const MAX_LIVE_SCOREBOARD_PLAYERS_WITH_CLUE = 4;
 
 interface PlayerIdleProps {
     player: Player;
-    setIsEditingSignature: (isEditingSignature: boolean) => void;
+    onEditSignature: () => void;
     promptStartGame?: boolean;
 }
 
-export default function PlayerIdle({ player: initialPlayer, setIsEditingSignature, promptStartGame }: PlayerIdleProps) {
+export default function PlayerIdle({ player: initialPlayer, onEditSignature, promptStartGame }: PlayerIdleProps) {
     const context = useSession();
 
     // props stop updating while this is on its way out, which would leave us with an old player in a new state
@@ -285,9 +286,7 @@ export default function PlayerIdle({ player: initialPlayer, setIsEditingSignatur
 
                     <PlayerPracticeBuzzer />
 
-                    <Button onClick={() => setIsEditingSignature(true)} className={"secondary-button"}>
-                        {player.signatureImageBase64 ? "Edit your signature" : "Draw your signature"}
-                    </Button>
+                    <SignatureButton onClick={onEditSignature} />
 
                     {isMobile && !canKeepScreenAwake && (
                         <Text className={"muted-text"} fontSize={"0.9em"}>

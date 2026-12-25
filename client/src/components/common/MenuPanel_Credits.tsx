@@ -19,7 +19,11 @@ const CREDITS: Credit[] = [
             "Merriweather (Sorkin Type)",
             "Archivo (Omnibus-Type)",
             "Anton (Vernon Adams)",
-            "Oswald (Vernon Adams)"
+            "Oswald (Vernon Adams)",
+            "Just Another Hand (Astigmatic)",
+            "Gochi Hand (Huerta Tipográfica)",
+            "Permanent Marker (Font Diner)",
+            "Covered By Your Grace (Kimberly Geswein)"
         ]
     }
 ];

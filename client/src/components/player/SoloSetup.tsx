@@ -16,6 +16,7 @@ import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import PlayerBackButton from "./PlayerBackButton";
 import { MAX_PLAYER_NAME_LENGTH, PlayerNameLabel } from "./PlayerLobby";
+import SignatureButton from "./SignatureButton";
 import { prepareVoice } from "../../audio/voice";
 import { useBackButton } from "../../misc/back-button";
 import { getClientID } from "../../misc/client-utils";
@@ -25,7 +26,7 @@ import { socket } from "../../misc/socket";
 import { useFocusOnMount } from "../../misc/still-page";
 import { LocalStorageKey } from "../../misc/ui-constants";
 import { useSession } from "../../session/session-context";
-import { setSettingUpSolo } from "../../session/session-store";
+import { sendSavedSignature, setSettingUpSolo } from "../../session/session-store";
 import { ChoiceButton, ClueYearSlider } from "../host/HostControls";
 
 const START_TIMEOUT_MS = 30000;
@@ -75,8 +76,12 @@ function saveSetup(setup: Setup) {
     localStorage.setItem(LocalStorageKey.SoloSetup, JSON.stringify({ ...setup, maxClueYear }));
 }
 
+interface SoloSetupProps {
+    onEditSignature: () => void;
+}
+
 // everything there is to decide before playing alone
-export default function SoloSetup() {
+export default function SoloSetup({ onEditSignature }: SoloSetupProps) {
     const context = useSession();
     const [playerName, setPlayerName] = useState<string>(localStorage[LocalStorageKey.PlayerName] || "");
     const playerNameRef = useRef<HTMLInputElement>(null);
@@ -127,6 +132,7 @@ export default function SoloSetup() {
 
                 // if it didn't work out, the server already said why
                 if (!timeoutError && success) {
+                    sendSavedSignature();
                     setSettingUpSolo(false);
                 }
             });
@@ -142,22 +148,25 @@ export default function SoloSetup() {
 
             <form onSubmit={emitStartSolo}>
                 <Stack direction={"column"} gap={"1.25em"} marginTop={"1em"} textAlign={"left"}>
-                    <FormControl>
-                        <PlayerNameLabel playerName={playerName} />
-                        <Input
-                            ref={playerNameRef}
-                            value={playerName}
-                            onChange={e => setPlayerName(e.target.value)}
-                            placeholder={"Enter your name"}
-                            size={"lg"}
-                            maxLength={MAX_PLAYER_NAME_LENGTH}
-                            autoCapitalize={"words"}
-                            {...NO_AUTOFILL}
-                            autoCorrect={"off"}
-                            spellCheck={false}
-                            enterKeyHint={"done"}
-                        />
-                    </FormControl>
+                    <Flex alignItems={"flex-end"} gap={"0.5em"}>
+                        <FormControl flex={1}>
+                            <PlayerNameLabel playerName={playerName} />
+                            <Input
+                                ref={playerNameRef}
+                                value={playerName}
+                                onChange={e => setPlayerName(e.target.value)}
+                                placeholder={"Enter your name"}
+                                size={"lg"}
+                                maxLength={MAX_PLAYER_NAME_LENGTH}
+                                autoCapitalize={"words"}
+                                {...NO_AUTOFILL}
+                                autoCorrect={"off"}
+                                spellCheck={false}
+                                enterKeyHint={"done"}
+                            />
+                        </FormControl>
+                        <SignatureButton onClick={onEditSignature} playerName={playerName} size={"tile"} />
+                    </Flex>
 
                     <Box role={"group"} aria-label={"Number of bots"}>
                         <Text className={"setting-name"} marginBottom={"0.5em"}>

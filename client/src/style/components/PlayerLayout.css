@@ -292,9 +292,61 @@
     height: 3em;
 }
 
+/* the tile is the part that they're about to change */
+.player-screen .signature-button.chakra-button {
+    gap: 0.75em;
+    width: 100%;
+    height: auto;
+    min-height: 3em;
+    padding: 0.4em 0.75em;
+    white-space: normal;
+}
+
+.signature-button-tile {
+    position: relative;
+    flex-shrink: 0;
+    height: 2.2em;
+    width: 3.3em;
+    border-radius: 0.4em;
+}
+
+.signature-button .empty-signature {
+    font-size: 1.4em;
+}
+
+.signature-button-pen {
+    position: absolute;
+    inset-block-end: 0.3em;
+    inset-inline-end: 0.3em;
+    height: 0.7em;
+    width: 0.7em;
+}
+
+/* as tall as the text box next to it, so its text has to be the same size */
+.player-screen .signature-button.only-tile.chakra-button {
+    flex-shrink: 0;
+    height: 2.4em;
+    min-height: 0;
+    width: 3.6em;
+    padding: 0;
+    overflow: hidden;
+    font-size: max(var(--min-field-font-size, 16px), 1.25em);
+}
+
+.only-tile .signature-button-pen {
+    height: 0.5em;
+    width: 0.5em;
+}
+
+.only-tile .signature-button-tile {
+    height: 100%;
+    width: 100%;
+    border-radius: 0;
+}
+
 /* a tablet has a lot more room for this */
 @supports selector(:has(a)) {
-    .player-screen > .fit-screen:has(.signature-editor) {
+    .player-sheet .fit-screen:has(.signature-editor) {
         max-width: max(36em, var(--column-width));
     }
 }
@@ -762,7 +814,12 @@
 goes on the right. older browsers keep everything in one column */
 @supports selector(:has(a)) {
     @media (orientation: landscape) and (max-height: 500px) {
-        .player-screen > .fit-screen:has(.buzzer-screen, .response-screen, .clue-selection, .signature-editor, .phone-lobby, .idle-screen:not(.centered)) {
+        .player-screen > .fit-screen:has(.buzzer-screen, .response-screen, .clue-selection, .phone-lobby, .idle-screen:not(.centered)) {
+            max-width: var(--wide-column-width);
+        }
+
+        .player-sheet .fit-screen:has(.signature-editor),
+        .player-sheet:has(.signature-editor) .player-sheet-header {
             max-width: var(--wide-column-width);
         }
 

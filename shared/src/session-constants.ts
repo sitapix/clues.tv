@@ -111,6 +111,10 @@ export interface PlayerResponses {
     [PlayerResponseType.Wager]: number;
 }
 
+// an image is encoded as text, so this is around 220 KB
+export const MAX_SIGNATURE_IMAGE_LENGTH = 300 * 1000;
+export const MAX_SIGNATURE_PATHS = 1000;
+
 // one stroke of a signature, in the same format as react-sketch-canvas
 export interface SignaturePath {
     readonly paths: { readonly x: number; readonly y: number }[];

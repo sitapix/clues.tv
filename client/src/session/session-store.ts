@@ -3,6 +3,7 @@ import {
     ClientSocket,
     getPresetGameSettings,
     HostSocket,
+    PlayerSocket,
     ReservedEvent,
     ServerSocket,
     SessionState,
@@ -17,6 +18,7 @@ import { getClientID, joinSessionName } from "../misc/client-utils";
 import { isOffline } from "../misc/env";
 import { isQAMode, isQAPlayer, updateQASessionName } from "../misc/qa-dashboard";
 import { reloadWithMessage } from "../misc/reload-message";
+import { getSavedSignature, type SavedSignature, setSavedSignature } from "../misc/saved-signature";
 import { checkConnection, socket, syncClock } from "../misc/socket";
 import { LocalStorageKey } from "../misc/ui-constants";
 
@@ -142,6 +144,24 @@ export function goHome() {
     isPlayer = false;
     joinCode = "";
     notify();
+}
+
+// call this after joining a new game. it doesn't know what we drew for the last one
+export function sendSavedSignature() {
+    const { imageBase64, canvasPath } = getSavedSignature();
+
+    if (imageBase64) {
+        socket.emit(PlayerSocket.UpdateSignature, imageBase64, canvasPath);
+    }
+}
+
+export function updateSignature(signature: SavedSignature) {
+    setSavedSignature(signature);
+
+    // otherwise, it'll be sent as soon as they join one
+    if (session.sessionPlayers[session.ownPlayerID]) {
+        socket.emit(PlayerSocket.UpdateSignature, signature.imageBase64, signature.canvasPath);
+    }
 }
 
 export function useSessionStore() {

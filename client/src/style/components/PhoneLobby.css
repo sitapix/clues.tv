@@ -60,6 +60,17 @@
     font-size: 1.05em;
 }
 
+.phone-lobby-actions > .chakra-button {
+    flex: 1 1 0;
+}
+
+/* always as tall as the button next to it */
+.player-screen .phone-lobby-actions .signature-button.chakra-button.chakra-button {
+    align-self: stretch;
+    height: auto;
+    padding-block: 0.25em;
+}
+
 .phone-invite {
     display: flex;
     flex-direction: column;

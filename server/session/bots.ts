@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import {
+    BOT_NAMES,
     type BotLevel,
     getRandomChoice,
     MAX_BOTS,
@@ -20,9 +21,6 @@ import type { GameFlow } from "./game-flow.js";
 import { getSimilarAnswers, prepareSimilarAnswers } from "#trivia-db";
 import { checkAnswer } from "../misc/answer-checker.js";
 import { formatClueResponse } from "../misc/text-utils.js";
-
-// nobody should ever wonder who the real people are
-const BOT_NAMES = ["beep", "bolt", "circuit", "gizmo", "pixel", "sprocket", "static", "widget"];
 
 // long enough for the host to finish asking, and short enough that nobody's waiting around
 const CLUE_SELECTION_DELAY_MS = { min: 2000, max: 3500 };

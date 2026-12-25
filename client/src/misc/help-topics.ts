@@ -23,6 +23,7 @@ export const HelpTopicID = {
     FinalClue: "final-clue",
     Starting: "starting",
     Joining: "joining",
+    Signature: "signature",
     Buzzer: "buzzer",
     WrongCall: "wrong-call",
     Sound: "sound",
@@ -137,6 +138,14 @@ function getProblems({ isPlayer, isJoined, isSolo, hasBigScreen, isInCharge }: H
                     : "The game code is four letters. It's in the lobby, and in the menu under Settings.",
                 "Two people can't use the same name. Anyone can still join after the game has started, but they'll start with $0.",
                 "If the page won't open and someone is running this game on their own computer, your phone has to be on the same wifi."
+            ]
+        },
+        isPlayer && {
+            id: HelpTopicID.Signature,
+            title: "How do I draw my signature?",
+            details: [
+                'Go to Settings in this menu and tap the button that says "signature". You can do this at any time, even in the middle of a game.',
+                "It takes the place of the first letter of your name. This device remembers it for your next game."
             ]
         },
         isPlayer &&
