@@ -159,6 +159,11 @@
     opacity: 1;
 }
 
+/* chakra shows a white outline here. a phone thinks that you're still hovering over the last thing you tapped, so it would stay after the keyboard is gone */
+.player-screen input:hover {
+    border-color: transparent;
+}
+
 .player-screen input:focus,
 .player-screen input:focus-visible {
     border-color: var(--clues-yellow);

@@ -3,6 +3,9 @@
 
 ## _Unreleased_
 
+### On your phone
+- Text boxes and dropdowns don't keep a white outline after you're done with them
+
 ## _Version 2.0.4_
 
 ### On your phone
