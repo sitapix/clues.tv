@@ -280,11 +280,11 @@ Xander=zˈændəɹ Xavier=zˈAvjəɹ Xerxes=zˈɜɹksiz Xhosa=kˈOsə Xiaoping=�
 Yearwood=jˈɪɹwʊd Yeats=jˈAts Yehudi=jəhˈudi Yeoh=jˈO Yevgeny=jɛvɡˈAni Yitzhak=jˈɪtsɑk Yom_Kippur=jˌɔm_kɪpˈʊɹ Yosemite=jOsˈɛməTi Ypres=ˈipɹə Yucatan=jˌukətˈæn
 Yves=ˈiv Zaccheus=zækˈiəs Zach=zˈæk Zacharias=zˌækəɹˈIəs Zachary=zˈækəɹi Zahn=zˈæn Zaire=zɑˈɪɹ Zebulon=zˈɛbjələn Zedong=dzədˈɔŋ Zelensky=zəlˈɛnski
 Zelenskyy=zəlˈɛnski Zellweger=zˈɛlwˌɛɡəɹ Zenger=zˈɛŋəɹ Zeno=zˈinO Zhang=ʤˈɑŋ Zhao=ʤˈW Zheng=ʤˈʌŋ Zhivago=ʒəvˈɑɡO Zhou=ʤˈO Zoe=zˈOi Zoey=zˈOi Zooey=zˈOi
-zoological=zˌOəlˈɑʤəkᵊl Zsa=ʒˈɑ Joneses=ʤˈOnzᵻz
+zoological=zˌOəlˈɑʤəkᵊl Zsa=ʒˈɑ Joneses=ʤˈOnzᵻz ANZAC=ˈænzˌæk MIG=mˈɪɡ NSAID=ˈɛnsˌAd PAC=pˈæk
 `;
 
 // these mean something else unless they're capitalized
-const CAPITALIZED_WORDS = new Set(["Cio", "Nas"]);
+const CAPITALIZED_WORDS = new Set(["Cio", "Nas", "PAC"]);
 
 export const LOCAL_VOICE_PRONUNCIATIONS = new Map<string, string>();
 const NAMES = new Set<string>();
@@ -326,6 +326,10 @@ function addS(phonemes: string) {
 
 // words that are spelled the same, but pronounced differently depending on what they mean. the voice only knows one way to say each of these
 const HOMOGRAPHS: [RegExp, string][] = [
+    // W.E.B. Du Bois didn't say his name the French way, and neither does the town in Wyoming, but Blanche DuBois does
+    [/(?<!\bBlanche )\bDu Bois\b/g, "dubˈYs"],
+    [/(?<=\bw\.? ?e\.? ?b\.?\)? )du ?bois\b|\bdubois(?=,? wyo)/gi, "dubˈYs"],
+
     // "live TV" and "Saturday Night Live", but "where they live"
     [
         /\blive(?=[- ](?:action|album|animals?|audience|bait|birth|broadcast|concert|crowd|drama|event|feed|aid|global|lobsters?|llamas?|music|nation|network|on (?:air|stage|tv|television)|performance|play|radio|recording|remake|show|stream|studio|television|tv|version|video|wire|young)s?\b)/gi,
