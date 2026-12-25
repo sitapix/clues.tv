@@ -1,19 +1,25 @@
 import { Input, type InputProps } from "@chakra-ui/react";
 import { parseSessionName } from "clues-shared";
-import type { Ref } from "react";
+import { type RefObject, useRef } from "react";
+
+import { useFocusOnMount } from "../../misc/still-page";
 
 interface SessionNameInputProps extends Omit<InputProps, "value" | "onChange"> {
     value: string;
     onChange: (sessionName: string) => void;
-    inputRef?: Ref<HTMLInputElement>;
+    inputRef?: RefObject<HTMLInputElement | null>;
 }
 
 // only lets you type what could really be in a game code
-export default function SessionNameInput({ value, onChange, inputRef, ...props }: SessionNameInputProps) {
+export default function SessionNameInput({ value, onChange, inputRef, autoFocus = false, ...props }: SessionNameInputProps) {
+    const ownRef = useRef<HTMLInputElement>(null);
+    const ref = inputRef ?? ownRef;
+    useFocusOnMount(ref, autoFocus);
+
     return (
         <Input
             {...props}
-            ref={inputRef}
+            ref={ref}
             value={value}
             // there's no room for any more letters once it's full, so typing starts over instead
             onFocus={e => e.target.select()}

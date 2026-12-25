@@ -1,6 +1,6 @@
 import { Box, Flex } from "@chakra-ui/react";
 import { PlayerSocket, SessionState, SessionTimeoutType, TriviaClueDecision } from "clues-shared";
-import { type CSSProperties, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 
 import PlayerClue from "./PlayerClue";
 import PlayerStatus from "./PlayerStatus";
@@ -17,14 +17,6 @@ const TOO_SOON_DURATION_MS = 800;
 const TOO_SOON_LOCKOUT_MS = 250;
 
 const BUZZ_CONFIRMATION_TIMEOUT_MS = 1200;
-
-const MAX_BUZZER_SIZE_PX = 288;
-
-// a circle any smaller than this would waste most of the space that's left
-const MIN_CIRCLE_SIZE_PX = 170;
-
-// room for its bottom edge
-const BUZZER_MARGIN_PX = 12;
 
 // did this player try to buzz in the last time they had the chance? if so, they'll want to know who got it instead
 export let didBuzzLast = false;
@@ -44,27 +36,6 @@ export default function PlayerBuzzer() {
     const [buzzed, setBuzzed] = useState(false);
     const [failed, setFailed] = useState(false);
     const [tooSoon, setTooSoon] = useState(false);
-
-    const spaceRef = useRef<HTMLDivElement>(null);
-    const [space, setSpace] = useState({ height: 0, width: 0 });
-
-    useLayoutEffect(() => {
-        const element = spaceRef.current;
-        if (!element) {
-            return;
-        }
-
-        const measure = () => setSpace({ height: element.clientHeight, width: element.clientWidth });
-        measure();
-
-        const resizeObserver = new ResizeObserver(measure);
-        resizeObserver.observe(element);
-        return () => resizeObserver.disconnect();
-    }, []);
-
-    const buzzerHeight = Math.min(space.height - BUZZER_MARGIN_PX, space.width * 0.8, MAX_BUZZER_SIZE_PX);
-    const isWide = buzzerHeight < MIN_CIRCLE_SIZE_PX;
-    const buzzerSize = { "--buzzer-height": `${buzzerHeight}px`, "--buzzer-width": isWide ? "100%" : `${buzzerHeight}px` } as CSSProperties;
 
     const lockedRef = useRef(locked);
     lockedRef.current = locked;
@@ -216,10 +187,10 @@ export default function PlayerBuzzer() {
             <PlayerStatus status={{ title: getStatus() }} />
             <PlayerClue />
 
-            <Box ref={spaceRef} className={"buzzer-space"} style={buzzerSize}>
+            <Box className={"buzzer-space"}>
                 <button
                     type={"button"}
-                    className={`buzzer ${armed ? "armed" : ""} ${buzzed && !locked ? "buzzed" : ""} ${failed && !locked ? "failed" : ""} ${isWide ? "wide" : ""}`}
+                    className={`buzzer ${armed ? "armed" : ""} ${buzzed && !locked ? "buzzed" : ""} ${failed && !locked ? "failed" : ""}`}
                     aria-disabled={!armed}
                     onPointerDown={attemptBuzz}
                 >

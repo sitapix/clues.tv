@@ -1,33 +1,24 @@
-/* the buzzer gets whatever space the clue doesn't need. it's along the bottom, so that it's always within reach of a thumb.
-it can't affect how much space there is, because that's what decides how large it is (see PlayerBuzzer) */
+/* the buzzer gets whatever space the clue doesn't need. it's along the bottom, so that it's always within reach of a thumb */
 .buzzer-space {
     position: relative;
     flex: 1;
     min-height: 8em;
 }
 
+/* the gap below it is room for its bottom edge. it can't affect how much space there is, because that's what decides how tall it is */
 .buzzer-space .buzzer {
     position: absolute;
-    inset-inline-end: 0;
+    inset-inline: 0;
     inset-block-end: 0.6rem;
-    inset-inline-start: 0;
-    height: var(--buzzer-height);
-    width: var(--buzzer-width);
-    margin: 0 auto;
+    height: min(100% - 0.75rem, 18rem);
 }
 
-.buzzer.wide {
-    border-radius: 1.5rem;
-}
-
-/* the size doesn't depend on the font size, so that the buzzer doesn't move when it's armed */
+/* it's a race, and a thumb rests near a corner instead of in the middle. so it goes all the way across, for either hand.
+the size doesn't depend on the font size, so that the buzzer doesn't move when it's armed */
 .buzzer {
-    --buzzer-size: calc(min(18rem, 80vw, 42dvh) * var(--fit, 1));
-    height: var(--buzzer-size);
-    width: var(--buzzer-size);
-    margin: 1rem auto;
+    width: 100%;
     border: 2px solid var(--phone-outline);
-    border-radius: 50%;
+    border-radius: 2.5rem;
     background-color: var(--buzzer-waiting);
     color: white;
     font-size: 1.35em;
@@ -63,11 +54,6 @@ it can't affect how much space there is, because that's what decides how large i
     box-shadow: none;
 }
 
-/* a longer word has to fit inside of the same circle */
-.buzzer.buzzed:not(.wide) {
-    font-size: min(2.75em, var(--buzzer-height, 18rem) * 0.18);
-}
-
 /* this one has a lot more to say */
 .buzzer.armed.failed {
     padding: 0 1em;
@@ -78,7 +64,7 @@ it can't affect how much space there is, because that's what decides how large i
 
 /* the lobby has other things to fit */
 .buzzer.practice {
-    --buzzer-size: calc(min(12rem, 55vw, 28dvh) * var(--fit, 1));
-    margin: 0.5rem auto 0.75rem;
+    height: calc(min(11rem, 26dvh) * var(--fit, 1));
+    margin: 0.5rem 0 0.75rem;
     font-size: 2em;
 }

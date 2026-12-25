@@ -63,7 +63,7 @@ jobs:
             - run: npm --prefix client run build:worker
             - run: npx cf build
             # this is the only step that can see the token
-            - run: npx cf deploy --prebuilt --tag "$GITHUB_REF_NAME"
+            - run: tools/deploy-version.sh clues "$GITHUB_REF_NAME"
               env:
                   CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
                   CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

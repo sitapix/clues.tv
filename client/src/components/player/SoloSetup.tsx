@@ -12,7 +12,7 @@ import {
     TriviaGameSettingsPreset,
     VoiceType
 } from "clues-shared";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 
 import PlayerBackButton from "./PlayerBackButton";
 import { MAX_PLAYER_NAME_LENGTH, PlayerNameLabel } from "./PlayerLobby";
@@ -21,6 +21,7 @@ import { useBackButton } from "../../misc/back-button";
 import { getClientID } from "../../misc/client-utils";
 import { GAME_PRESETS } from "../../misc/game-presets";
 import { socket } from "../../misc/socket";
+import { useFocusOnMount } from "../../misc/still-page";
 import { LocalStorageKey } from "../../misc/ui-constants";
 import { useSession } from "../../session/session-context";
 import { setSettingUpSolo } from "../../session/session-store";
@@ -77,6 +78,8 @@ function saveSetup(setup: Setup) {
 export default function SoloSetup() {
     const context = useSession();
     const [playerName, setPlayerName] = useState<string>(localStorage[LocalStorageKey.PlayerName] || "");
+    const playerNameRef = useRef<HTMLInputElement>(null);
+    useFocusOnMount(playerNameRef, !playerName);
     const [setup, setSetup] = useState(loadSetup);
     const [isStarting, setIsStarting] = useState(false);
     const [didTimeOut, setDidTimeOut] = useState(false);
@@ -141,12 +144,12 @@ export default function SoloSetup() {
                     <FormControl>
                         <PlayerNameLabel playerName={playerName} />
                         <Input
+                            ref={playerNameRef}
                             value={playerName}
                             onChange={e => setPlayerName(e.target.value)}
                             placeholder={"Enter your name"}
                             size={"lg"}
                             maxLength={MAX_PLAYER_NAME_LENGTH}
-                            autoFocus={!playerName}
                             autoCapitalize={"words"}
                             autoComplete={"off"}
                             autoCorrect={"off"}

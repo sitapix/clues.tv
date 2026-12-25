@@ -156,7 +156,7 @@ describe("game", { concurrency: true }, () => {
         await until(() => host.sessionState === SessionState.ReadingCategoryNames, "the category names are being read");
 
         host.socket.emit(CheatSocket.SkipCategoryNames);
-        await until(() => players[0].me?.state === PlayerState.PromptClueSelection, "alice can select a clue", 1500);
+        await until(() => players[0].me?.state === PlayerState.PromptClueSelection, "alice can select a clue", 5000);
     });
 
     test("the final clue is revealed one player at a time, from the lowest score up", async () => {

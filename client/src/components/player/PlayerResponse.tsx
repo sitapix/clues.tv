@@ -6,6 +6,7 @@ import PlayerClue from "./PlayerClue";
 import PlayerStatus from "./PlayerStatus";
 import { formatDollarValueString } from "../../misc/client-utils";
 import { socket } from "../../misc/socket";
+import { focusField } from "../../misc/still-page";
 import { isActionWindowOpen, useIsActionWindowOpen } from "../../session/action-window";
 import { useClueView, useSession } from "../../session/session-context";
 
@@ -41,7 +42,7 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
 
     useEffect(() => {
         if (windowOpen) {
-            inputRef.current?.focus();
+            focusField(inputRef.current);
         }
     }, [windowOpen]);
 
