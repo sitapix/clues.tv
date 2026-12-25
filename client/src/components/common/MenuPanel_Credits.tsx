@@ -10,11 +10,7 @@ interface Credit {
 const CREDITS: Credit[] = [
     { label: "Programming and UI", names: ["Isaac Redlon"] },
     { label: "Additional programming", names: ["Theodore Redlon"] },
-    { label: "Clue decisions", names: ["OpenAI gpt-5.4-nano"] },
-    {
-        label: "Host voices",
-        names: ["OpenAI tts-1", "mesm-tts Heart v3 (mesmer.tools)"]
-    },
+    { label: "Host voice", names: ["mesm-tts Heart v3 (mesmer.tools)"] },
     { label: "Game music", names: ["Music by Alex Morgan from Pixabay"] },
     {
         label: "Fonts",
