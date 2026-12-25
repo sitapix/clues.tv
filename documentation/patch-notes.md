@@ -3,6 +3,14 @@
 
 ## _Unreleased_
 
+### On your phone
+- If you've made the page smaller in Safari, the buzzer and everything else still go all the way across the screen
+- The pause button and the menu's tabs are larger, so they're easier to tap. The credits are at the bottom of Help now
+- The years slider doesn't stick out past everything around it
+
+### On the big screen
+- The menu stays the same size when you switch between tabs, so "Leave game" doesn't move around
+
 ## _Version 2.0.5_
 
 ### On your phone

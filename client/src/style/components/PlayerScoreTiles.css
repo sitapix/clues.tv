@@ -5,7 +5,7 @@
     flex-shrink: 0;
     gap: 0.5em;
     width: 100%;
-    max-width: 26em;
+    max-width: var(--column-width);
     margin: 0.75em 0 0;
     padding: 0;
     list-style: none;

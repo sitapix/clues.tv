@@ -46,9 +46,28 @@ one dark surface, one accent color, and nothing that's only there for decoration
     /* these only fill in something that happened to this player */
     --result-correct: oklch(50.9% 0.14 146.4);
     --result-incorrect: var(--danger);
-    --phone-radius: 0.6em;
+    /* not in ems, so that a text box and the button under it match, even though their text doesn't */
+    --phone-radius: 0.75rem;
+    /* lines get hard to read if they're any wider than this on a tablet */
+    --column-width: 26em;
+    /* a phone that's held sideways has two columns */
+    --wide-column-width: 52em;
     /* the host's panels are light, so this is where they get their color from */
     --panel-accent: var(--phone-surface-bright);
+}
+
+/* safari lets everyone make websites smaller, which makes a phone's page as wide as a small tablet's. the device itself is still the same size though,
+so a phone can always use all of its screen */
+@media (max-device-width: 500px) {
+    :root {
+        --wide-column-width: 100%;
+    }
+}
+
+@media (max-device-width: 500px) and (orientation: portrait) {
+    :root {
+        --column-width: 100%;
+    }
 }
 
 :root[data-background-theme="red"] {

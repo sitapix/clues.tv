@@ -132,23 +132,58 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
 }
 
 /* sliders. these get used from across the room with a trackpad on someone's lap, so they're hard to miss */
+.host-panel {
+    --track-height: 0.6em;
+    --thumb-size: 1.5em;
+    --track-color: var(--phone-surface-bright);
+    --track-fill: var(--panel-accent);
+}
+
+/* half of the thumb would stick out at either end. so the part that moves is a little shorter, and the line behind it still goes all the way across */
+.setting .chakra-slider {
+    width: calc(100% - var(--thumb-size));
+    margin-inline: calc(var(--thumb-size) / 2);
+}
+
+.setting .chakra-slider::before {
+    content: "";
+    position: absolute;
+    /* chakra centers the other line like this too. any other way, they could end up half a pixel apart */
+    inset-block-start: 50%;
+    inset-inline: calc(var(--thumb-size) / -2);
+    transform: translateY(-50%);
+    height: var(--track-height);
+    background: linear-gradient(to right, var(--track-fill) 50%, var(--track-color) 50%);
+    border-radius: 1em;
+}
+
+/* this one isn't filled in from the left */
+.setting.range .chakra-slider::before {
+    background: var(--track-color);
+}
+
+.setting .chakra-slider__track {
+    height: var(--track-height);
+    background-color: var(--track-color);
+    border-radius: 0;
+    /* clipping this rounds it to a whole pixel, and then it wouldn't line up with the one behind it */
+    overflow: visible;
+}
+
+.setting .chakra-slider__filled-track {
+    background-color: var(--track-fill);
+}
+
+.setting .chakra-slider__thumb {
+    height: var(--thumb-size);
+    width: var(--thumb-size);
+}
+
 .host-panel .chakra-slider {
     cursor: pointer;
 }
 
-.host-panel .chakra-slider__track {
-    height: 0.6em;
-    background-color: var(--phone-surface-bright);
-    border-radius: 1em;
-}
-
-.host-panel .chakra-slider__filled-track {
-    background-color: var(--panel-accent);
-}
-
 .host-panel .chakra-slider__thumb {
-    height: 1.5em;
-    width: 1.5em;
     background-color: var(--panel-accent);
     border: 3px solid white;
     box-shadow: 0 0 0 2px var(--panel-accent);
@@ -349,6 +384,7 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
     width: 3.75em;
 }
 
+/* always the same size, so that nothing moves while someone's looking through the tabs */
 .host-panel.host-menu {
     height: min(90vh, 46em);
     width: min(94vw, 68em);
@@ -366,36 +402,6 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
 
 .host-panel.host-menu > .chakra-tabs {
     height: 100%;
-}
-
-/* only as tall as whatever's in it. the top always stays where it is, so that the tabs don't move while someone's looking through them.
-the custom game settings scroll by themselves, so those still need all of the room there is */
-@supports selector(:has(a)) {
-    @media (min-width: 1100.02px) and (min-height: 480.02px) {
-        .host-panel.host-menu:not(:has(#game-settings)) {
-            align-self: flex-start;
-            height: auto;
-            min-height: min(90vh, 30em);
-            max-height: min(90vh, 46em);
-            margin-block-start: calc((100vh - min(90vh, 46em)) / 2);
-        }
-
-        .host-panel.host-menu:not(:has(#game-settings)) > .chakra-tabs {
-            flex: 1;
-            height: auto;
-            min-height: 0;
-        }
-
-        .host-panel.host-menu:not(:has(#game-settings)) > .chakra-tabs > .chakra-tabs__tab-panels {
-            overflow-y: auto;
-            overscroll-behavior: contain;
-        }
-
-        .host-panel.host-menu:not(:has(#game-settings)) > .chakra-tabs > .chakra-tabs__tab-panels > .chakra-tabs__tab-panel {
-            height: auto;
-            overflow-y: visible;
-        }
-    }
 }
 
 #host-menu-sidebar {
@@ -468,7 +474,7 @@ the custom game settings scroll by themselves, so those still need all of the ro
 #game-settings-body {
     flex: 1;
     min-height: 0;
-    /* leaves room for the edges of the sliders */
+    /* leaves room for the outline around whatever has focus */
     margin: 0 -1em;
     padding: 0 1em;
     overflow-y: auto;

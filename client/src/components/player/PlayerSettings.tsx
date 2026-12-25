@@ -14,12 +14,12 @@ export default function PlayerSettings() {
 
     return (
         <>
-            <Flex className={"setting-row"}>
-                <Text className={"setting-name"}>UI scale</Text>
-                <Text className={"muted-text"}>{uiScale}%</Text>
-            </Flex>
+            <Box className={"setting"}>
+                <Flex className={"setting-row"}>
+                    <Text className={"setting-name"}>UI scale</Text>
+                    <Text className={"muted-text"}>{uiScale}%</Text>
+                </Flex>
 
-            <Box padding={"0.25em 0.75em 0.75em"}>
                 <Slider
                     aria-label={"UI scale"}
                     value={uiScale}
@@ -29,10 +29,10 @@ export default function PlayerSettings() {
                     onChange={setUIScale}
                     onChangeEnd={updateUIScale}
                 >
-                    <SliderTrack height={"0.4em"} borderRadius={"1em"} backgroundColor={"var(--phone-surface)"}>
-                        <SliderFilledTrack backgroundColor={"var(--clues-yellow)"} />
+                    <SliderTrack>
+                        <SliderFilledTrack />
                     </SliderTrack>
-                    <SliderThumb boxSize={"1.75em"} />
+                    <SliderThumb />
                 </Slider>
             </Box>
 
