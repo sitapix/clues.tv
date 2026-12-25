@@ -3,6 +3,8 @@
 
 ## _Unreleased_
 
+## _Version 2.0.3_
+
 ### On your phone
 - Going from one text box to another doesn't make everything smaller for a moment
 - Tapping twice doesn't zoom in
