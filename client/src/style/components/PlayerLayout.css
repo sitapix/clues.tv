@@ -243,6 +243,11 @@ those either */
     }
 }
 
+/* everything already fits, but an iphone would still let a finger drag all of it out of sight while the keyboard is open (see still-page.ts too) */
+.player-screen > .fit-screen:not([data-scrolls]):has(.response-screen) {
+    touch-action: pinch-zoom;
+}
+
 /* there's barely any room above the keyboard on a small phone. they already know which category it is, unless that's all there is to go on */
 .player-screen.cramped {
     padding-block-end: var(--space-together);
@@ -572,6 +577,7 @@ those either */
 
 /* there's more to read (see FitText), and half of a line looks like a mistake */
 .player-clue-space [tabindex="0"] {
+    overscroll-behavior: contain;
     mask-image: linear-gradient(black calc(100% - var(--space-edge)), transparent);
 }
 
@@ -1271,9 +1277,11 @@ little, so there's room for them on both sides */
 }
 
 /* a phone that's held sideways is a lot wider than it is tall. so whatever there is to read goes on the left, and whatever there is to do about it
-goes on the right. older browsers keep everything in one column */
+goes on the right. older browsers keep everything in one column.
+while the keyboard is moving, an iphone sometimes says that it's held sideways when it isn't. the width is always right, and it's never this wide unless
+it really is */
 @supports selector(:has(a)) {
-    @media (orientation: landscape) and (max-height: 500px) {
+    @media (orientation: landscape) and (min-width: 480px) and (max-height: 500px) {
         .player-screen > .fit-screen:has(.buzzer-screen, .response-screen, .clue-selection, .phone-lobby) {
             max-width: var(--wide-column-width);
         }

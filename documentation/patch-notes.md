@@ -3,6 +3,11 @@
 
 ## _Unreleased_
 
+### On your phone
+- The answer box stays right above the keyboard, with the clue on top of it. On an iPhone, tapping the box could push both of them up until the clue was gone
+- Tapping the buzzer more than once doesn't close the keyboard right after it opens
+- Swiping while you're typing doesn't drag the whole screen out of sight. A long clue still scrolls
+
 ## _Version 2.1.0_
 
 ### Signatures

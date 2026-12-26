@@ -4,6 +4,12 @@ import { getPageZoom, isZoomedIn } from "./page-zoom";
 
 const TEXT_FIELD_SELECTOR = "input:not([type=checkbox], [type=radio], [type=range]), textarea";
 
+// this screen shrinks to fit above the keyboard (see PlayerLayout)
+const SHRINKING_SCREEN_SELECTOR = ".response-screen";
+
+// the only parts of it that a finger can scroll, and only when there's more of them than fits (see FitScreen and FitText)
+const SCROLLING_SELECTOR = "[data-scrolls], .player-clue-space [tabindex='0']";
+
 // a small iphone barely has enough room for the join form, so this can't be much
 const FIELD_MARGIN_PX = 4;
 
@@ -19,20 +25,33 @@ const MIN_KEYBOARD_HEIGHT_PX = 120;
 // long enough to tell whether they're done typing, or only going to the next field
 const SETTLE_TIME_MS = 150;
 
+// anyone who's going to tap again does it before this
+const DOUBLE_TAP_TIME_MS = 400;
+
 const viewport = window.visualViewport;
 
 let fullWidth = viewport?.width ?? window.innerWidth;
 let fullHeight = viewport?.height ?? window.innerHeight;
 // undefined until we've seen it
 let keyboardHeight: number | undefined;
+// only while they're still in it
+let tappedField: HTMLElement | undefined;
+let lastTouchTimeMs = 0;
+
+function isKeyboardOpen() {
+    return !!viewport && fullHeight - viewport.height > MIN_KEYBOARD_HEIGHT_PX;
+}
+
+function isTypingOnShrinkingScreen() {
+    return !!document.activeElement?.closest(SHRINKING_SCREEN_SELECTOR);
+}
 
 function isTyping() {
     return !!document.activeElement?.matches(TEXT_FIELD_SELECTOR);
 }
 
 function willStayVisible(field: HTMLElement) {
-    // this screen shrinks to fit above the keyboard (see PlayerLayout)
-    if (field.closest(".response-screen")) {
+    if (field.closest(SHRINKING_SCREEN_SELECTOR)) {
         return true;
     }
 
@@ -45,6 +64,25 @@ function willStayVisible(field: HTMLElement) {
 // if the keyboard really is going to cover it, then safari can move the page like it always does
 export function focusField(field: HTMLElement | null) {
     field?.focus({ preventScroll: willStayVisible(field) });
+}
+
+// whoever taps the buzzer twice would hit the keyboard on its way up. iphones close it because of that, and nothing except for another tap can open it
+// again. so it only opens once they've stopped. returns a function that cancels it
+export function focusFieldAfterTaps(fieldRef: { current: HTMLElement | null }) {
+    let timer: number | undefined;
+
+    const attempt = () => {
+        const waitTimeMs = lastTouchTimeMs + DOUBLE_TAP_TIME_MS - Date.now();
+
+        if (waitTimeMs > 0) {
+            timer = window.setTimeout(attempt, waitTimeMs);
+        } else if (fieldRef.current !== document.activeElement) {
+            focusField(fieldRef.current);
+        }
+    };
+
+    attempt();
+    return () => window.clearTimeout(timer);
 }
 
 // for a field that's ready to type in as soon as it's on screen. autoFocus would move the page
@@ -62,12 +100,24 @@ export function useStillPage() {
     useEffect(() => {
         let settleTimer: number | undefined;
 
+        const handlePointerDown = (e: PointerEvent) => {
+            if (e.pointerType === "touch") {
+                lastTouchTimeMs = Date.now();
+            }
+        };
+
         const handleTap = (e: MouseEvent) => {
             const target = e.target instanceof Element ? e.target : null;
             const field = target?.closest("label")?.control ?? target;
 
-            // once they're already in it, a tap is how they move the cursor
-            if (!(field instanceof HTMLElement) || !field.matches(TEXT_FIELD_SELECTOR) || field === document.activeElement) {
+            if (!(field instanceof HTMLElement) || !field.matches(TEXT_FIELD_SELECTOR)) {
+                return;
+            }
+
+            // once they're already typing in it, a tap is how they move the cursor. but if we're the ones who focused it, then an iphone doesn't always
+            // open the keyboard, and this tap is what does. not every keyboard takes up space, so that only goes for the first tap
+            const isFocused = field === document.activeElement;
+            if (isFocused && (isKeyboardOpen() || field === tappedField)) {
                 return;
             }
 
@@ -76,7 +126,40 @@ export function useStillPage() {
 
             if (isTouch && !isZoomedIn() && !field.matches(":disabled") && willStayVisible(field)) {
                 e.preventDefault();
+
+                // focusing something that's already focused doesn't do anything
+                if (isFocused) {
+                    field.blur();
+                }
+
                 focusField(field);
+                tappedField = field;
+            }
+        };
+
+        // safari can still move the page in ways that we don't hear about first. on a screen that already made room for the keyboard, that would
+        // push what they're typing off the top
+        const undoScroll = () => {
+            if (window.scrollY && !isZoomedIn() && isTypingOnShrinkingScreen()) {
+                window.scrollTo(0, 0);
+            }
+        };
+
+        // an iphone lets a finger drag the whole page around while the keyboard is open, even though all of it fits. touch-action should be enough to
+        // stop that, but safari ignores it on the clue. a button or a field does listen to it, and a finger that slips a little on one is still a tap
+        const handleTouchMove = (e: TouchEvent) => {
+            const target = e.target instanceof Element ? e.target : null;
+            const isDraggingPage = e.touches.length === 1 && !target?.closest(`button, input, ${SCROLLING_SELECTOR}`);
+
+            if (isDraggingPage && e.cancelable && isKeyboardOpen() && !isZoomedIn()) {
+                e.preventDefault();
+            }
+        };
+
+        // everything scrolls a little worse while something listens to this, so it's only for as long as they're typing
+        const handleFocus = () => {
+            if (isTypingOnShrinkingScreen()) {
+                document.addEventListener("touchmove", handleTouchMove, { passive: false });
             }
         };
 
@@ -101,13 +184,17 @@ export function useStillPage() {
                 updateFieldFontSize();
             } else if (viewport.height > fullHeight) {
                 fullHeight = viewport.height;
-            } else if (isTyping() && fullHeight - viewport.height > MIN_KEYBOARD_HEIGHT_PX) {
+            } else if (isTyping() && isKeyboardOpen()) {
                 keyboardHeight = fullHeight - viewport.height;
             }
+
+            undoScroll();
         };
 
         // the page itself never needs to scroll, so it shouldn't stay that way once they're done typing
         const handleBlur = () => {
+            tappedField = undefined;
+            document.removeEventListener("touchmove", handleTouchMove);
             window.clearTimeout(settleTimer);
             settleTimer = window.setTimeout(() => {
                 if (!isTyping() && !isZoomedIn() && window.scrollY) {
@@ -116,15 +203,22 @@ export function useStillPage() {
             }, SETTLE_TIME_MS);
         };
 
+        document.addEventListener("pointerdown", handlePointerDown);
         document.addEventListener("mousedown", handleTap);
+        document.addEventListener("focusin", handleFocus);
         document.addEventListener("focusout", handleBlur);
         viewport?.addEventListener("resize", handleResize);
+        viewport?.addEventListener("scroll", undoScroll);
 
         return () => {
             window.clearTimeout(settleTimer);
+            document.removeEventListener("pointerdown", handlePointerDown);
             document.removeEventListener("mousedown", handleTap);
+            document.removeEventListener("focusin", handleFocus);
             document.removeEventListener("focusout", handleBlur);
+            document.removeEventListener("touchmove", handleTouchMove);
             viewport?.removeEventListener("resize", handleResize);
+            viewport?.removeEventListener("scroll", undoScroll);
         };
     }, []);
 }

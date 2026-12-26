@@ -8,7 +8,7 @@ import { joinSentences } from "./PlayerStatus";
 import { formatDollarValueString } from "../../misc/client-utils";
 import { NO_AUTOFILL } from "../../misc/no-autofill";
 import { checkConnection, socket } from "../../misc/socket";
-import { focusField } from "../../misc/still-page";
+import { focusFieldAfterTaps } from "../../misc/still-page";
 import { isActionWindowOpen, useIsActionWindowOpen } from "../../session/action-window";
 import { getDraftKey, getResponseDraft, setResponseDraft } from "../../session/response-draft";
 import { useClueView, useSession } from "../../session/session-context";
@@ -62,9 +62,11 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
 
     // pausing puts the keyboard away
     useEffect(() => {
-        if (windowOpen && !isPaused) {
-            focusField(inputRef.current);
+        if (!windowOpen || isPaused) {
+            return;
         }
+
+        return focusFieldAfterTaps(inputRef);
     }, [windowOpen, isPaused]);
 
     // the server might've missed some of it. if it didn't, then hearing it again doesn't change anything
