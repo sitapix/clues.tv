@@ -8,12 +8,18 @@
     overflow: hidden;
 }
 
+/* the same as the box on a phone. "buzz in!" was just here, and it's red, so being wrong only gets the outline */
 .clue-card #signature-box.correct {
     background-color: var(--result-correct);
+    border: 0.15em solid var(--phone-correct);
 }
 
 .clue-card #signature-box.incorrect {
-    background-color: var(--danger);
+    border: 0.15em solid var(--phone-incorrect);
+}
+
+.clue-card #signature-box.incorrect .score-text {
+    color: var(--phone-incorrect);
 }
 
 .submitted-responders-box {

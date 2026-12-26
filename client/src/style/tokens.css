@@ -10,6 +10,15 @@ are for is in documentation/design-system.md */
     --clues-navy: oklch(32.1% 0.208 266.3);
     --clues-yellow: oklch(86.52% 0.1768 90.38);
     --clues-gold: oklch(88.68% 0.1822 95.33);
+    /* a clue that everyone's done with */
+    --clue-done: oklch(89.3% 0.053 282.9);
+    /* the screens on the podiums */
+    --podium-screen: linear-gradient(oklch(48.8% 0.251 277), oklch(41.6% 0.237 272.5));
+    --podium-signature: linear-gradient(oklch(49.7% 0.256 271.7), oklch(42.1% 0.245 270.7));
+
+    /* everyone signs their name with the same pen (see PlayerSignature) */
+    --signature-ink: #f2f6ff;
+    --signature-screen: linear-gradient(oklch(44.2% 0.209 265.6), oklch(32.6% 0.168 265.8));
 
     /* text on top of anything gold */
     --ink: oklch(20.9% 0.123 269);
@@ -40,14 +49,22 @@ are for is in documentation/design-system.md */
     --ease-travel: cubic-bezier(0.4, 0, 0.1, 1);
     /* it goes a little too far. that's only for good news, because anything else would look like it's celebrating */
     --ease-pop: cubic-bezier(0.2, 1.4, 0.4, 1);
+
+    /* what's in front of what, starting from the back. chakra's menus are at 1400, so only a message is in front of those */
+    /* a paused game on a phone. how they're doing and the menu are still in front of it */
+    --layer-cover: 8;
+    --layer-bottom: 9;
+    /* anything that should always be within reach */
+    --layer-middle: 99;
+    --layer-top: 999;
+    --layer-debug: 9999;
+    --layer-message: 99999;
 }
 
 /* the TV gets to look like a quiz show. a phone is something you glance at, so it's as plain as possible:
 one dark surface, one accent color, and nothing that's only there for decoration */
 :root {
     --phone-sheet: oklch(20.2% 0.116 269.6);
-    /* this goes on top of whichever background theme they chose. on a phone, it's already part of the background (see background-theme.ts) */
-    --phone-tint: oklch(10.6% 0.074 264.1 / 62%);
     --phone-surface: oklch(29% 0.163 270.2);
     --phone-surface-bright: oklch(37.7% 0.214 269.9);
     --phone-muted: oklch(83.6% 0.06 282.9);
@@ -57,9 +74,8 @@ one dark surface, one accent color, and nothing that's only there for decoration
     --phone-outline: oklch(68.4% 0.144 280.6);
     /* it can't look like it's live, no matter which theme they chose */
     --buzzer-waiting: var(--phone-surface);
-    /* these only fill in something that happened to this player */
+    /* somebody was right. being wrong is never filled in, because red is the buzzer */
     --result-correct: oklch(50.9% 0.14 146.4);
-    --result-incorrect: var(--danger);
     /* the only text sizes on a phone, other than the logo and the clue. anything in between looks like a mistake */
     /* anything smaller than 12px might as well not be there */
     --text-small: max(0.875em, 12px);
@@ -140,6 +156,8 @@ to it is. older browsers go by the text instead, which is only a few pixels off 
 
 /* anything that has its own idea of how large text is has to measure them again (see FitScreen) */
 :root,
+#player-header,
+#player-top-bar,
 .fit-screen-content,
 .host-panel {
     /* the parts of one thing, i.e. a name and its score */
@@ -166,13 +184,16 @@ to it is. older browsers go by the text instead, which is only a few pixels off 
 }
 
 :root {
+    /* everything in the top row has to fit next to each other. so it stops growing once it's as wide as the phone, no matter how large someone makes
+    the rest of the text */
+    --text-top-row: min(1rem, 5vw);
     /* the top row. it's only as tall as a thumb needs, because the clue gets everything that's left */
-    --header-height: max(2.75rem, 44px);
+    --header-height: max(2.75 * var(--text-top-row), 44px);
     /* how far everything stays from the edges of the screen, the notch and the home bar */
     --screen-top: max(0.5rem, env(safe-area-inset-top));
     --screen-bottom: max(1rem, env(safe-area-inset-bottom));
-    --screen-left: max(1rem, env(safe-area-inset-left));
-    --screen-right: max(1rem, env(safe-area-inset-right));
+    --screen-left: max(min(1rem, 5vw), env(safe-area-inset-left));
+    --screen-right: max(min(1rem, 5vw), env(safe-area-inset-right));
 
     /* the box at the bottom, which is the buzzer or whatever there is to say instead. a third of the screen is as much as the clue can spare */
     --box-height: min(18.75rem, 34vh);
@@ -242,4 +263,18 @@ so a phone can always use all of its screen */
     --phone-surface-bright: oklch(41.1% 0.061 283.4);
     --phone-muted: oklch(91.6% 0.016 286.1);
     --phone-outline: oklch(77.9% 0.04 285.4);
+}
+
+/* everything on the host's screen that isn't part of the game board. the background is dark, so these are light in order to stand out from it.
+anything that's shared with the phones uses the same colors by name */
+.host-panel {
+    --phone-sheet: oklch(96.9% 0.012 281.1);
+    --phone-surface: oklch(92% 0.027 279);
+    --phone-surface-bright: oklch(86.4% 0.043 278.2);
+    --phone-muted: oklch(44.9% 0.066 279);
+    --phone-outline: oklch(58% 0.07 279);
+    --phone-correct: var(--result-correct);
+    --phone-incorrect: var(--danger);
+    --panel-text: oklch(20.7% 0.082 276.5);
+    --panel-shade: oklch(20.7% 0.082 276.5 / 7%);
 }

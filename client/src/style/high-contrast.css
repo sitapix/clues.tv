@@ -1,0 +1,80 @@
+/* windows has a high contrast mode, which replaces every color with one of the few that someone picked, and gets rid of shadows. most of our outlines are
+shadows, so without this there'd be no way to tell what's selected or whose turn it is. there's one of these colors for each thing it could mean */
+@media (forced-colors: active) {
+    /* they picked this one, or it's time to press it */
+    .choice-button[aria-pressed="true"],
+    .clue-selection .clue-value-button.picked,
+    [role="tab"][aria-selected="true"]:is(.player-sheet *, .host-panel *),
+    .buzzer.armed,
+    .clue-card .box.screen.buzzers-open {
+        forced-color-adjust: none;
+        background-color: Highlight;
+        color: HighlightText;
+        text-shadow: none;
+    }
+
+    :is(.choice-button[aria-pressed="true"], .buzzer.armed, .buzzers-open) * {
+        color: inherit;
+        text-shadow: none;
+    }
+
+    /* it's their turn, or something just happened to them */
+    .score-tile:is(.active, .correct, .incorrect),
+    .player-scoreboard-box.active,
+    .player-status.bar.yours {
+        outline: var(--outline-picked) solid Highlight;
+        outline-offset: calc(-1 * var(--outline-picked));
+    }
+
+    /* see-through isn't one of the colors, so everyone would have this line */
+    .host-score:not(.spotlight) {
+        border-color: Canvas;
+    }
+
+    /* these only stood out because of what color they were. anything that has focus still gets its own outline */
+    :where(
+        button:not(.chakra-button, [role="tab"]),
+        .score-tile,
+        .player-scoreboard-box,
+        .player-clue,
+        .lobby-player,
+        .stepper,
+        .box,
+        .lobby-box,
+        .home-box,
+        .host-panel
+    ) {
+        outline: 1px solid ButtonBorder;
+        outline-offset: -1px;
+    }
+
+    /* chakra gives all of these a ring that's only invisible because it's see-through. so everything would look like it has focus */
+    .chakra-button:not(:focus-visible),
+    .chakra-input:not(:focus),
+    .chakra-textarea:not(:focus) {
+        outline: 1px solid ButtonBorder;
+        outline-offset: -1px;
+    }
+
+    .setting .chakra-slider::before {
+        forced-color-adjust: none;
+        background: linear-gradient(to right, Highlight 50%, GrayText 50%);
+    }
+
+    .setting.range .chakra-slider::before,
+    .setting .chakra-slider__track {
+        forced-color-adjust: none;
+        background: GrayText;
+    }
+
+    .setting .chakra-slider__filled-track {
+        background: Highlight;
+    }
+
+    /* a color is what these are about, and a camera has to be able to read a code */
+    .theme-swatch-color,
+    #qr-code-box,
+    .phone-invite-code svg {
+        forced-color-adjust: none;
+    }
+}

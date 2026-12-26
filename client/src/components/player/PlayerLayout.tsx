@@ -1,6 +1,6 @@
 import { Box, Button, Flex, Spinner } from "@chakra-ui/react";
 import { HostSocket, type Player, PlayerResponseType, PlayerState, ServerSocket, SessionState } from "clues-shared";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PiPauseFill } from "react-icons/pi";
 import { CSSTransition, SwitchTransition } from "react-transition-group";
 
@@ -8,6 +8,7 @@ import PhoneLobby from "./PhoneLobby";
 import PlayerAnnouncer from "./PlayerAnnouncer";
 import PlayerBuzzer from "./PlayerBuzzer";
 import PlayerClueSelection from "./PlayerClueSelection";
+import PlayerConnectionNotice from "./PlayerConnectionNotice";
 import PlayerHeader from "./PlayerHeader";
 import PlayerIdle from "./PlayerIdle";
 import PlayerLobby from "./PlayerLobby";
@@ -20,6 +21,7 @@ import SoloSetup from "./SoloSetup";
 import FitScreen from "../common/FitScreen";
 import ServerMessageAlert from "../common/ServerMessage";
 import Timer from "../common/Timer";
+import { useConnectionLost } from "../../misc/connection-lost";
 import { socket } from "../../misc/socket";
 import { useStillPage } from "../../misc/still-page";
 import { useTapCooldown } from "../../misc/tap-cooldown";
@@ -64,6 +66,7 @@ const CRAMPED_HEIGHT_PX = 340;
 
 export default function PlayerLayout() {
     const sessionStateRef = useRef(null);
+    const screenRef = useRef<HTMLDivElement>(null);
 
     const context = useSession();
 
@@ -175,12 +178,21 @@ export default function PlayerLayout() {
     };
 
     const { component, state: componentState } = getPlayerComponent();
+    const clueID = clueView.triviaClue?.id;
+
+    // every screen scrolls in the same place, so the next one would start out wherever they left the last one
+    // biome-ignore lint/correctness/useExhaustiveDependencies: these aren't used in here, but they're what makes it a different screen
+    useLayoutEffect(() => {
+        screenRef.current?.scrollTo(0, 0);
+    }, [componentState, clueID]);
+
     const { isCoolingDown, tapHandlers } = useTapCooldown(
         componentState === PlayerComponentState.Buzzer,
         activePrompt === PlayerState.PromptClueSelection || context.sessionState === SessionState.GameOver
     );
 
     useStillPage();
+    const isConnectionLost = useConnectionLost();
     const visibleHeight = useVisibleHeight(componentState === PlayerComponentState.Response);
     const isKeyboardOpen = !!visibleHeight && visibleHeight < MIN_SCORE_TILES_HEIGHT_PX;
     const isCramped = !!visibleHeight && visibleHeight < CRAMPED_HEIGHT_PX;
@@ -198,18 +210,33 @@ export default function PlayerLayout() {
 
             {/* everything that's always on screen lives in the same bar, so that it can never cover up what the player is trying to do */}
             <Flex id={"player-top-bar"} zIndex={Layer.Middle}>
-                {context.isPhoneHost && isInGame && !context.pauseReason && (
+                {context.isPhoneHost && isInGame && !context.pauseReason && !isConnectionLost && (
                     // there's a score next to this, so it can't take up much space
                     <Button onClick={() => socket.emit(HostSocket.UpdatePaused, true)} className={"menu-button"} aria-label={"Pause"}>
                         <PiPauseFill />
                     </Button>
                 )}
-                <PlayerMenu onEditSignature={editSignature} turnLabel={activePrompt === undefined ? undefined : TURN_LABELS[activePrompt]} />
+                {/* nobody can take their turn while the game's paused */}
+                <PlayerMenu
+                    onEditSignature={editSignature}
+                    turnLabel={activePrompt === undefined || context.pauseReason ? undefined : TURN_LABELS[activePrompt]}
+                />
             </Flex>
 
-            {isInGame && player && <PlayerHeader player={player} />}
+            {isInGame && player ? (
+                <PlayerHeader player={player} isConnectionLost={isConnectionLost} />
+            ) : (
+                // until they pick something, it doesn't matter whether we're connected
+                isConnectionLost &&
+                !context.isAtHome && (
+                    <Flex id={"player-header"} className={"only-notice"}>
+                        <PlayerConnectionNotice />
+                    </Flex>
+                )
+            )}
 
             <Flex
+                ref={screenRef}
                 className={`player-screen ${isCoolingDown ? "cooling-down" : ""} ${isCramped ? "cramped" : ""}`}
                 style={visibleHeight ? { height: visibleHeight } : undefined}
                 {...tapHandlers}

@@ -21,6 +21,7 @@
     background-color: white;
     border-radius: var(--radius);
     color: var(--ink);
+    font-size: var(--text-top-row);
 }
 
 #mobile-timer-wrapper.low {

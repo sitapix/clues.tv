@@ -17,13 +17,13 @@ export const LocalStorageKey = {
 
 export type LocalStorageKey = (typeof LocalStorageKey)[keyof typeof LocalStorageKey];
 
-// z-index values for UI components
+// what's in front of what. tokens.css says what each of these is for
 export const Layer = {
-    Bottom: "9",
-    Middle: "99",
-    Top: "999",
-    Fixed: "9999",
-    ServerMessageAlert: "99999"
+    Bottom: "var(--layer-bottom)",
+    Middle: "var(--layer-middle)",
+    Top: "var(--layer-top)",
+    Debug: "var(--layer-debug)",
+    Message: "var(--layer-message)"
 } as const;
 
 export type Layer = (typeof Layer)[keyof typeof Layer];

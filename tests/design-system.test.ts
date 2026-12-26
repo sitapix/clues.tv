@@ -33,6 +33,11 @@ const SIZE_PROPERTY =
 const SIZE_PROP =
     /\b((?:row|column)?[gG]ap|spacing|padding\w*|margin\w*|(?:min|max)?[hH]eight|(?:min|max)?[wW]idth|fontSize|lineHeight|borderRadius)=\{("[^"]*"|[\d.]+)\}/g;
 
+// a color that isn't in tokens.css wouldn't change along with the rest of them. black and white are always the same, so those can go anywhere
+const COLOR = /#[\da-f]{3,8}\b|\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/i;
+// every other color in here is part of the rainbow, which has a list of its own
+const RAINBOW_STYLE_SHEET = "client/src/style/anim.css";
+
 const ONE_OFF = "one-off:";
 
 // this is only about sizes that someone picked. a line between two rows is always 1px, and 1em of text is however large it already was
@@ -122,6 +127,68 @@ test("components don't pick their own sizes", () => {
 
     assert.ok(paths.length > 0);
     assert.deepEqual(paths.flatMap(getComponentProblems), [], HELP);
+});
+
+const COLOR_HELP =
+    '\nuse one of the colors in client/src/style/tokens.css, or say why it can\'t in a comment that starts with "one-off:" (see documentation/design-system.md)\n';
+
+test("every color comes from the design system", () => {
+    const styleSheetProblems = [...ALL_STYLE_SHEETS, "client/src/style/high-contrast.css"]
+        .filter(path => path !== RAINBOW_STYLE_SHEET)
+        .flatMap(path => getStyleSheetProblems(path, (_property, value) => COLOR.test(value)));
+
+    const componentProblems = [...COMPONENT_PATHS, "client/src/components/host"].flatMap(path =>
+        readdirSync(path)
+            .filter(name => name.endsWith(".tsx"))
+            .flatMap(name => {
+                const lines = readFileSync(`${path}/${name}`, "utf8").split("\n");
+                return lines.flatMap((line, i) => (COLOR.test(line) && !lines[i - 1]?.includes(ONE_OFF) ? [`${path}/${name}:${i + 1} ${line.trim()}`] : []));
+            })
+    );
+
+    assert.deepEqual([...styleSheetProblems, ...componentProblems], [], COLOR_HELP);
+});
+
+test("the page is already the right color while it's loading", () => {
+    const page = readFileSync("client/index.html", "utf8");
+    const themes = readFileSync("client/src/misc/background-theme.ts", "utf8");
+
+    const getPageColors = (name: string) =>
+        [...(page.match(new RegExp(`${name} = {(.*)}`))?.[1] ?? "").matchAll(/(\w+): "(#\w+)"/g)].map(match => match.slice(1));
+    const getThemeColors = (name: string) =>
+        [
+            ...(themes.match(new RegExp(`const ${name}:[^=]*= {([\\s\\S]*?)\\n};`))?.[1] ?? "").matchAll(
+                /BackgroundTheme\.(\w+)\]: { backgroundColor: "(#\w+)"/g
+            )
+        ].map(([, theme = "", color]) => [theme.toLowerCase(), color]);
+
+    assert.equal(getThemeColors("PHONE_BACKGROUND_THEME_COLORS").length, 4);
+    assert.deepEqual(getPageColors("PHONE_COLORS"), getThemeColors("PHONE_BACKGROUND_THEME_COLORS"));
+    assert.deepEqual(getPageColors("BIG_SCREEN_COLORS"), getThemeColors("BACKGROUND_THEME_COLORS"));
+});
+
+test("anything that's in front of the whole screen has a layer", () => {
+    // the parts of one thing can still go in front of each other
+    const isProblem = (property: string, value: string) => property === "z-index" && !/^(-1|1|2|var\(--layer-[\w-]+\))$/.test(value);
+    assert.deepEqual(
+        ALL_STYLE_SHEETS.flatMap(path => getStyleSheetProblems(path, isProblem)),
+        [],
+        "\nuse one of the layers in client/src/style/tokens.css (see documentation/design-system.md)\n"
+    );
+});
+
+test("nothing in the design system is left over", () => {
+    const tokens = new Set(readFileSync("client/src/style/tokens.css", "utf8").match(/--[\w-]+(?=:)/g));
+    const code = readdirSync("client/src", { recursive: true, encoding: "utf8" })
+        .filter(name => /\.(css|tsx?)$/.test(name))
+        .map(name => readFileSync(`client/src/${name}`, "utf8"))
+        .join("\n");
+
+    assert.ok(tokens.size > 0);
+    assert.deepEqual(
+        [...tokens].filter(name => !new RegExp(`var\\(${name}\\b(?!-)`).test(code)),
+        []
+    );
 });
 
 test("everything that the design system mentions is real", () => {

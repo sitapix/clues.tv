@@ -14,7 +14,7 @@
 /* the menu, and whatever we know about ourselves, are still on top of it */
 #cover-screen.player-screen {
     background-color: var(--page-background);
-    z-index: 8;
+    z-index: var(--layer-cover);
 }
 
 #cover-screen .cover-screen-button {

@@ -14,7 +14,7 @@
     font-weight: 600;
     line-height: 1.15;
     text-align: start;
-    z-index: 99;
+    z-index: var(--layer-middle);
 }
 
 #sound-prompt svg {

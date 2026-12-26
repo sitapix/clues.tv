@@ -2,6 +2,7 @@ import { Alert, AlertIcon, AlertDescription, CloseButton } from "@chakra-ui/reac
 import { ServerSocket, type ServerSocketMessage } from "clues-shared";
 import { useEffect, useRef, useState } from "react";
 
+import { useConnectionLost } from "../../misc/connection-lost";
 import { socket } from "../../misc/socket";
 import { reloadMessage } from "../../misc/reload-message";
 import { Layer } from "../../misc/ui-constants";
@@ -17,6 +18,7 @@ interface ServerMessageProps {
 // a pop-up alert that displays a message sent directly from the server
 export default function ServerMessage({ isAtTop = false }: ServerMessageProps) {
     const { isPlayer, sessionName } = useSession();
+    const isConnectionLost = useConnectionLost();
     const [serverMessage, setServerMessage] = useState<ServerSocketMessage | undefined>(reloadMessage);
     const hideServerMessageTimeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -61,9 +63,9 @@ export default function ServerMessage({ isAtTop = false }: ServerMessageProps) {
         <Alert
             status={status}
             position={"fixed"}
-            {...(isAtTop ? { className: "message-card" } : { bottom: 0 })}
+            {...(isAtTop ? { className: `message-card ${isConnectionLost ? "below-top-row" : ""}` } : { bottom: 0 })}
             justifyContent={"center"}
-            zIndex={Layer.ServerMessageAlert}
+            zIndex={Layer.Message}
         >
             <AlertIcon />
             <AlertDescription>{serverMessage.message}</AlertDescription>

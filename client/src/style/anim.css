@@ -204,7 +204,7 @@
     }
 }
 
-/* the same colors with --phone-tint mixed in (see PHONE_BACKGROUND_THEME_COLORS), without the ones that nobody could tell apart */
+/* the same colors, but darker (see PHONE_BACKGROUND_THEME_COLORS), and without the ones that nobody could tell apart */
 @keyframes kaleidoscope-cycle-phone {
     0% {
         background-color: #4c1f47;

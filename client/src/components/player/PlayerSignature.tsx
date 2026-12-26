@@ -10,6 +10,7 @@ import { isSignatureTooDetailed, useSavedSignature } from "../../misc/saved-sign
 import { useSession } from "../../session/session-context";
 import { updateSignature } from "../../session/session-store";
 
+// one-off: this gets saved with the drawing, so it can't be the name of a color. it's the same one as --signature-ink
 const INK_COLOR = "#f2f6ff";
 
 // strokes are saved in pixels, so everyone draws on a canvas of the same size. it's only scaled up to fill the screen, which means that

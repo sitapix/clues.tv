@@ -58,7 +58,7 @@ export default function PlayerMenu({ onEditSignature, turnLabel }: PlayerMenuPro
         </Select>
     );
 
-    const zIndex = context.debugMode ? Layer.Fixed : Layer.Middle;
+    const zIndex = context.debugMode ? Layer.Debug : Layer.Middle;
 
     return (
         <>

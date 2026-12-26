@@ -44,7 +44,6 @@ export default function BackgroundSettings() {
 
             <Checkbox
                 className={"setting-checkbox"}
-                colorScheme={"yellow"}
                 isDisabled={backgroundTheme === BackgroundTheme.Kaleidoscope}
                 isChecked={particlesEnabled}
                 onChange={e => selectParticlesEnabled(e.target.checked)}

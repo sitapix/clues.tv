@@ -74,7 +74,7 @@ Two corners only look right inside of each other if the inner one is rounder by 
 
 | Name | Size | Means |
 |---|---|---|
-| `--outline-tap` | 2px | You can tap this |
+| `--outline-tap` | 2px | You can tap this, or type in it |
 | `--outline-picked` | 3px | This is the one you picked, or it's someone's turn |
 | `--outline-box` | 4px | The buzzers are open, or this is how it went |
 
@@ -113,10 +113,33 @@ They're always three wide and two tall, like the space they're drawn in.
 | Gold | Yours to do, or what to look at first |
 | Red | The buzzers are open, or you're about to leave |
 | Green | You were right |
-| Pink | Somebody was wrong. It's never filled in, because red is the buzzer |
+| Pink | Somebody was wrong. It's only ever an outline and the amount, on the phones and on the TV, because red is the buzzer |
 | Dark blue | Everything else. It changes with the background they picked |
 
 Color is never the only way to tell. There's always a word, an icon or an outline as well.
+
+- **Every color has a name** in [tokens.css](../client/src/style/tokens.css), so that it can change along with the background. Black and white are the only ones that don't need one
+- **Text is easy to read.** It has at least 4.5 times the contrast of what's behind it, or 3 times if it's large. So does the outline of a text box, because that's the only thing that says you can type there. A clue that's stepping back still has to pass
+- **The page is the right color before anything else is.** [index.html](../client/index.html) has a copy of the backgrounds, so that nothing flashes
+- **Some people pick their own colors.** Windows has a high contrast mode, which replaces all of ours and gets rid of shadows. [high-contrast.css](../client/src/style/high-contrast.css) makes sure that what's picked, and whose turn it is, still stand out
+
+## Layers
+
+Almost nothing should ever be in front of anything else. When it has to be, this is the order, starting from the back:
+
+| Name | What's there |
+|---|---|
+| `--layer-cover` | A paused game on a phone |
+| `--layer-bottom` | The top row on a phone, and the game on the TV |
+| `--layer-middle` | Anything that's always within reach, like the menu button |
+| `--layer-top` | Something that has to be seen right now, like the timer |
+| `--layer-debug` | Tools for working on the game |
+| `--layer-message` | Something went wrong, or the server has something to say |
+
+Menus are between the last two. The parts of one thing can still go in front of each other, with a 1 or a 2.
+
+- **A notice never covers a button.** When the connection's lost, a phone says so where the score usually is, and a message goes right under the top row
+- **There's always a way out of a menu.** The button that closes it, the back button, escape and a tap outside of it all work
 
 ## Movement
 
@@ -151,6 +174,15 @@ Nobody should have to scroll in the middle of a game, so [FitScreen](../client/s
 
 A phone that's held sideways has two columns instead of one that scrolls.
 
+The top row is the only thing that doesn't grow with the rest of the text. It stops once it's as wide as the phone (`--text-top-row`), because everything in it has to fit next to each other.
+
+## Scrolling
+
+- **The page never scrolls.** Only what's in it does, and never sideways
+- **Every screen starts at the top.** They all scroll in the same place, so it goes back up whenever there's a new screen or a new clue
+- **It stops where it ends.** Scrolling to the end of a list doesn't move whatever's behind it (`overscroll-behavior`)
+- **Scrollbars match.** They're dark on a dark background and light on a light one (`color-scheme`)
+
 ## When a size isn't in here
 
 First, look for the one that means what you're trying to say. If there really isn't one, write down why, right above it:
@@ -160,7 +192,7 @@ First, look for the one that means what you're trying to say. If there really is
 height: 11em;
 ```
 
-`tests/design-system.test.ts` fails if there's a size without a name or a reason. If the same reason shows up twice, it should probably have a name.
+`tests/design-system.test.ts` fails if there's a size or a color without a name or a reason, or a name that nothing uses. If the same reason shows up twice, it should probably have a name.
 
 ## The TV
 
@@ -169,6 +201,6 @@ There are two kinds of things on the TV:
 - **The board**, which is anything that a real one would have: the amounts, the clue, the categories and the podiums. It's square, and it copies the proportions of a real one instead of following any of this
 - **Everything else**, which is in front of the board. It's round (`--radius-panel`), and it has a hard shadow (`--shadow-panel`), just like the buzzer has an edge. The lobby, the menu, whoever is answering and the timer are all like this
 
-"Buzz in!" looks exactly like the buzzer on everyone's phone, and it shows up at the same moment. The clue steps back once the answer is up on both of them.
+"Buzz in!" looks exactly like the buzzer on everyone's phone, and it shows up at the same moment. The clue steps back while an answer is being checked, and once the correct one is up.
 
 Everything is sized for a couch. Anything that's meant for the people on it is at least 24px at 1080p. Settings can be smaller, because whoever's changing them is right next to the screen.
