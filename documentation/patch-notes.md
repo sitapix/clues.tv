@@ -3,6 +3,8 @@
 
 ## _Unreleased_
 
+## _Version 2.1.1_
+
 ### On your phone
 - The answer box stays right above the keyboard, with the clue on top of it. On an iPhone, tapping the box could push both of them up until the clue was gone
 - Tapping the buzzer more than once doesn't close the keyboard right after it opens
