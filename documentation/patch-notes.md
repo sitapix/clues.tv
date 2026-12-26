@@ -3,6 +3,8 @@
 
 ## _Unreleased_
 
+## _Version 2.1.0_
+
 ### Signatures
 - Your phone remembers the signature you drew, so you don't have to draw it again for every game
 - You can draw or change your signature at any time from Settings in your phone's menu, even in the middle of a game. If it's your turn before you're done, your drawing will still be there when you go back to it
