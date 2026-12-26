@@ -210,6 +210,8 @@ export default function PlayerBuzzer() {
                         className={`buzzer ${armed ? "armed" : ""} ${buzzed && !locked ? "buzzed" : ""} ${failed && !locked ? "failed" : ""}`}
                         aria-disabled={!armed}
                         onPointerDown={attemptBuzz}
+                        // a click without any detail came from a keyboard or a screen reader. everything else was already handled as soon as it was touched
+                        onClick={e => e.detail === 0 && attemptBuzz()}
                     >
                         <span role={"status"}>{getLabel()}</span>
                     </button>

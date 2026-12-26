@@ -286,5 +286,10 @@ export function restoreGame(
         });
     }
 
+    // everyone lost their connection at once. whoever's quickest to get it back shouldn't become the host because of that
+    if (session.isPhonesOnly && !session.isCreatorConnected) {
+        game.startHandOver();
+    }
+
     return game;
 }

@@ -30,6 +30,7 @@ export const ServerSocket = {
     StopTimeout: "server_stop_timeout",
     UpdatePaused: "server_update_paused",
     RemovedFromGame: "server_removed_from_game",
+    OpenedElsewhere: "server_opened_elsewhere",
     NudgeClueSelector: "server_nudge_clue_selector"
 } as const;
 

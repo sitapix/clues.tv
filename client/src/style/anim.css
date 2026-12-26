@@ -260,6 +260,13 @@
     animation-name: kaleidoscope-cycle-phone;
 }
 
+/* a long list fades into the page before it gets to anything that stays on screen, and it can't fade into something that keeps changing. so the
+rainbow takes a break until there's nothing to hide (see FitScreen) */
+.phone-canvas:has(.player-screen > .fit-screen[data-scrolls]),
+.phone-canvas:has(.player-screen > .fit-screen[data-scrolls]) :is(body, .kaleidoscope-background) {
+    animation: none;
+}
+
 .kaleidoscope-background {
     position: fixed;
     inset: 0;

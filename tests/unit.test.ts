@@ -12,6 +12,7 @@ import {
     getWeightedRandomKey,
     SESSION_ANNOUNCEMENT_VOICE_LINES,
     SessionAnnouncement,
+    SessionState,
     TriviaClueBonus,
     TriviaClueDecision,
     TriviaGameSettings,
@@ -26,6 +27,8 @@ import { checkAnswer, getKnownAnswerKeys, isObviouslyCorrect } from "../server/m
 import { chooseFreshVoiceLine } from "../server/misc/fresh-voice-lines";
 import { getLANAddress } from "../server/misc/lan-address";
 import { formatClueResponse, formatNameText, formatSpokenVoiceLine, isMediaClue, isSameName, validatePlayerName } from "../server/misc/text-utils";
+import { Session } from "../server/session/session";
+import { getExpirationPeriodMs } from "../server/session/sessions";
 
 test("weighted random never picks something with no weight", () => {
     for (let i = 0; i < 5000; i++) {
@@ -887,4 +890,16 @@ test("a host hears every line before any of them repeat", () => {
     const heard = lines.map(() => chooseFreshVoiceLine("host", lines));
     assert.deepEqual(heard.sort(), lines);
     assert.ok(lines.includes(chooseFreshVoiceLine("host", lines)));
+});
+
+test("a game that nobody finished is kept for much longer than anything else", () => {
+    const session = new Session("abcd", "host", "client");
+    const getPeriodMin = (state: SessionState) => {
+        session.state = state;
+        return getExpirationPeriodMs(session) / 60 / 1000;
+    };
+
+    assert.equal(getPeriodMin(SessionState.Lobby), 10);
+    assert.equal(getPeriodMin(SessionState.PromptClueSelection), 12 * 60);
+    assert.equal(getPeriodMin(SessionState.GameOver), 10);
 });

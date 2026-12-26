@@ -27,13 +27,16 @@ import {
 import { ActionWindow } from "./action-window.js";
 import { GamePreparation } from "./game-preparation.js";
 import { HostReactions } from "./host-reactions.js";
-import { canVoteToReverseRuling, getAppeal, overturnRuling, rule, voteToReverseRuling } from "./rulings.js";
+import { canVoteToReverseRuling, getAppeal, overturnRuling, recountReversalVotes, rule, voteToReverseRuling } from "./rulings.js";
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 import { PhaseTimer } from "../misc/phase-timer.js";
 import { formatClueResponse } from "../misc/text-utils.js";
 
 // nobody can tell who was first when it's this close, and neither can our clocks
 const BUZZ_TIE_MARGIN_MS = 40;
+
+// phones lose their connection for a moment all the time. we keep waiting for anyone who was here this recently
+export const COMING_BACK_DURATION_MS = 5000;
 
 // everything there is to know about one session. it only reads and writes its own state: GameFlow and ClueFlow decide what happens next, and when
 export class Session {
@@ -57,6 +60,9 @@ export class Session {
     triviaGame: TriviaGame | undefined;
 
     players: SessionPlayers = {};
+
+    // when everyone who isn't here lost their connection
+    private readonly disconnectTimesMs = new WeakMap<Player, number>();
 
     // clients that the host doesn't want in this game anymore
     readonly removedClientIDs = new Set<string>();
@@ -317,6 +323,7 @@ export class Session {
         const player = this.players[playerID];
         if (player) {
             player.connected = false;
+            this.disconnectTimesMs.set(player, Date.now());
 
             // someone else is about to be given this responsibility
             if (player.state === PlayerState.PromptStartGame) {
@@ -398,12 +405,18 @@ export class Session {
         }
 
         // only delete a player if the session is in a stable state, as a precaution to avoid mutating data that's actively in-use
-        if (this.state === SessionState.Lobby || this.state === SessionState.PromptClueSelection || this.state === SessionState.GameOver) {
+        if (this.state === SessionState.Lobby || this.state === SessionState.PromptClueSelection) {
             delete this.players[playerID];
             return;
         }
 
-        // alternatively, queue them for deletion so their player object can be safely deleted once the game is back in a stable state
+        // don't make everyone wait on a response that isn't coming
+        if (this.isPromptedToRespond(playerID)) {
+            this.submitResponse(playerID);
+        }
+
+        // alternatively, queue them for deletion so their player object can be safely deleted once the game is back in a stable state.
+        // once the game is over they stay for good, otherwise second place would win as soon as the winner leaves
         player.queuedForDeletion = true;
     }
 
@@ -434,6 +447,31 @@ export class Session {
 
     wasRemoved(clientID: string) {
         return this.removedClientIDs.has(clientID);
+    }
+
+    // this player might not be connected, but they didn't leave and nobody removed them
+    isStillPlaying(playerID: SocketID) {
+        const player = this.players[playerID];
+        return !!player && !player.removed && !player.queuedForDeletion;
+    }
+
+    // they've had long enough to come back, or we already know that they won't
+    private isGone(player: Player) {
+        const disconnectTimeMs = this.disconnectTimesMs.get(player) ?? 0;
+        return !player.connected && (player.removed || player.queuedForDeletion || Date.now() - disconnectTimeMs >= COMING_BACK_DURATION_MS);
+    }
+
+    get isSomeoneComingBack() {
+        return Object.values(this.players).some(player => !player.connected && !this.isGone(player));
+    }
+
+    // when everyone loses their connection at once, they don't all get it back at the same time
+    expectEveryoneBack() {
+        for (const player of Object.values(this.players)) {
+            if (!player.connected) {
+                this.disconnectTimesMs.set(player, Date.now());
+            }
+        }
     }
 
     // everyone who left while we were in the middle of something can finally go
@@ -1083,11 +1121,16 @@ export class Session {
         return [...this.currentResponderIDs, ...playAlongPlayerIDs];
     }
 
-    // how many responders we're waiting on in total. ignores anyone who disconnected without submitting a response
+    // is there anyone who could still respond? they might've left, or maybe nobody was asked to begin with
+    get isAnyoneResponding() {
+        return this.getPromptedPlayerIDs().some(playerID => this.isStillPlaying(playerID));
+    }
+
+    // how many responders we're waiting on in total. ignores anyone who's gone without submitting a response
     getNumActiveResponders() {
         return this.getPromptedPlayerIDs().filter(responderID => {
             const responder = this.players[responderID];
-            return responder && (responder.connected || responder.submitted);
+            return responder && (responder.submitted || !this.isGone(responder));
         }).length;
     }
 
@@ -1142,6 +1185,19 @@ export class Session {
         this.updateScores(responderID, () => (didReverse = voteToReverseRuling(this.players, voterID, responderID)));
 
         return didReverse;
+    }
+
+    // someone who hadn't voted is gone, so the votes that we already have might be enough now. returns whoever's ruling was reversed
+    recountReversalVotes(): SocketID | undefined {
+        const responderID = this.appealingResponder && this.getPlayerID(this.appealingResponder);
+        if (!responderID) {
+            return undefined;
+        }
+
+        let didReverse = false;
+        this.updateScores(responderID, () => (didReverse = recountReversalVotes(this.players, responderID)));
+
+        return didReverse ? responderID : undefined;
     }
 
     // the host overturned this player's ruling, or changed their mind about it. returns true if anything changed

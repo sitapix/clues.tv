@@ -1,3 +1,4 @@
+import "./misc/fake-storage";
 import "./misc/qa-dashboard";
 
 import { ChakraProvider } from "@chakra-ui/react";

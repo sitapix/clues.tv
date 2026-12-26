@@ -529,6 +529,47 @@ describe("game", { concurrency: true }, () => {
         assert.equal(host.players[ann.socket.id!].connected, true);
     });
 
+    test("a tab finds out when another one takes over, no matter what it was doing", async () => {
+        const {
+            host,
+            players: [ann, bob]
+        } = await createGame("ann", "bob");
+
+        const openAnotherTab = async (client: Client) => {
+            const tab = Object.assign(new Client(), { clientID: client.clientID });
+            await tab.socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, client.clientID);
+            await until(() => client.wasReplaced, "the last tab knows that it was replaced");
+            assert.equal(tab.wasReplaced, false);
+            return tab;
+        };
+
+        // the last tab hangs up, and nobody else should notice
+        const newHost = await openAnotherTab(host);
+        host.socket.disconnect();
+        const newAnn = await openAnotherTab(ann);
+        ann.socket.disconnect();
+        await wait(100);
+
+        assert.equal(newHost.pauseReason, null);
+        assert.equal(newHost.players[newAnn.socket.id!].connected, true);
+        assert.equal(bob.wasReplaced, false);
+
+        // asking for a refresh isn't the same as opening another tab
+        await newHost.socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, host.clientID);
+        await wait(100);
+        assert.equal(newHost.wasReplaced, false);
+    });
+
+    test("the same browser can be the big screen in one tab, and a player in another", async () => {
+        const { host } = await createGame("ann");
+        const player = Object.assign(new Client(), { clientID: host.clientID });
+        await player.socket.emitWithAck(PlayerSocket.Connect, host.sessionName, host.clientID, "bob");
+        await until(() => player.me?.name === "bob", "bob is here");
+        await wait(100);
+        assert.equal(host.wasReplaced, false);
+        assert.equal(Object.keys(host.players).length, 2);
+    });
+
     test("an unexpected error doesn't end the game", async () => {
         const { host, players } = await createGame("ann", "bob");
         await startGame(host, players);

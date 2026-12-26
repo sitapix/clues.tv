@@ -1,6 +1,9 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv } from "vite";
 
+// guests bring whatever phone they have. this is what gives older ones a fallback for anything newer, like most kinds of colors
+const OLDEST_BROWSERS = ["chrome100", "firefox100", "safari15"];
+
 export default defineConfig(({ mode }) => {
     const env = loadEnv(mode, import.meta.dirname, "");
     const serverURL = `http://localhost:${env.SERVER_PORT || 3000}`;
@@ -9,8 +12,8 @@ export default defineConfig(({ mode }) => {
         plugins: [react()],
         build: {
             outDir: mode === "worker" ? "dist" : "build",
-            // guests bring whatever phone they have. this is what gives older ones a fallback for newer kinds of colors
-            cssTarget: ["chrome100", "firefox100", "safari15"]
+            target: OLDEST_BROWSERS,
+            cssTarget: OLDEST_BROWSERS
         },
         server: {
             host: true,

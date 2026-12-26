@@ -55,7 +55,9 @@
             display: grid;
             place-content: center;
             gap: 8px;
+            box-sizing: border-box;
             height: 100vh;
+            padding: 16px;
             color: white;
             font-family: Arial, sans-serif;
             text-align: center;
@@ -72,6 +74,27 @@
             <div role="status">Loading...</div>
         </div>
     </div>
+    <!-- these have to work in browsers that can't run anything else, so there's nothing modern in here. once the game is on screen, they don't do anything -->
+    <script>
+        var TOO_OLD_MESSAGE = "This browser is too old to play. Update it, or try another one";
+        var OFFLINE_MESSAGE = "Couldn't load the game. Check your connection and refresh the page";
+
+        function showLoadingError(message) {
+            var status = document.querySelector("#loading [role=status]");
+
+            if (status) {
+                status.textContent = message;
+            }
+        }
+
+        // only an error in the code has a message. a file that never got here doesn't
+        function handleLoadingError(e) {
+            showLoadingError(e.message ? TOO_OLD_MESSAGE : OFFLINE_MESSAGE);
+        }
+
+        window.addEventListener("error", handleLoadingError, true);
+    </script>
+    <script nomodule>showLoadingError(TOO_OLD_MESSAGE);</script>
     <script type="module" src="/src/index.tsx"></script>
 </body>
 

@@ -68,7 +68,10 @@ export default function PlayerScoreboard({ maxLivePlayers }: PlayerScoreboardPro
 
                             <Flex alignItems={"center"} gap={"var(--space-together)"} flexShrink={0} whiteSpace={"nowrap"}>
                                 {place === 1 && player.score > 0 && <PiCrownSimpleFill aria-label={"In the lead"} />}
-                                <Text className={`score-text ${player.score < 0 ? "in-debt" : ""}`} fontSize={getScoreFontSize(player.score, 1.2)}>
+                                <Text
+                                    className={`score-text ${player.score < 0 ? "in-debt" : ""}`}
+                                    fontSize={`max(${getScoreFontSize(player.score, 1.2)}, var(--text-small))`}
+                                >
                                     {formatDollarValueString(player.score)}
                                 </Text>
                             </Flex>

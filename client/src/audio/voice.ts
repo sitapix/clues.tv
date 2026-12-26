@@ -3,7 +3,6 @@ import { DEFAULT_VOICE_SPEED, HostSocket, VoiceType, VolumeType } from "clues-sh
 import { setHostSpeaking } from "./audio-context";
 import { getSpeechSynthesisVoice } from "./classic-voices";
 import { getEffectiveVolume, onVolumeChange } from "./volume";
-import { loadLocalVoice, synthesizeLocalVoice } from "../misc/local-voice";
 import { socket } from "../misc/socket";
 import { LocalStorageKey } from "../misc/ui-constants";
 
@@ -40,9 +39,14 @@ export function speak(voiceType: VoiceType, voiceLine: string, voiceSpeed: numbe
     }
 }
 
+// it knows how to say thousands of names, and not everyone needs it. older phones also can't read some of it, so it can't be part of everything else.
+// they get the built-in voice instead
+const importLocalVoice = () => import("../misc/local-voice");
+
 // download the local voice ahead of time so that it's ready for its first line
 export async function prepareVoice(voiceType: VoiceType) {
     if (voiceType === VoiceType.LocalFeminine) {
+        const { loadLocalVoice } = await importLocalVoice();
         await loadLocalVoice();
     }
 }
@@ -117,6 +121,7 @@ async function playLocalVoice(voiceLine: string, voiceSpeed: number) {
     const playFallbackVoice = () => playSpeechSynthesisVoice(VoiceType.ClassicFeminine, voiceLine, voiceSpeed);
 
     try {
+        const { synthesizeLocalVoice } = await importLocalVoice();
         const audioBlob = await synthesizeLocalVoice(voiceLine);
 
         // another voice line started while this one was being generated

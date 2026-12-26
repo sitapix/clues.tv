@@ -17,7 +17,8 @@
     justify-content: center;
     /* one-off: a name and a score. a longer score is smaller, but the tile isn't */
     height: 3.5em;
-    padding: 0 var(--space-between);
+    /* it gets an outline sometimes, and nothing should touch that */
+    padding: 0 var(--space-corner);
     background-color: var(--phone-surface);
     border-radius: var(--radius);
     box-shadow: inset 0 0 0 var(--outline-picked) transparent;

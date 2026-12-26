@@ -26,7 +26,7 @@ const ALL_STYLE_SHEETS = [
 const COMPONENT_PATHS = ["client/src/components/player", "client/src/components/common"];
 
 // some of these are on the TV as well, where there's a lot more room
-const TV_COMPONENTS = ["Background.tsx", "MenuPanel_Debug.tsx", "PauseScreen.tsx", "Timer.tsx"];
+const TV_COMPONENTS = ["Background.tsx", "MenuPanel_Debug.tsx", "CoverScreen.tsx", "Timer.tsx"];
 
 const SIZE_PROPERTY =
     /^(--[\w-]+|(row-|column-)?gap|padding[\w-]*|margin[\w-]*|(min-|max-)?(height|width)|inset[\w-]*|border[\w-]*|outline[\w-]*|box-shadow|font-size|line-height)$/;

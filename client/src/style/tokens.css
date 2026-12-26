@@ -153,6 +153,9 @@ to it is. older browsers go by the text instead, which is only a few pixels off 
     /* one group and the next, i.e. two settings */
     --space-apart: calc(1.25em * var(--space-fit, 1));
 
+    /* anything that's inside of something else follows its corner, no matter how little space there is around it */
+    --radius-inside: calc(var(--radius) - var(--space-inside));
+
     /* every button and every text box, so that any two of them line up. it's easy to hit without looking, and it never gets too small for a thumb */
     --control-height: max(3em, 44px);
 
@@ -183,8 +186,8 @@ to it is. older browsers go by the text instead, which is only a few pixels off 
     --panel-space: calc(var(--radius-panel) - var(--radius));
     /* everything on the TV looks like it's a few inches in front of the board. the buzzer has the same kind of edge */
     --shadow-panel: 0.3rem 0.3rem black;
-    /* anything that's inside of something else follows its corner */
-    --radius-inside: calc(var(--radius) - 0.25rem);
+    /* from the edge of the box to a button that's in it. corners don't shrink, so this can't either. otherwise the button would run into them */
+    --space-corner: 0.75rem;
 
     /* it can be tapped, but it doesn't have to be */
     --outline-tap: 2px;

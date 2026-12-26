@@ -14,7 +14,7 @@ How Clues! looks on a phone and in every menu, and the reason behind each size. 
 
 ## Space
 
-There are five spaces. Pick one by what the two things are to each other, and not by how it looks. Things that are closer together look like they belong together, so the space is what explains the screen.
+There are six spaces. Pick one by what the two things are to each other, and not by how it looks. Things that are closer together look like they belong together, so the space is what explains the screen.
 
 | Name | Size | Use it between | For example |
 |---|---|---|---|
@@ -23,8 +23,9 @@ There are five spaces. Pick one by what the two things are to each other, and no
 | `--space-between` | 12px | One thing and the next | The clue and the scores, or what the box says and its button |
 | `--space-edge` | 16px | The edge of something and what's in it | The sides of the clue, or of the screen |
 | `--space-apart` | 20px | One group and the next | Two settings |
+| `--space-corner` | 12px | The edge of something round and what follows its corner | The box and its button |
 
-A space is the same size no matter how large the text next to it is.
+A space is the same size no matter how large the text next to it is. When there isn't enough room, they all get smaller except for `--space-corner`, because corners don't shrink either (see [Corners](#corners)).
 
 ## Buttons
 
@@ -43,14 +44,19 @@ What a button looks like says how much it matters:
 
 **Place.** A button is always under the words that it's about. If there's a gold one and an outlined one, gold is on top.
 
+**Asking first.** Only when it can't be undone, like removing a friend from the game. The question is the title, and the gold button is the one that changes nothing. Anything you could just do again, like removing a bot, happens right away.
+
 ## The box
 
 The box at the bottom is the buzzer, or whatever there is to say instead. It's the same size and in the same place either way, about a third of the screen (`--box-height`).
 
 - **The words** are in the middle of whatever room there is: who it's about, then the one big thing, then a detail if it needs one
-- **The button** is always along the bottom, with 12px (`--space-between`) above it, below it and on both sides. It never moves, no matter what the words are
+- **The button** is always along the bottom, with 12px (`--space-corner`) below it and on both sides. It never moves, no matter what the words are, and it never gets any closer to the edge
 - **The skip button** is always in the bottom right corner. Its spot stays free even when there's nothing to skip, so the button next to it doesn't move either
-- **There's only ever one button** besides skip, except for when the game is over
+- **There's only ever one button** besides skip, except for when the game is over. Then there's a way to play again and a way out, next to each other. Leaving is always last, just like on the TV, and it's only an outline, because there's nothing left to lose
+- **Two buttons in a row** in here have as much space between them as there is around them (`--space-corner`), so it's hard to hit the wrong one
+- **Nothing covers it.** A message that shows up by itself, like "You're the host now", goes at the top of the screen, because the box might be the buzzer
+- **Your turn follows you.** The menu covers the box, so when it's your turn there's a gold button at the bottom of the menu too, saying what the box would have. It takes you back to the game
 - **Never a list.** Its size would depend on how many people are playing, and it would push the clue off the screen. Say how it went in a few words, like "7 of 12 got it", and put the rest behind the button
 
 ## Corners
@@ -59,10 +65,10 @@ The box at the bottom is the buzzer, or whatever there is to say instead. It's t
 |---|---|---|
 | `--radius` | 12px | Anything that's on the page by itself: buttons, text boxes, cards and tiles |
 | `--radius-box` | 40px | The box at the bottom |
-| `--radius-inside` | 8px | Anything that's inside of a card or a button, like a signature |
+| `--radius-inside` | 8px, or a little more when there's less space around it | Anything that's inside of a card or a button, like a signature |
 | `--radius-panel` | 48px at 1080p | Any box on the TV that isn't part of the board |
 
-Two corners only look right inside of each other if the inner one is rounder by exactly how far in it is. That's why the buttons in the box look like pills: 40px, minus the outline, minus the space around them, is 24px, and that's half of a button. A box on the TV works the same way. Whatever's in it is `--panel-space` away from the edge, so its corner goes around the corner of a button.
+Two corners only look right inside of each other if the inner one is rounder by exactly how far in it is. That's why the buttons in the box look like pills: 40px, minus the outline, minus the space around them, is 24px, and that's half of a button. It's also why that space can't shrink. If it did, the button would almost touch the box at its corners, and nowhere else. A box on the TV works the same way. Whatever's in it is `--panel-space` away from the edge, so its corner goes around the corner of a button.
 
 ## Outlines
 
@@ -139,9 +145,9 @@ Something only moves because of what just happened, and it shows where things co
 
 Nobody should have to scroll in the middle of a game, so [FitScreen](../client/src/components/common/FitScreen.tsx) makes room in this order:
 
-1. The spaces get smaller, down to half
+1. The spaces get smaller, down to half. The one around the button in the box doesn't
 2. Then the text does, down to 75%. That's 12px, and nobody should have to read anything smaller
-3. Then it scrolls. Whatever there is to do next stays at the bottom of the screen (`.stays-on-screen`), and everything else goes behind it
+3. Then it scrolls. Whatever there is to do next stays at the bottom of the screen (`.stays-on-screen`), and everything else fades out right before it gets there. Nothing should ever show up behind a round corner
 
 A phone that's held sideways has two columns instead of one that scrolls.
 

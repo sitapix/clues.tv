@@ -1,6 +1,6 @@
 import { Box, Flex, Text } from "@chakra-ui/react";
 import { PlayerSocket, PlayerState, ServerSocket, SessionState, type TriviaCategory, type TriviaClue } from "clues-shared";
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, useEffect, useRef, useState } from "react";
 
 import PlayerDecisions from "./PlayerDecisions";
 import PlayerStatus, { type PlayerStatusInfo } from "./PlayerStatus";
@@ -11,6 +11,9 @@ import { onServerEvent } from "../../session/server-events";
 import { useClueView, useSession } from "../../session/session-context";
 
 import "../../style/components/PlayerClueSelection.css";
+
+// any more than this, and the amounts would run into each other on a small phone. only a custom game has that many
+const MAX_CLUES_PER_ROW = 6;
 
 // the entire board fits on a phone, so any clue is only one tap away. without a big screen, it's also here while someone else is picking
 export default function PlayerClueSelection() {
@@ -112,7 +115,8 @@ export default function PlayerClueSelection() {
                         <Box
                             // biome-ignore lint/suspicious/noArrayIndexKey: a category is a place on the board
                             key={categoryIndex}
-                            className={`clue-selection-category ${isShowingPick && categoryIndex !== pickedCategoryIndex ? "not-picked" : ""}`}
+                            className={`clue-selection-category ${isShowingPick && categoryIndex !== pickedCategoryIndex ? "not-picked" : ""} ${category.clues.length > MAX_CLUES_PER_ROW ? "two-rows" : ""}`}
+                            style={{ "--clues-per-row": Math.ceil(category.clues.length / 2) } as CSSProperties}
                             role={"group"}
                             aria-label={category.name}
                         >

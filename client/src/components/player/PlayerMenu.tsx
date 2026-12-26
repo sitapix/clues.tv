@@ -1,4 +1,4 @@
-import { Button, Flex, Heading, Select, Tabs, TabList, TabPanel, TabPanels, Tab, useDisclosure } from "@chakra-ui/react";
+import { Box, Button, Flex, Heading, Select, Tabs, TabList, TabPanel, TabPanels, Tab, useDisclosure } from "@chakra-ui/react";
 import { getEnumName, getEnumValues, isEnumValue, PlayerState } from "clues-shared";
 import { useState } from "react";
 import { PiListBold } from "react-icons/pi";
@@ -17,9 +17,11 @@ import { useSession } from "../../session/session-context";
 
 interface PlayerMenuProps {
     onEditSignature: () => void;
+    // what everyone's waiting for us to do, if there's anything
+    turnLabel: string | undefined;
 }
 
-export default function PlayerMenu({ onEditSignature }: PlayerMenuProps) {
+export default function PlayerMenu({ onEditSignature, turnLabel }: PlayerMenuProps) {
     const context = useSession();
     const { isOpen, onOpen, onClose } = useDisclosure();
     const [tabIndex, setTabIndex] = useState(0);
@@ -108,6 +110,15 @@ export default function PlayerMenu({ onEditSignature }: PlayerMenuProps) {
                             </TabPanel>
                         )}
                     </TabPanels>
+
+                    {/* closing the menu by itself would interrupt them, but they can't see the game from here */}
+                    <Box role={"status"} className={"player-sheet-turn"}>
+                        {turnLabel && (
+                            <Button onClick={onClose} className={"primary-button"} width={"100%"}>
+                                {turnLabel}
+                            </Button>
+                        )}
+                    </Box>
                 </PlayerSheet>
             </Tabs>
 

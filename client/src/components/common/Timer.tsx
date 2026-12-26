@@ -1,7 +1,6 @@
 import { Box, Text } from "@chakra-ui/react";
 import { SessionTimeoutType } from "clues-shared";
 import { useEffect, useRef, useState } from "react";
-import { isMobile } from "react-device-detect";
 import { CSSTransition } from "react-transition-group";
 
 import { Layer } from "../../misc/ui-constants";
@@ -19,7 +18,7 @@ interface TimerProps {
     small?: boolean;
 }
 
-export default function Timer({ small = isMobile }: TimerProps) {
+export default function Timer({ small = false }: TimerProps) {
     const timerRef = useRef(null);
 
     const actionWindow = useActionWindow();

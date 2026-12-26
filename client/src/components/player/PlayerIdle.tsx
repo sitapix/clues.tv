@@ -1,4 +1,4 @@
-import { Box, Button, Flex, Heading, Stack, Text } from "@chakra-ui/react";
+import { Box, Button, Flex, Heading, Text } from "@chakra-ui/react";
 import {
     FinalRevealStage,
     HostSocket,
@@ -24,6 +24,7 @@ import { getAnsweringStatus, getJudgingStatus, getRuledStatus } from "./responde
 import SignatureButton from "./SignatureButton";
 import SkipButton from "./SkipButton";
 import { formatDollarValueString, formatOrdinal, formatPlayerName, getPlace } from "../../misc/client-utils";
+import { emitLeaveSession } from "../../misc/leave-session";
 import { socket } from "../../misc/socket";
 import { SESSION_ANNOUNCEMENT_DETAILS, SESSION_ANNOUNCEMENT_MESSAGES } from "../../misc/ui-constants";
 import { canKeepScreenAwake } from "../../misc/wake-lock";
@@ -305,6 +306,12 @@ export default function PlayerIdle({ player: initialPlayer, onEditSignature, pro
         }
     };
 
+    const playAgainButton = (
+        <Button onClick={() => socket.emit(isPhoneHost ? HostSocket.PlayAgain : PlayerSocket.PlayAgain)} className={"primary-button"}>
+            Play again
+        </Button>
+    );
+
     // the same places as the buzzer screen: the clue, everyone's scores, and then what's going on. so nothing moves from one moment to the next
     if (!isLobby) {
         return (
@@ -331,24 +338,29 @@ export default function PlayerIdle({ player: initialPlayer, onEditSignature, pro
                         {isSolo && !isGameOver && <SkipButton />}
                         <PlayerDecisions />
 
-                        {isGameOver && !canPlayAgain && (
-                            <Text className={"muted-text"}>
-                                {hasBigScreen && gameStarter ? formatPlayerName(gameStarter.name) : "The host"} can start another game
-                            </Text>
-                        )}
-
-                        {isGameOver && canPlayAgain && (
-                            <Stack direction={"column"} gap={"var(--space-together)"}>
-                                <Button onClick={() => socket.emit(isPhoneHost ? HostSocket.PlayAgain : PlayerSocket.PlayAgain)} className={"primary-button"}>
-                                    Play again
-                                </Button>
-                                {/* everyone else goes back to the lobby first, which already has all of this */}
-                                {isSolo && (
-                                    <Button onClick={() => setSettingUpSolo(true)} className={"secondary-button"}>
-                                        Change the bots or the game
-                                    </Button>
+                        {isGameOver && (
+                            <Box className={"game-over-actions"}>
+                                {isSolo && playAgainButton}
+                                {!canPlayAgain && (
+                                    <Text className={"muted-text"}>
+                                        {hasBigScreen && gameStarter ? formatPlayerName(gameStarter.name) : "The host"} can start another game
+                                    </Text>
                                 )}
-                            </Stack>
+
+                                {/* leaving is always last, just like on the big screen. there's nothing left to lose, so it doesn't have to ask */}
+                                <Box className={"button-row"}>
+                                    {/* everyone else goes back to the lobby first, which already has all of this */}
+                                    {isSolo && (
+                                        <Button onClick={() => setSettingUpSolo(true)} className={"secondary-button"}>
+                                            Change game
+                                        </Button>
+                                    )}
+                                    {!isSolo && canPlayAgain && playAgainButton}
+                                    <Button onClick={() => emitLeaveSession(!isSolo)} className={"secondary-button"}>
+                                        Leave game
+                                    </Button>
+                                </Box>
+                            </Box>
                         )}
                     </PlayerStatus>
                 </Box>

@@ -25,6 +25,7 @@ import { useStillPage } from "../../misc/still-page";
 import { useTapCooldown } from "../../misc/tap-cooldown";
 import { Layer } from "../../misc/ui-constants";
 import { useVisibleHeight } from "../../misc/visible-height";
+import { clearResponseDraft } from "../../session/response-draft";
 import { onServerEvent } from "../../session/server-events";
 import { useClueView, useSession } from "../../session/session-context";
 
@@ -44,6 +45,13 @@ const PlayerComponentState = {
 } as const;
 
 type PlayerComponentState = (typeof PlayerComponentState)[keyof typeof PlayerComponentState];
+
+// everyone's waiting for these. the buzzer isn't one of them, because it's up to them whether they want to
+const TURN_LABELS: { [state in PlayerState]?: string } = {
+    [PlayerState.PromptClueSelection]: "Your pick!",
+    [PlayerState.PromptClueResponse]: "Your turn to answer",
+    [PlayerState.PromptWager]: "Your turn to wager"
+};
 
 // the answer screen isn't one of these. it has to fit above the keyboard
 const FORM_STATES: PlayerComponentState[] = [PlayerComponentState.Lobby, PlayerComponentState.SoloSetup];
@@ -84,6 +92,14 @@ export default function PlayerLayout() {
             }
         }
     }, [activePrompt]);
+
+    const isAnyoneResponding = context.sessionState === SessionState.ClueResponse || context.sessionState === SessionState.WagerResponse;
+
+    useEffect(() => {
+        if (!isAnyoneResponding) {
+            clearResponseDraft();
+        }
+    }, [isAnyoneResponding]);
 
     // the big screen already said something, but they might not be in the same room as it
     useEffect(() => onServerEvent(ServerSocket.NudgeClueSelector, () => navigator.vibrate?.([200, 100, 200])), []);
@@ -159,7 +175,10 @@ export default function PlayerLayout() {
     };
 
     const { component, state: componentState } = getPlayerComponent();
-    const { isCoolingDown, tapHandlers } = useTapCooldown(componentState === PlayerComponentState.Buzzer, activePrompt === PlayerState.PromptClueSelection);
+    const { isCoolingDown, tapHandlers } = useTapCooldown(
+        componentState === PlayerComponentState.Buzzer,
+        activePrompt === PlayerState.PromptClueSelection || context.sessionState === SessionState.GameOver
+    );
 
     useStillPage();
     const visibleHeight = useVisibleHeight(componentState === PlayerComponentState.Response);
@@ -173,7 +192,7 @@ export default function PlayerLayout() {
         <>
             <Timer small />
             {(context.isPhoneHost || context.isSettingUpSolo) && <SoloAudio />}
-            <ServerMessageAlert />
+            <ServerMessageAlert isAtTop />
             <PlayerAnnouncer />
             <PlayerSignature isOpen={isEditingSignature} onClose={() => setIsEditingSignature(false)} />
 
@@ -185,7 +204,7 @@ export default function PlayerLayout() {
                         <PiPauseFill />
                     </Button>
                 )}
-                <PlayerMenu onEditSignature={editSignature} />
+                <PlayerMenu onEditSignature={editSignature} turnLabel={activePrompt === undefined ? undefined : TURN_LABELS[activePrompt]} />
             </Flex>
 
             {isInGame && player && <PlayerHeader player={player} />}

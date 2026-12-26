@@ -2,6 +2,7 @@ import { SessionState } from "clues-shared";
 import { useEffect, useLayoutEffect } from "react";
 
 import ConnectionStatus from "./ConnectionStatus";
+import OpenElsewhereScreen from "./OpenElsewhereScreen";
 import PauseScreen from "./PauseScreen";
 import HostLayout from "../host/HostLayout";
 import PlayerLayout from "../player/PlayerLayout";
@@ -35,10 +36,16 @@ export default function Layout() {
     return (
         <SessionContext.Provider value={session}>
             {/* until they pick something, it doesn't matter whether we're connected */}
-            {!isOffline && !session.isAtHome && <ConnectionStatus />}
+            {!isOffline && !session.isAtHome && !session.isOpenElsewhere && <ConnectionStatus />}
             <main>
-                {isPlayer ? <PlayerLayout /> : <HostLayout />}
-                <PauseScreen />
+                {session.isOpenElsewhere ? (
+                    <OpenElsewhereScreen />
+                ) : (
+                    <>
+                        {isPlayer ? <PlayerLayout /> : <HostLayout />}
+                        <PauseScreen />
+                    </>
+                )}
             </main>
         </SessionContext.Provider>
     );

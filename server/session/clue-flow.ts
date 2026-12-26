@@ -101,6 +101,11 @@ export class ClueFlow {
         while (!isAnswered) {
             const responderID = await this.waitForBuzz();
 
+            const winner = this.getOverturnedWinner();
+            if (winner) {
+                return this.revealOverturnedAnswer(winner);
+            }
+
             if (!responderID) {
                 this.stage.playAudio(AudioType.BuzzWindowTimeout);
 
@@ -125,7 +130,11 @@ export class ClueFlow {
         stage.playAudio(AudioType.FoundWagerBonus);
         await this.announceBonus(SessionAnnouncement.ClueBonusWager, WAGER_BONUS_VOICE_DELAY_MS);
 
-        await this.waitForResponses(PlayerResponseType.Wager, session.spotlightResponderID);
+        // if they're already gone, everyone else still wants to hear the clue
+        if (session.isStillPlaying(session.spotlightResponderID)) {
+            await this.waitForResponses(PlayerResponseType.Wager, session.spotlightResponderID);
+        }
+
         await this.readClue();
         await this.hearResponse(session.spotlightResponderID);
     }
@@ -166,36 +175,69 @@ export class ClueFlow {
     private async hearResponse(responderID: SocketID): Promise<boolean> {
         const { session, stage } = this;
 
+        // they left before they could say anything
+        if (!session.isStillPlaying(responderID)) {
+            return this.skipResponse();
+        }
+
         await this.waitForResponses(PlayerResponseType.Clue, responderID);
 
         const responder = this.getResponders()[0];
         if (!responder) {
-            // they're gone, but everyone else still wants to know the answer
-            stage.playAudio(AudioType.BuzzWindowTimeout);
-            await this.revealUnclaimedAnswer();
+            return this.skipResponse();
+        }
+
+        // whoever tried before them was right after all, so it doesn't matter what this one says
+        let winner = this.getOverturnedWinner();
+
+        if (!winner) {
+            const [decision] = await Promise.all([this.judgeOutLoud(responder), stage.sleep(VOICE_DELAY_MS)]);
+            winner = this.getOverturnedWinner();
+
+            if (!winner) {
+                await this.revealDecision(responder, decision);
+
+                if (session.displayingCorrectAnswer) {
+                    return true;
+                }
+
+                // it could also happen while everyone's looking at this decision
+                winner = this.getOverturnedWinner();
+            }
+        }
+
+        if (winner === responder) {
+            // everyone just saw it happen, so all that's missing is the answer
+            this.revealCorrectAnswer();
+            await stage.wait(SessionTimeoutType.ReadingClueDecision);
             return true;
         }
 
-        const [decision] = await Promise.all([this.judgeOutLoud(responder), stage.sleep(VOICE_DELAY_MS)]);
-        await this.revealDecision(responder, decision);
-
-        if (session.displayingCorrectAnswer) {
+        if (winner) {
+            await this.revealOverturnedAnswer(winner);
             return true;
         }
 
-        // this might not be the same decision anymore. it could've been reversed while everyone was looking at it
-        switch (responder.clueDecisionInfo?.decision) {
-            case TriviaClueDecision.Correct:
-                // nobody else gets to respond after all
-                this.revealCorrectAnswer();
-                await stage.wait(SessionTimeoutType.ReadingClueDecision);
-                return true;
-            case TriviaClueDecision.NeedsMoreDetail:
-                // the same player gets to try again
-                return this.hearResponse(session.spotlightResponderID);
-            default:
-                return false;
+        // the same player gets to try again
+        if (responder.clueDecisionInfo?.decision === TriviaClueDecision.NeedsMoreDetail) {
+            return this.hearResponse(session.spotlightResponderID);
         }
+
+        return false;
+    }
+
+    // whoever was supposed to respond is gone. returns false if someone else can still respond
+    private async skipResponse(): Promise<boolean> {
+        const { session, stage } = this;
+
+        if (!session.getCurrentClue()?.isPersonalClue() && session.getNumEligibleResponders()) {
+            return false;
+        }
+
+        // everyone else still wants to know the answer
+        stage.playAudio(AudioType.BuzzWindowTimeout);
+        await this.revealUnclaimedAnswer();
+        return true;
     }
 
     // ==================
@@ -296,10 +338,7 @@ export class ClueFlow {
 
         session.promptResponse(type, ...responderIDs);
 
-        const responseWindow = stage.wait(
-            SessionTimeoutType.ResponseWindow,
-            session.getPromptedPlayerIDs().length ? undefined : EMPTY_RESPONSE_WINDOW_DURATION_MS
-        );
+        const responseWindow = stage.wait(SessionTimeoutType.ResponseWindow, session.isAnyoneResponding ? undefined : EMPTY_RESPONSE_WINDOW_DURATION_MS);
         broadcast.numSubmittedResponders();
         broadcast.state();
         await responseWindow;
@@ -410,6 +449,34 @@ export class ClueFlow {
         this.stage.playVoiceLine(voiceLineType);
 
         await this.stage.wait(SessionTimeoutType.ReadingClueDecision);
+    }
+
+    // someone was ruled wrong, and then it was overturned while everyone else still had a chance to respond. it's already theirs
+    private getOverturnedWinner() {
+        const { players } = this.session;
+        const clue = this.session.getCurrentClue();
+
+        // every other kind of clue is over by the time anyone can argue about it
+        if (!clue || clue.bonus !== TriviaClueBonus.None) {
+            return undefined;
+        }
+
+        return Object.values(players).find(
+            ({ clueDecisionInfo }) => clueDecisionInfo?.clue.id === clue.id && clueDecisionInfo.decision === TriviaClueDecision.Correct
+        );
+    }
+
+    private async revealOverturnedAnswer(winner: Player) {
+        const { session, broadcast, stage } = this;
+
+        session.finishBuzzWindow();
+        session.spotlightResponderID = session.getPlayerID(winner);
+        broadcast.state();
+
+        this.revealCorrectAnswer();
+        stage.playVoiceLine(VoiceLineType.RulingReversed, 0, { name: winner.name });
+
+        await stage.wait(SessionTimeoutType.ReadingClueDecision);
     }
 
     // nobody can respond to an all play anymore, so we can safely announce the correct answer before finding out any of the decisions
@@ -592,6 +659,20 @@ export class ClueFlow {
         this.attemptAccelerateWindow();
     }
 
+    // a ruling was just overturned. if that makes someone right about this clue, stop waiting for anyone else
+    handleRulingReversed() {
+        if (this.session.isClueLive && this.getOverturnedWinner()) {
+            this.stage.finishTimer(SessionTimeoutType.BuzzWindow);
+            this.stage.finishTimer(SessionTimeoutType.ResponseWindow);
+        }
+    }
+
+    // everything that couldn't happen while we were paused
+    handleResumed() {
+        this.attemptAccelerateWindow();
+        this.attemptFinishResponseWindow();
+    }
+
     // everyone else shouldn't have to wait for a player who isn't here anymore
     handlePlayerDisconnected() {
         // if this player was the last one holding a pending action window closed, it can open for everyone else now
@@ -608,7 +689,7 @@ export class ClueFlow {
         const { actionWindow, players, isPaused } = this.session;
 
         // if there's nobody to wait for, this window already has a shorter duration of its own (see waitForResponses)
-        const isEmptyResponseWindow = actionWindow.type === SessionTimeoutType.ResponseWindow && !this.session.getPromptedPlayerIDs().length;
+        const isEmptyResponseWindow = actionWindow.type === SessionTimeoutType.ResponseWindow && !this.session.isAnyoneResponding;
 
         if (isPaused || isEmptyResponseWindow || actionWindow.type === undefined || !this.stage.isTimerRunning(actionWindow.type)) {
             return;
@@ -628,7 +709,8 @@ export class ClueFlow {
     private attemptFinishResponseWindow() {
         const { session, stage } = this;
 
-        if (!stage.isTimerRunning(SessionTimeoutType.ResponseWindow)) {
+        // whoever's missing might be back by the time we continue
+        if (session.isPaused || !stage.isTimerRunning(SessionTimeoutType.ResponseWindow)) {
             return;
         }
 
@@ -636,7 +718,7 @@ export class ClueFlow {
             this.broadcast.numSubmittedResponders();
         }
 
-        // if every responder disconnected, leave the window open. a phone that dropped its connection for a second should get a chance to come back
+        // if every responder disconnected, leave the window open. it won't be holding anyone up
         const numSubmittedResponders = session.getNumSubmittedResponders();
 
         if (numSubmittedResponders && numSubmittedResponders >= session.getNumActiveResponders()) {

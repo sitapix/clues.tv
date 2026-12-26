@@ -1,4 +1,4 @@
-#pause-screen {
+#cover-screen {
     position: fixed;
     inset: 0;
     flex-direction: column;
@@ -6,18 +6,18 @@
     animation: fade-in var(--time-show) var(--ease-out) both;
 }
 
-#pause-screen.screen {
+#cover-screen.screen {
     justify-content: center;
     gap: var(--space-between);
 }
 
 /* the menu, and whatever we know about ourselves, are still on top of it */
-#pause-screen.player-screen {
+#cover-screen.player-screen {
     background-color: var(--page-background);
     z-index: 8;
 }
 
-#pause-screen .resume-button {
+#cover-screen .cover-screen-button {
     margin-block-start: var(--space-between);
     background-color: var(--clues-yellow);
     color: var(--ink);

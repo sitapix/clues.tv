@@ -125,6 +125,7 @@ function getProblems({ isPlayer, isJoined, isSolo, hasBigScreen, isInCharge }: H
                     isPlayer
                         ? 'With a TV or a computer: open this site on it and choose "Host a game". Then everyone enters its code on their phone.'
                         : 'On a TV or a computer: choose "Host a game". The board goes on that screen, and everyone joins on their phone.',
+                    'A tablet can be the big screen too. Open this site on it and choose "Use this as the big screen".',
                     'If you only have phones, choose "Start a game with friends" on one of them, and share the code.',
                     "You can also play solo, with or without bots."
                 ]
@@ -203,6 +204,7 @@ function getProblems({ isPlayer, isJoined, isSolo, hasBigScreen, isInCharge }: H
             title: isSolo ? "I lost my connection" : "Someone got disconnected",
             details: [
                 "Open this site again on the same device, in the same browser. You'll be back in the game with the same score.",
+                "If it says the game is open in another tab, tap the button to use the one you're looking at.",
                 ...(isSolo
                     ? []
                     : [
@@ -226,7 +228,7 @@ function getProblems({ isPlayer, isJoined, isSolo, hasBigScreen, isInCharge }: H
                 details: [
                     hasBigScreen
                         ? "Go to Players in this menu. They won't be able to rejoin this game, but their score stays up."
-                        : "Tap the X next to their name in the lobby. You can't remove anyone once the game has started."
+                        : "Tap the X next to their name in the lobby. They won't be able to rejoin this game. You can't remove anyone once it has started."
                 ]
             },
         (isInCharge || isSolo) && {

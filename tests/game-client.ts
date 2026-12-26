@@ -76,6 +76,7 @@ export class Client {
     pauseReason: PauseReason | null | undefined;
     appeal: ClueAppeal | null | undefined;
     wasRemoved = false;
+    wasReplaced = false;
 
     constructor() {
         this.connect();
@@ -93,6 +94,7 @@ export class Client {
         this.socket.on(ServerSocket.CancelGame, () => (this.canceled = true));
         this.socket.on(ServerSocket.UpdatePaused, reason => (this.pauseReason = reason));
         this.socket.on(ServerSocket.RemovedFromGame, () => (this.wasRemoved = true));
+        this.socket.on(ServerSocket.OpenedElsewhere, () => (this.wasReplaced = true));
         this.socket.on(HostServerSocket.UpdateAppeal, appeal => (this.appeal = appeal));
         this.socket.on(HostServerSocket.UpdateNumSubmittedResponders, (_, total) => (this.numResponders = total));
         this.socket.on(HostServerSocket.UpdateGamePreview, names => (this.preview = names));

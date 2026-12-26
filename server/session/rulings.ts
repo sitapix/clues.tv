@@ -113,15 +113,26 @@ export function canVoteToReverseRuling(players: SessionPlayers, voterID: SocketI
 
 // the voter wants to reverse the responder's latest ruling (they may be the same player). returns true if that was the deciding vote
 export function voteToReverseRuling(players: SessionPlayers, voterID: SocketID, responderID: SocketID) {
-    const responder = players[responderID];
-    const info = responder?.clueDecisionInfo;
+    const info = players[responderID]?.clueDecisionInfo;
 
-    if (!responder || !info || !canVoteToReverseRuling(players, voterID, responderID)) {
+    if (!info || !canVoteToReverseRuling(players, voterID, responderID)) {
         return false;
     }
 
     if (!info.reversalVoterIDs.includes(voterID)) {
         info.reversalVoterIDs.push(voterID);
+    }
+
+    return recountReversalVotes(players, responderID);
+}
+
+// it takes fewer votes once someone leaves. returns true if there are enough of them to reverse this ruling
+export function recountReversalVotes(players: SessionPlayers, responderID: SocketID) {
+    const responder = players[responderID];
+    const info = responder?.clueDecisionInfo;
+
+    if (!responder || !info || !canReverseDecision(info)) {
+        return false;
     }
 
     const { numVotes, numVotesNeeded } = countReversalVotes(players, info);
