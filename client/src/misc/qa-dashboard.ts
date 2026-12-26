@@ -1,5 +1,6 @@
 import { CheatSocket, isEnumValue } from "clues-shared";
 
+import { replaceStorage } from "./fake-storage";
 import { LocalStorageKey } from "./ui-constants";
 import { applyUIScale } from "./ui-scale";
 
@@ -34,52 +35,7 @@ export function updateQASessionName(sessionName: string) {
 // setup a fake local storage interface instead so each of them can have their own local storage
 if (isQAMode) {
     const fakeLocalStorageRecord: Record<string, string> = {};
-
-    const fakeLocalStorageMethods = {
-        getItem: (key: string) => (key in fakeLocalStorageRecord ? fakeLocalStorageRecord[key] : null),
-        setItem: (key: string, value: string) => {
-            fakeLocalStorageRecord[key] = String(value);
-        },
-        removeItem: (key: string) => {
-            delete fakeLocalStorageRecord[key];
-        },
-        clear: () => {
-            Object.keys(fakeLocalStorageRecord).forEach(key => delete fakeLocalStorageRecord[key]);
-        },
-        key: (index: number) => Object.keys(fakeLocalStorageRecord)[index] ?? null,
-        get length() {
-            return Object.keys(fakeLocalStorageRecord).length;
-        }
-    };
-
-    const fakeLocalStorage = new Proxy(fakeLocalStorageMethods, {
-        get(target, prop) {
-            if (typeof prop !== "string" || prop in target) {
-                return Reflect.get(target, prop);
-            }
-
-            return fakeLocalStorageRecord[prop];
-        },
-        set(_target, prop, value) {
-            if (typeof prop === "string") {
-                fakeLocalStorageRecord[prop] = String(value);
-            }
-
-            return true;
-        },
-        deleteProperty(_target, prop) {
-            if (typeof prop === "string") {
-                delete fakeLocalStorageRecord[prop];
-            }
-
-            return true;
-        },
-        has(target, prop) {
-            return prop in target || (typeof prop === "string" && prop in fakeLocalStorageRecord);
-        }
-    });
-
-    Object.defineProperty(window, "localStorage", { value: fakeLocalStorage, configurable: true });
+    replaceStorage("localStorage", fakeLocalStorageRecord);
 
     const qaClientID = qaParams.get("clientid");
     if (qaClientID) {

@@ -61,14 +61,17 @@ export default function PlayerScoreboard({ maxLivePlayers }: PlayerScoreboardPro
 
                             <Text className={"player-scoreboard-name"}>
                                 {playerID === context.ownPlayerID ? `${formatPlayerName(player.name)} (you)` : formatPlayerName(player.name)}
-                                {!player.connected && (player.removed ? " (removed)" : " (away)")}
+                                {!player.connected && (player.removed ? " (kicked)" : " (away)")}
                             </Text>
 
                             {activity && <span className={"player-scoreboard-activity"}>{activity}</span>}
 
                             <Flex alignItems={"center"} gap={"var(--space-together)"} flexShrink={0} whiteSpace={"nowrap"}>
                                 {place === 1 && player.score > 0 && <PiCrownSimpleFill aria-label={"In the lead"} />}
-                                <Text className={`score-text ${player.score < 0 ? "in-debt" : ""}`} fontSize={getScoreFontSize(player.score, 1.2)}>
+                                <Text
+                                    className={`score-text ${player.score < 0 ? "in-debt" : ""}`}
+                                    fontSize={`max(${getScoreFontSize(player.score, 1.2)}, var(--text-small))`}
+                                >
                                     {formatDollarValueString(player.score)}
                                 </Text>
                             </Flex>

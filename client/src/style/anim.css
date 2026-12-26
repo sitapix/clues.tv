@@ -204,7 +204,7 @@
     }
 }
 
-/* the same colors with --phone-tint mixed in (see PHONE_BACKGROUND_THEME_COLORS), without the ones that nobody could tell apart */
+/* the same colors, but darker (see PHONE_BACKGROUND_THEME_COLORS), and without the ones that nobody could tell apart */
 @keyframes kaleidoscope-cycle-phone {
     0% {
         background-color: #4c1f47;
@@ -258,6 +258,13 @@
 .kaleidoscope-canvas.phone-canvas,
 .kaleidoscope-canvas.phone-canvas body {
     animation-name: kaleidoscope-cycle-phone;
+}
+
+/* a long list fades into the page before it gets to anything that stays on screen, and it can't fade into something that keeps changing. so the
+rainbow takes a break until there's nothing to hide (see FitScreen) */
+.phone-canvas:has(.player-screen > .fit-screen[data-scrolls]),
+.phone-canvas:has(.player-screen > .fit-screen[data-scrolls]) :is(body, .kaleidoscope-background) {
+    animation: none;
 }
 
 .kaleidoscope-background {

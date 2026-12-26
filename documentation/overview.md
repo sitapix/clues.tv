@@ -13,7 +13,7 @@ Environment variables are set by a .env file at the roots of the server and clie
 ## _[Sessions](../server/session/session.ts)_
 - A "session" is an object that stores all of the relevant data for a particular game session. This includes client info for hosts and players, its current trivia game, and most importantly: its state
 - Session state is ultimately how the client knows what to display. The behavior of most server code can be boiled down to: respond to a client event by updating session state, then send the results of that state changes back to the client
-- All of the sessions that are active on the server are stored in [sessions](../server/session/sessions.ts), which also deletes the ones that everyone left
+- All of the sessions that are active on the server are stored in [sessions](../server/session/sessions.ts), which also deletes the ones that everyone left. A game that isn't over yet is kept for much longer than a lobby, because people take breaks (see `getExpirationPeriodMs`)
 
 ## _[Game Flow](../server/session/game-flow.ts)_
 - GameFlow decides what happens next in a game: which round it is, who picks the next clue, and when it's over. Each session has one
@@ -60,6 +60,8 @@ Environment variables are set by a .env file at the roots of the server and clie
 - Clients store a unique "client ID" so they can be remembered if they attempt to reconnect after disconnecting. This will always stay the same for a particular client, even as their socket ID changes
 - Client events are handled seperately depending on if they were emitted by a [host](../server/session/handle-host-event.ts) or [player](../server/session/handle-player-event.ts). As a style rule: event handlers only check that a message makes sense. What to do about it is up to GameFlow (or ClueFlow, for anything that players do during a clue)
 - Joining, disconnecting and reconnecting works the same way for hosts and players, so it's shared in [client-connections](../server/session/client-connections.ts)
+- Every tab of a browser has the same client ID, so a new tab takes the old one's place. The old one gets told (see `takeOver`), and it hangs up, because anything that's sent to the whole room would still reach it. The same browser can be the host in one tab and a player in another, and then neither of them is replaced
+- What a player is typing is also kept in their tab (see [response-draft](../client/src/session/response-draft.ts)). If they lose their connection, it's sent again once they're back
 
 ## _Scheduled Action Windows_
 - Time-sensitive player actions (buzzing, responding) are governed by "action windows" scheduled in real-world clock time, rather than timers that start whenever each client happens to hear about them

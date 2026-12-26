@@ -20,7 +20,7 @@ import type { Audience } from "./audience.js";
 import { Bots } from "./bots.js";
 import { Broadcast } from "./broadcast.js";
 import { ClueFlow, type JudgeResponse, type PendingRuling } from "./clue-flow.js";
-import type { Session } from "./session.js";
+import { COMING_BACK_DURATION_MS, type Session } from "./session.js";
 import { Stage } from "./stage.js";
 import { didClueSelectorClearCategory } from "./voice-lines.js";
 import { getClueDecision } from "../api-requests/clue-decision.js";
@@ -44,6 +44,9 @@ const RESTART_GRACE_PERIOD_MS = 5000;
 
 // phones come and go all the time. give the host's a chance to come back before someone else's takes over
 const HAND_OVER_DELAY_MS = 5000;
+
+// a timer can go off a hair early, and then it'd look like they still have a moment left
+const COMING_BACK_MARGIN_MS = 50;
 
 const DEFAULT_ERROR_MESSAGE = "Something went wrong. Please try again";
 const GAME_IN_PROGRESS_ERROR_MESSAGE = "Something went wrong with that clue. Let's move on";
@@ -181,7 +184,10 @@ export class GameFlow {
     private attemptFinishRestart() {
         const { restartPoint, session } = this;
 
-        if (!restartPoint || !session.isCreatorConnected) {
+        // any phone can take over from the host, but there's no replacement for a big screen
+        const isReady = session.isPhonesOnly ? session.getConnectedPeopleIDs().length : session.isCreatorConnected;
+
+        if (!restartPoint || !isReady) {
             return;
         }
 
@@ -193,6 +199,11 @@ export class GameFlow {
                 this.attemptFinishRestart();
             }, RESTART_GRACE_PERIOD_MS);
 
+            return;
+        }
+
+        // someone else is about to
+        if (!session.isCreatorConnected) {
             return;
         }
 
@@ -305,8 +316,9 @@ export class GameFlow {
         } else {
             this.stage.resume(reason);
 
-            // everyone may have confirmed the current window while we were paused
-            this.clue.attemptAccelerateWindow();
+            this.session.expectEveryoneBack();
+            this.waitForMissingPlayers();
+            this.clue.handleResumed();
         }
 
         this.bots.update();
@@ -342,9 +354,10 @@ export class GameFlow {
         broadcast.message(session.creatorSocketID, "You're the host now, so the sound comes from your phone");
         broadcast.state();
         this.updateHostDisconnectedPause();
+        this.attemptFinishRestart();
     }
 
-    private startHandOver() {
+    startHandOver() {
         clearTimeout(this.handOverTimeout);
         this.handOverTimeout = setTimeout(() => this.run(() => this.handOver()), HAND_OVER_DELAY_MS);
         this.handOverTimeout.unref();
@@ -443,7 +456,33 @@ export class GameFlow {
 
         const wasClueSelector = playerID === this.session.clueSelectorID;
         this.session.disconnectPlayer(playerID);
-        this.handlePlayerDisconnected(wasClueSelector);
+        this.handleClueSelectorGone(wasClueSelector);
+        this.clue.handlePlayerDisconnected();
+        this.waitForMissingPlayers();
+    }
+
+    // most phones are back within a second or two. once we're sure that one isn't, the game goes on without it
+    private waitForMissingPlayers() {
+        const { session, stage } = this;
+
+        if (!session.isGameInProgress || !session.isSomeoneComingBack) {
+            return;
+        }
+
+        stage.run(async () => {
+            await stage.sleep(COMING_BACK_DURATION_MS + COMING_BACK_MARGIN_MS);
+            this.handlePlayerGone();
+        });
+    }
+
+    private handlePlayerGone() {
+        this.clue.handlePlayerDisconnected();
+
+        // someone else might be about to come back, and they might not agree
+        const responderID = this.session.isSomeoneComingBack ? undefined : this.session.recountReversalVotes();
+        if (responderID) {
+            this.handleRulingReversed(responderID);
+        }
     }
 
     // the host doesn't want this player here anymore
@@ -455,16 +494,15 @@ export class GameFlow {
             delete this.session.hosts[playerID];
         }
 
-        this.handlePlayerDisconnected(wasClueSelector);
+        this.handleClueSelectorGone(wasClueSelector);
+        this.handlePlayerGone();
     }
 
-    private handlePlayerDisconnected(wasClueSelector: boolean) {
-        // someone else is picking now, so give them just as much time
+    // someone else is picking now, so give them just as much time
+    private handleClueSelectorGone(wasClueSelector: boolean) {
         if (wasClueSelector && this.session.isWaitingForClueSelection) {
             this.startClueSelectionNudges();
         }
-
-        this.clue.handlePlayerDisconnected();
     }
 
     // this player left on purpose. unlike one who disconnected, we don't expect them to come back
@@ -481,7 +519,7 @@ export class GameFlow {
             this.handOver();
         }
 
-        this.broadcast.state();
+        this.handlePlayerGone();
     }
 
     // the host's browser is the only one who knows how long a voice line really takes
@@ -696,15 +734,20 @@ export class GameFlow {
 
     // players can still vote on the last clue while they're picking the next one
     voteToReverseDecision(voterID: SocketID, responderID: SocketID) {
-        const { session, broadcast, stage } = this;
-
-        if (!session.voteToReverseDecision(voterID, responderID)) {
-            broadcast.state();
+        if (!this.session.voteToReverseDecision(voterID, responderID)) {
+            this.broadcast.state();
             return;
         }
 
+        this.handleRulingReversed(responderID);
+    }
+
+    private handleRulingReversed(responderID: SocketID) {
+        const { session, stage } = this;
+
         this.onProgress?.();
         stage.animatePositionChanges();
+        this.clue.handleRulingReversed();
 
         // don't interrupt a clue for this. everyone can already see what happened
         const responder = session.players[responderID];
@@ -720,6 +763,7 @@ export class GameFlow {
             this.onProgress?.();
             this.broadcast.appeal();
             this.stage.animatePositionChanges();
+            this.clue.handleRulingReversed();
         }
     }
 

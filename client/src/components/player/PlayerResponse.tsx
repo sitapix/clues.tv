@@ -1,16 +1,23 @@
 import { Button, Flex, Input, Stack, Text } from "@chakra-ui/react";
 import { MAX_CLUE_RESPONSE_LENGTH, type Player, PlayerResponseType, PlayerSocket, SessionState, SessionTimeoutType, TriviaClueBonus } from "clues-shared";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useEffectEvent, useRef, useState } from "react";
 
 import PlayerClue from "./PlayerClue";
 import { announce } from "./PlayerAnnouncer";
 import { joinSentences } from "./PlayerStatus";
 import { formatDollarValueString } from "../../misc/client-utils";
 import { NO_AUTOFILL } from "../../misc/no-autofill";
-import { socket } from "../../misc/socket";
+import { checkConnection, socket } from "../../misc/socket";
 import { focusField } from "../../misc/still-page";
 import { isActionWindowOpen, useIsActionWindowOpen } from "../../session/action-window";
+import { getDraftKey, getResponseDraft, setResponseDraft } from "../../session/response-draft";
 import { useClueView, useSession } from "../../session/session-context";
+
+// it's usually gone before this. any longer, and they'll wonder whether it worked
+const SHOW_SENDING_DELAY_MS = 400;
+
+// a connection can be dead without anyone telling us
+const RESEND_INTERVAL_MS = 2000;
 
 interface PlayerResponseProps {
     player: Player;
@@ -20,13 +27,24 @@ interface PlayerResponseProps {
 export default function PlayerResponse({ player, responseType }: PlayerResponseProps) {
     const context = useSession();
     const { triviaClue } = useClueView();
+    const draftKey = getDraftKey(triviaClue, responseType);
     const [response, setResponse] = useState("");
+    // this screen goes away once the server knows about it
+    const [isLockedIn, setIsLockedIn] = useState(() => !!getResponseDraft(draftKey)?.isLockedIn);
+    const [isSending, setIsSending] = useState(false);
     const windowOpen = useIsActionWindowOpen(SessionTimeoutType.ResponseWindow);
+    const isPaused = !!context.pauseReason;
     const inputRef = useRef<HTMLInputElement>(null);
 
-    // if we re-connect, this will restore whatever our response was
+    // if we re-connect, this will restore whatever our response was. ours is newer, but there won't be one after a refresh
     // biome-ignore lint/correctness/useExhaustiveDependencies: the server's copy is always a little behind, so it can't replace what they're typing
     useEffect(() => {
+        const draft = getResponseDraft(draftKey);
+        if (draft) {
+            setResponse(draft.response);
+            return;
+        }
+
         switch (context.sessionState) {
             case SessionState.ClueResponse:
                 {
@@ -42,16 +60,53 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
         }
     }, [context.sessionState]);
 
+    // pausing puts the keyboard away
     useEffect(() => {
-        if (windowOpen) {
+        if (windowOpen && !isPaused) {
             focusField(inputRef.current);
         }
-    }, [windowOpen]);
+    }, [windowOpen, isPaused]);
+
+    // the server might've missed some of it. if it didn't, then hearing it again doesn't change anything
+    const resend = useEffectEvent(() => {
+        const draft = getResponseDraft(draftKey);
+
+        if (draft) {
+            socket.emit(PlayerSocket.UpdateResponse, draft.response);
+        }
+
+        if (draft?.isLockedIn) {
+            socket.emit(PlayerSocket.SubmitResponse);
+        }
+    });
+
+    // we're someone else to the server every time that we reconnect
+    // biome-ignore lint/correctness/useExhaustiveDependencies: see above
+    useEffect(() => {
+        if (windowOpen && !isPaused) {
+            resend();
+        }
+    }, [windowOpen, isPaused, context.ownPlayerID]);
+
+    // nobody should have to wonder whether their answer counts
+    useEffect(() => {
+        if (!isLockedIn) {
+            return;
+        }
+
+        const timeout = setTimeout(() => setIsSending(true), socket.connected ? SHOW_SENDING_DELAY_MS : 0);
+        const interval = setInterval(() => checkConnection().then(isConnected => isConnected && resend()), RESEND_INTERVAL_MS);
+
+        return () => {
+            clearTimeout(timeout);
+            clearInterval(interval);
+        };
+    }, [isLockedIn]);
 
     const isWager = responseType === PlayerResponseType.Wager;
 
     const emitUpdateResponse = (response: string) => {
-        if (!isActionWindowOpen(SessionTimeoutType.ResponseWindow)) {
+        if (isLockedIn || !isActionWindowOpen(SessionTimeoutType.ResponseWindow)) {
             return;
         }
 
@@ -61,27 +116,34 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
         }
 
         setResponse(response);
+        setResponseDraft({ key: draftKey, response, isLockedIn: false });
         socket.emit(PlayerSocket.UpdateResponse, response);
+    };
+
+    const lockIn = (response: string) => {
+        setIsLockedIn(true);
+        setResponseDraft({ key: draftKey, response, isLockedIn: true });
+        socket.emit(PlayerSocket.SubmitResponse);
     };
 
     const emitSubmitResponse = (e: FormEvent) => {
         e.preventDefault();
 
-        if (!response.trim() || !isActionWindowOpen(SessionTimeoutType.ResponseWindow)) {
+        if (isLockedIn || !response.trim() || !isActionWindowOpen(SessionTimeoutType.ResponseWindow)) {
             return;
         }
 
-        socket.emit(PlayerSocket.SubmitResponse);
+        lockIn(response);
     };
 
     // it costs the same as a wrong answer, but nobody has to sit around and wait for it
     const emitPass = () => {
-        if (!isActionWindowOpen(SessionTimeoutType.ResponseWindow)) {
+        if (isLockedIn || !isActionWindowOpen(SessionTimeoutType.ResponseWindow)) {
             return;
         }
 
         emitUpdateResponse("");
-        socket.emit(PlayerSocket.SubmitResponse);
+        lockIn("");
     };
 
     const wager = parseInt(response, 10);
@@ -122,7 +184,7 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
                         value={response}
                         onChange={e => emitUpdateResponse(e.target.value)}
                         isInvalid={isWagerInvalid}
-                        isDisabled={!windowOpen}
+                        isDisabled={!windowOpen || isSending}
                         inputMode={isWager ? "numeric" : "text"}
                         maxLength={isWager ? 9 : MAX_CLUE_RESPONSE_LENGTH}
                         enterKeyHint={"send"}
@@ -132,7 +194,13 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
                         spellCheck={false}
                     />
 
-                    <Button type={"submit"} isDisabled={!windowOpen || !response.trim()} className={"primary-button"}>
+                    <Button
+                        type={"submit"}
+                        isDisabled={!windowOpen || !response.trim()}
+                        isLoading={isSending}
+                        loadingText={"Sending"}
+                        className={"primary-button"}
+                    >
                         Lock it in
                     </Button>
                 </Flex>
@@ -140,7 +208,7 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
                 {!isWager && (
                     <Flex className={"response-options"}>
                         <Text className={"muted-text"}>{detail}</Text>
-                        <Button onClick={emitPass} isDisabled={!windowOpen} className={"secondary-button"} flexShrink={0}>
+                        <Button onClick={emitPass} isDisabled={!windowOpen || isSending} className={"secondary-button"} flexShrink={0}>
                             I don't know
                         </Button>
                     </Flex>
@@ -152,7 +220,7 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
                             <Button
                                 key={option.label}
                                 onClick={() => emitUpdateResponse(`${option.value}`)}
-                                isDisabled={!windowOpen}
+                                isDisabled={!windowOpen || isSending}
                                 className={"secondary-button"}
                                 flexGrow={1}
                             >

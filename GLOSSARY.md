@@ -9,7 +9,7 @@ The words this codebase uses for its own concepts. Use these names in code, comm
 - **Tossup**: the moment after the first buzz when faster ones might still be on their way. The fastest reaction wins, and one that's too close to call is a weighted random choice
 - **Playing along**: answering the final clue just for fun, because there was nothing to wager. It never affects the score
 - **Bot**: a computer player. The host adds them in the lobby, and they play by the same rules as everyone else. **People** are the players who aren't bots
-- **Removed player**: someone the host kicked out. They can't come back or win, but their score stays up until the game is over
+- **Kicked player**: someone the host kicked from the game. Saved games call them `removed`, so the code does too. They can't come back or win, but their score stays up until the game is over
 - **Pause**: the clock stops, and everything picks up right where it left off. Either the host asked for it, or the big screen is gone
 - **Bonus**: what makes a clue special. A *wager* is for one player, an *all wager* is the final clue, and an *all play* is answered by everyone
 - **Final reveal**: how the final clue ends, one player at a time: their wager, their response, then the ruling

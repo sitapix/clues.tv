@@ -9,6 +9,7 @@
     width: 100vw;
     padding: 1em 2em;
     overflow: auto;
+    overscroll-behavior: none;
 }
 
 #home-header {

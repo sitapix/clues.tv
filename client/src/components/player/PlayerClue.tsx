@@ -8,6 +8,9 @@ import { useGrowFromBoard } from "../../misc/clue-origin";
 import { SESSION_ANNOUNCEMENT_MESSAGES } from "../../misc/ui-constants";
 import { useClueView, useSession } from "../../session/session-context";
 
+// nothing smaller than this is readable (see --text-small). it scrolls instead
+const MIN_CLUE_SIZE_PX = 12;
+
 // a clue only gets smaller if there's more to read, so it's the same size no matter which screen it's on
 function getClueSizeEm(question: string) {
     return question.length <= 60 ? 2 : question.length <= 130 ? 1.75 : 1.4;
@@ -108,6 +111,7 @@ export default function PlayerClue({ isLarge = false }: PlayerClueProps) {
                             text={triviaClue.question ?? ""}
                             maxFontSizeEm={getClueSizeEm(triviaClue.question ?? "")}
                             minFontSizeEm={0.8}
+                            minFontSizePx={MIN_CLUE_SIZE_PX}
                             className={"player-clue-question show-text"}
                         />
                     </Box>

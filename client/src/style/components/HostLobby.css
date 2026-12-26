@@ -9,6 +9,7 @@
     width: 100vw;
     padding: 1em 2em;
     overflow: auto;
+    overscroll-behavior: none;
     font-size: 0.85em;
 }
 
@@ -126,7 +127,10 @@
 }
 
 #add-bot-box .choice-button {
+    /* on a tablet, there's just enough room for all of these */
+    flex: 1 0 auto;
     padding: 0.4em 0.8em;
+    white-space: nowrap;
 }
 
 /* names fill up most of the screen, and get smaller as more of them show up */
@@ -140,6 +144,7 @@
     min-height: 0;
     margin: 1em 0;
     overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 /* the first few players fill up the whole row, instead of leaving a hole next to them */

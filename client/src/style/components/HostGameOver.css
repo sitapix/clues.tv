@@ -30,7 +30,7 @@
 }
 
 #game-over .leave-button {
-    background-color: oklch(0% 0 none / 40%);
+    background-color: var(--phone-sheet);
     color: white;
 }
 

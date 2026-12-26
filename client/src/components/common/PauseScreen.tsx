@@ -1,15 +1,10 @@
-import { Box, Button, Flex, Text } from "@chakra-ui/react";
 import { HostSocket, PauseReason, SessionState } from "clues-shared";
 import { useEffect, useState } from "react";
 
-import FitScreen from "./FitScreen";
+import CoverScreen from "./CoverScreen";
 import { socket } from "../../misc/socket";
-import { Layer } from "../../misc/ui-constants";
 import { useSession } from "../../session/session-context";
 import PlayerScoreboard, { MAX_LIVE_SCOREBOARD_PLAYERS } from "../player/PlayerScoreboard";
-import PlayerStatus from "../player/PlayerStatus";
-
-import "../../style/components/PauseScreen.css";
 
 // refreshing the big screen only takes a moment. there's no need to interrupt anyone for that
 const SHOW_DISCONNECTED_DELAY_MS = 1000;
@@ -75,46 +70,17 @@ export default function PauseScreen() {
         return isSolo ? "Reconnecting. Hang tight" : `${hasBigScreen ? "TV" : "The host"} disconnected. Hang tight`;
     };
 
-    const resumeButton = pauseReason === PauseReason.Manual && canResume && (
-        <Button
-            onClick={() => socket.emit(HostSocket.UpdatePaused, false)}
-            className={isPlayer ? "primary-button" : "resume-button"}
-            {...(!isPlayer && { size: "lg" })}
-            autoFocus
-        >
-            Resume
-        </Button>
-    );
-
-    // it's in the same places as the rest of the game. the clue isn't, because pausing would be an easy way to get more time to think about it
-    if (isPlayer) {
-        return (
-            <Flex id={"pause-screen"} className={"player-screen"}>
-                <FitScreen>
-                    <Flex className={"buzzer-screen"}>
-                        <Box className={"live-scoreboard"}>
-                            {Object.keys(sessionPlayers).length > 1 && <PlayerScoreboard maxLivePlayers={MAX_LIVE_SCOREBOARD_PLAYERS} />}
-                        </Box>
-
-                        <Box className={"buzzer-space message-space"}>
-                            <PlayerStatus status={{ title: getTitle(), detail: getDetail() }} variant={"panel"}>
-                                {resumeButton}
-                            </PlayerStatus>
-                        </Box>
-                    </Flex>
-                </FitScreen>
-            </Flex>
-        );
-    }
-
     return (
-        <Flex id={"pause-screen"} className={"monitor screen"} zIndex={Layer.Top} role={"status"}>
-            <Text className={"title-text"} fontSize={"4.5em"} lineHeight={1.2}>
-                {getTitle()}
-            </Text>
-            <Text fontSize={"1.5em"}>{getDetail()}</Text>
-
-            {resumeButton}
-        </Flex>
+        <CoverScreen
+            isPlayer={isPlayer}
+            title={getTitle()}
+            detail={getDetail()}
+            action={
+                pauseReason === PauseReason.Manual && canResume ? { label: "Resume", onClick: () => socket.emit(HostSocket.UpdatePaused, false) } : undefined
+            }
+        >
+            {/* the clue isn't here, because pausing would be an easy way to get more time to think about it */}
+            {Object.keys(sessionPlayers).length > 1 && <PlayerScoreboard maxLivePlayers={MAX_LIVE_SCOREBOARD_PLAYERS} />}
+        </CoverScreen>
     );
 }

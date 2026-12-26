@@ -8,6 +8,8 @@ interface FitTextProps {
     text: string;
     maxFontSizeEm: number;
     minFontSizeEm: number;
+    // everything around it might've had to shrink already, and then an em isn't worth as much
+    minFontSizePx?: number;
     // a letter can be a little taller than its line. that isn't worth a scroll bar, unless there could really be more to read
     canScroll?: boolean;
     className?: string;
@@ -15,7 +17,7 @@ interface FitTextProps {
 }
 
 // fills its parent with text that's as large as it can be without overflowing
-export default function FitText({ text, maxFontSizeEm, minFontSizeEm, canScroll = true, className, children }: FitTextProps) {
+export default function FitText({ text, maxFontSizeEm, minFontSizeEm, minFontSizePx = 0, canScroll = true, className, children }: FitTextProps) {
     const containerRef = useRef<HTMLDivElement>(null);
     const textRef = useRef<HTMLDivElement>(null);
 
@@ -27,20 +29,25 @@ export default function FitText({ text, maxFontSizeEm, minFontSizeEm, canScroll 
             return;
         }
 
+        const setFontSize = (fontSizeEm: number) => {
+            textElement.style.fontSize = `max(${fontSizeEm}em, ${minFontSizePx}px)`;
+        };
+
         const fit = () => {
+            // there's extra space under it if it scrolls, and that can't be the reason why it does
+            container.removeAttribute("tabindex");
+
             let fontSizeEm = maxFontSizeEm;
-            textElement.style.fontSize = `${fontSizeEm}em`;
+            setFontSize(fontSizeEm);
 
             while (fontSizeEm > minFontSizeEm && (textElement.offsetHeight > container.clientHeight || textElement.scrollWidth > container.clientWidth)) {
                 fontSizeEm = Math.max(fontSizeEm * FONT_SIZE_STEP, minFontSizeEm);
-                textElement.style.fontSize = `${fontSizeEm}em`;
+                setFontSize(fontSizeEm);
             }
 
             // anyone using a keyboard has to be able to get to this before they can scroll it
             if (canScroll && textElement.offsetHeight > container.clientHeight + 1) {
                 container.tabIndex = 0;
-            } else {
-                container.removeAttribute("tabindex");
             }
         };
 
@@ -57,7 +64,7 @@ export default function FitText({ text, maxFontSizeEm, minFontSizeEm, canScroll 
             isMounted = false;
             resizeObserver.disconnect();
         };
-    }, [text, maxFontSizeEm, minFontSizeEm]);
+    }, [text, maxFontSizeEm, minFontSizeEm, minFontSizePx]);
 
     // if the text doesn't fit at its smallest size, "safe" centering makes sure that the top of it can still be scrolled to
     return (

@@ -1,0 +1,17 @@
+#connection-notice {
+    position: fixed;
+    inset-block-start: 1em;
+    inset-inline: 1em;
+    display: flex;
+    align-items: center;
+    gap: var(--space-together);
+    /* only as wide as it has to be, and never wider than the screen */
+    width: fit-content;
+    max-width: calc(100% - 2em);
+    margin-inline: auto;
+    padding: var(--space-together) var(--space-edge);
+    background-color: white;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-panel);
+    color: black;
+}

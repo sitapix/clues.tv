@@ -1,3 +1,4 @@
+import "./misc/fake-storage";
 import "./misc/qa-dashboard";
 
 import { ChakraProvider } from "@chakra-ui/react";
@@ -25,6 +26,7 @@ import "./style/tokens.css";
 import "./style/anim.css";
 import "./style/font.css";
 import "./style/index.css";
+import "./style/high-contrast.css";
 
 applyUIScale();
 

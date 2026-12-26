@@ -10,8 +10,9 @@ import {
     type TriviaGameSettingsPreset
 } from "clues-shared";
 import { useSyncExternalStore } from "react";
-import { isMobile } from "react-device-detect";
+import { isMobile, isTablet } from "react-device-detect";
 
+import { clearResponseDraft } from "./response-draft";
 import { onServerEvents } from "./server-events";
 import { type SessionSnapshot, SessionSnapshotBuilder } from "./session-snapshot";
 import { getClientID, joinSessionName } from "../misc/client-utils";
@@ -41,19 +42,32 @@ export interface ClientSession extends SessionSnapshot {
     isSettingUpSolo: boolean;
     // are we playing and hosting at the same time? without a big screen, someone has to
     isPhoneHost: boolean;
+    // is there another tab that took over from this one?
+    isOpenElsewhere: boolean;
 }
 
 const builder = new SessionSnapshotBuilder(!isOffline);
 const listeners = new Set<() => void>();
 
+// a code that they just scanned is about tonight's game, and this is still the last one that they played. if it's the same one, they're coming back to it
+if (joinSessionName && localStorage[LocalStorageKey.SessionName]?.toUpperCase() !== joinSessionName) {
+    localStorage.removeItem(LocalStorageKey.SessionName);
+}
+
+// a phone can only be a player. a tablet usually is, but it's also large enough to be the big screen
+const wasTabletHost = isTablet && !!localStorage[LocalStorageKey.SessionName] && !localStorage[LocalStorageKey.IsPlayer];
+
 let debugMode = import.meta.env.DEV;
 let isAtHome = !isOffline && !isQAMode && !isMobile && !joinSessionName && !localStorage[LocalStorageKey.SessionName];
 let joinCode = joinSessionName;
-let isPlayer: boolean = isQAPlayer || isMobile || !!joinSessionName || (!isAtHome && !!localStorage[LocalStorageKey.IsPlayer]);
+let isPlayer: boolean = isQAPlayer || (isMobile && !wasTabletHost) || !!joinSessionName || (!isAtHome && !!localStorage[LocalStorageKey.IsPlayer]);
 // a room is only worth creating once somebody asks for it
 let wantsToHost = !isAtHome;
 let didRequestHostSession = false;
 let isSettingUpSolo = false;
+// we're still a player on the outside, until there's a lobby to show instead
+let isBecomingHost = false;
+let isOpenElsewhere = false;
 
 function getOwnPlayerID() {
     return isOffline ? OFFLINE_PLAYER_ID : socket.id || "";
@@ -62,16 +76,18 @@ function getOwnPlayerID() {
 function createClientSession(): ClientSession {
     const { hasBigScreen, isSpectator } = builder.snapshot;
     const isPhoneHost = isPlayer && !hasBigScreen && !isSpectator;
+    const isOnJoinPage = isBecomingHost && !builder.snapshot.sessionName;
 
     return {
         ...builder.snapshot,
         debugMode,
-        isPlayer,
+        isPlayer: isPlayer || isOnJoinPage,
         isAtHome: isAtHome && !builder.snapshot.sessionName,
         joinCode,
         ownPlayerID: getOwnPlayerID(),
         isSettingUpSolo,
-        isPhoneHost
+        isPhoneHost,
+        isOpenElsewhere
     };
 }
 
@@ -113,6 +129,8 @@ export function startHosting() {
     // otherwise, we'd come back as a player after a refresh
     localStorage.removeItem(LocalStorageKey.IsPlayer);
     wantsToHost = true;
+    isBecomingHost = isPlayer;
+    isPlayer = false;
 
     // if we aren't connected yet, this will happen as soon as we are
     if (socket.connected) {
@@ -124,6 +142,8 @@ export function startHosting() {
 export function cancelHosting() {
     wantsToHost = false;
     didRequestHostSession = false;
+    isPlayer = isBecomingHost;
+    isBecomingHost = false;
     socket.disconnect().connect();
 }
 
@@ -199,6 +219,29 @@ function handleConnect() {
     }
 }
 
+function handleOpenedElsewhere() {
+    isOpenElsewhere = true;
+    // they might change their answer over there
+    clearResponseDraft();
+    notify();
+
+    // nothing that happens here counts anymore. if we stayed, we'd only take it back by accident the next time that our connection drops
+    socket.disconnect();
+}
+
+// they'd rather have it on this tab
+export function resumeHere() {
+    // that other tab has left since then, or it went to another game. there's nothing here to go back to
+    if (localStorage[LocalStorageKey.SessionName] !== builder.snapshot.sessionName) {
+        location.reload();
+        return;
+    }
+
+    isOpenElsewhere = false;
+    notify();
+    socket.connect();
+}
+
 function handleDisconnect() {
     if (!localStorage[LocalStorageKey.SessionName]) {
         didRequestHostSession = false;
@@ -212,6 +255,12 @@ async function handleVisibilityChange() {
             socket.emit(HostSocket.UpdatePaused, true);
         }
 
+        return;
+    }
+
+    // this is the one that they're looking at now
+    if (isOpenElsewhere) {
+        resumeHere();
         return;
     }
 
@@ -236,7 +285,7 @@ function handleCancelGame(serverCrashed?: boolean) {
 
 function handleRemovedFromGame() {
     localStorage.removeItem(LocalStorageKey.SessionName);
-    reloadWithMessage("The host removed you from this game");
+    reloadWithMessage("The host kicked you from this game");
 }
 
 // returns a function that stops listening
@@ -246,6 +295,7 @@ export function startSession() {
     const removeHandlers = onServerEvents({
         [ServerSocket.CancelGame]: handleCancelGame,
         [ServerSocket.RemovedFromGame]: handleRemovedFromGame,
+        [ServerSocket.OpenedElsewhere]: handleOpenedElsewhere,
         [ServerSocket.EnableDebugMode]: () => {
             debugMode = true;
             notify();

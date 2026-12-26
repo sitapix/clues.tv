@@ -5,17 +5,24 @@ import { GameFlow } from "./game-flow.js";
 import { Session } from "./session.js";
 
 // don't let "the man" convince you that 1000 and 60 are magic numbers
-const SESSION_EXPIRATION_PERIOD_MS = 10 * 60 * 1000;
+const LOBBY_EXPIRATION_PERIOD_MS = 10 * 60 * 1000;
+// dinner can take a while, and nobody should have to start over because of it
+const GAME_EXPIRATION_PERIOD_MS = 12 * 60 * 60 * 1000;
 const SESSION_EXPIRATION_CHECK_INTERVAL_MS = 1 * 60 * 1000;
 
 // every active session on this server
 // (this isn't a plain object because session names come from user input, and nobody should be able to join a session named "constructor")
 const games = new Map<string, GameFlow>();
 
+// how long a session sticks around once everyone's gone
+export function getExpirationPeriodMs({ isGameInProgress }: Session) {
+    return isGameInProgress ? GAME_EXPIRATION_PERIOD_MS : LOBBY_EXPIRATION_PERIOD_MS;
+}
+
 // every once in a while, check our sessions and delete any stale ones
 function deleteStaleSessions() {
     for (const [sessionName, { session, broadcast }] of games) {
-        if (Date.now() - session.lastUpdatedTimeMs <= SESSION_EXPIRATION_PERIOD_MS) {
+        if (Date.now() - session.lastUpdatedTimeMs <= getExpirationPeriodMs(session)) {
             continue;
         }
 

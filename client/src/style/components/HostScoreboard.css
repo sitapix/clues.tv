@@ -22,7 +22,7 @@
 }
 
 .podium-screen {
-    background: linear-gradient(oklch(48.8% 0.251 277), oklch(41.6% 0.237 272.5));
+    background: var(--podium-screen);
 }
 
 .podium-score {
@@ -46,7 +46,7 @@
 }
 
 .podium-signature .signature-screen {
-    background: linear-gradient(oklch(49.7% 0.256 271.7), oklch(42.1% 0.245 270.7));
+    background: var(--podium-signature);
 }
 
 .podium-name {

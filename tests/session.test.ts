@@ -534,6 +534,88 @@ describe("time", () => {
             assert.equal(session.clueSelectorID, "ann");
         });
 
+        // ann's wrong, and everyone else still has a chance
+        async function createMiss() {
+            const created = createGame(TriviaClueBonus.None, ["ann", "bob", "cat"]);
+            created.selectClue(0);
+            await created.buzzAndRespond("ann", TriviaClueDecision.Incorrect);
+            await created.openWindow(PlayerState.PromptBuzz, "bob");
+
+            const clueID = created.rounds[0].categories[0].clues[0].id;
+            return { ...created, clueID, getScores: () => Object.values(created.session.players).map(player => player.score) };
+        }
+
+        test("a clue is over as soon as a reversal makes someone right about it", async () => {
+            const { session, audience, game, skipUntil, getScores } = await createMiss();
+
+            game.voteToReverseDecision("ann", "ann");
+            assert.equal(session.state, SessionState.ClueTossup, "one vote isn't enough");
+            game.voteToReverseDecision("bob", "ann");
+            await settle();
+
+            assert.ok(session.displayingCorrectAnswer);
+            assert.deepEqual(audience.last(HostServerSocket.RevealClueDecision), [true]);
+            assert.equal(game.clue.buzz("cat"), false, "it's too late for anyone else");
+
+            await skipUntil(() => session.state === SessionState.PromptClueSelection);
+            assert.deepEqual(getScores(), [200, 0, 0]);
+            assert.equal(session.clueSelectorID, "ann");
+        });
+
+        test("whoever's in the middle of answering doesn't gain or lose anything if someone before them was right", async () => {
+            for (const didSubmit of [false, true]) {
+                const { session, game, clueID, skipUntil, openWindow, getScores } = await createMiss();
+                game.clue.buzz("bob");
+                await openWindow(PlayerState.PromptClueResponse, "bob");
+                game.clue.updateResponse("bob", TriviaClueDecision.Incorrect);
+
+                if (didSubmit) {
+                    game.clue.submitResponse("bob");
+                    await settle();
+                    assert.equal(session.state, SessionState.WaitingForClueDecision);
+                }
+
+                game.overturnRuling("ann", clueID);
+                await skipUntil(() => session.state === SessionState.PromptClueSelection);
+                assert.deepEqual(getScores(), [200, 0, 0]);
+                assert.equal(session.clueSelectorID, "ann");
+            }
+        });
+
+        test("a buzz that was already on its way doesn't count anymore either", async () => {
+            const { session, game, clueID, skipUntil, getScores } = await createMiss();
+            game.clue.buzz("bob");
+            game.overturnRuling("ann", clueID);
+            await settle();
+
+            assert.ok(session.displayingCorrectAnswer);
+            await skipUntil(() => session.state === SessionState.PromptClueSelection);
+            assert.deepEqual(getScores(), [200, 0, 0]);
+        });
+
+        test("a vote goes through once whoever it was waiting on is gone", async () => {
+            const { session, game, selectClue, skipUntil, buzzAndRespond } = createGame(TriviaClueBonus.None, ["ann", "bob", "cat", "dan"]);
+            selectClue(0);
+            await buzzAndRespond("ann", TriviaClueDecision.Incorrect);
+            await skipUntil(() => session.state === SessionState.PromptClueSelection);
+            const clueID = session.players.ann.clueDecisionInfo?.clue.id;
+
+            game.voteToReverseDecision("ann", "ann");
+            game.voteToReverseDecision("bob", "ann");
+            assert.equal(session.players.ann.score, -200, "it takes three out of four");
+
+            game.disconnectPlayer("dan");
+            mock.timers.tick(2000);
+            await settle();
+            assert.equal(session.players.ann.score, -200, "dan might be right back, and they might not agree");
+
+            mock.timers.tick(4000);
+            await settle();
+            assert.equal(session.players.ann.score, 200);
+            assert.equal(session.players.ann.clueDecisionInfo?.clue.id, clueID);
+            assert.ok(session.players.ann.clueDecisionInfo?.isReversal);
+        });
+
         test("the host can still overturn a ruling after the next clue starts", async () => {
             const { session, game, rounds, selectClue, skipUntil, buzzAndRespond } = createGame();
             selectClue(0);
@@ -1051,6 +1133,111 @@ describe("time", () => {
             await skipUntil(() => session.state === SessionState.PromptClueSelection);
             session.endGame();
             assert.ok(!session.players.cat);
+        });
+
+        // ==================
+        // losing a connection
+        // ==================
+        test("a phone that loses its connection for a moment still gets to answer", async () => {
+            const { session, game, selectClue, openWindow, respond } = createGame(TriviaClueBonus.AllPlay);
+            selectClue(0);
+            await openWindow(PlayerState.PromptClueResponse, "ann");
+            game.clue.updateResponse("ann", "half an ans");
+            await respond("bob", TriviaClueDecision.Incorrect);
+
+            game.disconnectPlayer("ann");
+            mock.timers.tick(3000);
+            await settle();
+            assert.equal(session.state, SessionState.ClueResponse);
+
+            game.joinAsPlayer("ann-2", "client-ann", "ann");
+            mock.timers.tick(3000);
+            await settle();
+            assert.equal(session.players["ann-2"].state, PlayerState.PromptClueResponse);
+            assert.equal(session.players["ann-2"].responses[PlayerResponseType.Clue], "half an ans");
+
+            await respond("ann-2", TriviaClueDecision.Correct);
+            await settle();
+            assert.equal(session.state, SessionState.WaitingForClueDecision);
+        });
+
+        test("nobody waits for a phone that isn't coming back", async () => {
+            const { session, game, selectClue, openWindow, respond } = createGame(TriviaClueBonus.AllPlay);
+            selectClue(0);
+            await openWindow(PlayerState.PromptClueResponse, "ann");
+            await respond("bob", TriviaClueDecision.Incorrect);
+
+            game.disconnectPlayer("ann");
+            mock.timers.tick(5100);
+            await settle();
+            assert.equal(session.state, SessionState.WaitingForClueDecision);
+        });
+
+        test("a phone that went to sleep during a break has a moment to wake up", async () => {
+            const { session, game, selectClue, openWindow, respond } = createGame(TriviaClueBonus.AllPlay);
+            selectClue(0);
+            await openWindow(PlayerState.PromptClueResponse, "ann");
+            await respond("bob", TriviaClueDecision.Incorrect);
+
+            game.setPaused(PauseReason.Manual, true);
+            game.disconnectPlayer("ann");
+            mock.timers.tick(60 * 60 * 1000);
+            await settle();
+            game.setPaused(PauseReason.Manual, false);
+            await settle();
+            assert.equal(session.state, SessionState.ClueResponse);
+
+            mock.timers.tick(5100);
+            await settle();
+            assert.equal(session.state, SessionState.WaitingForClueDecision);
+        });
+
+        test("nobody waits for a wager from someone who's gone", async () => {
+            for (const howTheyGo of ["leave", "removePlayer"] as const) {
+                for (const isAlreadyWagering of [false, true]) {
+                    const { session, game, rounds, selectClue, openWindow, skipUntil } = createGame(TriviaClueBonus.Wager, ["ann", "bob", "cat"]);
+                    const { clueSelectorID } = session;
+                    selectClue(0);
+
+                    if (isAlreadyWagering) {
+                        await openWindow(PlayerState.PromptWager, clueSelectorID);
+                    }
+
+                    game[howTheyGo](clueSelectorID);
+                    await settle();
+
+                    // everyone else still gets to hear the clue, and what the answer was
+                    let wasWagering = false;
+                    await skipUntil(() => {
+                        wasWagering ||= session.state === SessionState.WagerResponse;
+                        return session.state === SessionState.ReadingClue;
+                    });
+                    assert.ok(!wasWagering);
+
+                    await skipUntil(() => {
+                        assert.notEqual(session.state, SessionState.ClueResponse, "they aren't here to answer it either");
+                        return session.displayingCorrectAnswer;
+                    });
+
+                    await skipUntil(() => session.state === SessionState.PromptClueSelection);
+                    assert.ok(rounds[0].categories[0].clues[0].completed);
+                    assert.ok(session.players[session.clueSelectorID].connected);
+                }
+            }
+        });
+
+        test("whoever won still did if they leave before everyone else", async () => {
+            const { session, game } = createGame();
+            session.players.ann.score = 1000;
+            session.endGame();
+
+            game.leave("ann");
+            assert.equal(session.players.ann.score, 1000);
+            assert.ok(!session.players.ann.connected);
+            assert.equal(session.gameStarterID, "bob");
+
+            game.playAgain();
+            assert.deepEqual(Object.keys(session.players), ["bob"]);
         });
 
         test("a clue can be played without the rest of the game", async () => {

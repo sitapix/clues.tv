@@ -107,6 +107,21 @@ export function handleAttemptReconnect(socket: GameSocket, ...[sessionName, clie
     });
 }
 
+// the newest connection always wins. the last one is usually dead already, but it could also be another tab, and nothing that happens there counts anymore
+export function takeOver<T>(socket: GameSocket, { session, broadcast }: GameFlow, clientID: string, callback: () => T) {
+    const isConnected = (socketID: string) => !!(session.hosts[socketID]?.connected || session.players[socketID]?.connected);
+
+    const otherSocketIDs = [...Object.entries(session.hosts), ...Object.entries(session.players)]
+        .filter(([socketID, client]) => client.clientID === clientID && socketID !== socket.id && isConnected(socketID))
+        .map(([socketID]) => socketID);
+
+    const result = callback();
+
+    // the same browser can also be the big screen in one tab and a player in another, and then neither of them lost anything
+    new Set(otherSocketIDs).forEach(socketID => !isConnected(socketID) && broadcast.toClient(socketID, ServerSocket.OpenedElsewhere));
+    return result;
+}
+
 function attemptReconnect(socket: GameSocket, sessionName: unknown, clientID: unknown) {
     const game = typeof sessionName === "string" ? getGame(sessionName) : undefined;
     if (!game) {
@@ -128,6 +143,12 @@ function attemptReconnect(socket: GameSocket, sessionName: unknown, clientID: un
         game.sync(socket.id);
         return AttemptReconnectResult.AlreadyConnected;
     }
+
+    return takeOver(socket, game, clientID, () => reconnect(socket, game, clientID));
+}
+
+function reconnect(socket: GameSocket, game: GameFlow, clientID: string) {
+    const { session } = game;
 
     // we don't know whether this client was a host or player, so try both starting with host
     const hostResult = session.attemptReconnectHost(socket.id, clientID);

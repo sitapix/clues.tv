@@ -6,7 +6,7 @@ import { SocketAudience } from "../server/session/audience.js";
 import { handleDisconnect } from "../server/session/client-connections.js";
 import type { GameFlow } from "../server/session/game-flow.js";
 import { handleEvent } from "../server/session/handle-event.js";
-import { deleteSession, forgetGame, getGame, openGame } from "../server/session/sessions.js";
+import { deleteSession, forgetGame, getExpirationPeriodMs, getGame, openGame } from "../server/session/sessions.js";
 import { debugLog, LogCategory, LogVerbosity } from "../server/misc/log.js";
 import { type Env, isSessionName } from "./index.js";
 import { prepareClues } from "./trivia-db.js";
@@ -15,8 +15,6 @@ import { createNamespace, type Frame, RoomSocket, type SocketAttachment } from "
 const MAX_CONNECTIONS = 100;
 const MAX_MESSAGE_LENGTH = 1000 * 1000;
 
-// how long a room sticks around once everyone's gone
-const ABANDONED_DURATION_MS = 10 * 60 * 1000;
 // just in case we never found out that everyone's gone
 const CHECK_ABANDONED_INTERVAL_MS = 6 * 60 * 60 * 1000;
 
@@ -189,7 +187,7 @@ export class Room extends DurableObject<Env> {
         this.handleChange();
 
         if (!this.sockets.size && this.game) {
-            this.ctx.storage.setAlarm(Date.now() + ABANDONED_DURATION_MS);
+            this.ctx.storage.setAlarm(Date.now() + getExpirationPeriodMs(this.game.session));
         }
     }
 

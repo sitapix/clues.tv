@@ -1,11 +1,11 @@
 import { SessionState } from "clues-shared";
 import { useEffect, useLayoutEffect } from "react";
 
-import ConnectionStatus from "./ConnectionStatus";
+import ConnectionNotice from "./ConnectionNotice";
+import OpenElsewhereScreen from "./OpenElsewhereScreen";
 import PauseScreen from "./PauseScreen";
 import HostLayout from "../host/HostLayout";
 import PlayerLayout from "../player/PlayerLayout";
-import { isOffline } from "../../misc/env";
 import { setIsBigScreen } from "../../misc/ui-scale";
 import { useWakeLock } from "../../misc/wake-lock";
 import { startActionWindows } from "../../session/action-window";
@@ -35,10 +35,16 @@ export default function Layout() {
     return (
         <SessionContext.Provider value={session}>
             {/* until they pick something, it doesn't matter whether we're connected */}
-            {!isOffline && !session.isAtHome && <ConnectionStatus />}
+            {!isPlayer && !session.isAtHome && !session.isOpenElsewhere && <ConnectionNotice />}
             <main>
-                {isPlayer ? <PlayerLayout /> : <HostLayout />}
-                <PauseScreen />
+                {session.isOpenElsewhere ? (
+                    <OpenElsewhereScreen />
+                ) : (
+                    <>
+                        {isPlayer ? <PlayerLayout /> : <HostLayout />}
+                        <PauseScreen />
+                    </>
+                )}
             </main>
         </SessionContext.Provider>
     );

@@ -6,26 +6,18 @@ html {
 
 body {
     margin: 0;
+    /* otherwise some browsers use a white scrollbar. chakra sets this on the page itself, so it can't go there */
+    color-scheme: dark;
     font-variant-numeric: lining-nums;
     text-align: center;
     user-select: none;
 }
 
 .box {
+    --focus-ring: var(--clues-bright-blue);
     background-color: white;
     border-radius: var(--radius-panel);
     box-shadow: var(--shadow-panel);
-}
-
-.mobile-box {
-    background-color: white;
-    border-radius: var(--radius);
-    box-shadow: var(--shadow-panel);
-}
-
-.box,
-.mobile-box {
-    --focus-ring: var(--clues-bright-blue);
     color: black;
 }
 
@@ -90,26 +82,21 @@ body {
         0.075em 0.065em 0.03em black;
 }
 
-.mobile-box .logo-text {
-    color: var(--clues-blue);
-}
-
 .empty-signature {
     font-size: 2em;
     font-weight: 800;
     line-height: 1;
     text-transform: uppercase;
-    color: oklch(97.3% 0.013 266.7);
+    color: var(--signature-ink);
 }
 
 .signature-screen {
-    background: linear-gradient(oklch(44.2% 0.209 265.6), oklch(32.6% 0.168 265.8));
+    background: var(--signature-screen);
     text-shadow: none;
 }
 
 .bot-signature {
-    /* the same color as the ink in PlayerSignature */
-    fill: #f2f6ff;
+    fill: var(--signature-ink);
     font-weight: 400;
 }
 

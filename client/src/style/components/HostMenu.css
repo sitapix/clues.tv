@@ -1,15 +1,8 @@
-/* everything on the host's screen that isn't part of the game board. the background is dark, so these are light in order to stand out from it.
-anything that's shared with the phones uses the same colors by name (see PlayerLayout.css) */
+/* the menu, the lobby and the home page. they're light, and tokens.css has their colors */
 .host-panel {
-    --phone-sheet: oklch(96.9% 0.012 281.1);
-    --phone-surface: oklch(92% 0.027 279);
-    --phone-surface-bright: oklch(86.4% 0.043 278.2);
-    --phone-muted: oklch(44.9% 0.066 279);
-    --phone-correct: oklch(50.9% 0.14 146.4);
-    --phone-incorrect: oklch(50.5% 0.19 27.5);
-    --panel-text: oklch(20.7% 0.082 276.5);
-    --panel-shade: oklch(20.7% 0.082 276.5 / 7%);
     --focus-ring: var(--panel-accent);
+    /* anything that the browser draws by itself, like a scrollbar */
+    color-scheme: light;
 }
 
 /* buttons */
@@ -133,6 +126,8 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
     --thumb-size: 1.5em;
     --track-color: var(--phone-surface-bright);
     --track-fill: var(--panel-accent);
+    /* a tick on top of that */
+    --track-text: white;
 }
 
 /* half of the thumb would stick out at either end. so the part that moves is a little shorter, and the line behind it still goes all the way across */
@@ -268,14 +263,14 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
 .host-panel textarea,
 .host-panel input:not(.stepper input) {
     background-color: var(--phone-surface);
-    border: var(--outline-tap) solid transparent;
+    border: var(--outline-tap) solid var(--phone-outline);
     border-radius: var(--radius);
     color: var(--panel-text);
 }
 
 /* a tap would leave chakra's white outline stuck here too (see PlayerLayout.css) */
-.host-panel select:hover:not(:focus-visible) {
-    border-color: transparent;
+.host-panel :is(select, textarea, input):hover:not(:focus, :focus-visible) {
+    border-color: var(--phone-outline);
 }
 
 .host-panel textarea:focus,
@@ -325,8 +320,22 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
     border-color: var(--panel-accent);
 }
 
-.host-panel .chakra-checkbox__control:not([data-checked]) {
-    border-color: var(--phone-muted);
+/* chakra has a yellow of its own, and nobody can see a white tick on it. it's filled in just like a slider is */
+.setting-checkbox .chakra-checkbox__control {
+    border-color: var(--phone-outline);
+}
+
+.setting-checkbox .chakra-checkbox__control[data-checked]:not([data-disabled]),
+.setting-checkbox .chakra-checkbox__control[data-checked][data-hover]:not([data-disabled]) {
+    background-color: var(--track-fill);
+    border-color: var(--track-fill);
+    color: var(--track-text);
+}
+
+.setting-checkbox .chakra-checkbox__control[data-focus-visible] {
+    outline: var(--outline-picked) solid var(--focus-ring);
+    outline-offset: var(--outline-tap);
+    box-shadow: none;
 }
 
 /* the menu itself */
@@ -510,6 +519,7 @@ anything that's shared with the phones uses the same colors by name (see PlayerL
     margin: 0 calc(-1 * var(--space-edge));
     padding: 0 var(--space-edge);
     overflow-y: auto;
+    overscroll-behavior: contain;
 }
 
 #game-settings-body .setting-group {

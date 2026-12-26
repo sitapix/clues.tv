@@ -3,6 +3,51 @@
     inset-block-start: var(--screen-top);
     inset-inline-end: var(--screen-right);
     gap: var(--space-together);
+    font-size: var(--text-top-row);
+}
+
+/* something the server has to tell us. it goes away by itself, so it's fine for it to be in front of the top row until then */
+.chakra-alert.message-card {
+    inset: var(--screen-top) var(--screen-right) auto var(--screen-left);
+    width: auto;
+    max-width: var(--column-width);
+    margin-inline: auto;
+    padding: var(--space-inside) var(--space-inside) var(--space-inside) var(--space-edge);
+    background-color: var(--phone-surface-bright);
+    border: var(--outline-tap) solid var(--phone-outline);
+    border-radius: var(--radius);
+    color: white;
+    animation: fade-in var(--time-show) var(--ease-out) both;
+}
+
+/* what's in the top row is more important than this, but only while there's no connection */
+.chakra-alert.message-card.below-top-row {
+    inset-block-start: calc(var(--screen-top) + var(--header-height) + var(--space-together));
+}
+
+.message-card .chakra-alert__desc {
+    flex: 1;
+    line-height: var(--line-tight);
+    text-align: start;
+}
+
+.message-card .chakra-alert__icon {
+    color: var(--phone-correct);
+}
+
+.message-card .chakra-alert__icon[data-status="error"] {
+    color: var(--phone-incorrect);
+}
+
+.message-card .chakra-alert__icon[data-status="info"] {
+    color: white;
+}
+
+.message-card button {
+    inset: auto;
+    align-self: center;
+    height: var(--header-height);
+    width: var(--header-height);
 }
 
 .player-screen {
@@ -12,7 +57,8 @@
     height: 100dvh;
     width: 100%;
     /* the top row has the same space above it and below it */
-    padding: calc(var(--screen-top) + var(--header-height) + var(--space-together)) var(--screen-right) var(--screen-bottom) var(--screen-left);
+    --top-row-space: calc(var(--screen-top) + var(--header-height) + var(--space-together));
+    padding: var(--top-row-space) var(--screen-right) var(--screen-bottom) var(--screen-left);
     overscroll-behavior: none;
     flex-direction: column;
     justify-content: flex-start;
@@ -134,28 +180,54 @@ keyboard opens, and nothing should move because of that */
     min-height: 100%;
 }
 
-/* there's too much to fit, even at its smallest. nobody should have to go looking for the button, so everything else goes behind it */
+/* there's too much to fit, even at its smallest. nobody should have to go looking for the button, so everything else scrolls, and it fades out
+right before it gets there */
 .fit-screen[data-scrolls] .stays-on-screen {
+    --fade-start: calc(var(--space-edge) - var(--space-corner));
     position: sticky;
     inset-block-end: 0;
     z-index: 1;
     padding-block-start: var(--space-edge);
-    background: linear-gradient(transparent, var(--page-background) var(--space-edge));
 }
 
-/* the edge of the screen is under it, and nothing should peek out from there */
-.fit-screen[data-scrolls] :is(.stays-on-screen, .message-space) {
-    box-shadow: 0 var(--screen-bottom) var(--page-background);
+/* there's exactly as much space above it as the fade needs, so the last score isn't faded once they've scrolled all the way down */
+.fit-screen[data-scrolls] .message-space {
+    --fade-start: calc(-1 * var(--space-corner));
+    margin-block-start: calc(var(--space-corner) - var(--space-between));
+}
+
+/* this goes all the way to the edges of the screen, because nothing should peek out from there. the box has round corners, and nothing should be in
+those either */
+.fit-screen[data-scrolls] :is(.stays-on-screen, .message-space)::before {
+    content: "";
+    position: absolute;
+    inset: var(--fade-start) calc(-1 * var(--screen-right)) calc(-1 * var(--screen-bottom)) calc(-1 * var(--screen-left));
+    z-index: -1;
+    background: linear-gradient(transparent, var(--page-background) var(--space-corner));
+    pointer-events: none;
+}
+
+/* the last thing in a list has to be able to get out from behind it */
+.player-screen > .fit-screen[data-scrolls] > .fit-screen-content {
+    padding-block-end: var(--screen-bottom);
+}
+
+/* the top row doesn't move either, so everything is already gone by the time it gets there too */
+.player-screen > .fit-screen[data-scrolls] > .fit-screen-content::before {
+    content: "";
+    position: sticky;
+    inset-block-start: calc(-1 * var(--top-row-space));
+    z-index: 1;
+    flex-shrink: 0;
+    height: var(--top-row-space);
+    margin: calc(-1 * var(--top-row-space)) calc(-1 * var(--screen-right)) 0 calc(-1 * var(--screen-left));
+    background: linear-gradient(to bottom, var(--page-background) calc(var(--screen-top) + var(--header-height)), transparent);
+    pointer-events: none;
 }
 
 /* anyone using a keyboard needs to see what they're on, and not only what's in front of it */
 .fit-screen[data-scrolls] :is(button, input, [role="slider"]) {
     scroll-margin-block-end: calc(var(--control-height) + 2 * var(--space-apart));
-}
-
-/* the box has round corners, and the scores shouldn't be in them */
-.fit-screen[data-scrolls] .message-space {
-    background: linear-gradient(transparent, var(--page-background) var(--radius-box));
 }
 
 .player-component {
@@ -233,8 +305,8 @@ keyboard opens, and nothing should move because of that */
 /* in the corner, where a thumb already is. it's as far from the bottom as it is from the side, which makes it a circle (see --radius-in-box) */
 .player-screen .chakra-button.skip-button {
     position: absolute;
-    inset-block-end: var(--space-between);
-    inset-inline-end: var(--space-between);
+    inset-block-end: var(--space-corner);
+    inset-inline-end: var(--space-corner);
     padding: 0;
     font-size: var(--text-title);
 }
@@ -245,7 +317,7 @@ keyboard opens, and nothing should move because of that */
 
 .player-screen input {
     background-color: var(--phone-surface);
-    border: var(--outline-tap) solid transparent;
+    border: var(--outline-tap) solid var(--phone-outline);
     border-radius: var(--radius);
     height: var(--control-height);
     padding: 0 var(--space-between);
@@ -262,7 +334,7 @@ keyboard opens, and nothing should move because of that */
 
 /* chakra shows a white outline here. a phone thinks that you're still hovering over the last thing you tapped, so it would stay after the keyboard is gone */
 .player-screen input:hover {
-    border-color: transparent;
+    border-color: var(--phone-outline);
 }
 
 .player-screen input:focus,
@@ -325,7 +397,20 @@ keyboard opens, and nothing should move because of that */
     align-items: center;
     gap: var(--space-between);
     color: white;
-    z-index: 9;
+    font-size: var(--text-top-row);
+    z-index: var(--layer-bottom);
+}
+
+/* takes the place of their score. there's nothing to look at on any other screen, so it's right next to the menu button there */
+.connection-notice {
+    line-height: var(--line-tight);
+    text-align: start;
+    white-space: nowrap;
+}
+
+#player-header.only-notice {
+    justify-content: flex-end;
+    padding-inline-end: calc(var(--screen-right) + var(--header-height) + var(--space-between));
 }
 
 #player-header-signature {
@@ -485,6 +570,15 @@ keyboard opens, and nothing should move because of that */
     min-height: 4em;
 }
 
+/* there's more to read (see FitText), and half of a line looks like a mistake */
+.player-clue-space [tabindex="0"] {
+    mask-image: linear-gradient(black calc(100% - var(--space-edge)), transparent);
+}
+
+.player-clue-space [tabindex="0"] > .player-clue-question {
+    padding-block-end: var(--space-edge);
+}
+
 .player-clue-space .player-clue-question {
     margin: 0;
 }
@@ -539,7 +633,7 @@ keyboard opens, and nothing should move because of that */
 
 /* everyone's done with the clue by now, so it makes room for the answer */
 .player-clue.revealed .player-clue-question {
-    color: oklch(89.3% 0.053 282.9);
+    color: var(--clue-done);
     transition: color var(--time-show) var(--ease-out);
 }
 
@@ -609,6 +703,8 @@ keyboard opens, and nothing should move because of that */
 /* these are shared with the host, whose panels are light */
 .player-screen {
     --panel-text: white;
+    --track-fill: var(--clues-yellow);
+    --track-text: var(--ink);
 }
 
 .player-screen .choice-button {
@@ -625,7 +721,6 @@ keyboard opens, and nothing should move because of that */
     /* one-off: everything else shrinks to fit on a small phone, but this still has to be big enough for a thumb */
     --thumb-size: max(1.75em, 28px);
     --track-color: var(--phone-surface);
-    --track-fill: var(--clues-yellow);
 }
 
 .player-sheet .setting {
@@ -679,28 +774,6 @@ keyboard opens, and nothing should move because of that */
     font-size: var(--text-title);
 }
 
-.player-status.neutral,
-.player-status.correct,
-.player-status.incorrect {
-    padding: var(--space-together) var(--space-edge);
-    border-radius: var(--radius);
-}
-
-.player-status.neutral {
-    background-color: var(--phone-surface);
-}
-
-/* the outline is what makes these stand out in front of a red or green background */
-.player-status.correct {
-    background-color: var(--result-correct);
-    box-shadow: inset 0 0 0 var(--outline-tap) var(--phone-correct);
-}
-
-.player-status.incorrect {
-    background-color: var(--result-incorrect);
-    box-shadow: inset 0 0 0 var(--outline-tap) var(--phone-incorrect);
-}
-
 .player-status.correct :is(.score-change, .player-status-detail),
 .player-status.incorrect :is(.score-change, .player-status-detail) {
     color: white;
@@ -710,14 +783,14 @@ keyboard opens, and nothing should move because of that */
 the words are in the middle of whatever room there is, and anything there is to press is always along the bottom, with the same space on every side */
 .player-status.panel {
     /* a corner that's inside of another one only looks right if it's rounder by exactly how far in it is */
-    --radius-in-box: calc(var(--radius-box) - var(--outline-box) - var(--space-between));
+    --radius-in-box: calc(var(--radius-box) - var(--outline-box) - var(--space-corner));
     position: relative;
     flex: 1;
     flex-direction: column;
     gap: var(--space-between);
     /* a long name goes on a second line, instead of making this any wider */
     min-width: 0;
-    padding: var(--space-between);
+    padding: var(--space-between) var(--space-corner) var(--space-corner);
     background-color: var(--phone-surface);
     border: var(--outline-box) solid transparent;
     border-radius: var(--radius-box);
@@ -731,6 +804,35 @@ the words are in the middle of whatever room there is, and anything there is to 
 .player-status.panel .chakra-button {
     flex-shrink: 0;
     border-radius: var(--radius-in-box);
+    /* someone's name could be in it, and there's always room for two lines */
+    line-height: var(--line-tight);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+}
+
+/* there's as much space between them as there is around them, so they can't get too close to each other on a crowded screen either */
+.player-status.panel .game-over-actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-corner);
+}
+
+.game-over-actions > .muted-text {
+    text-wrap: balance;
+}
+
+/* they're all the same width, no matter what they say. that's a lot less room for the words, so those can get closer to the edge */
+.player-status.panel .button-row {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: var(--space-corner);
+}
+
+.player-status.panel .button-row > .chakra-button {
+    min-width: 0;
+    padding-inline: var(--space-together);
 }
 
 .player-status.panel .skip-button {
@@ -789,6 +891,12 @@ the words are in the middle of whatever room there is, and anything there is to 
     .with-highlight > .player-status-signature {
         --signature-size: var(--signature-small);
     }
+
+    /* they already know who won, so it can share a line. anyone else's name could be a lot longer */
+    .player-status.panel.correct .with-signature:not(.with-highlight) {
+        flex-direction: row;
+        gap: var(--space-between);
+    }
 }
 
 /* as tall as the money that comes after it, no matter how much there is to say */
@@ -835,15 +943,13 @@ the words are in the middle of whatever room there is, and anything there is to 
 
 .player-status.panel.correct {
     background-color: var(--result-correct);
+    /* it has to stand out from a green background too */
     border-color: var(--phone-correct);
-    box-shadow: none;
 }
 
 /* the buzzer is red, and it was just here. so this one only gets the outline */
 .player-status.panel.incorrect {
-    background-color: var(--phone-surface);
     border-color: var(--phone-incorrect);
-    box-shadow: none;
 }
 
 .player-status.panel.incorrect .player-status-text > .score-change {
@@ -1043,6 +1149,18 @@ body:has(.player-sheet) main {
     width: 100%;
 }
 
+/* along the bottom, just like everything else there is to do */
+.player-sheet-turn {
+    flex-shrink: 0;
+    width: 100%;
+    max-width: var(--column-width);
+}
+
+.player-sheet-turn > .chakra-button {
+    margin-block-start: var(--space-between);
+    animation: fade-in var(--time-show) var(--ease-out);
+}
+
 .player-sheet-body > .chakra-tabs__tab-panel:not([hidden]) {
     display: flex;
     justify-content: center;
@@ -1051,10 +1169,22 @@ body:has(.player-sheet) main {
     padding: 0;
 }
 
+/* a game scrolls the whole screen, but in here the top row and the button below this have to stay where they are. sliders and outlines stick out a
+little, so there's room for them on both sides */
+.player-sheet .fit-screen[data-scrolls] {
+    width: calc(100% + 2 * var(--space-together));
+    max-width: calc(var(--column-width) + 2 * var(--space-together));
+    margin-inline: calc(-1 * var(--space-together));
+    padding-inline: var(--space-together);
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+}
+
 .player-sheet-body > .debug-panel {
     overflow: auto;
     background-color: white;
     color: black;
+    color-scheme: light;
 }
 
 .player-sheet-tabs {
@@ -1117,7 +1247,7 @@ body:has(.player-sheet) main {
 
 .player-sheet textarea {
     background-color: var(--phone-surface);
-    border: var(--outline-tap) solid transparent;
+    border: var(--outline-tap) solid var(--phone-outline);
     border-radius: var(--radius);
     font-size: max(var(--min-field-font-size, 16px), 1em);
 }
@@ -1222,7 +1352,16 @@ goes on the right. older browsers keep everything in one column */
         .fit-screen[data-scrolls] .buzzer-screen > .message-space {
             inset-block: 0 auto;
             max-height: var(--screen-height);
-            background: none;
+            margin: 0;
+        }
+
+        .fit-screen[data-scrolls] .buzzer-screen > .message-space::before {
+            content: none;
+        }
+
+        /* the other column is right next to it */
+        .fit-screen[data-scrolls] .stays-on-screen::before {
+            inset-inline-start: 0;
         }
 
         .player-screen :is(.phone-lobby, .solo-setup) > :is(.phone-lobby-column, .solo-setup-column) {
@@ -1239,6 +1378,7 @@ goes on the right. older browsers keep everything in one column */
             grid-template-columns: repeat(2, minmax(0, 1fr));
             align-items: start;
             column-gap: var(--space-apart);
+            margin-block-start: var(--space-between);
         }
 
         .player-screen .buzzer-screen {

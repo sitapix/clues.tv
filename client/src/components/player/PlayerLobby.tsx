@@ -1,7 +1,7 @@
 import { Box, Button, Flex, FormControl, FormErrorMessage, FormLabel, Heading, Input, Stack, Text } from "@chakra-ui/react";
 import { clampVoiceSpeed, HostSocket, isSessionNameComplete, PlayerSocket, SESSION_NAME_LENGTH } from "clues-shared";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { isMobile } from "react-device-detect";
+import { isMobile, isTablet } from "react-device-detect";
 
 import PlayerBackButton from "./PlayerBackButton";
 import SessionNameInput from "../common/SessionNameInput";
@@ -13,7 +13,7 @@ import { socket } from "../../misc/socket";
 import { focusField, useFocusOnMount } from "../../misc/still-page";
 import { LocalStorageKey } from "../../misc/ui-constants";
 import { useSession } from "../../session/session-context";
-import { goHome, sendSavedSignature, setSettingUpSolo } from "../../session/session-store";
+import { cancelHosting, goHome, sendSavedSignature, setSettingUpSolo, startHosting } from "../../session/session-store";
 
 export const MAX_PLAYER_NAME_LENGTH = 20;
 const CONNECT_TIMEOUT_MS = 8000;
@@ -56,6 +56,31 @@ export default function PlayerLobby() {
 
     // starting a game of their own only takes a name
     const [isCreating, setIsCreating] = useState(false);
+
+    // a tablet is large enough for everyone to look at
+    const [isHosting, setIsHosting] = useState(false);
+    const [didHostingFail, setDidHostingFail] = useState(false);
+
+    // this page goes away as soon as there's a lobby to show instead
+    useEffect(() => {
+        if (!isHosting) {
+            return;
+        }
+
+        const timeout = setTimeout(() => {
+            cancelHosting();
+            setIsHosting(false);
+            setDidHostingFail(true);
+        }, CONNECT_TIMEOUT_MS);
+
+        return () => clearTimeout(timeout);
+    }, [isHosting]);
+
+    const host = () => {
+        setIsHosting(true);
+        setDidHostingFail(false);
+        startHosting();
+    };
 
     useFocusOnMount(playerNameRef, !showSessionName && !playerName);
 
@@ -162,7 +187,7 @@ export default function PlayerLobby() {
     const handleSubmit = (e: FormEvent) => {
         e.preventDefault();
 
-        if (!canSubmit || isLoading) {
+        if (!canSubmit || isLoading || isHosting) {
             return;
         }
 
@@ -280,14 +305,27 @@ export default function PlayerLobby() {
 
             {showChoices && (
                 <Box>
-                    <Button onClick={() => updateIsCreating(true)} className={"secondary-button"} width={"100%"}>
+                    <Button onClick={() => updateIsCreating(true)} isDisabled={isHosting} className={"secondary-button"} width={"100%"}>
                         Start a game with friends
                     </Button>
                     <Text className={"or-line"}>or</Text>
-                    <Button onClick={() => setSettingUpSolo(true)} className={"secondary-button"} width={"100%"}>
+                    <Button onClick={() => setSettingUpSolo(true)} isDisabled={isHosting} className={"secondary-button"} width={"100%"}>
                         Play solo
                     </Button>
-                    {isMobile && (
+                    {isTablet && (
+                        <>
+                            <Text className={"or-line"}>or</Text>
+                            <Button onClick={host} isLoading={isHosting} loadingText={"Getting a code"} className={"secondary-button"} width={"100%"}>
+                                Use this as the big screen
+                            </Button>
+                            {didHostingFail && (
+                                <Text role={"alert"} marginTop={"var(--space-together)"} className={"error-text"}>
+                                    Couldn't reach the server. Try again in a moment
+                                </Text>
+                            )}
+                        </>
+                    )}
+                    {isMobile && !isTablet && (
                         <Text className={"muted-text join-tv-hint"}>
                             Have a TV? Open <b>{window.location.host}</b> on it to play on the big screen
                         </Text>

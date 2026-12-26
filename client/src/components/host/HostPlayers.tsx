@@ -143,7 +143,7 @@ export default function HostPlayers() {
                                 <Text className={"setting-description"}>
                                     {isRemoving
                                         ? `They can't rejoin this game${isInGame ? ". Their score stays up" : ""}`
-                                        : `${player.removed ? "Removed" : player.botLevel ? "Bot" : player.connected ? "Here" : "Away"}${isLobby ? "" : `, ${formatDollarValueString(player.score)}`}`}
+                                        : `${player.removed ? "Kicked" : player.botLevel ? "Bot" : player.connected ? "Here" : "Away"}${isLobby ? "" : `, ${formatDollarValueString(player.score)}`}`}
                                 </Text>
                             </Box>
 
@@ -152,10 +152,10 @@ export default function HostPlayers() {
                                 (isRemoving ? (
                                     <Flex gap={"0.5em"}>
                                         <Button onClick={() => setRemovingPlayerID(undefined)} className={"secondary-button"} size={"sm"}>
-                                            Keep
+                                            Cancel
                                         </Button>
                                         <Button onClick={() => emitRemovePlayer(playerID)} className={"danger-button"} size={"sm"}>
-                                            Remove
+                                            Kick
                                         </Button>
                                     </Flex>
                                 ) : (
@@ -175,9 +175,9 @@ export default function HostPlayers() {
                                             onClick={() => setRemovingPlayerID(playerID)}
                                             className={"secondary-button"}
                                             size={"sm"}
-                                            aria-label={`Remove ${formatPlayerName(player.name)}`}
+                                            aria-label={`Kick ${formatPlayerName(player.name)}`}
                                         >
-                                            Remove
+                                            Kick
                                         </Button>
                                     </Flex>
                                 ))}

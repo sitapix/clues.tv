@@ -20,7 +20,9 @@ import { connect, getLast, reset, sent } from "./fake-sockets";
 import { getSocketGame, handleAttemptReconnect, handleDisconnect } from "../server/session/client-connections";
 import handleHostEvent from "../server/session/handle-host-event";
 import handlePlayerEvent from "../server/session/handle-player-event";
-import { getGame } from "../server/session/sessions";
+import { SocketAudience } from "../server/session/audience";
+import { createCheckpoint, getBoard, restoreGame } from "../server/session/checkpoint";
+import { getGame, openGame } from "../server/session/sessions";
 import type { GameSocket } from "../server/session/sockets";
 
 console.log = () => {};
@@ -158,6 +160,41 @@ describe("phones only", () => {
         reconnect(connect("bob-2"), session.name, "client-bob");
         assert.equal(session.creatorSocketID, "bob-2");
         assert.ok(!session.isPaused);
+    });
+
+    test("whoever's quickest to come back after a restart doesn't take over from the host", async () => {
+        for (const isPlaying of [false, true]) {
+            for (const isHostBack of [false, true]) {
+                const { game: oldGame, socket, session: oldSession } = create();
+                join("bob", oldSession.name);
+
+                if (isPlaying) {
+                    await start(socket);
+                }
+
+                const { name } = oldSession;
+                const checkpoint = createCheckpoint(oldGame);
+                const board = getBoard(oldGame);
+                const savedBoard = board && JSON.parse(JSON.stringify(board));
+                reset();
+
+                const bob = connect("bob-2");
+                const { session } = openGame(restoreGame(checkpoint, savedBoard, new Map(), new SocketAudience(bob.nsp, name)));
+                reconnect(bob, name, "client-bob");
+                mock.timers.tick(3000);
+                assert.notEqual(session.creatorSocketID, "bob-2");
+                assert.equal(session.isPaused, isPlaying);
+
+                if (isHostBack) {
+                    reconnect(connect("ann-2"), name, "client-ann");
+                }
+
+                mock.timers.tick(3000);
+                assert.equal(session.creatorSocketID, isHostBack ? "ann-2" : "bob-2");
+                assert.ok(!session.isPaused, "the game goes on either way");
+                reset();
+            }
+        }
     });
 
     test("a host who leaves in the lobby passes everything on right away", async () => {

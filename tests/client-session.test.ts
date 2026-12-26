@@ -6,6 +6,7 @@ import {
     HostServerSocket,
     PLACEHOLDER_TRIVIA_ROUND,
     Player,
+    PlayerResponseType,
     PlayerState,
     type ServerEvent,
     type ServerEventArgs,
@@ -25,6 +26,7 @@ import {
 
 import { getCurrentHelpTopicID, getHelpSections, type HelpAudience, HelpTopicID } from "../client/src/misc/help-topics";
 import { getClueView } from "../client/src/session/clue-view";
+import { clearResponseDraft, getDraftKey, getResponseDraft, setResponseDraft } from "../client/src/session/response-draft";
 import { SessionSnapshotBuilder } from "../client/src/session/session-snapshot";
 
 function createBuilder(holdPartialUpdates?: boolean) {
@@ -298,4 +300,54 @@ describe("help", () => {
         assert.equal(getTopicID(SessionState.ClueResponse, TriviaClueBonus.AllPlay), HelpTopicID.AllPlay);
         assert.equal(getTopicID(SessionState.WagerResponse, TriviaClueBonus.AllWager), HelpTopicID.FinalClue);
     });
+});
+
+test("an answer that was typed while disconnected is only ever sent for the same clue", () => {
+    const [clue, otherClue] = PLACEHOLDER_TRIVIA_ROUND.categories[0]!.clues.map((clue, i) => ({ ...clue, id: i }));
+    const key = getDraftKey(clue, PlayerResponseType.Clue);
+
+    setResponseDraft({ key, response: "mercury", isLockedIn: true });
+    assert.equal(getResponseDraft(key)?.response, "mercury");
+    assert.equal(getResponseDraft(getDraftKey(clue, PlayerResponseType.Wager)), undefined);
+    assert.equal(getResponseDraft(getDraftKey(otherClue, PlayerResponseType.Clue)), undefined);
+
+    clearResponseDraft();
+    assert.equal(getResponseDraft(key), undefined);
+});
+
+test("a browser that blocks storage gets a replacement that works the same way", async () => {
+    const names = ["localStorage", "sessionStorage"] as const;
+    const originals = names.map(name => Object.getOwnPropertyDescriptor(globalThis, name));
+
+    const workingStorage = { length: 0, setItem() {}, removeItem() {} };
+    const getBlockedStorage = () => {
+        throw new Error("The operation is insecure");
+    };
+
+    Object.defineProperty(globalThis, "localStorage", { get: getBlockedStorage, configurable: true });
+    Object.defineProperty(globalThis, "sessionStorage", { value: workingStorage, configurable: true });
+
+    try {
+        await import("../client/src/misc/fake-storage");
+        // there's nothing wrong with this one
+        assert.equal(Reflect.get(globalThis, "sessionStorage"), workingStorage);
+
+        const storage = Reflect.get(globalThis, "localStorage");
+        assert.equal(storage.getItem("name"), null);
+        assert.equal(storage.name, undefined);
+
+        storage.name = "ann";
+        assert.equal(storage.getItem("name"), "ann");
+        storage.setItem("name", "bob");
+        assert.equal(storage.name, "bob");
+        assert.equal(storage.length, 1);
+        storage.removeItem("name");
+        assert.equal(storage.length, 0);
+    } finally {
+        names.forEach((name, i) => {
+            const original = originals[i];
+            Reflect.deleteProperty(globalThis, name);
+            original && Object.defineProperty(globalThis, name, original);
+        });
+    }
 });

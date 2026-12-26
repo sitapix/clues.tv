@@ -3,20 +3,40 @@
 
 ## _Unreleased_
 
+## _Version 2.1.0_
+
 ### Signatures
 - Your phone remembers the signature you drew, so you don't have to draw it again for every game
 - You can draw or change your signature at any time from Settings in your phone's menu, even in the middle of a game. If it's your turn before you're done, your drawing will still be there when you go back to it
 - You can draw one for solo games too. Tap the tile next to your name
 - Bots sign their own names
 
+### If something goes wrong
+- If your connection drops while you're answering, your answer is kept and sent again once you're back. The button says "Sending" until it gets there
+- If your phone loses its connection, it says so where your score usually is, instead of covering up the buttons
+- Losing your connection for a moment doesn't cost you your wager, or your answer in an All Play or the Final Clue
+- You can take a long break. A game that isn't over yet is kept for 12 hours after everyone's gone, instead of 10 minutes
+- If you open the game in a second tab, the first one tells you, and you can choose which one to use
+- When someone leaves in the middle of their Wild Wager, the game moves on instead of waiting for them
+- A vote on a ruling can't get stuck because someone left
+- When a ruling gets overturned, the clue is over, so nobody else can buzz in on it
+- The winner stays the winner, even if they leave before everyone else
+- The game works in more browsers, like ones on older iPhones and ones that don't let it save anything. If yours is too old, it says so instead of loading forever
+
 ### The lobby
 - The leave button is in the top left corner now, instead of right under the start button
+- Scanning a code always takes you to that game, even if you never left your last one
+- A tablet can be the big screen. Open the site on it and choose "Use this as the big screen"
+- In games without a TV, tapping the X next to a friend's name asks before it kicks them
 
 ### The background
 - The moving squares are on unless you turn them off in Settings
+- The loading screen is already the color you picked
 
 ### On your phone
 - Everything stays in the same place for the whole game: the clue at the top, everyone's scores under it, and a big box at the bottom that tells you what's going on. That box is also your buzzer, so there's only one place to look
+- When the game is over, there's a button to leave right next to "Play again", so you don't have to go looking for it in the menu
+- Messages like "You're the host now" show up at the top of your phone, instead of covering the buzzer
 - On the first screen, it's clearer that joining a game, starting one with friends and playing solo are three different choices
 - The join button doesn't light up until you've typed the whole code, on your phone and on the TV. A link with only part of a code in it asks you for the code
 - On a small phone, no text is too tiny to read, and the button for whatever's next is always on screen. With a lot of players, their scores don't cover up "You won!" and "Play again" anymore
@@ -31,14 +51,22 @@
 - The category gets the whole card while the host reads it, and while anyone's making a wager
 - What you won or lost shows up once, instead of three times
 - After an All Play, you see how you did and how many people got it, and the clue stays where it was. Everyone's answers are behind a button, and they stay open until you close them, unless it's your turn
+- Text boxes have an outline, so it's easier to tell where to type
+- With the largest text, the pause button doesn't cover up your score, and a new round always starts at the top of the screen
 - Buttons, text boxes and the space between everything are the same size on every screen, and the buttons in the big box are always in the same place
 - On a small phone, the empty space shrinks before the words do, so there's more that you can read
 - A clue grows out of the amount that was picked on your phone too, just like it does on the TV
 - Finding a Wild Wager or an All Play fills the whole card on your phone, and tells you what happens next
 - When the game's paused, you can see everyone's scores, and the button to resume it is at the bottom
 - Menus open and close smoothly, without making you wait
+- On a phone that's held sideways, you can scroll the menu's settings, so you can get to "Leave game"
+- If it's your turn while you're in the menu, a button at the bottom tells you, and takes you right to it
+- In custom games with more than 6 clues in a category, the amounts are on two rows, so they're large enough to tap
+- The buzzer works with the enter key and with screen readers
 - On the TV, everything that's in front of the board is round, and "Buzz in!" looks just like the buzzer in your hand
-- On the TV, the answer is larger, and the clue fades back once it's up
+- On the TV, the answer is larger, and the clue fades back once it's up. While someone's answer is being checked, you can still read the clue
+- On the TV, a wrong answer looks the same as it does on your phone, so it isn't mistaken for the buzzer
+- The game works with high contrast mode on Windows
 - The lobby's instructions for joining are easier to read from the couch
 - A really long clue can't push the answer box behind the keyboard on a small phone
 - Scores don't run off the side of the scoreboard when someone has a long name

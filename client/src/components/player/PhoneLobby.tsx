@@ -31,6 +31,8 @@ export default function PhoneLobby({ onEditSignature }: PhoneLobbyProps) {
     const context = useSession();
     const { isOpen, onOpen, onClose } = useDisclosure();
     const [isStarting, setIsStarting] = useState(false);
+    // a player's socket ID changes when they reconnect, but this doesn't
+    const [removingClientID, setRemovingClientID] = useState<string | undefined>();
 
     const { isPhoneHost, sessionPlayers, ownPlayerID, gameSettingsPreset, minClueYear, maxClueYear, gamePreviewCategoryNames } = context;
 
@@ -40,6 +42,18 @@ export default function PhoneLobby({ onEditSignature }: PhoneLobbyProps) {
 
     // the server already looked for clues, and couldn't find enough of them
     const isMissingClues = gamePreviewCategoryNames?.length === 0;
+
+    // they might've left before we made up our mind
+    const [removingPlayerID, removingPlayer] = players.find(([_, { clientID }]) => clientID === removingClientID) ?? [];
+    const stopRemoving = () => setRemovingClientID(undefined);
+
+    const emitRemovePlayer = (playerID: string | undefined) => {
+        if (playerID) {
+            socket.emit(HostSocket.RemovePlayer, playerID);
+        }
+
+        stopRemoving();
+    };
 
     const emitStartGame = () => {
         setIsStarting(true);
@@ -67,7 +81,7 @@ export default function PhoneLobby({ onEditSignature }: PhoneLobbyProps) {
                         Players ({players.length})
                     </Heading>
                     <Box as={"ul"} className={"phone-lobby-players"}>
-                        {players.map(([playerID, { name, connected, botLevel }]) => (
+                        {players.map(([playerID, { name, clientID, connected, botLevel }]) => (
                             <Flex as={"li"} key={playerID} className={"phone-lobby-player"} opacity={connected ? 1 : 0.5}>
                                 <Text flex={1} minWidth={0} overflowWrap={"anywhere"}>
                                     <b>{formatPlayerName(name)}</b>
@@ -77,8 +91,9 @@ export default function PhoneLobby({ onEditSignature }: PhoneLobbyProps) {
                                     <button
                                         type={"button"}
                                         className={"phone-lobby-remove"}
-                                        aria-label={`Remove ${formatPlayerName(name)}`}
-                                        onClick={() => socket.emit(HostSocket.RemovePlayer, playerID)}
+                                        aria-label={`Kick ${formatPlayerName(name)}`}
+                                        // a bot is easy to add again, but a friend couldn't come back
+                                        onClick={() => (botLevel ? emitRemovePlayer(playerID) : setRemovingClientID(clientID))}
                                     >
                                         <FaTimes />
                                     </button>
@@ -169,6 +184,27 @@ export default function PhoneLobby({ onEditSignature }: PhoneLobbyProps) {
                         <PhoneInvite />
                     </FitScreen>
                 </Box>
+            </PlayerSheet>
+
+            <PlayerSheet
+                label={"Kick a player"}
+                isOpen={!!removingPlayer}
+                onClose={stopRemoving}
+                header={
+                    <Heading as={"h2"} className={"title-text"} fontSize={"var(--text-title)"} overflowWrap={"anywhere"}>
+                        Kick {formatPlayerName(removingPlayer?.name ?? "")}?
+                    </Heading>
+                }
+            >
+                <Flex className={"player-sheet-body"} direction={"column"} justifyContent={"flex-start"} gap={"var(--space-together)"}>
+                    <Text marginBottom={"var(--space-together)"}>They can't rejoin this game</Text>
+                    <Button onClick={stopRemoving} className={"primary-button"} flexShrink={0}>
+                        Cancel
+                    </Button>
+                    <Button onClick={() => emitRemovePlayer(removingPlayerID)} className={"danger-button"} flexShrink={0}>
+                        Kick
+                    </Button>
+                </Flex>
             </PlayerSheet>
         </Flex>
     );

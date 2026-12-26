@@ -13,7 +13,7 @@ import {
     type UntrustedEventArgs
 } from "clues-shared";
 
-import { enterRoom, getSocketGame, leaveAsPlayer, leaveRoom, runSafely } from "./client-connections.js";
+import { enterRoom, getSocketGame, leaveAsPlayer, leaveRoom, runSafely, takeOver } from "./client-connections.js";
 import type { GameFlow } from "./game-flow.js";
 import { handlePlayAgain as playAgain } from "./handle-host-event.js";
 import { getGame } from "./sessions.js";
@@ -47,7 +47,7 @@ function handleConnect(
     }
 
     if (game.session.wasRemoved(clientID)) {
-        rejectSessionName("The host removed you from this game");
+        rejectSessionName("The host kicked you from this game");
         return;
     }
 
@@ -73,7 +73,7 @@ function handleConnect(
     }
 
     enterRoom(socket, sessionName);
-    game.joinAsPlayer(socket.id, clientID, playerName);
+    takeOver(socket, game, clientID, () => game.joinAsPlayer(socket.id, clientID, playerName));
 
     // reset both session and player name
     callback(true, true);

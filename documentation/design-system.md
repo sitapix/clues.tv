@@ -14,7 +14,7 @@ How Clues! looks on a phone and in every menu, and the reason behind each size. 
 
 ## Space
 
-There are five spaces. Pick one by what the two things are to each other, and not by how it looks. Things that are closer together look like they belong together, so the space is what explains the screen.
+There are six spaces. Pick one by what the two things are to each other, and not by how it looks. Things that are closer together look like they belong together, so the space is what explains the screen.
 
 | Name | Size | Use it between | For example |
 |---|---|---|---|
@@ -23,8 +23,9 @@ There are five spaces. Pick one by what the two things are to each other, and no
 | `--space-between` | 12px | One thing and the next | The clue and the scores, or what the box says and its button |
 | `--space-edge` | 16px | The edge of something and what's in it | The sides of the clue, or of the screen |
 | `--space-apart` | 20px | One group and the next | Two settings |
+| `--space-corner` | 12px | The edge of something round and what follows its corner | The box and its button |
 
-A space is the same size no matter how large the text next to it is.
+A space is the same size no matter how large the text next to it is. When there isn't enough room, they all get smaller except for `--space-corner`, because corners don't shrink either (see [Corners](#corners)).
 
 ## Buttons
 
@@ -43,14 +44,19 @@ What a button looks like says how much it matters:
 
 **Place.** A button is always under the words that it's about. If there's a gold one and an outlined one, gold is on top.
 
+**Asking first.** Only when it can't be undone, like kicking a friend from the game. The question is the title, and the gold button is the one that changes nothing. Anything you could just do again, like kicking a bot, happens right away.
+
 ## The box
 
 The box at the bottom is the buzzer, or whatever there is to say instead. It's the same size and in the same place either way, about a third of the screen (`--box-height`).
 
 - **The words** are in the middle of whatever room there is: who it's about, then the one big thing, then a detail if it needs one
-- **The button** is always along the bottom, with 12px (`--space-between`) above it, below it and on both sides. It never moves, no matter what the words are
+- **The button** is always along the bottom, with 12px (`--space-corner`) below it and on both sides. It never moves, no matter what the words are, and it never gets any closer to the edge
 - **The skip button** is always in the bottom right corner. Its spot stays free even when there's nothing to skip, so the button next to it doesn't move either
-- **There's only ever one button** besides skip, except for when the game is over
+- **There's only ever one button** besides skip, except for when the game is over. Then there's a way to play again and a way out, next to each other. Leaving is always last, just like on the TV, and it's only an outline, because there's nothing left to lose
+- **Two buttons in a row** in here have as much space between them as there is around them (`--space-corner`), so it's hard to hit the wrong one
+- **Nothing covers it.** A message that shows up by itself, like "You're the host now", goes at the top of the screen, because the box might be the buzzer
+- **Your turn follows you.** The menu covers the box, so when it's your turn there's a gold button at the bottom of the menu too, saying what the box would have. It takes you back to the game
 - **Never a list.** Its size would depend on how many people are playing, and it would push the clue off the screen. Say how it went in a few words, like "7 of 12 got it", and put the rest behind the button
 
 ## Corners
@@ -59,16 +65,16 @@ The box at the bottom is the buzzer, or whatever there is to say instead. It's t
 |---|---|---|
 | `--radius` | 12px | Anything that's on the page by itself: buttons, text boxes, cards and tiles |
 | `--radius-box` | 40px | The box at the bottom |
-| `--radius-inside` | 8px | Anything that's inside of a card or a button, like a signature |
+| `--radius-inside` | 8px, or a little more when there's less space around it | Anything that's inside of a card or a button, like a signature |
 | `--radius-panel` | 48px at 1080p | Any box on the TV that isn't part of the board |
 
-Two corners only look right inside of each other if the inner one is rounder by exactly how far in it is. That's why the buttons in the box look like pills: 40px, minus the outline, minus the space around them, is 24px, and that's half of a button. A box on the TV works the same way. Whatever's in it is `--panel-space` away from the edge, so its corner goes around the corner of a button.
+Two corners only look right inside of each other if the inner one is rounder by exactly how far in it is. That's why the buttons in the box look like pills: 40px, minus the outline, minus the space around them, is 24px, and that's half of a button. It's also why that space can't shrink. If it did, the button would almost touch the box at its corners, and nowhere else. A box on the TV works the same way. Whatever's in it is `--panel-space` away from the edge, so its corner goes around the corner of a button.
 
 ## Outlines
 
 | Name | Size | Means |
 |---|---|---|
-| `--outline-tap` | 2px | You can tap this |
+| `--outline-tap` | 2px | You can tap this, or type in it |
 | `--outline-picked` | 3px | This is the one you picked, or it's someone's turn |
 | `--outline-box` | 4px | The buzzers are open, or this is how it went |
 
@@ -107,10 +113,33 @@ They're always three wide and two tall, like the space they're drawn in.
 | Gold | Yours to do, or what to look at first |
 | Red | The buzzers are open, or you're about to leave |
 | Green | You were right |
-| Pink | Somebody was wrong. It's never filled in, because red is the buzzer |
+| Pink | Somebody was wrong. It's only ever an outline and the amount, on the phones and on the TV, because red is the buzzer |
 | Dark blue | Everything else. It changes with the background they picked |
 
 Color is never the only way to tell. There's always a word, an icon or an outline as well.
+
+- **Every color has a name** in [tokens.css](../client/src/style/tokens.css), so that it can change along with the background. Black and white are the only ones that don't need one
+- **Text is easy to read.** It has at least 4.5 times the contrast of what's behind it, or 3 times if it's large. So does the outline of a text box, because that's the only thing that says you can type there. A clue that's stepping back still has to pass
+- **The page is the right color before anything else is.** [index.html](../client/index.html) has a copy of the backgrounds, so that nothing flashes
+- **Some people pick their own colors.** Windows has a high contrast mode, which replaces all of ours and gets rid of shadows. [high-contrast.css](../client/src/style/high-contrast.css) makes sure that what's picked, and whose turn it is, still stand out
+
+## Layers
+
+Almost nothing should ever be in front of anything else. When it has to be, this is the order, starting from the back:
+
+| Name | What's there |
+|---|---|
+| `--layer-cover` | A paused game on a phone |
+| `--layer-bottom` | The top row on a phone, and the game on the TV |
+| `--layer-middle` | Anything that's always within reach, like the menu button |
+| `--layer-top` | Something that has to be seen right now, like the timer |
+| `--layer-debug` | Tools for working on the game |
+| `--layer-message` | Something went wrong, or the server has something to say |
+
+Menus are between the last two. The parts of one thing can still go in front of each other, with a 1 or a 2.
+
+- **A notice never covers a button.** When the connection's lost, a phone says so where the score usually is, and a message goes right under the top row
+- **There's always a way out of a menu.** The button that closes it, the back button, escape and a tap outside of it all work
 
 ## Movement
 
@@ -139,11 +168,20 @@ Something only moves because of what just happened, and it shows where things co
 
 Nobody should have to scroll in the middle of a game, so [FitScreen](../client/src/components/common/FitScreen.tsx) makes room in this order:
 
-1. The spaces get smaller, down to half
+1. The spaces get smaller, down to half. The one around the button in the box doesn't
 2. Then the text does, down to 75%. That's 12px, and nobody should have to read anything smaller
-3. Then it scrolls. Whatever there is to do next stays at the bottom of the screen (`.stays-on-screen`), and everything else goes behind it
+3. Then it scrolls. Whatever there is to do next stays at the bottom of the screen (`.stays-on-screen`), and everything else fades out right before it gets there. Nothing should ever show up behind a round corner
 
 A phone that's held sideways has two columns instead of one that scrolls.
+
+The top row is the only thing that doesn't grow with the rest of the text. It stops once it's as wide as the phone (`--text-top-row`), because everything in it has to fit next to each other.
+
+## Scrolling
+
+- **The page never scrolls.** Only what's in it does, and never sideways
+- **Every screen starts at the top.** They all scroll in the same place, so it goes back up whenever there's a new screen or a new clue
+- **It stops where it ends.** Scrolling to the end of a list doesn't move whatever's behind it (`overscroll-behavior`)
+- **Scrollbars match.** They're dark on a dark background and light on a light one (`color-scheme`)
 
 ## When a size isn't in here
 
@@ -154,7 +192,7 @@ First, look for the one that means what you're trying to say. If there really is
 height: 11em;
 ```
 
-`tests/design-system.test.ts` fails if there's a size without a name or a reason. If the same reason shows up twice, it should probably have a name.
+`tests/design-system.test.ts` fails if there's a size or a color without a name or a reason, or a name that nothing uses. If the same reason shows up twice, it should probably have a name.
 
 ## The TV
 
@@ -163,6 +201,6 @@ There are two kinds of things on the TV:
 - **The board**, which is anything that a real one would have: the amounts, the clue, the categories and the podiums. It's square, and it copies the proportions of a real one instead of following any of this
 - **Everything else**, which is in front of the board. It's round (`--radius-panel`), and it has a hard shadow (`--shadow-panel`), just like the buzzer has an edge. The lobby, the menu, whoever is answering and the timer are all like this
 
-"Buzz in!" looks exactly like the buzzer on everyone's phone, and it shows up at the same moment. The clue steps back once the answer is up on both of them.
+"Buzz in!" looks exactly like the buzzer on everyone's phone, and it shows up at the same moment. The clue steps back while an answer is being checked, and once the correct one is up.
 
 Everything is sized for a couch. Anything that's meant for the people on it is at least 24px at 1080p. Settings can be smaller, because whoever's changing them is right next to the screen.

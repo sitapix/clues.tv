@@ -26,6 +26,16 @@
     max-height: 5.5em;
 }
 
+.clue-selection-category.two-rows {
+    /* one-off: the same as above, but with another row of them */
+    max-height: 9em;
+}
+
+.two-rows > .clue-selection-values {
+    display: grid;
+    grid-template-columns: repeat(var(--clues-per-row), minmax(0, 1fr));
+}
+
 .clue-selection-category-name {
     font-family: "Oswald", sans-serif;
     font-weight: 500;

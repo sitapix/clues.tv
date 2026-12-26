@@ -40,6 +40,8 @@ export interface ServerToClientEvents {
     [ServerSocket.StopTimeout]: () => void;
     [ServerSocket.UpdatePaused]: (pauseReason: Nullable<PauseReason>) => void;
     [ServerSocket.RemovedFromGame]: () => void;
+    // the same browser has this game open in another tab, and that one's playing now
+    [ServerSocket.OpenedElsewhere]: () => void;
     [ServerSocket.NudgeClueSelector]: () => void;
 
     [HostServerSocket.UpdateGameSettingsPreset]: (preset: TriviaGameSettingsPreset) => void;

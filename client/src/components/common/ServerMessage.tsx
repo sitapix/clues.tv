@@ -2,6 +2,7 @@ import { Alert, AlertIcon, AlertDescription, CloseButton } from "@chakra-ui/reac
 import { ServerSocket, type ServerSocketMessage } from "clues-shared";
 import { useEffect, useRef, useState } from "react";
 
+import { useConnectionLost } from "../../misc/connection-lost";
 import { socket } from "../../misc/socket";
 import { reloadMessage } from "../../misc/reload-message";
 import { Layer } from "../../misc/ui-constants";
@@ -9,9 +10,15 @@ import { useSession } from "../../session/session-context";
 
 const SERVER_MESSAGE_LIFETIME_MS = 5000;
 
-// a pop-up alert fixed to the bottom of the screen that displays a message sent directly from the server
-export default function ServerMessage() {
+interface ServerMessageProps {
+    // everything there is to tap on a phone is at the bottom, and it might be the buzzer
+    isAtTop?: boolean;
+}
+
+// a pop-up alert that displays a message sent directly from the server
+export default function ServerMessage({ isAtTop = false }: ServerMessageProps) {
     const { isPlayer, sessionName } = useSession();
+    const isConnectionLost = useConnectionLost();
     const [serverMessage, setServerMessage] = useState<ServerSocketMessage | undefined>(reloadMessage);
     const hideServerMessageTimeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -53,7 +60,13 @@ export default function ServerMessage() {
     const status = serverMessage.isError ? "error" : isAboutLastGame ? "info" : "success";
 
     return (
-        <Alert status={status} position={"fixed"} bottom={0} justifyContent={"center"} zIndex={Layer.ServerMessageAlert}>
+        <Alert
+            status={status}
+            position={"fixed"}
+            {...(isAtTop ? { className: `message-card ${isConnectionLost ? "below-top-row" : ""}` } : { bottom: 0 })}
+            justifyContent={"center"}
+            zIndex={Layer.Message}
+        >
             <AlertIcon />
             <AlertDescription>{serverMessage.message}</AlertDescription>
             <CloseButton aria-label={"Dismiss"} onClick={hideServerMessage} position={"relative"} alignSelf={"flex-start"} right={-1} />

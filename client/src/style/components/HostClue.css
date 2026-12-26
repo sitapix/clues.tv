@@ -19,15 +19,14 @@
     transition: opacity var(--time-show) var(--ease-out);
 }
 
-#clue.checking #clue-text {
-    opacity: 0.35;
-    /* one-off: most answers are checked before this, and it shouldn't flicker for those */
-    transition-delay: 0.3s;
+/* someone already answered, so the clue steps back. plenty of people are still reading it though, so this can't be any fainter */
+#clue:is(.checking, .revealed) #clue-text {
+    opacity: 0.6;
 }
 
-/* everyone's done with the clue by now, and the answer is what they're waiting for. it's the same on the phones */
-#clue.revealed #clue-text {
-    opacity: 0.6;
+#clue.checking #clue-text {
+    /* one-off: most answers are checked before this, and it shouldn't flicker for those */
+    transition-delay: 0.3s;
 }
 
 #clue .host-score-strip {
