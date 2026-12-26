@@ -224,11 +224,11 @@ function getProblems({ isPlayer, isJoined, isSolo, hasBigScreen, isInCharge }: H
             !isSolo &&
             isInCharge && {
                 id: HelpTopicID.Removing,
-                title: "I need to remove someone",
+                title: "I need to kick someone",
                 details: [
                     hasBigScreen
                         ? "Go to Players in this menu. They won't be able to rejoin this game, but their score stays up."
-                        : "Tap the X next to their name in the lobby. They won't be able to rejoin this game. You can't remove anyone once it has started."
+                        : "Tap the X next to their name in the lobby. They won't be able to rejoin this game. You can't kick anyone once it has started."
                 ]
             },
         (isInCharge || isSolo) && {

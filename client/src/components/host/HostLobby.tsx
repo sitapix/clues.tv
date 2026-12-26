@@ -81,7 +81,7 @@ function JoinedPlayerBox(player: Player, numPracticeBuzzes = 0, onRemove?: () =>
                     className={"quiet-button remove-bot-button"}
                     size={"sm"}
                     marginLeft={"auto"}
-                    aria-label={`Remove ${formatPlayerName(player.name)}`}
+                    aria-label={`Kick ${formatPlayerName(player.name)}`}
                 />
             )}
         </Flex>

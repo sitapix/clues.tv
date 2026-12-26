@@ -61,7 +61,7 @@ export default function PlayerScoreboard({ maxLivePlayers }: PlayerScoreboardPro
 
                             <Text className={"player-scoreboard-name"}>
                                 {playerID === context.ownPlayerID ? `${formatPlayerName(player.name)} (you)` : formatPlayerName(player.name)}
-                                {!player.connected && (player.removed ? " (removed)" : " (away)")}
+                                {!player.connected && (player.removed ? " (kicked)" : " (away)")}
                             </Text>
 
                             {activity && <span className={"player-scoreboard-activity"}>{activity}</span>}

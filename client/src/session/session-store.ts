@@ -285,7 +285,7 @@ function handleCancelGame(serverCrashed?: boolean) {
 
 function handleRemovedFromGame() {
     localStorage.removeItem(LocalStorageKey.SessionName);
-    reloadWithMessage("The host removed you from this game");
+    reloadWithMessage("The host kicked you from this game");
 }
 
 // returns a function that stops listening

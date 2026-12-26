@@ -420,7 +420,7 @@ describe("game", { concurrency: true }, () => {
         await until(() => host.sessionState !== SessionState.PromptClueSelection, "clues can be selected again");
     });
 
-    test("the host can remove a player", async () => {
+    test("the host can kick a player", async () => {
         const { host, players } = await createGame("ann", "bob", "cat");
         const [ann, bob, cat] = players;
 
@@ -445,7 +445,7 @@ describe("game", { concurrency: true }, () => {
         assert.equal(host.players[annID].removed, true, "their score stays up");
 
         // they can't come back
-        assert.match(await connectAndGetError(ann, host.sessionName, "ann"), /removed/);
+        assert.match(await connectAndGetError(ann, host.sessionName, "ann"), /kicked/);
         assert.equal(await ann.socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, ann.clientID), AttemptReconnectResult.InvalidClientID);
 
         await skipUntil(host, () => bob.me.state === PlayerState.PromptClueSelection || bob.me.state === PlayerState.PromptBuzz, "bob keeps playing");

@@ -44,7 +44,7 @@ What a button looks like says how much it matters:
 
 **Place.** A button is always under the words that it's about. If there's a gold one and an outlined one, gold is on top.
 
-**Asking first.** Only when it can't be undone, like removing a friend from the game. The question is the title, and the gold button is the one that changes nothing. Anything you could just do again, like removing a bot, happens right away.
+**Asking first.** Only when it can't be undone, like kicking a friend from the game. The question is the title, and the gold button is the one that changes nothing. Anything you could just do again, like kicking a bot, happens right away.
 
 ## The box
 

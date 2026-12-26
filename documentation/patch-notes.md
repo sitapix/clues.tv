@@ -24,7 +24,7 @@
 - The leave button is in the top left corner now, instead of right under the start button
 - Scanning a code always takes you to that game, even if you never left your last one
 - A tablet can be the big screen. Open the site on it and choose "Use this as the big screen"
-- In games without a TV, tapping the X next to a friend's name asks before it removes them
+- In games without a TV, tapping the X next to a friend's name asks before it kicks them
 
 ### The background
 - The moving squares are on unless you turn them off in Settings

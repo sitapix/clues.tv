@@ -47,7 +47,7 @@ function handleConnect(
     }
 
     if (game.session.wasRemoved(clientID)) {
-        rejectSessionName("The host removed you from this game");
+        rejectSessionName("The host kicked you from this game");
         return;
     }
 
