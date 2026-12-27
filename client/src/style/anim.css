@@ -273,6 +273,7 @@ rainbow takes a break until there's nothing to hide (see FitScreen) */
 }
 
 .solid-background {
+    --background-height: 100vh;
     position: fixed;
     inset: 0;
 }
@@ -280,5 +281,22 @@ rainbow takes a break until there's nothing to hide (see FitScreen) */
 /* safari's bars get stuck on the first color of anything that's fixed. without that, they follow the page instead, and it already has the same color */
 .phone-canvas :is(.solid-background, .kaleidoscope-background) {
     position: absolute;
+    overflow: hidden;
+    /* one-off: this goes on behind safari's bar and the keyboard, and they're see-through. so it has to end lower than any screen does, no matter how
+    much of the page there's room for */
+    --background-height: 120vh;
+    inset-block-end: auto;
+    height: var(--background-height);
+}
+
+/* an open keyboard lets them scroll to the end of the page even so, and there'd be nothing but squares down there. the answer screen doesn't have that
+problem, because it stays still (see still-page.ts). the squares don't depend on this height, so they stay where they are */
+.phone-canvas:has(input:not([type="checkbox"], [type="radio"], [type="range"]):focus):not(:has(.response-screen input:focus))
+    :is(.solid-background, .kaleidoscope-background) {
+    height: 100%;
+}
+
+/* that makes the page taller than the screen, and it still never scrolls */
+.phone-canvas {
     overflow: hidden;
 }

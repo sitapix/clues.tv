@@ -179,6 +179,8 @@ The top row is the only thing that doesn't grow with the rest of the text. It st
 ## Scrolling
 
 - **The page never scrolls.** Only what's in it does, and never sideways
+- **There's room for the keyboard before it opens.** The answer screen starts out as tall as it's going to be with a keyboard, so nothing jumps while it slides in. It only gets taller if there turns out to be no keyboard
+- **The background doesn't care about any of that.** It keeps going behind the keyboard and the browser's bar, no matter how tall the screen is
 - **Every screen starts at the top.** They all scroll in the same place, so it goes back up whenever there's a new screen or a new clue
 - **It stops where it ends.** Scrolling to the end of a list doesn't move whatever's behind it (`overscroll-behavior`)
 - **Scrollbars match.** They're dark on a dark background and light on a light one (`color-scheme`)
