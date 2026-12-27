@@ -3,6 +3,10 @@
 
 ## _Unreleased_
 
+### On your phone
+- When it's your turn to answer, the clue and the answer box are already where they belong before the keyboard opens. They used to jump up while it was opening
+- The moving squares go all the way down, behind the keyboard and the browser's bar
+
 ## _Version 2.1.1_
 
 ### On your phone

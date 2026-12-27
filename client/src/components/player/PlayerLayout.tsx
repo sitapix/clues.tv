@@ -193,7 +193,10 @@ export default function PlayerLayout() {
 
     useStillPage();
     const isConnectionLost = useConnectionLost();
-    const visibleHeight = useVisibleHeight(componentState === PlayerComponentState.Response);
+
+    // the last screen stays for a moment after there's a new one, and it shouldn't have to fit above a keyboard that isn't for it
+    const [shownState, setShownState] = useState<PlayerComponentState | undefined>(undefined);
+    const visibleHeight = useVisibleHeight(shownState === PlayerComponentState.Response);
     const isKeyboardOpen = !!visibleHeight && visibleHeight < MIN_SCORE_TILES_HEIGHT_PX;
     const isCramped = !!visibleHeight && visibleHeight < CRAMPED_HEIGHT_PX;
 
@@ -251,6 +254,7 @@ export default function PlayerLayout() {
                             appear
                             mountOnEnter
                             unmountOnExit
+                            onEnter={() => setShownState(componentState)}
                         >
                             <Box ref={sessionStateRef} className={"player-component"}>
                                 {component}

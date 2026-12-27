@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect } from "react";
 
 import { getPageZoom, isZoomedIn } from "./page-zoom";
+import { LocalStorageKey } from "./ui-constants";
 
 const TEXT_FIELD_SELECTOR = "input:not([type=checkbox], [type=radio], [type=range]), textarea";
 
@@ -38,16 +39,37 @@ let keyboardHeight: number | undefined;
 let tappedField: HTMLElement | undefined;
 let lastTouchTimeMs = 0;
 
-function isKeyboardOpen() {
+export function isKeyboardOpen() {
     return !!viewport && fullHeight - viewport.height > MIN_KEYBOARD_HEIGHT_PX;
 }
 
-function isTypingOnShrinkingScreen() {
-    return !!document.activeElement?.closest(SHRINKING_SCREEN_SELECTOR);
+// it's as large as it was the last time, as long as they're holding their phone the same way
+function getKnownKeyboardHeight() {
+    if (keyboardHeight === undefined) {
+        const saved = String(localStorage[LocalStorageKey.KeyboardHeight] ?? "");
+        const [savedWidth = 0, savedHeight = 0] = saved.split("x").map(Number);
+
+        if (savedWidth === Math.round(fullWidth) && savedHeight > MIN_KEYBOARD_HEIGHT_PX) {
+            keyboardHeight = savedHeight;
+        }
+    }
+
+    return keyboardHeight;
+}
+
+// how much of the page is going to be left once the keyboard is open. there's no telling before we've seen it on a phone that's held sideways
+export function getHeightAboveKeyboard() {
+    const isSideways = fullWidth > fullHeight;
+    const height = getKnownKeyboardHeight() ?? (isSideways ? undefined : getLikelyKeyboardHeight());
+    return height && Math.round(fullHeight - height);
 }
 
 function isTyping() {
     return !!document.activeElement?.matches(TEXT_FIELD_SELECTOR);
+}
+
+export function isTypingOnShrinkingScreen() {
+    return isTyping() && !!document.activeElement?.closest(SHRINKING_SCREEN_SELECTOR);
 }
 
 function willStayVisible(field: HTMLElement) {
@@ -56,7 +78,7 @@ function willStayVisible(field: HTMLElement) {
     }
 
     const { top, bottom } = field.getBoundingClientRect();
-    return top >= 0 && bottom + FIELD_MARGIN_PX <= fullHeight - (keyboardHeight ?? getLikelyKeyboardHeight());
+    return top >= 0 && bottom + FIELD_MARGIN_PX <= fullHeight - (getKnownKeyboardHeight() ?? getLikelyKeyboardHeight());
 }
 
 // iphones move the whole page up when the keyboard opens, even if the field was never behind it. putting it back afterwards looks like a glitch, so it
@@ -186,6 +208,7 @@ export function useStillPage() {
                 fullHeight = viewport.height;
             } else if (isTyping() && isKeyboardOpen()) {
                 keyboardHeight = fullHeight - viewport.height;
+                localStorage[LocalStorageKey.KeyboardHeight] = `${Math.round(fullWidth)}x${Math.round(keyboardHeight)}`;
             }
 
             undoScroll();

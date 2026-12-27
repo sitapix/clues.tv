@@ -40,7 +40,7 @@ export default function Background() {
         // the colors on a player's screen are different for each theme
         root.dataset.backgroundTheme = theme;
 
-        // the page itself also needs this color. it's what's behind the browser's bars and the keyboard, where nothing of ours can go
+        // the page itself also needs this color. it's what's behind the clock at the top of an iphone, where nothing of ours can go
         root.style.setProperty("--page-background", backgroundColor);
         root.classList.toggle("kaleidoscope-canvas", isKaleidoscope);
         root.classList.toggle("phone-canvas", isPhone);
@@ -63,7 +63,7 @@ export default function Background() {
 
                             // scatter these around using numbers that don't line up with each other
                             left: `${(index * 37) % 100}%`,
-                            top: `${(index * 61) % 100}%`,
+                            top: `calc(var(--background-height) * ${((index * 61) % 100) / 100})`,
                             animationDuration: `${24 + ((index * 7) % 16)}s`,
                             animationDelay: `${-index * 5}s`
                         }}
