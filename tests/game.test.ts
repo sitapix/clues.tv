@@ -352,7 +352,8 @@ describe("game", { concurrency: true }, () => {
         await until(() => Date.now() > bob.windowOpenTimeMs + 20, "buzzers are live");
         await answer(bob, "");
         await until(() => host.appeal?.correctAnswer, "the correct answer is shown");
-        assert.ok(bob.me.score < 0, "a pass counts as a miss");
+        // the big screen can hear about the answer before bob's phone hears about the score
+        await until(() => bob.me.score < 0, "a pass counts as a miss");
     });
 
     test("a phone finds out whether its buzz counted", async () => {
