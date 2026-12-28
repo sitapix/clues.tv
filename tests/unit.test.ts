@@ -127,6 +127,10 @@ test("abbreviations are spoken as words", () => {
         "'The horror! The horror!'": "'The horror! The horror!",
         "burn it; / he wrote / this": "burn it; he wrote, this",
         "a mlb.com article": "a mlb dot com article",
+        "Chewy(.com)": "Chewy dot com",
+        "2001(: A Space Odyssey)": "2001: A Space Odyssey",
+        "The answer was (F)5.": "The answer was F 5.",
+        "It was Lombard St..": "It was Lombard Street.",
         "a 50-ft. cliff, $21 bil. later": "a 50 foot cliff, $21 billion later",
         "Bourbon St. in New Orleans": "Bourbon Street in New Orleans",
         "East 127th St.": "East 127th Street.",
@@ -154,6 +158,48 @@ test("abbreviations are spoken as words", () => {
     }
 });
 
+test("the host spells out initials without giving away what they stand for", () => {
+    const spokenTexts: Record<string, string> = {
+        "Nothing new, it's BAU": "Nothing new, it's B.A.U",
+        "DOB, DOA & the DOD's EAMs": "D.O.B, D.O.A & the D.O.D's E.A.M's",
+        "GMTA, OTOH, WYWH & #icymi": "G.M.T.A, O.T.O.H, W.Y.W.H & hashtag I.C.Y.M.I",
+        "ADHD, SEO, IoT, TL;DR": "A.D.H.D, S.E.O, I.O.T, T.L.D.R",
+        "Bau, BAUHAUS & B.A.U.": "Bau, BAUHAUS & B.A.U.",
+        "NASA, NATO, FOMO & SCUBA": "NASA, NATO, FOMO & SCUBA",
+        'The two "A"s in NASA': "The two A's in NASA",
+        'The "DEW" line': "The dew line",
+        "The ACT and ACT UP": "The ACT and act UP",
+        "Agents of S.H.I.E.L.D. and CHiPS": "Agents of shield and Chips",
+        "The domain is .az": "The domain is dot A.Z"
+    };
+
+    for (const [text, spokenText] of Object.entries(spokenTexts)) {
+        assert.equal(formatSpokenVoiceLine(text, VoiceLineType.ReadClue), spokenText);
+    }
+
+    assert.equal(formatSpokenVoiceLine("The answer was S.W.A.T..", VoiceLineType.ShowCorrectAnswer), "The answer was swat.");
+    assert.equal(formatSpokenVoiceLine("tl;dw", VoiceLineType.ReadCategoryName), "T.L.D.W");
+});
+
+test("the host reads Roman numerals with ordinal endings", () => {
+    assert.equal(formatSpokenVoiceLine("go IVth & rule", VoiceLineType.ReadCategoryName), "go 4th & rule");
+    assert.equal(formatSpokenVoiceLine("the IIIrd, VIth and XXXIIIrd", VoiceLineType.ReadClue), "the 3rd, 6th and 33rd");
+    assert.equal(formatSpokenVoiceLine("list, ist, Lilith, IXrd, IV", VoiceLineType.ReadClue), "list, ist, Lilith, IXrd, IV");
+});
+
+test("the local voice pronounces letters, names and numbers in context", async () => {
+    const { loadParadee } = await import(new URL("../client/public/voices/heart/paradee.mjs", import.meta.url).href);
+    const voice = await loadParadee({ warmup: false });
+    const pronounce = (line: string, type: VoiceLineType) => voice.phonemize(formatLocalVoiceText(formatSpokenVoiceLine(line, type)));
+
+    assert.match(await pronounce("It's BAU, this", VoiceLineType.ReadClue), /bˌiˌAjˈu/);
+    assert.match(await pronounce("It was S.W.A.T..", VoiceLineType.ShowCorrectAnswer), /swˈɑt/);
+    assert.match(await pronounce("It was a SCIF.", VoiceLineType.NobodyBuzzed), /skˈɪf/);
+    assert.match(await pronounce("St. Louis & Louis XIV", VoiceLineType.ReadClue), /lˈuəs .*lˈui/);
+    assert.match(await pronounce("July 4, 1776", VoiceLineType.ReadClue), /fˈɔɹθ/);
+    assert.equal(await pronounce("go ivth & rule", VoiceLineType.ReadCategoryName), await pronounce("go fourth and rule", VoiceLineType.ReadCategoryName));
+});
+
 test("the local voice says names the same way when they own something", async () => {
     const frontend = new URL("../client/public/voices/heart/frontend/", import.meta.url);
     const { parsePlx2 } = await import(new URL("plx2.mjs", frontend).href);
@@ -174,6 +220,11 @@ test("local voice text is spelled out", () => {
         "Rocky IV and World War II": "Rocky 4 and World War 2",
         "Super Bowl XLIX": "Super Bowl 49",
         "Act V": "Act 5",
+        "the book I'll read, chapter XI, act IV": "the book I'll read, chapter 11, act 4",
+        "chapter I of the book I read": "chapter 1 of the book I read",
+        "David I. Smith": "David I. Smith",
+        "Henry Ford II & John Adams II": "Henry Ford the second & John Adams the second",
+        "Pomare IV and Yohannes IV": "pˈOmɑɹˌA the fourth and jOhˈɑnɛs the fourth",
         "WWI & WWII": "World War 1 & World War 2",
         "World War I & II": "World War 1 & 2",
         "both World Wars I and II": "both World Wars 1 and 2",
@@ -192,6 +243,7 @@ test("local voice text is spelled out", () => {
         "Mr. & Mrs. Smith": "mˈɪstəɹ & mˈɪsᵻz Smith",
 
         "a $5 bill": "a 5 dollar bill",
+        "$25K and a $7k bill": "$25,000 and a 7,000 dollar bill",
         "a $1.5 million prize": "a 1.5 million dollar prize",
         "the $2 million in cash": "the $2 million in cash",
         "for $5 million": "for $5 million",
@@ -210,7 +262,9 @@ test("local voice text is spelled out", () => {
         INXS: "ˌɪnəksˈɛs",
         "a tear in his eye": "a tear in his eye",
         "King George III & I": "King George the third & I",
-        "Malcolm X, Vitamin C and an IV": "Malcolm X, Vitamin C and an IV",
+        "Malcolm X, Vitamin C and an IV": "Malcolm X, Vitamin C and an I.V",
+        "the IV drip": "the I.V drip",
+        "Class II-IV": "Class 2 to 4",
         "Then I left": "Then I left",
         "THE CIVIL WAR MIX": "THE CIVIL WAR MIX",
         "LeBron James & Leonardo DiCaprio": "ləbɹˈɑn James & Leonardo Dicaprio",
@@ -219,7 +273,17 @@ test("local voice text is spelled out", () => {
         "7:30, 7:05 and 7:00": "7 30, 7 oh 5 and 7",
         "5 1/2 cups, 3/4 full": "5 and one half cups, three quarters full",
         "on 1/2/1999": "on 1/2/1999",
-        "St. Louis' #1 song, No. 5": "Saint Louis' number 1 song, number 5",
+        "St. Louis' #1 song, No. 5": "Saint lˈuəs number 1 song, number 5",
+        "Robert Louis Stevenson": "Robert lˈuəs Stevenson",
+        "Billie Jean King and Jean Valjean": "Billie Jean King and ʒˈɑn vælʒˈɑn",
+        "Jay-Z/Beyonce": "Jay-Z biˈɑnsA",
+        "May 11, August 23, March 21st, and July 2021": "May 11th, August 23rd, March 21st, and July 2021",
+        "325 mg, 10 mL and 425-hp": "325 milligrams, 10 milliliters and 425 horsepower",
+        "E = mc2": "E equals M.C squared",
+        "NaCl & CHCl3": "N.A.C.L & C.H.C.L 3",
+        "Airbnb and 23andMe": "Air B.N.B and 23 and Me",
+        "TCU & ASMR": "T.C.U & A.S.M.R",
+        "A-T-L-A-S": "A.T.L.A.S",
         "AT&T": "A.T. and T",
         "a 100 km race": "a 100 kilometers race",
         "The U.S. spent $3.5 million": "The U.S. spent $3.5 million",
@@ -250,6 +314,9 @@ test("local voice text is spelled out", () => {
         "Blanche DuBois": "Blanche dubwˈɑ",
         "super PACs": "super pˈæks",
         "Cio-Cio-San": "ʧˈO ʧˈO San",
+        "the A in ARC": "the ˈA in ARC",
+        "WYSIWYG and MS-DOS": "wˈɪziwˌɪɡ and MS dˈɑs",
+        "NASDAQ and EBITDA": "nˈæzdˌæk and ˈibɪtdˌɑ",
 
         // these are written in the voice's own phonemes, because it gets them wrong otherwise
         "Emily's friend Sean": "ˈɛməliz friend ʃˈɔn",
@@ -294,7 +361,7 @@ test("local voice text is spelled out", () => {
         "is no. 62": "is number 62",
         "#AtoZ": "hashtag AtoZ",
         "a 2 1/8 inch": "a 2 and one eighth inch",
-        "meet me in st. louis": "meet me in Saint louis",
+        "meet me in st. louis": "meet me in Saint lˈuəs",
         "This London st. became famous": "This London st. became famous",
         "vwllss movies": "vwllss movies",
         "a 5 km race": "a 5 kilometers race"

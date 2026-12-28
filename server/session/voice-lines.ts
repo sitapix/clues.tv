@@ -139,6 +139,17 @@ function getAnnouncementVoiceLines(session: Session, announcement: SessionAnnoun
     }
 }
 
+// a voice can skip a symbol or miss the joke when there's only a category name to go by
+const SPOKEN_CATEGORY_NAMES = new Map([
+    ["#", "hashtag"],
+    ["*", "asterisk"],
+    [">", "greater than"],
+    ["the ii", "the second"],
+    ["the iii", "the third"],
+    ["celebrating the iv", "celebrating the fourth"],
+    ["vi pack", "six pack"]
+]);
+
 // decide what the host should say. returns undefined if there's nothing worth saying
 export function chooseVoiceLine(session: Session, type: VoiceLineType, subject?: VoiceLineSubject) {
     debugLog(LogCategory.Voice, `choosing a voice line of type: ${getEnumName(VoiceLineType, type)}`, LogVerbosity.Verbose);
@@ -325,7 +336,7 @@ export function chooseVoiceLine(session: Session, type: VoiceLineType, subject?:
 
     const readingCategoryName = session.getReadingCategory()?.name;
     if (readingCategoryName) {
-        voiceLine = voiceLine.replaceAll(VoiceLineVariable.ReadingCategoryName, () => readingCategoryName);
+        voiceLine = voiceLine.replaceAll(VoiceLineVariable.ReadingCategoryName, () => SPOKEN_CATEGORY_NAMES.get(readingCategoryName) ?? readingCategoryName);
 
         const quotedTexts = getQuotedCategoryTexts(readingCategoryName);
         if (quotedTexts.length) {
@@ -335,7 +346,7 @@ export function chooseVoiceLine(session: Session, type: VoiceLineType, subject?:
 
     const categoryName = session.getCurrentCategory()?.name;
     if (categoryName) {
-        voiceLine = voiceLine.replaceAll(VoiceLineVariable.CategoryName, () => categoryName);
+        voiceLine = voiceLine.replaceAll(VoiceLineVariable.CategoryName, () => SPOKEN_CATEGORY_NAMES.get(categoryName) ?? categoryName);
     }
 
     const clue = session.getCurrentClue();

@@ -281,10 +281,16 @@ Yearwood=jˈɪɹwʊd Yeats=jˈAts Yehudi=jəhˈudi Yeoh=jˈO Yevgeny=jɛvɡˈAni
 Yves=ˈiv Zaccheus=zækˈiəs Zach=zˈæk Zacharias=zˌækəɹˈIəs Zachary=zˈækəɹi Zahn=zˈæn Zaire=zɑˈɪɹ Zebulon=zˈɛbjələn Zedong=dzədˈɔŋ Zelensky=zəlˈɛnski
 Zelenskyy=zəlˈɛnski Zellweger=zˈɛlwˌɛɡəɹ Zenger=zˈɛŋəɹ Zeno=zˈinO Zhang=ʤˈɑŋ Zhao=ʤˈW Zheng=ʤˈʌŋ Zhivago=ʒəvˈɑɡO Zhou=ʤˈO Zoe=zˈOi Zoey=zˈOi Zooey=zˈOi
 zoological=zˌOəlˈɑʤəkᵊl Zsa=ʒˈɑ Joneses=ʤˈOnzᵻz ANZAC=ˈænzˌæk MIG=mˈɪɡ NSAID=ˈɛnsˌAd PAC=pˈæk
+ASCAP=ˈæskˌæp ASEAN=ˈɑsiˌɑn BOGOF=bˈɑɡˌɔf DOS=dˈɑs EBITDA=ˈibɪtdˌɑ FICO=fˈIkO FSBO=fˈɪzbO GIF=ʤˈɪf GIGO=ɡˈIɡO IROC=ˈIɹˌɑk LORAN=lˈɔɹˌæn
+NAIRU=nˈIɹu NASDAQ=nˈæzdˌæk PIIGS=pˈɪɡz PRI=pɹˈi SABENA=səbˈAnə SCIF=skˈɪf TANSTAAFL=tˈænstˌæfəl TARDIS=tˈɑɹdɪs VRBO=vˈɜɹbO WYSIWYG=wˈɪziwˌɪɡ
+Appalachians=ˌæpəlˈAʧiənz Archibald=ˈɑɹʧəbˌɔld BoJack=bˈOʤˌæk Cabello=kəbˈAjO Chevrolet=ʃˌɛvɹəlˈA Dionysus=dˌIənˈIsəs Dolittle=dˈulˌɪtəl Gaiman=ɡˈAmən
+GEICO=ɡˈIkO Gonzalez=ɡɑnzˈɑlɛz Huygens=hˈIɡənz JoJo=ʤˈOʤˌO Kubrick=kˈubɹɪk LinkedIn=lˌɪŋktˈɪn MacDowell=məkdˈWəl MacFarlane=məkfˈɑɹlən MacLeod=məklˈWd
+Matthew=mˈæθju minutes=mˈɪnəts MoMA=mˈOmə Momoa=mOmˈOə NOAA=nˈOə Peloponnesian=pˌɛləpənˈiʒən Pelosi=pəlˈOsi PETA=pˈitə Saoirse=sˈɜɹʃə singin=sˈɪŋɪn
+Pomare=pˈOmɑɹˌA SoFi=sˈOfˌI Tanganyika=tˌæŋɡənjˈikə Usain=jusˈAn Weeknd=wˈikˌɛnd Yohannes=jOhˈɑnɛs Zendaya=zɛndˈAə
 `;
 
 // these mean something else unless they're capitalized
-const CAPITALIZED_WORDS = new Set(["Cio", "Nas", "PAC"]);
+const CAPITALIZED_WORDS = new Set(["Cio", "DOS", "Nas", "PAC", "PRI"]);
 
 export const LOCAL_VOICE_PRONUNCIATIONS = new Map<string, string>();
 const NAMES = new Set<string>();
@@ -326,6 +332,10 @@ function addS(phonemes: string) {
 
 // words that are spelled the same, but pronounced differently depending on what they mean. the voice only knows one way to say each of these
 const HOMOGRAPHS: [RegExp, string][] = [
+    // the city and the author end in an s, unlike Louis XIV
+    [/(?<=\bsaint )louis\b|\blouis(?=\)? Stevenson\b)/gi, "lˈuəs"],
+    [/\bJean(?=[ -](?:Antoine|Baptiste|Claude|Cocteau|de|Dujardin|Francois|Jacques|Lafitte|Marie|Michel|Paul|Pierre|Renoir|Valjean)\b)/gi, "ʒˈɑn"],
+
     // W.E.B. Du Bois didn't say his name the French way, and neither does the town in Wyoming, but Blanche DuBois does
     [/(?<!\bBlanche )\bDu Bois\b/g, "dubˈYs"],
     [/(?<=\bw\.? ?e\.? ?b\.?\)? )du ?bois\b|\bdubois(?=,? wyo)/gi, "dubˈYs"],
@@ -503,7 +513,7 @@ export function speakPronunciations(text: string) {
     });
 
     // phonemes can't be attached to a word that's written normally, or that word would be taken for phonemes too. "live-action" and "Thomas' book"
-    text = text.replace(/(?<=[ˈˌ][^\s-]*)-(?=[\p{L}\d])|(?<=[\p{L}\d])-(?=[^\s-]*[ˈˌ])/gu, " ");
+    text = text.replace(/(?<=[ˈˌ][^\s/-]*)[/-](?=[\p{L}\d])|(?<=[\p{L}\d])[/-](?=[^\s/-]*[ˈˌ])/gu, " ");
     text = text.replace(/([ˈˌ][^\s'/]*)'s(?!\p{L})/gu, (_, phonemes: string) => addS(phonemes));
     return text.replace(/([ˈˌ]\p{L}+)(?:'(?!\p{L})|\/)/gu, (match, phonemes: string) => (match.endsWith("/") ? `${phonemes} ` : phonemes));
 }

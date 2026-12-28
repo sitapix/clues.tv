@@ -3,6 +3,9 @@
 
 ## _Unreleased_
 
+- The host spells out initials like BAU and DOB and reads acronyms like SWAT and WYSIWYG as words
+- The host says “Go fourth and rule” when the category is “Go IVth & rule”
+- The host reads dates, measurements and names like St. Louis and Saoirse Ronan more clearly
 - If your phone loses its connection when it's your turn to pick a clue, you have five seconds to get back and keep your turn
 - When a round starts with a tie for the lowest score, the game picks someone at random from everyone tied
 - Locking in sends your whole answer or wager, even if your connection dropped while you were typing

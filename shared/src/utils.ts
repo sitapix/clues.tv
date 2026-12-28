@@ -5,6 +5,18 @@ export type Serialized<T> = T extends (infer Item)[]
       ? { [K in keyof T as T[K] extends (...args: never[]) => unknown ? never : K]: Serialized<T[K]> }
       : T;
 
+const ROMAN_DIGITS: Record<string, number> = { I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 };
+
+// the caller decides whether it's a numeral or just letters, like the IV in "an IV drip"
+export function parseRomanNumeral(numeral: string) {
+    const values = Array.from(numeral.toUpperCase(), digit => ROMAN_DIGITS[digit] ?? 0);
+    return values.reduce((total, value, i) => total + (value < (values[i + 1] ?? 0) ? -value : value), 0);
+}
+
+export function getOrdinalSuffix(number: string) {
+    return /1[123]$/.test(number) ? "th" : ({ "1": "st", "2": "nd", "3": "rd" }[number.at(-1) ?? ""] ?? "th");
+}
+
 export function getRandomNum(maxValue: number) {
     return Math.floor(Math.random() * maxValue);
 }

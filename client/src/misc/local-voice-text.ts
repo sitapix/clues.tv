@@ -1,4 +1,4 @@
-import { LITTLE_WORDS, type LittleWord } from "clues-shared";
+import { getOrdinalSuffix, LITTLE_WORDS, type LittleWord, parseRomanNumeral } from "clues-shared";
 
 import { speakPronunciations } from "./local-voice-pronunciations";
 
@@ -38,6 +38,7 @@ const REGNAL_NAMES = new Set([
     "abdullah",
     "adrian",
     "afonso",
+    "ahmed",
     "alaric",
     "albert",
     "alexander",
@@ -48,8 +49,11 @@ const REGNAL_NAMES = new Set([
     "amenhotep",
     "antiochus",
     "artaxerxes",
+    "arsinoe",
+    "augustus",
     "baldwin",
     "baudouin",
+    "bela",
     "bayezid",
     "benedict",
     "berenice",
@@ -57,13 +61,16 @@ const REGNAL_NAMES = new Set([
     "boniface",
     "calixtus",
     "callixtus",
+    "cambyses",
     "canute",
     "carl",
     "carloman",
     "carlos",
+    "carol",
     "casimir",
     "catherine",
     "charles",
+    "chlotar",
     "christian",
     "clement",
     "cleopatra",
@@ -71,10 +78,15 @@ const REGNAL_NAMES = new Set([
     "constantine",
     "cosimo",
     "darius",
+    "david",
     "edward",
     "elizabeth",
     "emmanuel",
+    "erik",
+    "eugenius",
+    "eumenes",
     "felipe",
+    "felix",
     "ferdinand",
     "francis",
     "frederick",
@@ -89,6 +101,7 @@ const REGNAL_NAMES = new Set([
     "hassan",
     "henri",
     "henry",
+    "hieron",
     "innocent",
     "isabella",
     "ivan",
@@ -98,17 +111,23 @@ const REGNAL_NAMES = new Set([
     "joseph",
     "julius",
     "justinian",
+    "karl",
     "leo",
     "leopold",
     "letsie",
     "louis",
     "ludwig",
+    "magnus",
+    "makarios",
     "manuel",
     "margrethe",
+    "martin",
     "mary",
     "maximilian",
     "mehmed",
+    "mehmet",
     "menelik",
+    "mentuhotep",
     "mithridates",
     "mohammed",
     "montezuma",
@@ -132,6 +151,7 @@ const REGNAL_NAMES = new Set([
     "philip",
     "pippin",
     "pius",
+    "pomare",
     "ptolemy",
     "rainier",
     "rama",
@@ -144,6 +164,7 @@ const REGNAL_NAMES = new Set([
     "selim",
     "sergius",
     "seti",
+    "shah",
     "sigismund",
     "simeon",
     "sixtus",
@@ -152,7 +173,9 @@ const REGNAL_NAMES = new Set([
     "stanislaw",
     "stephen",
     "suleiman",
+    "suryavarman",
     "sylvester",
+    "tewodros",
     "theodosius",
     "thutmose",
     "tigranes",
@@ -161,24 +184,34 @@ const REGNAL_NAMES = new Set([
     "urban",
     "valdemar",
     "valentinian",
+    "victor",
+    "vlad",
     "vladimir",
+    "wenceslas",
     "wilhelm",
     "william",
     "wladyslaw",
     "xerxes",
     "yaroslav",
+    "yohannes",
     "zog"
 ]);
 
-// a single letter is only treated as a numeral after a regnal name or one of these: we don't want to mangle "Malcolm X" or "Vitamin C"
+// these names take a suffix like "the second", but only for longer numerals. a single letter could be an initial or the X in Malcolm X
+const NUMBERED_NAMES = new Set(
+    (
+        "adams aquino astor austin bridges byrd connor cornaro ewing field ford griffin jackson johnson jones lee malcolm murray nelson parker perry " +
+        "rockefeller strauss thompson vanderbilt wainwright"
+    ).split(" ")
+);
+
+// a single letter is only treated as a numeral after a regnal name or one of these
 const NUMBERED_WORDS = new Set(
     (
         "act annapurna apollo article book bowl chapter class division episode explorer mark part phase rocky saturn scene section sputnik stage title type " +
         "vanguard viking volume voyager vostok war"
     ).split(" ")
 );
-
-const ROMAN_DIGITS: Record<string, number> = { I: 1, V: 5, X: 10, L: 50 };
 
 const FRACTIONS: Record<string, string> = {
     "1/2": "one half",
@@ -195,15 +228,22 @@ const FRACTIONS: Record<string, string> = {
 // names that nobody could sound out
 const NAMES: Record<string, string> = {
     "*NSYNC": "In Sync",
+    "23andMe": "23 and Me",
     A$AP: "Aysap",
     "AC/DC": "A.C D.C",
     AAA: "triple A",
+    Airbnb: "Air B.N.B",
     "B*Witched": "Bewitched",
-    "E=mc2": "E equals M.C squared",
+    BFF4Ls: "B.F.F 4 L's",
+    CaCO3: "C.A.C.O 3",
+    CHCl3: "C.H.C.L 3",
+    "Cs-2": "C.S 2",
     IEEE: "I triple E",
     Ke$ha: "Kesha",
     "M&M": "M and M",
     "M*A*S*H": "Mash",
+    "M'm": "Mmm",
+    NaCl: "N.A.C.L",
     NSYNC: "In Sync",
     "P!NK": "Pink",
     "P!nk": "Pink",
@@ -211,6 +251,9 @@ const NAMES: Record<string, string> = {
     RZA: "Rizza",
     SZA: "Sizza",
     Se7en: "Seven",
+    "ST:TNG": "S.T. T.N.G",
+    "U-Pb": "U.P.B",
+    USAID: "U.S. Aid",
     crwth: "crooth",
     gr8: "great",
     iOS: "I.O.S",
@@ -229,11 +272,18 @@ const UNITS: Record<string, string> = {
     cm: "centimeters",
     mm: "millimeters",
     kg: "kilograms",
+    mg: "milligrams",
+    ml: "milliliters",
+    mL: "milliliters",
+    cc: "cubic centimeters",
+    hp: "horsepower",
+    kWh: "kilowatt hours",
     lb: "pounds",
     lbs: "pounds",
     ft: "feet",
     mph: "miles per hour"
 };
+const UNIT_PATTERN = new RegExp(`(\\d)[ -]?(${Object.keys(UNITS).join("|")})\\b`, "g");
 
 // the voice tries to say these as words ("yoosa", "ookla"), so they have to be spelled with periods. it already knows how to say the ones without any vowels
 const INITIALS = new Set(
@@ -255,7 +305,12 @@ const CAPITALIZED_INITIALS = new Set(
         "MDA MFA MIA MIT MLA MMORPG MOS NALC NASL NCO NGRI NHRA NIL NMAI NMWA NWA NWSA NYT OAS OB OC OCBD OCS ODI OG OGD OJ OKC OMB OP OSA OSS OT PCOS PE PFE POV RAA " +
         "REI REO RIAA ROI ROTC SAS SEO SFO SGA SMU SRO SSO TCA TCI TGIF TMUS UA UCF UCI UCMJ UCSD UFP UHF UHNWI UN UNC UNCF UNHCR UNSG UPC UPS URI URL URW USCG " +
         "USHMM USP USPA USPTO UT UVA UX VBAC VIP VLA VOD WBAL WCO WCTU WFIL WSOP WTA XO YA " +
-        "AAU ABM ALA BCAA BET CME EMP EMT EVA FAQ FDNY GI GMO IBF ID KBO LED LFO MRE NEO NYCB PDA POW PTSA RAF RBI RSI SAT SEC TFA VMA VOC WBA WHA"
+        "AAU ABM ALA BCAA BET CME EMP EMT EVA FAQ FDNY GI GMO IBF ID KBO LED LFO MRE NEO NYCB PDA POW PTSA RAF RBI RSI SAT SEC TFA VMA VOC WBA WHA " +
+        "AAUP AAV ABD ABQ ABV ACM ACPT ACUI ADW AFP AGT AHCD AJ AJR AJP AOS APLA APR AR ASD ASMR ATMI AVR AZN BGSU BOC BPO BSEE BSOD BSO BSU BWE BWRAF BYA " +
+        "CBOT CES CIW CMCSA CO CPI CSA CU CVA DBEYR DE DHMO DIA DITL DPI DYFI ECT EDT EFX ENT EOM EUV EW FA FAF FGA FHBA FIH GIS GPO HBU HDMI HOF HOV HRE " +
+        "IBC ICBC ICCF ICRC ICTV IFC IIT IPCC IPV IQD IR ISP ITC IUD IWB JIC KACL KE KOIT KXAN LAPL LBO LSE LTTE LWOP MRNA NAGC NDA NEC NEH NFPA NFPO NHA NIH NIS " +
+        "NKOTB NRLCA NY NYPL OBJ OLTL ONJ OOO OOTD OPS ORD OTR PBUH PDE PFWA PPI PTFE RATM RSPCA RTO SAF SATB SBUX SE SEL SHSU SNHU SOTY SPI STBA TBI TCU TDI " +
+        "UEA UNHCHR UPEB UPN USAFF USCCR USMA USNA USX UTC UVB VLO VOA VRA WNYX WOIO WTOL XOM"
     ).split(" ")
 );
 
@@ -289,11 +344,6 @@ const SINGULAR_INITIALS = new Set(["bs", "cbs", "ds", "pbs", "ss", "nps"]);
 
 const TITLES: Record<string, string> = { dr: "Doctor", jr: "Junior", mr: "Mister", mrs: "Missus", ms: "Miz", mt: "Mount", sr: "Senior", st: "Saint" };
 
-function parseRomanNumeral(numeral: string) {
-    const values = Array.from(numeral, digit => ROMAN_DIGITS[digit] ?? 0);
-    return values.reduce((total, value, i) => total + (value < (values[i + 1] ?? 0) ? -value : value), 0);
-}
-
 function createNumeralListPattern(numeral: string) {
     return new RegExp(`(?:\\b([A-Za-z]+) )?\\b(${numeral}(?:(?:, (?:and |or |& )?| (?:&|and|or|to|through) )${numeral})+)(?!\\.\\w)`, "g");
 }
@@ -310,7 +360,7 @@ function speakRomanNumeralLists(text: string) {
         const isRegnal = REGNAL_NAMES.has(lowerWord);
         const isNumbered = isRegnal || NUMBERED_WORDS.has(lowerWord) || NUMBERED_WORDS.has(lowerWord.replace(/s$/, ""));
         const numerals = list.match(/\b[IVXL]+\b/gi) ?? [];
-        const values = numerals.map(numeral => parseRomanNumeral(numeral.toUpperCase()));
+        const values = numerals.map(parseRomanNumeral);
 
         // "Henry VIII, I Am"
         if (values.some((value, i) => i > 0 && value <= (values[i - 1] ?? 0))) {
@@ -324,7 +374,7 @@ function speakRomanNumeralLists(text: string) {
         }
 
         const spokenList = list.replace(/\b[IVXL]+\b/gi, numeral => {
-            const value = parseRomanNumeral(numeral.toUpperCase());
+            const value = parseRomanNumeral(numeral);
             return isRegnal && ORDINALS[value] ? `the ${ORDINALS[value]}` : `${value}`;
         });
 
@@ -335,39 +385,48 @@ function speakRomanNumeralLists(text: string) {
 }
 
 function speakRomanNumerals(text: string) {
-    return text.replace(/\b([A-Z][A-Za-z]*) (?=[IVXL]+\b(?!\.\w))((?:XL|L?X{0,3})(?:IX|IV|V?I{0,3}))\b(?!\.\w)/g, (match, word: string, numeral: string) => {
-        const lowerWord = word.toLowerCase();
-        const isRegnal = REGNAL_NAMES.has(lowerWord);
+    return text.replace(
+        /\b([A-Z][A-Za-z]*) (?![IVXL]\. [A-Z])(?=[IVXL]+\b(?!\.\w))((?:XL|L?X{0,3})(?:IX|IV|V?I{0,3}))\b/g,
+        (match, word: string, numeral: string) => {
+            const lowerWord = word.toLowerCase();
+            const isRegnal = REGNAL_NAMES.has(lowerWord);
 
-        if (numeral.length === 1 && !isRegnal && !NUMBERED_WORDS.has(lowerWord)) {
-            return match;
+            if (numeral.length === 1 && !isRegnal && !NUMBERED_WORDS.has(lowerWord)) {
+                return match;
+            }
+
+            // nobody has been the 50th, but the Super Bowl has
+            if (numeral === "L" && lowerWord !== "bowl") {
+                return match;
+            }
+
+            // "AN IV DRIP"
+            if (["a", "an", "the", "by"].includes(lowerWord)) {
+                return match;
+            }
+
+            const value = parseRomanNumeral(numeral);
+            const isName = isRegnal || NUMBERED_NAMES.has(lowerWord);
+            return isName && ORDINALS[value] ? `${word} the ${ORDINALS[value]}` : `${word} ${value}`;
         }
-
-        // nobody has been the 50th, but the Super Bowl has
-        if (numeral === "L" && lowerWord !== "bowl") {
-            return match;
-        }
-
-        // "AN IV DRIP"
-        if (["a", "an", "the", "by"].includes(lowerWord)) {
-            return match;
-        }
-
-        const value = parseRomanNumeral(numeral);
-        return isRegnal && ORDINALS[value] ? `${word} the ${ORDINALS[value]}` : `${word} ${value}`;
-    });
+    );
 }
 
-// category names are all lowercase, so there's less to go by: "world war i" and "henry viii", but not "what am i?" or "starts with vi"
+// category names are lowercase, and clues can have a lowercase word before a numeral too, like "chapter XI"
 function speakLowercaseRomanNumerals(text: string) {
-    return text.replace(/\b([a-z]+) (?=[ivxl]+\b(?!\.\w))((?:xl|l?x{0,3})(?:ix|iv|v?i{0,3}))\b(?!\.\w)/g, (match, word: string, numeral: string) => {
+    return text.replace(/\b([a-z]+) (?=[ivxl]+\b(?!\.\w))((?:xl|l?x{0,3})(?:ix|iv|v?i{0,3}))\b/gi, (match, word: string, numeral: string, offset: number) => {
         const isRegnal = REGNAL_NAMES.has(word);
 
         if (!isRegnal && !NUMBERED_WORDS.has(word)) {
             return match;
         }
 
-        const value = parseRomanNumeral(numeral.toUpperCase());
+        // "chapter I of the book I read"
+        if (numeral === "I" && !/^(?: of\b|[.,:;!?)]|$)/.test(text.slice(offset + match.length))) {
+            return match;
+        }
+
+        const value = parseRomanNumeral(numeral);
         return isRegnal && ORDINALS[value] ? `${word} the ${ORDINALS[value]}` : `${word} ${value}`;
     });
 }
@@ -383,10 +442,6 @@ const FRACTION_DENOMINATORS: Record<string, string> = {
     "64": "sixty fourths",
     "100": "hundredths"
 };
-
-function getOrdinalSuffix(number: string) {
-    return /1[123]$/.test(number) ? "th" : ({ "1": "st", "2": "nd", "3": "rd" }[number.at(-1) ?? ""] ?? "th");
-}
 
 // "1/100" -> "1 100th", and "3/5" -> "3 fifths". anything that isn't obviously a fraction is left alone, like "9/11" and "24/7"
 function speakFractions(text: string) {
@@ -415,6 +470,8 @@ function speakFractions(text: string) {
 
 // the voice always says "dollars" at the end: "a $5 bill" would be a "five dollars bill", and "$100-a-day" would be "one hundred a day dollars"
 function speakPrices(text: string) {
+    text = text.replace(/\$(\d+)[kK]\b/g, "$$$1,000");
+    text = text.replace(/\bNZ(?=\$\d)/g, "New Zealand ");
     text = text.replace(/(\$[\d,.]*\d)-(?=(?:million|billion|trillion)\b)/g, "$1 ");
     text = text.replace(/(\$[\d,.]*\d(?: (?:million|billion|trillion))?)-(an?|per)-(?=[a-z])/g, "$1 $2 ");
 
@@ -531,6 +588,9 @@ const CLEAR_LITTLE_WORDS: Record<LittleWord, string> = {
 const QUOTED_LITTLE_WORD_PATTERN = new RegExp(`"(${LITTLE_WORDS.join("|")})"`, "gi");
 
 export function formatLocalVoiceText(text: string) {
+    text = text.replace(/\bE ?= ?mc2\b/g, "E equals M.C squared");
+    text = text.replace(/\(4\/3\)pi r3\b/g, "4 thirds pi R cubed");
+    text = text.replace(/\b(\d+)-([A-Z])s\b/g, "$1 $2's");
     text = text.replace(/\bM&Ms\b/g, "M and M's");
     text = text.replace(NAME_PATTERN, name => NAMES[name] ?? name);
     text = text.replace(/\*/g, "");
@@ -550,12 +610,14 @@ export function formatLocalVoiceText(text: string) {
 
     text = text.replace(/\bWW ?(III|II|I)\b/gi, (_, numeral: string) => `World War ${numeral.length}`);
     text = text.replace(/\bWWs(?= [IVX])/g, "World Wars");
+    text = text.replace(/\b([Cc]lass) ([IVXL]+)-([IVXL]+)\b/g, "$1 $2 to $3");
+    text = text.replace(/(?<=\ban )IV\b|\bIV(?= (?:drip|line|bag|fluid)s?\b)/gi, "I.V");
     text = speakRomanNumeralLists(text);
     text = speakRomanNumerals(text);
     text = speakLowercaseRomanNumerals(text);
 
     // "John McCain (III)", and "his father, the III"
-    text = text.replace(/(\w )\(([IVXL]{2,})\)|\b(the )(III?|VIII?)\b/g, (match, name = "", numeral = "", article = "", ordinal = "") => {
+    text = text.replace(/(\w )\(([IVXL]{2,})\)|\b(the )(III?|IV|VIII?)\b/g, (match, name = "", numeral = "", article = "", ordinal = "") => {
         const word = ORDINALS[parseRomanNumeral(numeral || ordinal)];
         return word ? `${name ? `${name}the ` : article}${word}` : match;
     });
@@ -577,16 +639,24 @@ export function formatLocalVoiceText(text: string) {
     text = text.replace(/\b(Le|De|La|Di|Du)([A-Z])(?=[a-z])/g, (_, prefix: string, letter: string) => prefix + letter.toLowerCase());
 
     text = text.replace(/\bAT&T\b/g, "A.T. and T");
-    text = text.replace(/\bSt\.?(\)?) (?=[A-Z])/g, "Saint$1 ");
-    text = text.replace(/\bSt\.-(?=[A-Z])/g, "Saint-");
+    text = text.replace(/\bSt\.?(\)?) (?=[A-Z]|this\b)/g, "Saint$1 ");
+    text = text.replace(/\bSt\.?-(?=[A-Z])/g, "Saint-");
     text = text.replace(/(?:\b[Nn]o\. ?|#)(?=\d)/g, "number ");
+    text = text.replace(/#([A-Za-z]+)(?=\d{4}\b)/g, "#$1 ");
     text = text.replace(/#(?=[A-Za-z])/g, "hashtag ");
 
     // "6'8"
     text = text.replace(/\b(\d)'(\d|1[01])\b/g, "$1 foot $2");
     text = text.replace(/(\d ?)([AP])M\b/g, "$1$2.M");
 
+    // "July 4" is the fourth, but leave years, ranges and dates like "July 4th" alone
+    text = text.replace(
+        /\b(January|February|March|April|May|June|July|August|September|October|November|December) ([12]\d|3[01]|[1-9])\b(?![.,:/-]\d| ever\b)/gi,
+        (_, month: string, day: string) => `${month} ${day}${getOrdinalSuffix(day)}`
+    );
+
     // times: "7:30" -> "7 30", "7:05" -> "7 oh 5", "7:00" -> "7"
+    text = text.replace(/\bthis:00\b/g, "this o'clock");
     text = text.replace(/\b(\d{1,2}):([0-5])(\d)\b/g, (_, hour: string, tens: string, ones: string) => {
         if (tens === "0") {
             return ones === "0" ? hour : `${hour} oh ${ones}`;
@@ -613,10 +683,11 @@ export function formatLocalVoiceText(text: string) {
     // "1914-1918" -> "1914 to 1918", but leave things that aren't a pair of numbers alone, like phone numbers
     text = text.replace(/(?<![\d-])(\d{1,4})-(\d{1,4})(?![\d-])/g, "$1 to $2");
 
-    text = text.replace(/(\d)[ -]?(km|cm|mm|kg|lbs?|ft|mph)\b/g, (_, digit: string, unit: string) => `${digit} ${UNITS[unit]}`);
+    text = text.replace(UNIT_PATTERN, (_, digit: string, unit: string) => `${digit} ${UNITS[unit]}`);
     text = text.replace(/ ?=+ ?/g, " equals ");
 
     // this has to be after the units, so that they're already words
+    text = text.replace(/\b(?!([A-Z])-\1-\1\b)(?:[A-Z]-){2,}[A-Z]\b/g, spelling => spelling.replaceAll("-", "."));
     text = speakInitialsWithNumbers(text);
     text = speakInitials(text);
 
@@ -625,6 +696,7 @@ export function formatLocalVoiceText(text: string) {
 
     // "A&E" isn't "a and E"
     text = text.replace(/(?<![\w.'&])A ?& ?(?=[A-Z]\b)/g, "ˈA & ");
+    text = text.replace(/(?<=\b[Tt]he )A(?= (?:in|of)\b)/g, "ˈA");
 
     // the only quotes left are around little words. the voice slows down for them too
     return text.replace(QUOTED_LITTLE_WORD_PATTERN, (_, word: string) => `“${CLEAR_LITTLE_WORDS[word.toLowerCase() as LittleWord]}”`);

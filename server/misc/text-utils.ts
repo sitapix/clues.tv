@@ -1,5 +1,5 @@
 import cleanTextUtils from "clean-text-utils";
-import { LITTLE_WORDS, MAX_CLUE_RESPONSE_LENGTH, VoiceLineType } from "clues-shared";
+import { getOrdinalSuffix, LITTLE_WORDS, MAX_CLUE_RESPONSE_LENGTH, parseRomanNumeral, VoiceLineType } from "clues-shared";
 import { isProfane } from "no-profanity";
 import { englishDataset, englishRecommendedTransformers, RegExpMatcher } from "obscenity";
 
@@ -203,6 +203,7 @@ const SPOKEN_ABBREVIATIONS: Record<string, string> = {
     Secy: "Secretary",
     Wisc: "Wisconsin",
     abbrev: "abbreviation",
+    abbrevs: "abbreviations",
     anniv: "anniversary",
     approx: "approximately",
     assn: "association",
@@ -336,6 +337,7 @@ function expandAbbreviations(text: string) {
     expand(/(\d(?:st|nd|rd|th)) St\./g, (ordinal = "") => `${ordinal} Street`);
     expand(/(?<=\b(?:Arizona|Florida|Iowa|Kansas|Michigan|Mississippi|Ohio|Oklahoma|Oregon|Penn) )St\./g, () => "State");
     expand(/(?<=[A-Z]\w+ )St\.(?= [a-z&]|,|$)/g, () => "Street");
+    expand(/(?<=, )Mt\.(?=,|$)/g, () => "Montana");
 
     // "Cambridge U.", but not "Cambridge U.K."
     expand(/(?<=[A-Z]\w+ )U\.(?! ?[A-Z]\.|\w)/g, () => "University");
@@ -382,6 +384,46 @@ function expandAbbreviations(text: string) {
     return text;
 }
 
+// these sound like words to a voice, but the letters are often the whole clue. keep the case so that names like "Bau" are still names
+const SPOKEN_INITIALS = new Set(
+    (
+        "AAK ADM ADHD ATEOTD AYOR BAU BION BOL BTO CACM CWOT CYT DAE DHYB DOA DOB DOD EAM ESL FCOL FHO FWIW GMTA HMU IANAD IANAL ICYMI IMHO IYKYK JAS JSYK LMSO LOL LYL " +
+        "MEGO MMS MYOB NIFOC NIL OMG OMW OPCW OTB OTD OTOH OTP POS QAP REL ROFL ROTFL RUMORF SEO SITD SOML SSEWBA TCOB TIL TMI TMYK TOJ TWITA UNSC WTMI WYWH YBS YGTI YOYO"
+    ).split(" ")
+);
+
+function spellLetters(letters: string) {
+    return Array.from(letters.toUpperCase()).join(".");
+}
+
+function speakAcronyms(text: string) {
+    // a few acronyms are written with periods even though they're said as words
+    text = text.replace(/\b(?:S\.W\.A\.T|S\.H\.I\.E\.L\.D|S\.W\.I\.N\.E|e\.l\.f)\b(?!\.\w)\.?/g, word => word.replaceAll(".", "").toLowerCase());
+    text = text.replace(/\bCHiPS\b/g, "Chips");
+    text = text.replace(/\bM3GAN\b/g, "Megan");
+    text = text.replace(/\bEMILYs\b/g, "Emily's");
+    text = text.replace(/\bVRBO\b/g, "Vrbo");
+
+    // category names and some texting clues don't have the capital letters to go by
+    text = text.replace(/\b(?:ana(?=: another new acronym)|maa(?= \(military acronyms))/g, spellLetters);
+    text = text.replace(/#icymi\b/gi, "hashtag ICYMI");
+    text = text.replace(/\b(?:Omg|omg|lol|iykyk|(?:hmu|dae)(?= (?:stands for|is short for)\b))\b/g, spellLetters);
+    text = text.replace(/\btl;d([rw])\b/gi, (_, letter: string) => spellLetters(`tld${letter}`));
+    text = text.replace(/\beli5\b/gi, "E.L.I 5");
+    text = text.replace(/\bA\/S\/L\b/g, "A.S.L");
+    text = text.replace(/\bIoT\b/g, "I.O.T");
+    text = text.replace(/\bAM(?=(?:-| & )FM\b)/g, "A.M");
+
+    // the same letters can have different readings, like the college test and the group ACT UP
+    text = text.replace(/\bACT(?=[ -]UP\b)/g, "act");
+    text = text.replace(/\bDEW(?= [Ll]ine\b)/g, "dew");
+    text = text.replace(/\bCAP(?= in ASCAP\b)/g, "cap");
+
+    return text.replace(/(?<![\w.])([A-Z]{3,})(s?)(?!\w|\.\w)/g, (match, letters: string, plural: string) =>
+        SPOKEN_INITIALS.has(letters) ? spellLetters(letters) + (plural ? "'s" : "") : match
+    );
+}
+
 // a little word that's in quotes by itself is usually about the word, so the voice has to say it clearly: 'when "in" comes before "merciful"'.
 // but if there's a blank right after it, it's only the start of a longer quote: '"on" this school', or '"if" he "picked a peck"'
 const QUOTED_LITTLE_WORD_PATTERN = new RegExp(
@@ -395,6 +437,10 @@ export function formatSpokenVoiceLine(text: string, type: VoiceLineType) {
     // invisible characters that ended up in the clue as text
     text = text.replace(/&(?:NoBreak|ZWNJ|nbsp);/gi, "");
 
+    // the two "A"s in NASA would otherwise sound like "as"
+    text = text.replace(/"([A-Z])"s\b/g, "$1's");
+    text = text.replace(/"iv"/gi, "I.V");
+
     // quotation marks shouldn't be spoken or accidentally interrupt the voice's flow, except for the ones around a little word
     text = text.replace(QUOTED_LITTLE_WORD_PATTERN, (match, word: string, punctuation: string) => {
         // "IT" and "US" are probably something else
@@ -402,8 +448,19 @@ export function formatSpokenVoiceLine(text: string, type: VoiceLineType) {
     });
     text = text.replace(/"/g, "").replace(/[“”]/g, '"');
 
+    text = speakAcronyms(text);
+
+    // "go ivth & rule" and "the IIIrd". check the suffix and keep ordinary words like "list" and "ist" out of it
+    text = text.replace(/\b(?=[ivx])(?!ist\b)((?:xl|x{0,3})(?:ix|iv|v?i{0,3}))(st|nd|rd|th)\b/gi, (match, numeral: string, suffix: string) => {
+        const value = parseRomanNumeral(numeral);
+        return getOrdinalSuffix(String(value)) === suffix.toLowerCase() ? `${value}${suffix.toLowerCase()}` : match;
+    });
+
     // "_____" should be spoken as "blank"
     text = text.replace(/_+/g, "blank");
+
+    // an answer like "Lombard St." can end up with a second period from the host's line
+    text = text.replace(/(\w)\.\.$/, "$1.");
 
     // "...." shouldn't be spoken but rather, create a pause in speech. there's nothing to pause for at the start
     text = text.replace(/^\W*\.{2,}\s*/, "");
@@ -412,17 +469,22 @@ export function formatSpokenVoiceLine(text: string, type: VoiceLineType) {
 
     // "'The horror!' he said", and "for a spin-or was it?-around the block". a voice could take any of this punctuation for a part of the word next to it
     text = text.replace(/([.,!?])'(?!\w)/g, "$1");
-    text = text.replace(/([!?)])-(?=['\w])/g, "$1 - ");
+    text = text.replace(/([!?)])--?(?=['\w])/g, "$1 - ");
+    text = text.replace(/\)\(/g, ") (");
     text = text.replace(/\((\w[^()]*)\)'s\b/g, "$1's");
     text = text.replace(/([.,;:!?])? \/ /g, (_, punctuation = ",") => `${punctuation} `);
     text = text.replace(/-(?=\$\d)/g, " - ");
 
     // "floss(ing)" and "(electro)magnetic" are single words
     text = text.replace(/\([!?]\)/g, "");
+    text = text.replace(/\(([A-Z])\)(?=\d)/g, "$1 ");
+    text = text.replace(/(\w)\(\.(\w+)\)/g, "$1.$2");
+    text = text.replace(/\(: ([^()]+)\)/g, ": $1");
     text = text.replace(/(\w)\((-?\w[^()]*)\)/g, "$1$2");
     text = text.replace(/\(([^()\d]*[a-z]-?)\)(?=[a-z])/gi, "$1");
 
     text = text.replace(/(\w)\.(com|org|gov|net|edu)\b/g, "$1 dot $2");
+    text = text.replace(/(?<=\s)\.([a-z]{2})\b/g, (_, domain: string) => `dot ${spellLetters(domain)}`);
 
     text = expandAbbreviations(text);
 

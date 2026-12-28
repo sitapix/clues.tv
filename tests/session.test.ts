@@ -950,6 +950,28 @@ describe("time", () => {
             assert.equal(session.getCurrentLeader(), undefined, "it's a tie now");
         });
 
+        test("the host reads symbols and Roman numerals the same way on the board and at clue selection", () => {
+            const { session, rounds } = createGame();
+            session.readingCategoryIndex = 0;
+            session.categoryIndex = 0;
+            session.clueIndex = 0;
+
+            for (const [title, spoken] of [
+                ["#", "hashtag"],
+                ["*", "asterisk"],
+                [">", "greater than"],
+                ["go ivth & rule", "go 4th & rule"],
+                ["vi pack", "six pack"],
+                ["the iii", "the third"],
+                ['the "iv" league', "the I.V league"]
+            ]) {
+                rounds[0].categories[0].name = title;
+                assert.ok(chooseVoiceLine(session, VoiceLineType.ReadCategoryName)?.includes(spoken));
+                assert.equal(chooseVoiceLine(session, VoiceLineType.ReadClueSelection), `${spoken} for 200`);
+                assert.equal(rounds[0].categories[0].name, title);
+            }
+        });
+
         test("the host only says what's true", () => {
             const { session } = createGame();
             const announce = (announcement: SessionAnnouncement) => {
