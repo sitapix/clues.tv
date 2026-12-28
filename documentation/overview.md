@@ -55,11 +55,13 @@ Environment variables are set by a .env file at the roots of the server and clie
 - A phone that's held sideways gets two columns: whatever there is to read is on the left, and whatever there is to do about it is on the right. All of that is at the end of [PlayerLayout.css](../client/src/style/components/PlayerLayout.css)
 
 ## _Socket Networking_
-- All server <-> client networking flows through socket.io. As a style rule: all socket events must be stored as an enum value, where the enum is labelled by its sender. Our enums are plain objects (`as const`) with a type of the same name, rather than TypeScript's `enum`. Use `getEnumValues`, `getEnumName` and `isEnumValue` to work with them
+- Node uses socket.io and the worker uses WebSockets. Both send the same [events](../shared/src/socket-events.ts). The [event names](../shared/src/socket-constants.ts) are grouped by sender in plain objects (`as const`) with a type of the same name. Use `getEnumValues`, `getEnumName` and `isEnumValue` to work with them
+- The session state, players, spotlight responder and response window ID arrive in one update so the client can show them together
 - Within a session, hosts and players are associated with their socket ID, which is ultimately how we send messages to specific clients. IMPORTANT: socket IDs are transient, they're likely to change often and unpredictably. This codebase is actively concerned with handling that possibility
 - Clients store a unique "client ID" so they can be remembered if they attempt to reconnect after disconnecting. This will always stay the same for a particular client, even as their socket ID changes
 - Client events are handled seperately depending on if they were emitted by a [host](../server/session/handle-host-event.ts) or [player](../server/session/handle-player-event.ts). As a style rule: event handlers only check that a message makes sense. What to do about it is up to GameFlow (or ClueFlow, for anything that players do during a clue)
 - Joining, disconnecting and reconnecting works the same way for hosts and players, so it's shared in [client-connections](../server/session/client-connections.ts)
+- The first clue selector is drawn at random from the connected players tied for the lowest score. A clue selector who loses their connection keeps their turn for five seconds. Leaving or getting kicked gives up the turn right away
 - Clients get the board when a round starts and whenever they reconnect. During a clue, only that clue changes. Both updates use the same rules for hiding questions, answers and bonuses
 - A tab can stay open across a release. Both servers check the socket protocol version when a connection starts, and the worker also checks it when a room wakes up. Older tabs get a message asking them to refresh
 - Only screens showing a live response get updates while someone types. When everyone answers or wagers at once, the server keeps each draft private

@@ -161,7 +161,7 @@ describe("solo", () => {
         sent.length = 0;
         broadcast.state();
 
-        const updates = sent.filter(({ event }) => event === ServerSocket.UpdateSessionPlayers);
+        const updates = sent.filter(({ event }) => event === ServerSocket.UpdateSession);
         assert.equal(updates.length, 1);
 
         const [players] = updates[0].args as [typeof session.players];

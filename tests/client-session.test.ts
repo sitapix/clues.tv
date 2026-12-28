@@ -30,8 +30,8 @@ import { getClueView } from "../client/src/session/clue-view";
 import { clearResponseDraft, getResponseDraft, ResponseSender } from "../client/src/session/response-draft";
 import { SessionSnapshotBuilder } from "../client/src/session/session-snapshot";
 
-function createBuilder(holdPartialUpdates?: boolean) {
-    const builder = new SessionSnapshotBuilder(holdPartialUpdates);
+function createBuilder() {
+    const builder = new SessionSnapshotBuilder();
     const handlers: ServerEventHandlers = builder.handlers;
 
     const send = <E extends ServerEvent>(event: E, ...args: ServerEventArgs<E>) => {
@@ -44,24 +44,13 @@ function createBuilder(holdPartialUpdates?: boolean) {
 }
 
 describe("session snapshot", () => {
-    test("an update only shows up once all of it is here", () => {
+    test("the prompt, spotlight and players all arrive together", () => {
         const { builder, send } = createBuilder();
-        const before = builder.snapshot;
-
-        send(ServerSocket.UpdateSpotlightResponderID, "ann");
-        send(ServerSocket.UpdateSessionState, SessionState.ClueResponse);
-        assert.equal(builder.snapshot, before);
-
-        send(ServerSocket.UpdateSessionPlayers, { ann: new Player("1", "ann") });
+        send(ServerSocket.UpdateSession, { ann: new Player("1", "ann") }, SessionState.ClueResponse, "ann", "first");
         assert.equal(builder.snapshot.sessionState, SessionState.ClueResponse);
         assert.equal(builder.snapshot.spotlightResponderID, "ann");
+        assert.equal(builder.snapshot.responseWindowID, "first");
         assert.equal(builder.snapshot.sessionPlayers.ann.name, "ann");
-    });
-
-    test("debug commands don't need to wait for anything", () => {
-        const { builder, send } = createBuilder(false);
-        send(ServerSocket.UpdateSessionState, SessionState.ClueTossup);
-        assert.equal(builder.snapshot.sessionState, SessionState.ClueTossup);
     });
 
     test("an announcement stays until the next update, unless it's told to leave right away", () => {
@@ -70,14 +59,14 @@ describe("session snapshot", () => {
         send(HostServerSocket.ShowAnnouncement, SessionAnnouncement.StartRound);
         send(HostServerSocket.HideAnnouncement, false);
         assert.equal(builder.snapshot.announcement, SessionAnnouncement.StartRound);
-        send(ServerSocket.UpdateSessionPlayers, {});
+        send(ServerSocket.UpdateSession, {}, SessionState.Lobby, "", "");
         assert.equal(builder.snapshot.announcement, undefined);
 
         // a new announcement isn't the one that was on its way out
         send(HostServerSocket.ShowAnnouncement, SessionAnnouncement.StartRound);
         send(HostServerSocket.HideAnnouncement, false);
         send(HostServerSocket.ShowAnnouncement, SessionAnnouncement.FinalClue);
-        send(ServerSocket.UpdateSessionPlayers, {});
+        send(ServerSocket.UpdateSession, {}, SessionState.Lobby, "", "");
         assert.equal(builder.snapshot.announcement, SessionAnnouncement.FinalClue);
 
         send(HostServerSocket.HideAnnouncement, true);
@@ -120,7 +109,7 @@ describe("session snapshot", () => {
 
     test("live typing only replaces the responder in the latest snapshot", () => {
         const { builder, send } = createBuilder();
-        send(ServerSocket.UpdateSessionPlayers, { ann: new Player("1", "ann"), bob: new Player("2", "bob") });
+        send(ServerSocket.UpdateSession, { ann: new Player("1", "ann"), bob: new Player("2", "bob") }, SessionState.ClueResponse, "ann", "first");
         const before = builder.snapshot.sessionPlayers;
         send(HostServerSocket.UpdatePlayerResponses, "ann", { [PlayerResponseType.Clue]: "hi", [PlayerResponseType.Wager]: 0 });
         assert.equal(builder.snapshot.sessionPlayers.ann.responses[PlayerResponseType.Clue], "hi");
@@ -132,7 +121,7 @@ describe("session snapshot", () => {
         const { builder, send } = createBuilder();
         const stroke: SignaturePath = { drawMode: true, strokeColor: "white", strokeWidth: 6, paths: [{ x: 1, y: 2 }] };
         send(ServerSocket.UpdatePlayerSignatures, { ann: { imageBase64: "image", canvasPath: [stroke] } });
-        send(ServerSocket.UpdateSessionPlayers, { ann: new Player("1", "ann") });
+        send(ServerSocket.UpdateSession, { ann: new Player("1", "ann") }, SessionState.Lobby, "", "");
         assert.equal(builder.snapshot.sessionPlayers.ann.signatureImageBase64, "image");
 
         // only whoever drew it gets the strokes, so an update without them doesn't mean they're gone
@@ -351,6 +340,8 @@ test("quick edits share an update and locking in replaces any pending edit", t =
     sender.edit("merc", 5000);
     sender.lockIn("mercury");
     assert.deepEqual(sent[2], [PlayerSocket.SubmitResponse, "mercury", "first"]);
+    sender.edit("late edit", 5000);
+    sender.lockIn("");
     t.mock.timers.tick(500);
     assert.equal(sent.length, 3);
 
@@ -379,8 +370,7 @@ test("the last letters before time runs out and an empty pass go out immediately
 test("a locked draft survives a reconnect but not another prompt on the same clue", () => {
     const { builder, send } = createBuilder();
     const prompt = (windowID: string) => {
-        send(ServerSocket.UpdateSessionState, SessionState.ClueResponse, windowID);
-        send(ServerSocket.UpdateSessionPlayers, {});
+        send(ServerSocket.UpdateSession, {}, SessionState.ClueResponse, "ann", windowID);
         return getResponseDraft(builder.snapshot.responseWindowID);
     };
 

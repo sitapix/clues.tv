@@ -8,6 +8,7 @@ import {
     type PlayerState,
     ServerSocket,
     SessionAnnouncement,
+    type SessionPlayers,
     SessionState,
     SessionTimeoutType,
     type TriviaCategory,
@@ -87,6 +88,16 @@ function getPlaceholderSessionPlayers(triviaCategory?: TriviaCategory, triviaClu
     return { socket1: player1, socket2: player2, socket3: player3 };
 }
 
+// the menu changes one thing at a time, but a screen always gets the whole update
+let currentPlayers: SessionPlayers = {};
+let currentState: SessionState = SessionState.Lobby;
+
+function updateSession(players = currentPlayers, state = currentState) {
+    currentPlayers = players;
+    currentState = state;
+    emitMockSocketEvent(ServerSocket.UpdateSession, players, state, "socket1", "debug");
+}
+
 export function handleDebugCommand(...call: DebugCommandCall) {
     if (!isOffline) {
         return;
@@ -100,10 +111,9 @@ export function handleDebugCommand(...call: DebugCommandCall) {
                 const triviaClue = triviaCategory?.clues[0];
 
                 emitMockSocketEvent(ServerSocket.UpdateSessionName, "test");
-                emitMockSocketEvent(ServerSocket.UpdateSessionPlayers, getPlaceholderSessionPlayers(triviaCategory, triviaClue));
+                updateSession(getPlaceholderSessionPlayers(triviaCategory, triviaClue));
                 emitMockSocketEvent(ServerSocket.UpdateTriviaRound, triviaRound);
                 emitMockSocketEvent(ServerSocket.SelectClue, 0, 0);
-                emitMockSocketEvent(ServerSocket.UpdateSpotlightResponderID, "socket1");
 
                 emitMockSocketEvent(HostServerSocket.UpdateGamePreview, [
                     "category one",
@@ -118,7 +128,7 @@ export function handleDebugCommand(...call: DebugCommandCall) {
         case DebugCommand.UpdateSessionState:
             {
                 const [_, sessionState] = call;
-                emitMockSocketEvent(ServerSocket.UpdateSessionState, sessionState);
+                updateSession(currentPlayers, sessionState);
                 emitMockSocketEvent(HostServerSocket.RevealClueDecision, sessionState === SessionState.ReadingClueDecision);
             }
             break;
@@ -128,7 +138,7 @@ export function handleDebugCommand(...call: DebugCommandCall) {
                 const sessionPlayers = getPlaceholderSessionPlayers();
                 sessionPlayers.socket1.state = playerState;
 
-                emitMockSocketEvent(ServerSocket.UpdateSessionPlayers, sessionPlayers);
+                updateSession(sessionPlayers);
             }
             break;
         case DebugCommand.SelectClue:
@@ -146,7 +156,7 @@ export function handleDebugCommand(...call: DebugCommandCall) {
                 emitMockSocketEvent(ServerSocket.SelectClue, categoryIndex, clueIndex);
 
                 // a decision only shows up on the clue it belongs to
-                emitMockSocketEvent(ServerSocket.UpdateSessionPlayers, getPlaceholderSessionPlayers(triviaCategory, triviaClue));
+                updateSession(getPlaceholderSessionPlayers(triviaCategory, triviaClue));
 
                 if (triviaClue.value === 200) {
                     handleDebugCommand(DebugCommand.UpdateSessionState, SessionState.ReadingClueDecision);

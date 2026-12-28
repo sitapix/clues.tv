@@ -285,12 +285,11 @@ describe("phones only", () => {
         sent.length = 0;
         game.broadcast.state();
 
-        const getResponse = (id: string) =>
-            (getLast(id, ServerSocket.UpdateSessionPlayers)![0] as typeof session.players).ann.responses[PlayerResponseType.Clue];
+        const getResponse = (id: string) => (getLast(id, ServerSocket.UpdateSession)![0] as typeof session.players).ann.responses[PlayerResponseType.Clue];
         assert.equal(getResponse("ann"), "secret");
         assert.equal(getResponse("bob"), "");
         assert.equal(getResponse("tv"), "");
-        assert.equal(sent.filter(({ id, event }) => id === "bob" && event === ServerSocket.UpdateSessionPlayers).length, 1);
+        assert.equal(sent.filter(({ id, event }) => id === "bob" && event === ServerSocket.UpdateSession).length, 1);
 
         // a TV isn't playing, so it never takes over
         handleDisconnect(socket);

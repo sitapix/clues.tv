@@ -33,6 +33,10 @@ export class ResponseSender {
     ) {}
 
     edit(response: string, closeTimeMs: number) {
+        if (getResponseDraft(this.windowID)?.isLockedIn) {
+            return;
+        }
+
         draft = { windowID: this.windowID, response, isLockedIn: false };
         const now = Date.now();
         const delayMs = this.lastSentMs + EDIT_INTERVAL_MS - now;
@@ -46,6 +50,10 @@ export class ResponseSender {
     }
 
     lockIn(response: string) {
+        if (getResponseDraft(this.windowID)?.isLockedIn) {
+            return;
+        }
+
         draft = { windowID: this.windowID, response, isLockedIn: true };
         this.flush();
     }

@@ -187,13 +187,11 @@ describe("game", { concurrency: true }, () => {
         // bob is wrong, cat is right, and ann is wrong. nobody should be able to see a response before its turn
         const steps: string[] = [];
         let leaks = 0;
-        let spotlightID = "";
         let numRevealedDecisions = 0;
         let answerShownAfterFirstDecision = false;
         let numDecisionsWithAnswer = 0;
         host.socket.on(HostServerSocket.RevealClueDecision, (showCorrectAnswer: boolean) => (numDecisionsWithAnswer += showCorrectAnswer ? 1 : 0));
-        cat.socket.on(ServerSocket.UpdateSpotlightResponderID, (id: string) => (spotlightID = id));
-        cat.socket.on(ServerSocket.UpdateSessionPlayers, (sessionPlayers: SessionPlayers) => {
+        cat.socket.on(ServerSocket.UpdateSession, (sessionPlayers: SessionPlayers, _state: SessionState, spotlightID: string) => {
             const annSeenByCat = sessionPlayers[ann.socket.id!];
             if (
                 cat.sessionState < SessionState.GameOver &&
@@ -529,7 +527,7 @@ describe("game", { concurrency: true }, () => {
 
         let wasSpoiled = false;
         let alsoGotIt: string[] = [];
-        host.socket.on(ServerSocket.UpdateSessionPlayers, (sessionPlayers: SessionPlayers) => {
+        host.socket.on(ServerSocket.UpdateSession, (sessionPlayers: SessionPlayers) => {
             const names = Object.values(sessionPlayers)
                 .filter(player => player.playedAlongCorrectly)
                 .map(player => player.name);

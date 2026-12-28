@@ -39,16 +39,16 @@ export class Broadcast {
         this.audience.toClients([clientID], event, ...args);
     }
 
-    // clients wait for the players before they show any of this, so the players always need to go last
     state() {
         this.sendState();
         this.onUpdate?.();
     }
 
-    // keep the prompt and its id together, even for someone joining while the timer is paused
-    private get responseWindowID() {
-        const { state, actionWindow } = this.session;
-        return state === SessionState.ClueResponse || state === SessionState.WagerResponse ? actionWindow.id : undefined;
+    // a prompt, its window ID and the players it's for should always arrive together, even on a refresh while paused
+    private sessionUpdate(viewerID?: SocketID): ServerEventArgs<typeof ServerSocket.UpdateSession> {
+        const { state, spotlightResponderID, actionWindow } = this.session;
+        const responseWindowID = state === SessionState.ClueResponse || state === SessionState.WagerResponse ? actionWindow.id : "";
+        return [getPublicPlayers(this.session, viewerID), state, spotlightResponderID, responseWindowID];
     }
 
     private sendState() {
@@ -60,21 +60,18 @@ export class Broadcast {
             this.appeal();
         }
 
-        this.toEveryone(ServerSocket.UpdateSpotlightResponderID, this.session.spotlightResponderID);
-        this.toEveryone(ServerSocket.UpdateSessionState, this.session.state, this.responseWindowID);
-
         if (!shouldHideResponses(this.session)) {
-            this.toEveryone(ServerSocket.UpdateSessionPlayers, getPublicPlayers(this.session));
+            this.toEveryone(ServerSocket.UpdateSession, ...this.sessionUpdate());
             return;
         }
 
         // responses are a secret right now, but each player still needs to see their own
         for (const hostID of this.session.getSpectatingHostIDs()) {
-            this.toClient(hostID, ServerSocket.UpdateSessionPlayers, getPublicPlayers(this.session));
+            this.toClient(hostID, ServerSocket.UpdateSession, ...this.sessionUpdate());
         }
 
         for (const playerID of this.session.getConnectedPeopleIDs()) {
-            this.toClient(playerID, ServerSocket.UpdateSessionPlayers, getPublicPlayers(this.session, playerID));
+            this.toClient(playerID, ServerSocket.UpdateSession, ...this.sessionUpdate(playerID));
         }
     }
 
@@ -197,9 +194,7 @@ export class Broadcast {
         this.signatures(Object.keys(session.players), clientID);
 
         // include this player's own response, so they can pick up where they left off
-        this.toClient(clientID, ServerSocket.UpdateSpotlightResponderID, session.spotlightResponderID);
-        this.toClient(clientID, ServerSocket.UpdateSessionState, session.state, this.responseWindowID);
-        this.toClient(clientID, ServerSocket.UpdateSessionPlayers, getPublicPlayers(session, clientID));
+        this.toClient(clientID, ServerSocket.UpdateSession, ...this.sessionUpdate(clientID));
 
         if (isHost) {
             this.hostSnapshotTo(clientID);

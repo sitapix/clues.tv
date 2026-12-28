@@ -31,13 +31,16 @@ export interface ServerToClientEvents {
     [ServerSocket.Message]: (message: ServerSocketMessage) => void;
     [ServerSocket.CancelGame]: (serverCrashed?: boolean) => void;
     [ServerSocket.UpdateSessionName]: (sessionName: string) => void;
-    [ServerSocket.UpdateSessionState]: (sessionState: SessionState, responseWindowID?: Nullable<string>) => void;
-    [ServerSocket.UpdateSessionPlayers]: (players: Record<SocketID, Serialized<Player>>) => void;
+    [ServerSocket.UpdateSession]: (
+        players: Record<SocketID, Serialized<Player>>,
+        state: SessionState,
+        spotlightResponderID: SocketID,
+        responseWindowID: string
+    ) => void;
     [ServerSocket.UpdatePlayerSignatures]: (signatures: PlayerSignatures) => void;
     [ServerSocket.UpdateTriviaRound]: (triviaRound: Nullable<Serialized<TriviaRound>>) => void;
     [ServerSocket.UpdateTriviaClue]: (categoryIndex: number, clueIndex: number, clue: Serialized<TriviaClue>) => void;
     [ServerSocket.SelectClue]: (categoryIndex: number, clueIndex: number) => void;
-    [ServerSocket.UpdateSpotlightResponderID]: (responderID: SocketID) => void;
     [ServerSocket.StartTimeout]: (type: SessionTimeoutType, openTimeMs: number, closeTimeMs: number, windowID: string) => void;
     [ServerSocket.StopTimeout]: () => void;
     [ServerSocket.UpdatePaused]: (pauseReason: Nullable<PauseReason>) => void;

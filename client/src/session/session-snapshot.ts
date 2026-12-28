@@ -94,26 +94,13 @@ export const INITIAL_SESSION_SNAPSHOT: SessionSnapshot = {
 export class SessionSnapshotBuilder {
     snapshot = INITIAL_SESSION_SNAPSHOT;
 
-    // the server always sends the spotlight, then the state, then the players. they're all part of the same update, but they arrive separately.
-    // hold on to them until the last one is here. otherwise, we'd show a combination that never really happened for a moment
-    private held: Partial<SessionSnapshot> = {};
+    private hideAnnouncementOnUpdate = false;
 
     // signatures are sent separately from everything else, but there's no reason for our components to worry about that
     private signatures: PlayerSignatures = {};
 
-    // debug commands send one piece at a time, so there's nothing to wait for
-    constructor(private holdPartialUpdates: boolean = true) {}
-
     update(changes: Partial<SessionSnapshot>) {
         this.snapshot = { ...this.snapshot, ...changes };
-    }
-
-    private hold(changes: Partial<SessionSnapshot>) {
-        if (this.holdPartialUpdates) {
-            this.held = { ...this.held, ...changes };
-        } else {
-            this.update(changes);
-        }
     }
 
     private addSignatures(players: Parameters<typeof cloneSessionPlayers>[0]) {
@@ -137,11 +124,10 @@ export class SessionSnapshotBuilder {
         [ServerSocket.UpdateBigScreenStatus]: hasBigScreen => this.update({ hasBigScreen }),
         [ServerSocket.UpdatePaused]: pauseReason => this.update({ pauseReason: pauseReason ?? undefined }),
 
-        [ServerSocket.UpdateSpotlightResponderID]: spotlightResponderID => this.hold({ spotlightResponderID }),
-        [ServerSocket.UpdateSessionState]: (sessionState, responseWindowID) => this.hold({ sessionState, responseWindowID: responseWindowID ?? "" }),
-        [ServerSocket.UpdateSessionPlayers]: players => {
-            this.update({ ...this.held, sessionPlayers: this.addSignatures(players) });
-            this.held = {};
+        [ServerSocket.UpdateSession]: (players, sessionState, spotlightResponderID, responseWindowID) => {
+            const announcement = this.hideAnnouncementOnUpdate ? undefined : this.snapshot.announcement;
+            this.hideAnnouncementOnUpdate = false;
+            this.update({ sessionPlayers: this.addSignatures(players), sessionState, spotlightResponderID, responseWindowID, announcement });
         },
         [HostServerSocket.UpdatePlayerResponses]: (playerID, responses) => {
             const { sessionPlayers } = this.snapshot;
@@ -192,17 +178,14 @@ export class SessionSnapshotBuilder {
         },
 
         [HostServerSocket.ShowAnnouncement]: announcement => {
-            delete this.held.announcement;
+            this.hideAnnouncementOnUpdate = false;
             this.update({ announcement });
         },
         // hold on to it until the next update, otherwise we'd go back to whatever was here before the announcement for a moment
         [HostServerSocket.HideAnnouncement]: forceHide => {
-            delete this.held.announcement;
-
+            this.hideAnnouncementOnUpdate = !forceHide;
             if (forceHide) {
                 this.update({ announcement: undefined });
-            } else {
-                this.hold({ announcement: undefined });
             }
         },
 

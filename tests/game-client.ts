@@ -64,7 +64,6 @@ export class Client {
     socket!: Socket;
     clientID = Math.random().toString(16).slice(2);
     sessionName = "";
-    sessionState!: SessionState;
     private builder = new SessionSnapshotBuilder();
     messages: string[] = [];
     canceled = false;
@@ -88,7 +87,6 @@ export class Client {
         sockets.push(this.socket);
 
         this.socket.on(ServerSocket.UpdateSessionName, name => (this.sessionName = name));
-        this.socket.on(ServerSocket.UpdateSessionState, state => (this.sessionState = state));
         for (const [event, handler] of Object.entries(this.builder.handlers)) {
             this.socket.on(event, handler);
         }
@@ -105,6 +103,10 @@ export class Client {
             this.windowOpenTimeMs = openTimeMs;
             this.socket.emit(PlayerSocket.ResponseWindowArrived, type, windowID, 0);
         });
+    }
+
+    get sessionState() {
+        return this.builder.snapshot.sessionState;
     }
 
     get responseWindowID() {

@@ -861,7 +861,7 @@ describe("time", () => {
             selectClue(0);
             await buzzAndRespond("ann", TriviaClueDecision.Incorrect);
             assert.ok(session.players.ann.clueDecisionInfo);
-            assert.ok(!JSON.stringify(audience.events.filter(({ event }) => event === ServerSocket.UpdateSessionPlayers)).includes(answer));
+            assert.ok(!JSON.stringify(audience.events.filter(({ event }) => event === ServerSocket.UpdateSession)).includes(answer));
             assert.equal(getPhoneAnswer(), "", "bob can still answer");
 
             await buzzAndRespond("bob", TriviaClueDecision.Correct);
@@ -869,7 +869,7 @@ describe("time", () => {
             await skipUntil(() => session.state === SessionState.PromptClueSelection);
             assert.equal(getPublicPlayers(session).ann.clueDecisionInfo?.clue.answer, answer);
 
-            const updates = audience.events.filter(({ event }) => event === ServerSocket.UpdateSessionPlayers);
+            const updates = audience.events.filter(({ event }) => event === ServerSocket.UpdateSession);
             assert.ok(updates.some(({ args }) => (args[0] as SessionPlayers).ann.clueDecisionInfo));
 
             const everything = JSON.stringify(updates);
