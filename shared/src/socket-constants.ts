@@ -24,6 +24,7 @@ export const ServerSocket = {
     UpdateSessionPlayers: "server_update_session_players",
     UpdatePlayerSignatures: "server_update_player_signatures",
     UpdateTriviaRound: "server_update_trivia_round",
+    UpdateTriviaClue: "server_update_trivia_clue",
     SelectClue: "server_select_clue",
     UpdateSpotlightResponderID: "server_update_spotlight_responder_id",
     StartTimeout: "server_start_timeout",
@@ -84,6 +85,7 @@ export const HostServerSocket = {
     ShowAnnouncement: "host_server_show_announcement",
     HideAnnouncement: "host_server_hide_announcement",
     UpdateNumSubmittedResponders: "host_server_update_num_submitted_responders",
+    UpdatePlayerResponses: "host_server_update_player_responses",
     RevealClueDecision: "host_server_reveal_clue_decision",
     PracticeBuzz: "host_server_practice_buzz",
     UpdateAppeal: "host_server_update_appeal"

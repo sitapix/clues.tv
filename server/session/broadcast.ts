@@ -13,7 +13,7 @@ import {
 } from "clues-shared";
 
 import type { Audience } from "./audience.js";
-import { getPublicPlayers, getPublicRound, shouldHideResponses } from "./public-state.js";
+import { getPublicClue, getPublicPlayers, getPublicRound, shouldHideResponses } from "./public-state.js";
 import type { Session } from "./session.js";
 import { isUsingTestClues } from "#trivia-db";
 
@@ -83,7 +83,7 @@ export class Broadcast {
 
         // nobody has known what it is until now
         if (isAnswerRevealed) {
-            this.round();
+            this.clue();
         }
 
         this.toHosts(HostServerSocket.RevealClueDecision, isAnswerRevealed);
@@ -98,6 +98,27 @@ export class Broadcast {
 
     round() {
         this.toEveryone(ServerSocket.UpdateTriviaRound, getPublicRound(this.session));
+    }
+
+    clue() {
+        const clue = this.session.getCurrentClue();
+        if (clue) {
+            this.toEveryone(ServerSocket.UpdateTriviaClue, this.session.categoryIndex, this.session.clueIndex, getPublicClue(this.session, clue));
+        }
+    }
+
+    // only the screens showing someone else's live response need to hear about each letter
+    response(playerID: SocketID) {
+        const { session } = this;
+        const responder = session.players[playerID];
+        if (!responder || session.spotlightResponderID !== playerID || shouldHideResponses(session)) {
+            return;
+        }
+
+        const viewers = Object.keys(session.hosts).filter(hostID => hostID !== playerID);
+        if (viewers.length) {
+            this.audience.toClients(viewers, HostServerSocket.UpdatePlayerResponses, playerID, { ...responder.responses });
+        }
     }
 
     // send these players' signatures to one client, or to the entire session if a client isn't specified

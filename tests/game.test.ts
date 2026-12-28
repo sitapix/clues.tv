@@ -615,7 +615,7 @@ describe("game", { concurrency: true }, () => {
         await skipUntil(host, () => host.sessionState === SessionState.ReadingClueDecision, "answer is shown");
 
         let finalClueSpoilers = 0;
-        host.socket.on(ServerSocket.UpdateTriviaRound, (round: TriviaRound | null) => {
+        const checkForSpoilers = (round: TriviaRound | undefined) => {
             if (!round) {
                 return;
             }
@@ -626,7 +626,9 @@ describe("game", { concurrency: true }, () => {
             if (round.categories.length === 1 && isSpoiler && !host.players[players[0].socket.id!].responses[1] && (finalClue.question || finalClue.answer)) {
                 finalClueSpoilers++;
             }
-        });
+        };
+        host.socket.on(ServerSocket.UpdateTriviaRound, () => checkForSpoilers(host.round));
+        host.socket.on(ServerSocket.UpdateTriviaClue, () => checkForSpoilers(host.round));
 
         players[0].socket.emit(CheatSocket.SkipToRound3);
         await skipUntil(host, () => host.sessionState === SessionState.WagerResponse, "final wager");
@@ -637,7 +639,8 @@ describe("game", { concurrency: true }, () => {
         await until(() => host.numResponders === 1, "one responder");
         await until(() => Date.now() > players[0].windowOpenTimeMs + 20, "wager window is open");
         players[0].socket.emit(PlayerSocket.UpdateResponse, "300");
-        await until(() => players[0].me.responses[1] === 300, "ann sees their own wager");
+        await players[0].socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, players[0].clientID);
+        assert.equal(players[0].me.responses[1], 300, "ann gets their own wager on a refresh");
         assert.equal(host.players[players[0].socket.id!].responses[1], 0, "but the host doesn't");
         players[0].socket.emit(PlayerSocket.SubmitResponse);
 

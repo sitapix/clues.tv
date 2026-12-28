@@ -569,6 +569,7 @@ export class GameFlow {
         const lastCluePosition = this.lastCluePosition;
         // the final clue comes with an announcement of its own
         if (isFinalRound && lastCluePosition) {
+            broadcast.round();
             return this.playLastClue(lastCluePosition);
         }
 

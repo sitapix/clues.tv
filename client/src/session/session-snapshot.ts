@@ -5,6 +5,7 @@ import {
     HostServerSocket,
     NORMAL_GAME_SETTINGS,
     type PauseReason,
+    Player,
     type PlayerSignatures,
     type ServerEventHandlers,
     ServerSocket,
@@ -12,6 +13,7 @@ import {
     type SessionPlayers,
     SessionState,
     type SocketID,
+    TriviaClue,
     TriviaGameSettings,
     TriviaGameSettingsPreset,
     TriviaRound,
@@ -139,6 +141,13 @@ export class SessionSnapshotBuilder {
             this.update({ ...this.held, sessionPlayers: this.addSignatures(players) });
             this.held = {};
         },
+        [HostServerSocket.UpdatePlayerResponses]: (playerID, responses) => {
+            const { sessionPlayers } = this.snapshot;
+            const player = sessionPlayers[playerID];
+            if (player) {
+                this.update({ sessionPlayers: { ...sessionPlayers, [playerID]: Player.clone({ ...player, responses }) } });
+            }
+        },
 
         [ServerSocket.UpdatePlayerSignatures]: signatures => {
             this.signatures = { ...this.signatures };
@@ -151,6 +160,23 @@ export class SessionSnapshotBuilder {
         },
 
         [ServerSocket.UpdateTriviaRound]: triviaRound => this.update({ triviaRound: triviaRound ? TriviaRound.clone(triviaRound) : undefined }),
+        [ServerSocket.UpdateTriviaClue]: (categoryIndex, clueIndex, clue) => {
+            const { triviaRound } = this.snapshot;
+            if (!triviaRound?.categories[categoryIndex]?.clues[clueIndex]) {
+                return;
+            }
+
+            const round = TriviaRound.clone(triviaRound);
+            // like a fresh copy of the board, only the current clue has any text
+            const previous = round.categories[this.snapshot.categoryIndex]?.clues[this.snapshot.clueIndex];
+            if (previous) {
+                previous.question = "";
+                previous.answer = "";
+            }
+            round.categories[categoryIndex].clues[clueIndex] = TriviaClue.clone(clue);
+            round.setClueCompleted(categoryIndex, clueIndex);
+            this.update({ triviaRound: round });
+        },
         [ServerSocket.SelectClue]: (categoryIndex, clueIndex) => {
             const isNewClue = categoryIndex !== this.snapshot.categoryIndex || clueIndex !== this.snapshot.clueIndex;
 

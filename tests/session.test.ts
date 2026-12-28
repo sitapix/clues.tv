@@ -817,10 +817,48 @@ describe("time", () => {
             await skipUntil(() => session.state === SessionState.PromptClueSelection);
         });
 
+        test("playing a clue never resends the board and typing only updates the live response", async () => {
+            const { game, audience, selectClue, openWindow, skipUntil, session } = createGame();
+            game.broadcast.round();
+            selectClue(0);
+            await openWindow(PlayerState.PromptBuzz, "ann");
+            game.clue.buzz("ann");
+            await openWindow(PlayerState.PromptClueResponse, "ann");
+            const start = audience.events.length;
+            game.clue.updateResponse("ann", "c");
+            assert.deepEqual(
+                audience.events.slice(start).map(({ event }) => event),
+                [HostServerSocket.UpdatePlayerResponses]
+            );
+            game.clue.updateResponse("ann", TriviaClueDecision.Correct);
+            game.clue.submitResponse("ann");
+            await skipUntil(() => session.displayingCorrectAnswer);
+            assert.equal(audience.events.filter(({ event }) => event === ServerSocket.UpdateTriviaRound).length, 1);
+            const updates = audience.events.filter(({ event }) => event === ServerSocket.UpdateTriviaClue);
+            assert.equal(updates.length, 3);
+            assert.ok(updates.every(({ args }) => !("correctClientIDs" in (args[2] as TriviaClue))));
+        });
+
+        test("simultaneous responses stay on the server until it's time to show them", async () => {
+            for (const bonus of [TriviaClueBonus.AllPlay, TriviaClueBonus.AllWager]) {
+                const { game, session, audience, selectClue, openWindow } = createGame(bonus);
+                session.players.ann.score = 500;
+                selectClue(0);
+                const isWager = bonus === TriviaClueBonus.AllWager;
+                await openWindow(isWager ? PlayerState.PromptWager : PlayerState.PromptClueResponse, "ann");
+                const start = audience.events.length;
+                game.clue.updateResponse("ann", isWager ? "111" : "private");
+                assert.equal(audience.events.length, start);
+                const type = isWager ? PlayerResponseType.Wager : PlayerResponseType.Clue;
+                assert.equal(getPublicPlayers(session, "ann").ann.responses[type], isWager ? 111 : "private");
+                assert.equal(getPublicPlayers(session, "bob").ann.responses[type], isWager ? 0 : "");
+            }
+        });
+
         test("nobody ever finds out someone else's client ID, or the answer before it's revealed", async () => {
             const { session, audience, rounds, selectClue, skipUntil, buzzAndRespond } = createGame();
             const { answer } = rounds[0].categories[0].clues[0];
-            const getPhoneAnswer = () => (audience.last(ServerSocket.UpdateTriviaRound)![0] as TriviaRound).categories[0].clues[0].answer;
+            const getPhoneAnswer = () => (audience.last(ServerSocket.UpdateTriviaClue)![2] as TriviaClue).answer;
 
             selectClue(0);
             await buzzAndRespond("ann", TriviaClueDecision.Incorrect);
@@ -845,7 +883,7 @@ describe("time", () => {
             const finalClue = createClue(TriviaClueBonus.AllWager);
             session.triviaGame!.rounds.splice(0, 2, createRound(createCategory(rounds[0].categories[0].clues[0])), createRound(createCategory(finalClue)));
 
-            const getAnswer = () => (audience.last(ServerSocket.UpdateTriviaRound)![0] as TriviaRound).categories[0].clues[0].answer;
+            const getAnswer = () => (audience.last(ServerSocket.UpdateTriviaClue)![2] as TriviaClue).answer;
 
             selectClue(0);
             await buzzAndRespond("ann", TriviaClueDecision.Correct);

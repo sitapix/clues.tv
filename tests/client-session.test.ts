@@ -94,6 +94,39 @@ describe("session snapshot", () => {
         assert.ok(!builder.snapshot.showCorrectAnswer);
     });
 
+    test("one clue at a time keeps the board and earlier snapshots intact", () => {
+        const { builder, send } = createBuilder();
+        const round = TriviaRound.clone(PLACEHOLDER_TRIVIA_ROUND);
+        round.categories.length = 1;
+        round.categories[0].clues.length = 2;
+        const [first, second] = round.categories[0].clues;
+        send(ServerSocket.UpdateTriviaRound, round);
+        send(ServerSocket.UpdateTriviaClue, 0, 0, { ...first, completed: true });
+        send(ServerSocket.SelectClue, 0, 0);
+        const before = builder.snapshot.triviaRound!;
+        assert.ok(!before.completed);
+
+        send(ServerSocket.UpdateTriviaClue, 0, 1, { ...second, completed: true, answer: "" });
+        const after = builder.snapshot.triviaRound!;
+        assert.ok(after.completed && after.categories[0].completed);
+        assert.equal(after.categories[0].clues[0].question, "");
+        assert.equal(after.categories[0].clues[0].answer, "");
+        assert.equal(after.categories[0].clues[1].question, second.question);
+        assert.equal(after.categories[0].clues[1].answer, "");
+        assert.equal(before.categories[0].clues[0].answer, first.answer);
+        assert.ok(!before.categories[0].clues[1].completed);
+    });
+
+    test("live typing only replaces the responder in the latest snapshot", () => {
+        const { builder, send } = createBuilder();
+        send(ServerSocket.UpdateSessionPlayers, { ann: new Player("1", "ann"), bob: new Player("2", "bob") });
+        const before = builder.snapshot.sessionPlayers;
+        send(HostServerSocket.UpdatePlayerResponses, "ann", { [PlayerResponseType.Clue]: "hi", [PlayerResponseType.Wager]: 0 });
+        assert.equal(builder.snapshot.sessionPlayers.ann.responses[PlayerResponseType.Clue], "hi");
+        assert.equal(builder.snapshot.sessionPlayers.bob, before.bob);
+        assert.equal(before.ann.responses[PlayerResponseType.Clue], "");
+    });
+
     test("signatures survive every other update", () => {
         const { builder, send } = createBuilder();
         const stroke: SignaturePath = { drawMode: true, strokeColor: "white", strokeWidth: 6, paths: [{ x: 1, y: 2 }] };

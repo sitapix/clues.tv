@@ -8,9 +8,10 @@ import {
     type Serialized,
     SessionState,
     type SocketID,
+    type TriviaClue,
     TriviaClueBonus,
     type TriviaClueDecisionInfo,
-    TriviaRound
+    type TriviaRound
 } from "clues-shared";
 
 import type { Session } from "./session.js";
@@ -100,36 +101,25 @@ function areClueDetailsVisible(state: SessionState) {
     return state >= SessionState.ReadingClue && state !== SessionState.WagerResponse && state !== SessionState.GameOver;
 }
 
-export function getPublicRound(session: Session) {
+export function getPublicClue(session: Session, clue: TriviaClue): Serialized<TriviaClue> {
+    const { id, value, difficulty, year, completed } = clue;
+    const showDetails = completed && clue === session.getCurrentClue() && areClueDetailsVisible(session.state);
+    const bonus = completed ? clue.bonus : TriviaClueBonus.None;
+    const question = showDetails ? clue.question : "";
+    // nobody gets this ahead of time, not even a big screen
+    const answer = showDetails && session.isAnswerRevealed ? clue.answer : "";
+
+    return { id, value, difficulty, year, completed, bonus, question, answer };
+}
+
+export function getPublicRound(session: Session): Serialized<TriviaRound> | undefined {
     const round = session.getCurrentRound();
     if (!round) {
         return undefined;
     }
 
-    const publicRound = TriviaRound.clone(round);
-    const currentClueID = session.getCurrentClue()?.id;
-
-    for (const category of publicRound.categories) {
-        for (const clue of category.clues) {
-            const isCurrentClue = clue.completed && clue.id === currentClueID;
-            const showDetails = isCurrentClue && areClueDetailsVisible(session.state);
-
-            delete clue.correctClientIDs;
-
-            if (!clue.completed) {
-                clue.bonus = TriviaClueBonus.None;
-            }
-
-            if (!showDetails) {
-                clue.question = "";
-            }
-
-            // nobody gets this ahead of time, not even a big screen. anyone could be looking at what we send to it
-            if (!showDetails || !session.isAnswerRevealed) {
-                clue.answer = "";
-            }
-        }
-    }
-
-    return publicRound;
+    return {
+        ...round,
+        categories: round.categories.map(category => ({ ...category, clues: category.clues.map(clue => getPublicClue(session, clue)) }))
+    };
 }

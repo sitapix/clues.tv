@@ -5,6 +5,7 @@ import type {
     ClueAppeal,
     PauseReason,
     Player,
+    PlayerResponses,
     PlayerSignatures,
     SessionAnnouncement,
     SessionState,
@@ -13,7 +14,7 @@ import type {
     SocketID
 } from "./session-constants";
 import type { CheatSocket, ClientSocket, HostServerSocket, HostSocket, PlayerSocket, ServerSocket, ServerSocketMessage } from "./socket-constants";
-import type { TriviaRound } from "./trivia-game";
+import type { TriviaClue, TriviaRound } from "./trivia-game";
 import type { TriviaGameSettings, TriviaGameSettingsPreset } from "./trivia-game-settings";
 import type { Serialized } from "./utils";
 
@@ -34,6 +35,7 @@ export interface ServerToClientEvents {
     [ServerSocket.UpdateSessionPlayers]: (players: Record<SocketID, Serialized<Player>>) => void;
     [ServerSocket.UpdatePlayerSignatures]: (signatures: PlayerSignatures) => void;
     [ServerSocket.UpdateTriviaRound]: (triviaRound: Nullable<Serialized<TriviaRound>>) => void;
+    [ServerSocket.UpdateTriviaClue]: (categoryIndex: number, clueIndex: number, clue: Serialized<TriviaClue>) => void;
     [ServerSocket.SelectClue]: (categoryIndex: number, clueIndex: number) => void;
     [ServerSocket.UpdateSpotlightResponderID]: (responderID: SocketID) => void;
     [ServerSocket.StartTimeout]: (type: SessionTimeoutType, openTimeMs: number, closeTimeMs: number, windowID: number) => void;
@@ -58,6 +60,7 @@ export interface ServerToClientEvents {
     [HostServerSocket.ShowAnnouncement]: (announcement: SessionAnnouncement, voiceLine?: string) => void;
     [HostServerSocket.HideAnnouncement]: (forceHide: boolean) => void;
     [HostServerSocket.UpdateNumSubmittedResponders]: (numSubmittedResponders: number, numResponders: number) => void;
+    [HostServerSocket.UpdatePlayerResponses]: (playerID: SocketID, responses: PlayerResponses) => void;
     [HostServerSocket.RevealClueDecision]: (showCorrectAnswer: boolean) => void;
     [HostServerSocket.PracticeBuzz]: (playerID: SocketID) => void;
     [HostServerSocket.UpdateAppeal]: (appeal: Nullable<ClueAppeal>) => void;

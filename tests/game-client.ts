@@ -12,15 +12,14 @@ import {
     PlayerSocket,
     PlayerState,
     ServerSocket,
-    type SessionPlayers,
     SessionState,
-    type SessionTimeoutType,
-    type TriviaRound
+    type SessionTimeoutType
 } from "clues-shared";
 import { io as connect, type Socket } from "socket.io-client";
 
 import "./no-services";
 import { RoomSocket } from "../client/src/misc/room-socket";
+import { SessionSnapshotBuilder } from "../client/src/session/session-snapshot";
 import { type RoomServer, startRoomServer } from "./room-server";
 
 // these tests run the real server, and play the game the same way that real clients do: over a socket
@@ -65,8 +64,7 @@ export class Client {
     clientID = Math.random().toString(16).slice(2);
     sessionName = "";
     sessionState!: SessionState;
-    players: SessionPlayers = {};
-    round: TriviaRound | undefined;
+    private builder = new SessionSnapshotBuilder();
     messages: string[] = [];
     canceled = false;
     numResponders = -1;
@@ -88,8 +86,9 @@ export class Client {
 
         this.socket.on(ServerSocket.UpdateSessionName, name => (this.sessionName = name));
         this.socket.on(ServerSocket.UpdateSessionState, state => (this.sessionState = state));
-        this.socket.on(ServerSocket.UpdateSessionPlayers, players => (this.players = players));
-        this.socket.on(ServerSocket.UpdateTriviaRound, round => (this.round = round));
+        for (const [event, handler] of Object.entries(this.builder.handlers)) {
+            this.socket.on(event, handler);
+        }
         this.socket.on(ServerSocket.Message, ({ message }) => this.messages.push(message));
         this.socket.on(ServerSocket.CancelGame, () => (this.canceled = true));
         this.socket.on(ServerSocket.UpdatePaused, reason => (this.pauseReason = reason));
@@ -103,6 +102,14 @@ export class Client {
             this.windowOpenTimeMs = openTimeMs;
             this.socket.emit(PlayerSocket.ResponseWindowArrived, type, windowID, 0);
         });
+    }
+
+    get round() {
+        return this.builder.snapshot.triviaRound;
+    }
+
+    get players() {
+        return this.builder.snapshot.sessionPlayers;
     }
 
     get me(): Player {
