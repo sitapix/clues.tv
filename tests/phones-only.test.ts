@@ -11,6 +11,7 @@ import {
     PlayerState,
     ServerSocket,
     SessionState,
+    type TriviaClue,
     TriviaClueBonus,
     type TriviaRound
 } from "clues-shared";
@@ -246,8 +247,29 @@ describe("phones only", () => {
         session.state = SessionState.ReadingClueDecision;
         session.displayingCorrectAnswer = true;
         game.broadcast.answer();
-        assert.equal(getAnswer("bob"), clue.answer);
+        assert.equal((getLast("bob", ServerSocket.UpdateTriviaClue)![2] as TriviaClue).answer, clue.answer);
         assert.deepEqual(getLast("bob", HostServerSocket.RevealClueDecision), [true]);
+    });
+
+    test("everyone watching sees a live answer, and the phone typing it needs no echo", async () => {
+        const { session, socket, game } = create();
+        join("bob", session.name);
+        handleHostEvent(connect("tv"), HostSocket.AttemptSpectate, session.name, "client-tv", () => {});
+        await start(socket);
+
+        session.getCurrentClue()!.bonus = TriviaClueBonus.None;
+        session.promptResponse(PlayerResponseType.Clue, "ann");
+        session.actionWindow.postpone(-5000);
+        sent.length = 0;
+        game.clue.updateResponse("ann", "hi");
+        assert.deepEqual(
+            sent.map(({ id, event }) => [id, event]),
+            [
+                ["bob", HostServerSocket.UpdatePlayerResponses],
+                ["tv", HostServerSocket.UpdatePlayerResponses]
+            ]
+        );
+        assert.deepEqual(getLast("bob", HostServerSocket.UpdatePlayerResponses), ["ann", session.players.ann.responses]);
     });
 
     test("nobody sees anyone else's answer early, and a TV that's only watching never takes over", async () => {
@@ -263,12 +285,11 @@ describe("phones only", () => {
         sent.length = 0;
         game.broadcast.state();
 
-        const getResponse = (id: string) =>
-            (getLast(id, ServerSocket.UpdateSessionPlayers)![0] as typeof session.players).ann.responses[PlayerResponseType.Clue];
+        const getResponse = (id: string) => (getLast(id, ServerSocket.UpdateSession)![0] as typeof session.players).ann.responses[PlayerResponseType.Clue];
         assert.equal(getResponse("ann"), "secret");
         assert.equal(getResponse("bob"), "");
         assert.equal(getResponse("tv"), "");
-        assert.equal(sent.filter(({ id, event }) => id === "bob" && event === ServerSocket.UpdateSessionPlayers).length, 1);
+        assert.equal(sent.filter(({ id, event }) => id === "bob" && event === ServerSocket.UpdateSession).length, 1);
 
         // a TV isn't playing, so it never takes over
         handleDisconnect(socket);

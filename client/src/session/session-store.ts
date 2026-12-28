@@ -46,7 +46,7 @@ export interface ClientSession extends SessionSnapshot {
     isOpenElsewhere: boolean;
 }
 
-const builder = new SessionSnapshotBuilder(!isOffline);
+const builder = new SessionSnapshotBuilder();
 const listeners = new Set<() => void>();
 
 // a code that they just scanned is about tonight's game, and this is still the last one that they played. if it's the same one, they're coming back to it
@@ -304,7 +304,7 @@ export function startSession() {
             localStorage.setItem(LocalStorageKey.SessionName, sessionName);
             updateQASessionName(sessionName);
         },
-        [ServerSocket.UpdateSessionPlayers]: sessionPlayers => {
+        [ServerSocket.UpdateSession]: sessionPlayers => {
             if (!isPlayer && socket.id && sessionPlayers[socket.id]) {
                 isPlayer = true;
                 notify();

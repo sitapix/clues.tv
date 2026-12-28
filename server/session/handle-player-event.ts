@@ -151,7 +151,7 @@ function handleResponseWindowArrived(
 ) {
     if (
         !isEnumValue(SessionTimeoutType, timeoutType) ||
-        typeof windowID !== "number" ||
+        typeof windowID !== "string" ||
         typeof untrustedSlackMs !== "number" ||
         !Number.isFinite(untrustedSlackMs)
     ) {
@@ -191,8 +191,16 @@ const handlers: { [E in GameEvent]: (socket: GameSocket, game: GameFlow, ...args
     [PlayerSocket.ResponseWindowArrived]: handleResponseWindowArrived,
     [PlayerSocket.SelectClue]: handleSelectClue,
     [PlayerSocket.Buzz]: handleBuzz,
-    [PlayerSocket.UpdateResponse]: (socket, game, response) => game.clue.updateResponse(socket.id, `${response}`.toLowerCase()),
-    [PlayerSocket.SubmitResponse]: (socket, game) => game.clue.submitResponse(socket.id),
+    [PlayerSocket.UpdateResponse]: (socket, game, response, windowID) => {
+        if (typeof response === "string" && windowID === game.session.actionWindow.id) {
+            game.clue.updateResponse(socket.id, response.toLowerCase());
+        }
+    },
+    [PlayerSocket.SubmitResponse]: (socket, game, response, windowID) => {
+        if (typeof response === "string" && windowID === game.session.actionWindow.id) {
+            game.clue.submitResponse(socket.id, response.toLowerCase());
+        }
+    },
     [PlayerSocket.VoteToReverseDecision]: handleVoteToReverseDecision
 };
 

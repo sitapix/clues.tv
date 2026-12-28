@@ -1,5 +1,5 @@
 import { Button, Flex, Input, Stack, Text } from "@chakra-ui/react";
-import { MAX_CLUE_RESPONSE_LENGTH, type Player, PlayerResponseType, PlayerSocket, SessionState, SessionTimeoutType, TriviaClueBonus } from "clues-shared";
+import { MAX_CLUE_RESPONSE_LENGTH, type Player, PlayerResponseType, SessionTimeoutType, TriviaClueBonus } from "clues-shared";
 import { type FormEvent, useEffect, useEffectEvent, useRef, useState } from "react";
 
 import PlayerClue from "./PlayerClue";
@@ -9,8 +9,8 @@ import { formatDollarValueString } from "../../misc/client-utils";
 import { NO_AUTOFILL } from "../../misc/no-autofill";
 import { checkConnection, socket } from "../../misc/socket";
 import { focusFieldAfterTaps } from "../../misc/still-page";
-import { isActionWindowOpen, useIsActionWindowOpen } from "../../session/action-window";
-import { getDraftKey, getResponseDraft, setResponseDraft } from "../../session/response-draft";
+import { isActionWindowOpen, useActionWindow, useIsActionWindowOpen } from "../../session/action-window";
+import { getResponseDraft, ResponseSender } from "../../session/response-draft";
 import { useClueView, useSession } from "../../session/session-context";
 
 // it's usually gone before this. any longer, and they'll wonder whether it worked
@@ -20,45 +20,32 @@ const SHOW_SENDING_DELAY_MS = 400;
 const RESEND_INTERVAL_MS = 2000;
 
 interface PlayerResponseProps {
+    windowID: string;
     player: Player;
     responseType: PlayerResponseType;
 }
 
-export default function PlayerResponse({ player, responseType }: PlayerResponseProps) {
+export default function PlayerResponse({ windowID, player, responseType }: PlayerResponseProps) {
     const context = useSession();
     const { triviaClue } = useClueView();
-    const draftKey = getDraftKey(triviaClue, responseType);
-    const [response, setResponse] = useState("");
+    // a reconnect can restore the newer draft in this tab. after a refresh the server's copy is all we have
+    const [response, setResponse] = useState(() => getResponseDraft(windowID)?.response ?? String(player.responses[responseType] || ""));
     // this screen goes away once the server knows about it
-    const [isLockedIn, setIsLockedIn] = useState(() => !!getResponseDraft(draftKey)?.isLockedIn);
+    const [isLockedIn, setIsLockedIn] = useState(() => !!getResponseDraft(windowID)?.isLockedIn);
     const [isSending, setIsSending] = useState(false);
+    const [sender] = useState(
+        () =>
+            new ResponseSender(windowID, (event, text, id) => {
+                // don't let the socket queue old edits. we'll send the latest one when we're back
+                if (socket.connected) {
+                    socket.emit(event, text, id);
+                }
+            })
+    );
+    const actionWindow = useActionWindow();
     const windowOpen = useIsActionWindowOpen(SessionTimeoutType.ResponseWindow);
     const isPaused = !!context.pauseReason;
     const inputRef = useRef<HTMLInputElement>(null);
-
-    // if we re-connect, this will restore whatever our response was. ours is newer, but there won't be one after a refresh
-    // biome-ignore lint/correctness/useExhaustiveDependencies: the server's copy is always a little behind, so it can't replace what they're typing
-    useEffect(() => {
-        const draft = getResponseDraft(draftKey);
-        if (draft) {
-            setResponse(draft.response);
-            return;
-        }
-
-        switch (context.sessionState) {
-            case SessionState.ClueResponse:
-                {
-                    setResponse(player.responses[PlayerResponseType.Clue]);
-                }
-                break;
-            case SessionState.WagerResponse:
-                {
-                    const wager = player.responses[PlayerResponseType.Wager];
-                    setResponse(wager ? `${wager}` : "");
-                }
-                break;
-        }
-    }, [context.sessionState]);
 
     // pausing puts the keyboard away
     useEffect(() => {
@@ -69,46 +56,40 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
         return focusFieldAfterTaps(inputRef);
     }, [windowOpen, isPaused]);
 
-    // the server might've missed some of it. if it didn't, then hearing it again doesn't change anything
     const resend = useEffectEvent(() => {
-        const draft = getResponseDraft(draftKey);
-
-        if (draft) {
-            socket.emit(PlayerSocket.UpdateResponse, draft.response);
-        }
-
-        if (draft?.isLockedIn) {
-            socket.emit(PlayerSocket.SubmitResponse);
+        if (windowOpen && !isPaused && context.responseWindowID === windowID) {
+            sender.flush();
         }
     });
 
     // we're someone else to the server every time that we reconnect
     // biome-ignore lint/correctness/useExhaustiveDependencies: see above
     useEffect(() => {
-        if (windowOpen && !isPaused) {
-            resend();
-        }
-    }, [windowOpen, isPaused, context.ownPlayerID]);
+        resend();
+        return () => sender.cancel();
+    }, [windowOpen, isPaused, context.ownPlayerID, sender]);
 
     // nobody should have to wonder whether their answer counts
     useEffect(() => {
-        if (!isLockedIn) {
+        if (!isLockedIn || isPaused || !windowOpen) {
             return;
         }
 
+        let waiting = true;
         const timeout = setTimeout(() => setIsSending(true), socket.connected ? SHOW_SENDING_DELAY_MS : 0);
-        const interval = setInterval(() => checkConnection().then(isConnected => isConnected && resend()), RESEND_INTERVAL_MS);
+        const interval = setInterval(() => checkConnection().then(isConnected => waiting && isConnected && resend()), RESEND_INTERVAL_MS);
 
         return () => {
+            waiting = false;
             clearTimeout(timeout);
             clearInterval(interval);
         };
-    }, [isLockedIn]);
+    }, [isLockedIn, isPaused, windowOpen]);
 
     const isWager = responseType === PlayerResponseType.Wager;
 
     const emitUpdateResponse = (response: string) => {
-        if (isLockedIn || !isActionWindowOpen(SessionTimeoutType.ResponseWindow)) {
+        if (isLockedIn || isPaused || !isActionWindowOpen(SessionTimeoutType.ResponseWindow)) {
             return;
         }
 
@@ -118,35 +99,29 @@ export default function PlayerResponse({ player, responseType }: PlayerResponseP
         }
 
         setResponse(response);
-        setResponseDraft({ key: draftKey, response, isLockedIn: false });
-        socket.emit(PlayerSocket.UpdateResponse, response);
+        sender.edit(response, actionWindow?.closeTimeMs ?? 0);
     };
 
     const lockIn = (response: string) => {
+        if (isLockedIn || isPaused || !isActionWindowOpen(SessionTimeoutType.ResponseWindow)) {
+            return;
+        }
+
+        setResponse(response);
         setIsLockedIn(true);
-        setResponseDraft({ key: draftKey, response, isLockedIn: true });
-        socket.emit(PlayerSocket.SubmitResponse);
+        sender.lockIn(response);
     };
 
     const emitSubmitResponse = (e: FormEvent) => {
         e.preventDefault();
 
-        if (isLockedIn || !response.trim() || !isActionWindowOpen(SessionTimeoutType.ResponseWindow)) {
-            return;
+        if (response.trim()) {
+            lockIn(response);
         }
-
-        lockIn(response);
     };
 
     // it costs the same as a wrong answer, but nobody has to sit around and wait for it
-    const emitPass = () => {
-        if (isLockedIn || !isActionWindowOpen(SessionTimeoutType.ResponseWindow)) {
-            return;
-        }
-
-        emitUpdateResponse("");
-        lockIn("");
-    };
+    const emitPass = () => lockIn("");
 
     const wager = parseInt(response, 10);
     const isWagerInvalid = isWager && !Number.isNaN(wager) && (wager < player.minWager || wager > player.maxWager);

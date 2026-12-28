@@ -5,6 +5,7 @@ import type {
     ClueAppeal,
     PauseReason,
     Player,
+    PlayerResponses,
     PlayerSignatures,
     SessionAnnouncement,
     SessionState,
@@ -13,7 +14,7 @@ import type {
     SocketID
 } from "./session-constants";
 import type { CheatSocket, ClientSocket, HostServerSocket, HostSocket, PlayerSocket, ServerSocket, ServerSocketMessage } from "./socket-constants";
-import type { TriviaRound } from "./trivia-game";
+import type { TriviaClue, TriviaRound } from "./trivia-game";
 import type { TriviaGameSettings, TriviaGameSettingsPreset } from "./trivia-game-settings";
 import type { Serialized } from "./utils";
 
@@ -30,13 +31,17 @@ export interface ServerToClientEvents {
     [ServerSocket.Message]: (message: ServerSocketMessage) => void;
     [ServerSocket.CancelGame]: (serverCrashed?: boolean) => void;
     [ServerSocket.UpdateSessionName]: (sessionName: string) => void;
-    [ServerSocket.UpdateSessionState]: (sessionState: SessionState) => void;
-    [ServerSocket.UpdateSessionPlayers]: (players: Record<SocketID, Serialized<Player>>) => void;
+    [ServerSocket.UpdateSession]: (
+        players: Record<SocketID, Serialized<Player>>,
+        state: SessionState,
+        spotlightResponderID: SocketID,
+        responseWindowID: string
+    ) => void;
     [ServerSocket.UpdatePlayerSignatures]: (signatures: PlayerSignatures) => void;
     [ServerSocket.UpdateTriviaRound]: (triviaRound: Nullable<Serialized<TriviaRound>>) => void;
+    [ServerSocket.UpdateTriviaClue]: (categoryIndex: number, clueIndex: number, clue: Serialized<TriviaClue>) => void;
     [ServerSocket.SelectClue]: (categoryIndex: number, clueIndex: number) => void;
-    [ServerSocket.UpdateSpotlightResponderID]: (responderID: SocketID) => void;
-    [ServerSocket.StartTimeout]: (type: SessionTimeoutType, openTimeMs: number, closeTimeMs: number, windowID: number) => void;
+    [ServerSocket.StartTimeout]: (type: SessionTimeoutType, openTimeMs: number, closeTimeMs: number, windowID: string) => void;
     [ServerSocket.StopTimeout]: () => void;
     [ServerSocket.UpdatePaused]: (pauseReason: Nullable<PauseReason>) => void;
     [ServerSocket.RemovedFromGame]: () => void;
@@ -58,6 +63,7 @@ export interface ServerToClientEvents {
     [HostServerSocket.ShowAnnouncement]: (announcement: SessionAnnouncement, voiceLine?: string) => void;
     [HostServerSocket.HideAnnouncement]: (forceHide: boolean) => void;
     [HostServerSocket.UpdateNumSubmittedResponders]: (numSubmittedResponders: number, numResponders: number) => void;
+    [HostServerSocket.UpdatePlayerResponses]: (playerID: SocketID, responses: PlayerResponses) => void;
     [HostServerSocket.RevealClueDecision]: (showCorrectAnswer: boolean) => void;
     [HostServerSocket.PracticeBuzz]: (playerID: SocketID) => void;
     [HostServerSocket.UpdateAppeal]: (appeal: Nullable<ClueAppeal>) => void;
@@ -113,10 +119,10 @@ export interface ClientToServerEvents extends Record<CheatSocket, () => void> {
     [PlayerSocket.PracticeBuzz]: () => void;
     // how long it took them to buzz in once the buzzers were open, as far as they could tell
     [PlayerSocket.Buzz]: (reactionTimeMs: number | undefined, callback: (wasReceived: boolean) => void) => void;
-    [PlayerSocket.UpdateResponse]: (response: string) => void;
-    [PlayerSocket.SubmitResponse]: () => void;
+    [PlayerSocket.UpdateResponse]: (response: string, windowID: string) => void;
+    [PlayerSocket.SubmitResponse]: (response: string, windowID: string) => void;
     [PlayerSocket.VoteToReverseDecision]: (responderID: SocketID) => void;
-    [PlayerSocket.ResponseWindowArrived]: (type: SessionTimeoutType, windowID: number, slackMs: number) => void;
+    [PlayerSocket.ResponseWindowArrived]: (type: SessionTimeoutType, windowID: string, slackMs: number) => void;
 }
 
 export type ServerEvent = keyof ServerToClientEvents;

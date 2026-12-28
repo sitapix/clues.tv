@@ -1,9 +1,19 @@
 import { DurableObject } from "cloudflare:workers";
-import { ClientSocket, HostSocket, PlayerSocket, type Serialized, ServerSocket, SessionState, type SocketID, type TriviaGame } from "clues-shared";
+import {
+    ClientSocket,
+    HostSocket,
+    PlayerSocket,
+    type Serialized,
+    ServerSocket,
+    SessionState,
+    SOCKET_PROTOCOL_VERSION,
+    type SocketID,
+    type TriviaGame
+} from "clues-shared";
 
 import { type Checkpoint, createCheckpoint, getBoard, restoreGame } from "../server/session/checkpoint.js";
 import { SocketAudience } from "../server/session/audience.js";
-import { handleDisconnect } from "../server/session/client-connections.js";
+import { checkClientVersion, handleDisconnect } from "../server/session/client-connections.js";
 import type { GameFlow } from "../server/session/game-flow.js";
 import { handleEvent } from "../server/session/handle-event.js";
 import { deleteSession, forgetGame, getExpirationPeriodMs, getGame, openGame } from "../server/session/sessions.js";
@@ -71,7 +81,9 @@ export class Room extends DurableObject<Env> {
         for (const ws of ctx.getWebSockets()) {
             const attachment = ws.deserializeAttachment() as SocketAttachment | null;
             if (attachment && ws.readyState === WebSocket.OPEN) {
-                this.sockets.set(attachment.id, new RoomSocket(ws, attachment, this.namespace));
+                const socket = new RoomSocket(ws, attachment, this.namespace);
+                this.sockets.set(attachment.id, socket);
+                checkClientVersion(socket, attachment.version);
             }
         }
 
@@ -98,7 +110,8 @@ export class Room extends DurableObject<Env> {
         }
 
         const { 0: client, 1: server } = new WebSocketPair();
-        const attachment: SocketAttachment = { id: crypto.randomUUID(), connectTimeMs: Date.now(), newSessionName: isNew ? this.name : undefined };
+        const version = new URL(request.url).searchParams.get("version") === SOCKET_PROTOCOL_VERSION ? SOCKET_PROTOCOL_VERSION : undefined;
+        const attachment: SocketAttachment = { id: crypto.randomUUID(), version, connectTimeMs: Date.now(), newSessionName: isNew ? this.name : undefined };
 
         this.ctx.acceptWebSocket(server);
         server.serializeAttachment(attachment);
@@ -106,6 +119,7 @@ export class Room extends DurableObject<Env> {
         const socket = new RoomSocket(server, attachment, this.namespace);
         this.sockets.set(socket.id, socket);
         socket.send(JSON.stringify({ id: socket.id }));
+        checkClientVersion(socket, version);
 
         if (process.env.DEBUG_MODE) {
             socket.emit(ServerSocket.EnableDebugMode);

@@ -331,14 +331,6 @@ export class Session {
             }
         }
 
-        // the session is waiting for a clue selection from this player so we need to pass that responsibility off to another player.
-        // bots can wait. if there's nobody else here, this player gets to pick up where they left off
-        if (this.isWaitingForClueSelection && playerID === this.clueSelectorID && this.getConnectedPeopleIDs().length) {
-            this.clueSelectorID = "";
-            this.resetClueSelection();
-            this.promptClueSelection();
-        }
-
         if (playerID === this.gameStarterID) {
             this.gameStarterID = "";
             this.promptGameStarter();
@@ -678,7 +670,14 @@ export class Session {
     }
 
     getLowestScorePlayerID(): SocketID {
-        return getSortedSessionPlayerIDs(this.players).findLast(playerID => this.players[playerID]?.connected) ?? "";
+        const connected = Object.entries(this.players).filter(([, player]) => player.connected);
+        if (!connected.length) {
+            return "";
+        }
+
+        // everyone starts at zero. going by scoreboard order would give the last name in the alphabet the first pick every time
+        const lowestScore = Math.min(...connected.map(([, player]) => player.score));
+        return getRandomChoice(connected.filter(([, player]) => player.score === lowestScore))[0];
     }
 
     endGame() {
@@ -745,6 +744,18 @@ export class Session {
         }
     }
 
+    // a phone might be back in a moment. if nobody else is here, even the bots can wait
+    replaceMissingClueSelector() {
+        const selector = this.players[this.clueSelectorID];
+        if (!this.isWaitingForClueSelection || (selector && !this.isGone(selector)) || !this.getConnectedPeopleIDs().length) {
+            return false;
+        }
+
+        this.resetClueSelection();
+        this.promptClueSelection(this.isFirstClueSelection());
+        return true;
+    }
+
     // give the next person in line a turn to pick. returns false if there isn't one
     passClueSelection() {
         if (!this.isWaitingForClueSelection || this.isSolo) {
@@ -770,10 +781,9 @@ export class Session {
     }
 
     updateClueSelector(promptLowestScorePlayer: boolean = false) {
-        const connectedPlayerIDs = this.getConnectedPlayerIDs();
-        const previousCorrectResponderIDs = connectedPlayerIDs.filter((playerID: SocketID) => {
-            const player = this.players[playerID];
-            if (!player?.connected || !player.clueDecisionInfo) {
+        // the winner's connection might have dropped while everyone was looking at the answer
+        const previousCorrectResponderIDs = this.findPlayerIDs(player => {
+            if (this.isGone(player) || !player.clueDecisionInfo) {
                 return false;
             }
 
@@ -790,18 +800,16 @@ export class Session {
         if (promptLowestScorePlayer) {
             this.clueSelectorID = this.getLowestScorePlayerID();
         }
-        // otherwise: give clue selector privileges to a connected player who responded correctly to the previous clue
+        // otherwise, give the pick to someone who got the previous clue right
         // in most cases, there will be exactly one previous correct responder but if there are multiple, choose one of them randomly
         else if (previousCorrectResponderIDs.length > 0) {
             this.clueSelectorID = getRandomChoice(previousCorrectResponderIDs);
         }
 
-        // default to our previous clue selector, but make sure they're still connected to this session
-        if (!this.players[this.clueSelectorID]?.connected) {
-            // we have no valid clue selectors. just pick a new one at random
-            if (connectedPlayerIDs.length > 0) {
-                this.clueSelectorID = getRandomChoice(connectedPlayerIDs);
-            }
+        const selector = this.players[this.clueSelectorID];
+        if (!selector || this.isGone(selector)) {
+            const connected = this.getConnectedPlayerIDs();
+            this.clueSelectorID = connected.length ? getRandomChoice(connected) : "";
         }
     }
 
@@ -815,7 +823,7 @@ export class Session {
             return false;
         }
 
-        if (playerID !== this.clueSelectorID || this.players[playerID]?.state !== PlayerState.PromptClueSelection) {
+        if (playerID !== this.clueSelectorID || !this.players[playerID]?.connected || this.players[playerID].state !== PlayerState.PromptClueSelection) {
             return false;
         }
 

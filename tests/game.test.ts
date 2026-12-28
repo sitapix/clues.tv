@@ -177,8 +177,7 @@ describe("game", { concurrency: true }, () => {
             await skipUntil(host, () => players.every(player => player.me.state === state), getEnumName(PlayerState, state));
             await until(() => players.every(player => Date.now() > player.windowOpenTimeMs + 20), "window is open");
             players.forEach((player, index) => {
-                player.socket.emit(PlayerSocket.UpdateResponse, responses[index]);
-                player.socket.emit(PlayerSocket.SubmitResponse);
+                player.submitResponse(responses[index]);
             });
         };
 
@@ -188,13 +187,11 @@ describe("game", { concurrency: true }, () => {
         // bob is wrong, cat is right, and ann is wrong. nobody should be able to see a response before its turn
         const steps: string[] = [];
         let leaks = 0;
-        let spotlightID = "";
         let numRevealedDecisions = 0;
         let answerShownAfterFirstDecision = false;
         let numDecisionsWithAnswer = 0;
         host.socket.on(HostServerSocket.RevealClueDecision, (showCorrectAnswer: boolean) => (numDecisionsWithAnswer += showCorrectAnswer ? 1 : 0));
-        cat.socket.on(ServerSocket.UpdateSpotlightResponderID, (id: string) => (spotlightID = id));
-        cat.socket.on(ServerSocket.UpdateSessionPlayers, (sessionPlayers: SessionPlayers) => {
+        cat.socket.on(ServerSocket.UpdateSession, (sessionPlayers: SessionPlayers, _state: SessionState, spotlightID: string) => {
             const annSeenByCat = sessionPlayers[ann.socket.id!];
             if (
                 cat.sessionState < SessionState.GameOver &&
@@ -266,6 +263,22 @@ describe("game", { concurrency: true }, () => {
         await until(() => alice.messages.length, "anything other than an image is rejected");
     });
 
+    test("the clue selector can reconnect and still pick while someone else is here", async () => {
+        const { host, players } = await createGame("ann", "bob");
+        await startGame(host, players);
+        const selector = getSelector(players);
+        const oldID = selector.socket.id!;
+        selector.socket.disconnect();
+        await until(() => host.players[oldID]?.connected === false, "the host noticed the disconnect");
+        assert.equal(host.players[oldID].state, PlayerState.PromptClueSelection);
+
+        selector.connect();
+        await selector.socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, selector.clientID);
+        await until(() => selector.me?.state === PlayerState.PromptClueSelection, "the new connection kept the turn");
+        selector.socket.emit(PlayerSocket.SelectClue, 0, 0);
+        await until(() => host.round?.categories[0].clues[0].completed, "their pick counted");
+    });
+
     test("only the right player can act, and players can't control the host", async () => {
         const { host, players } = await createGame("ann", "bob");
         await until(() => players.some(player => player.me?.state === PlayerState.PromptStartGame), "someone can start");
@@ -283,15 +296,19 @@ describe("game", { concurrency: true }, () => {
         selector.socket.emit(PlayerSocket.SelectClue, "constructor", 0);
         other.socket.emit(HostSocket.PlayAgain);
         other.socket.emit(HostSocket.LeaveSession);
-        await wait(200);
+        // the big screen can be a few messages behind either phone
+        await Promise.all(players.map(player => player.socket.emitWithAck(ClientSocket.SyncClock)));
+        await host.socket.emitWithAck(ClientSocket.SyncClock);
 
         assert.equal(host.sessionState, SessionState.PromptClueSelection);
         assert.equal(host.canceled, false);
+        assert.ok(!host.round!.categories[0].clues[0].completed);
 
         // an impatient double tap only selects the first clue
         selector.socket.emit(PlayerSocket.SelectClue, 1, 1);
         selector.socket.emit(PlayerSocket.SelectClue, 2, 2);
-        await wait(200);
+        await selector.socket.emitWithAck(ClientSocket.SyncClock);
+        await host.socket.emitWithAck(ClientSocket.SyncClock);
         assert.equal(host.round!.categories[1].clues[1].completed, true);
         assert.ok(!host.round!.categories[2].clues[2].completed);
     });
@@ -307,14 +324,19 @@ describe("game", { concurrency: true }, () => {
         await until(() => ann.me.state === PlayerState.PromptClueResponse, "ann can respond");
         await until(() => Date.now() > ann.windowOpenTimeMs + 20, "response window is open");
 
-        ann.socket.emit(PlayerSocket.UpdateResponse, { not: "a string" });
-        bob.socket.emit(PlayerSocket.UpdateResponse, "sabotage");
-        bob.socket.emit(PlayerSocket.SubmitResponse);
+        ann.socket.emit(PlayerSocket.UpdateResponse, { not: "a string" }, ann.responseWindowID);
+        ann.socket.emit(PlayerSocket.SubmitResponse, 42, ann.responseWindowID);
+        ann.socket.emit(PlayerSocket.SubmitResponse, "wrong");
+        bob.updateResponse("sabotage");
+        bob.submitResponse("sabotage");
         await wait(100);
         assert.equal(host.sessionState, SessionState.ClueResponse);
 
-        ann.socket.emit(PlayerSocket.UpdateResponse, "Correct");
-        ann.socket.emit(PlayerSocket.SubmitResponse);
+        ann.updateResponse("cor");
+        await until(() => host.players[ann.socket.id!].responses[0] === "cor", "the big screen shows the draft");
+        assert.equal(bob.players[ann.socket.id!].responses[0], "", "the other phones don't need live typing");
+        ann.submitResponse("Correct");
+        ann.submitResponse("incorrect");
         await until(() => ann.me.score !== scoreBefore, "ann scored");
         assert.equal(ann.me.score - scoreBefore, host.round!.categories[categoryIndex].clues[clueIndex].value);
 
@@ -333,6 +355,44 @@ describe("game", { concurrency: true }, () => {
         bob.socket.emit(PlayerSocket.VoteToReverseDecision, ann.socket.id);
         await until(() => ann.me.score < scoreBefore, "decision was reversed");
         assert.ok(host.appeal!.isOverturned);
+    });
+
+    test("reconnecting keeps the same prompt, but a request for more detail ignores the first submission", async () => {
+        const { host, players } = await createGame("ann", "bob");
+        await startGame(host, players);
+        await openTossup(host, players);
+        const [ann] = players;
+        const score = ann.me.score;
+        await answer(ann, "detail");
+        const first = ann.responseWindowID;
+        assert.ok(first);
+        await until(() => host.sessionState === SessionState.ReadingClueDecision, "ann needs more detail");
+        await skipUntil(host, () => ann.me.state === PlayerState.PromptClueResponse, "ann gets another chance");
+        const second = ann.responseWindowID;
+        assert.ok(second && second !== first);
+        await until(() => Date.now() > ann.windowOpenTimeMs + 20, "ann can add detail");
+
+        ann.updateResponse("cor");
+        await until(() => host.players[ann.socket.id!].responses[0] === "cor", "the server has part of the answer");
+        host.socket.emit(HostSocket.UpdatePaused, true);
+        await until(() => ann.pauseReason === PauseReason.Manual, "the game is paused");
+        ann.socket.disconnect();
+        const back = new Client();
+        await back.socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, ann.clientID);
+        assert.equal(back.me.responses[0], "cor");
+        assert.equal(back.responseWindowID, second);
+        back.submitResponse("incorrect");
+        await back.socket.emitWithAck(ClientSocket.SyncClock);
+        host.socket.emit(HostSocket.UpdatePaused, false);
+        await until(() => !back.pauseReason && back.windowOpenTimeMs, "the response window has resumed");
+
+        back.socket.emit(PlayerSocket.UpdateResponse, "stale", first);
+        back.socket.emit(PlayerSocket.SubmitResponse, "incorrect", first);
+        await back.socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, ann.clientID);
+        assert.equal(back.me.responses[0], "cor");
+        assert.equal(back.me.state, PlayerState.PromptClueResponse);
+        back.submitResponse("correct");
+        await until(() => back.me.score > score, "the full answer counted");
     });
 
     test("an appeal doesn't spoil a clue that others can still answer", async () => {
@@ -463,7 +523,7 @@ describe("game", { concurrency: true }, () => {
         await skipUntil(host, () => ann.me.state === PlayerState.PromptWager, "ann can wager");
         assert.equal(bob.me.state, PlayerState.Idle);
         await until(() => Date.now() > ann.windowOpenTimeMs + 20, "wager window is open");
-        ann.socket.emit(PlayerSocket.SubmitResponse);
+        ann.submitResponse("0");
 
         await skipUntil(host, () => players.every(player => player.me.state === PlayerState.PromptClueResponse), "everyone can respond");
         assert.ok(bob.me.playingAlong && !ann.me.playingAlong);
@@ -471,7 +531,7 @@ describe("game", { concurrency: true }, () => {
 
         let wasSpoiled = false;
         let alsoGotIt: string[] = [];
-        host.socket.on(ServerSocket.UpdateSessionPlayers, (sessionPlayers: SessionPlayers) => {
+        host.socket.on(ServerSocket.UpdateSession, (sessionPlayers: SessionPlayers) => {
             const names = Object.values(sessionPlayers)
                 .filter(player => player.playedAlongCorrectly)
                 .map(player => player.name);
@@ -484,8 +544,7 @@ describe("game", { concurrency: true }, () => {
             [bob, "correct"],
             [cat, "incorrect"]
         ] as [Client, string][]) {
-            player.socket.emit(PlayerSocket.UpdateResponse, response);
-            player.socket.emit(PlayerSocket.SubmitResponse);
+            player.submitResponse(response);
         }
 
         await skipUntil(host, () => alsoGotIt.length, "bob gets some credit");
@@ -579,8 +638,7 @@ describe("game", { concurrency: true }, () => {
         players[0].socket.emit(PlayerSocket.Buzz);
         await until(() => players[0].me.state === PlayerState.PromptClueResponse, "ann can respond");
         await until(() => Date.now() > players[0].windowOpenTimeMs + 20, "response window is open");
-        players[0].socket.emit(PlayerSocket.UpdateResponse, "error");
-        players[0].socket.emit(PlayerSocket.SubmitResponse);
+        players[0].submitResponse("error");
 
         await until(() => host.sessionState === SessionState.PromptClueSelection && getSelector(players), "players can choose another clue");
     });
@@ -599,7 +657,7 @@ describe("game", { concurrency: true }, () => {
         await skipUntil(host, () => host.sessionState === SessionState.ReadingClueDecision, "answer is shown");
 
         let finalClueSpoilers = 0;
-        host.socket.on(ServerSocket.UpdateTriviaRound, (round: TriviaRound | null) => {
+        const checkForSpoilers = (round: TriviaRound | undefined) => {
             if (!round) {
                 return;
             }
@@ -610,7 +668,9 @@ describe("game", { concurrency: true }, () => {
             if (round.categories.length === 1 && isSpoiler && !host.players[players[0].socket.id!].responses[1] && (finalClue.question || finalClue.answer)) {
                 finalClueSpoilers++;
             }
-        });
+        };
+        host.socket.on(ServerSocket.UpdateTriviaRound, () => checkForSpoilers(host.round));
+        host.socket.on(ServerSocket.UpdateTriviaClue, () => checkForSpoilers(host.round));
 
         players[0].socket.emit(CheatSocket.SkipToRound3);
         await skipUntil(host, () => host.sessionState === SessionState.WagerResponse, "final wager");
@@ -620,15 +680,15 @@ describe("game", { concurrency: true }, () => {
         // bob doesn't have any money, so we should only be waiting on ann
         await until(() => host.numResponders === 1, "one responder");
         await until(() => Date.now() > players[0].windowOpenTimeMs + 20, "wager window is open");
-        players[0].socket.emit(PlayerSocket.UpdateResponse, "300");
-        await until(() => players[0].me.responses[1] === 300, "ann sees their own wager");
+        players[0].updateResponse("30");
+        await players[0].socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, players[0].clientID);
+        assert.equal(players[0].me.responses[1], 30, "ann gets their own wager on a refresh");
         assert.equal(host.players[players[0].socket.id!].responses[1], 0, "but the host doesn't");
-        players[0].socket.emit(PlayerSocket.SubmitResponse);
+        players[0].submitResponse("300");
 
         await skipUntil(host, () => host.sessionState === SessionState.ClueResponse, "final clue");
         await until(() => Date.now() > players[0].windowOpenTimeMs + 20, "response window is open");
-        players[0].socket.emit(PlayerSocket.UpdateResponse, "correct");
-        players[0].socket.emit(PlayerSocket.SubmitResponse);
+        players[0].submitResponse("correct");
         await wait(50);
         await skipUntil(host, () => host.sessionState === SessionState.GameOver, "game over");
         assert.equal(players[0].me.score, 800);

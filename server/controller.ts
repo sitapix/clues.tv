@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { streamVoiceAudio } from "./api-requests/tts.js";
 import { getLANAddress } from "./misc/lan-address.js";
 import { debugLog, LogCategory, LogVerbosity } from "./misc/log.js";
-import { handleDisconnect } from "./session/client-connections.js";
+import { checkClientVersion, handleDisconnect } from "./session/client-connections.js";
 import { handleEvent } from "./session/handle-event.js";
 import { startExpiringSessions } from "./session/sessions.js";
 import type { GameServer } from "./session/sockets.js";
@@ -46,6 +46,7 @@ app.get("/api/lan-address", (req, res) => {
 });
 
 io.on(ReservedEvent.Connection, socket => {
+    checkClientVersion(socket, socket.handshake.query.version);
     if (process.env.DEBUG_MODE) {
         socket.emit(ServerSocket.EnableDebugMode);
     }

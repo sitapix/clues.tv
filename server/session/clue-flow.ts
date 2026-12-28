@@ -255,7 +255,7 @@ export class ClueFlow {
         broadcast.appeal();
 
         // clients don't know which bonus a clue has until it's been selected
-        broadcast.round();
+        broadcast.clue();
         broadcast.toEveryone(ServerSocket.SelectClue, categoryIndex, clueIndex);
 
         // the last clue's answer was revealed, but this one's wasn't
@@ -292,7 +292,7 @@ export class ClueFlow {
         this.session.readClue();
 
         // now that everyone's about to see this clue, let them know what it says
-        this.broadcast.round();
+        this.broadcast.clue();
         this.broadcast.state();
     }
 
@@ -641,12 +641,14 @@ export class ClueFlow {
     updateResponse(playerID: SocketID, response: string) {
         if (this.session.canRespond(playerID)) {
             this.session.updateResponse(playerID, response);
-            this.broadcast.state();
+            this.broadcast.response(playerID);
         }
     }
 
-    submitResponse(playerID: SocketID) {
+    submitResponse(playerID: SocketID, response: string) {
         if (this.session.canRespond(playerID)) {
+            // the last edit might never have made it here. once they're idle even a retry can't change their answer
+            this.session.updateResponse(playerID, response);
             this.session.submitResponse(playerID);
             this.broadcast.state();
 
@@ -654,7 +656,7 @@ export class ClueFlow {
         }
     }
 
-    confirmWindow(playerID: SocketID, windowID: number) {
+    confirmWindow(playerID: SocketID, windowID: string) {
         this.session.actionWindow.confirm(playerID, windowID);
         this.attemptAccelerateWindow();
     }

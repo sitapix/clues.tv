@@ -5,6 +5,7 @@ import {
     HostServerSocket,
     NORMAL_GAME_SETTINGS,
     type PauseReason,
+    Player,
     type PlayerSignatures,
     type ServerEventHandlers,
     ServerSocket,
@@ -12,6 +13,7 @@ import {
     type SessionPlayers,
     SessionState,
     type SocketID,
+    TriviaClue,
     TriviaGameSettings,
     TriviaGameSettingsPreset,
     TriviaRound,
@@ -22,6 +24,7 @@ import {
 export interface SessionSnapshot {
     sessionName: string;
     sessionState: SessionState;
+    responseWindowID: string;
     sessionPlayers: SessionPlayers;
     spotlightResponderID: SocketID;
     triviaRound: TriviaRound | undefined;
@@ -60,6 +63,7 @@ export interface SessionSnapshot {
 export const INITIAL_SESSION_SNAPSHOT: SessionSnapshot = {
     sessionName: "",
     sessionState: SessionState.Lobby,
+    responseWindowID: "",
     sessionPlayers: {},
     spotlightResponderID: "",
     triviaRound: undefined,
@@ -90,26 +94,13 @@ export const INITIAL_SESSION_SNAPSHOT: SessionSnapshot = {
 export class SessionSnapshotBuilder {
     snapshot = INITIAL_SESSION_SNAPSHOT;
 
-    // the server always sends the spotlight, then the state, then the players. they're all part of the same update, but they arrive separately.
-    // hold on to them until the last one is here. otherwise, we'd show a combination that never really happened for a moment
-    private held: Partial<SessionSnapshot> = {};
+    private hideAnnouncementOnUpdate = false;
 
     // signatures are sent separately from everything else, but there's no reason for our components to worry about that
     private signatures: PlayerSignatures = {};
 
-    // debug commands send one piece at a time, so there's nothing to wait for
-    constructor(private holdPartialUpdates: boolean = true) {}
-
     update(changes: Partial<SessionSnapshot>) {
         this.snapshot = { ...this.snapshot, ...changes };
-    }
-
-    private hold(changes: Partial<SessionSnapshot>) {
-        if (this.holdPartialUpdates) {
-            this.held = { ...this.held, ...changes };
-        } else {
-            this.update(changes);
-        }
     }
 
     private addSignatures(players: Parameters<typeof cloneSessionPlayers>[0]) {
@@ -133,11 +124,17 @@ export class SessionSnapshotBuilder {
         [ServerSocket.UpdateBigScreenStatus]: hasBigScreen => this.update({ hasBigScreen }),
         [ServerSocket.UpdatePaused]: pauseReason => this.update({ pauseReason: pauseReason ?? undefined }),
 
-        [ServerSocket.UpdateSpotlightResponderID]: spotlightResponderID => this.hold({ spotlightResponderID }),
-        [ServerSocket.UpdateSessionState]: sessionState => this.hold({ sessionState }),
-        [ServerSocket.UpdateSessionPlayers]: players => {
-            this.update({ ...this.held, sessionPlayers: this.addSignatures(players) });
-            this.held = {};
+        [ServerSocket.UpdateSession]: (players, sessionState, spotlightResponderID, responseWindowID) => {
+            const announcement = this.hideAnnouncementOnUpdate ? undefined : this.snapshot.announcement;
+            this.hideAnnouncementOnUpdate = false;
+            this.update({ sessionPlayers: this.addSignatures(players), sessionState, spotlightResponderID, responseWindowID, announcement });
+        },
+        [HostServerSocket.UpdatePlayerResponses]: (playerID, responses) => {
+            const { sessionPlayers } = this.snapshot;
+            const player = sessionPlayers[playerID];
+            if (player) {
+                this.update({ sessionPlayers: { ...sessionPlayers, [playerID]: Player.clone({ ...player, responses }) } });
+            }
         },
 
         [ServerSocket.UpdatePlayerSignatures]: signatures => {
@@ -151,6 +148,28 @@ export class SessionSnapshotBuilder {
         },
 
         [ServerSocket.UpdateTriviaRound]: triviaRound => this.update({ triviaRound: triviaRound ? TriviaRound.clone(triviaRound) : undefined }),
+        [ServerSocket.UpdateTriviaClue]: (categoryIndex, clueIndex, clue) => {
+            const { triviaRound } = this.snapshot;
+            if (!triviaRound) {
+                return;
+            }
+
+            const round = TriviaRound.clone(triviaRound);
+            const category = round.categories[categoryIndex];
+            if (!category?.clues[clueIndex]) {
+                return;
+            }
+
+            // like a fresh copy of the board, only the current clue has any text
+            const previous = round.categories[this.snapshot.categoryIndex]?.clues[this.snapshot.clueIndex];
+            if (previous) {
+                previous.question = "";
+                previous.answer = "";
+            }
+            category.clues[clueIndex] = TriviaClue.clone(clue);
+            round.setClueCompleted(categoryIndex, clueIndex);
+            this.update({ triviaRound: round });
+        },
         [ServerSocket.SelectClue]: (categoryIndex, clueIndex) => {
             const isNewClue = categoryIndex !== this.snapshot.categoryIndex || clueIndex !== this.snapshot.clueIndex;
 
@@ -159,17 +178,14 @@ export class SessionSnapshotBuilder {
         },
 
         [HostServerSocket.ShowAnnouncement]: announcement => {
-            delete this.held.announcement;
+            this.hideAnnouncementOnUpdate = false;
             this.update({ announcement });
         },
         // hold on to it until the next update, otherwise we'd go back to whatever was here before the announcement for a moment
         [HostServerSocket.HideAnnouncement]: forceHide => {
-            delete this.held.announcement;
-
+            this.hideAnnouncementOnUpdate = !forceHide;
             if (forceHide) {
                 this.update({ announcement: undefined });
-            } else {
-                this.hold({ announcement: undefined });
             }
         },
 

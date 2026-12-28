@@ -12,15 +12,15 @@ import {
     PlayerSocket,
     PlayerState,
     ServerSocket,
-    type SessionPlayers,
     SessionState,
     type SessionTimeoutType,
-    type TriviaRound
+    SOCKET_PROTOCOL_VERSION
 } from "clues-shared";
 import { io as connect, type Socket } from "socket.io-client";
 
 import "./no-services";
 import { RoomSocket } from "../client/src/misc/room-socket";
+import { SessionSnapshotBuilder } from "../client/src/session/session-snapshot";
 import { type RoomServer, startRoomServer } from "./room-server";
 
 // these tests run the real server, and play the game the same way that real clients do: over a socket
@@ -64,9 +64,7 @@ export class Client {
     socket!: Socket;
     clientID = Math.random().toString(16).slice(2);
     sessionName = "";
-    sessionState!: SessionState;
-    players: SessionPlayers = {};
-    round: TriviaRound | undefined;
+    private builder = new SessionSnapshotBuilder();
     messages: string[] = [];
     canceled = false;
     numResponders = -1;
@@ -83,13 +81,15 @@ export class Client {
     }
 
     connect() {
-        this.socket = roomServer ? connectToRooms(roomServer.url) : connect(`http://localhost:${PORT}`, { forceNew: true, transports: ["websocket"] });
+        this.socket = roomServer
+            ? connectToRooms(roomServer.url)
+            : connect(`http://localhost:${PORT}`, { forceNew: true, transports: ["websocket"], query: { version: SOCKET_PROTOCOL_VERSION } });
         sockets.push(this.socket);
 
         this.socket.on(ServerSocket.UpdateSessionName, name => (this.sessionName = name));
-        this.socket.on(ServerSocket.UpdateSessionState, state => (this.sessionState = state));
-        this.socket.on(ServerSocket.UpdateSessionPlayers, players => (this.players = players));
-        this.socket.on(ServerSocket.UpdateTriviaRound, round => (this.round = round));
+        for (const [event, handler] of Object.entries(this.builder.handlers)) {
+            this.socket.on(event, handler);
+        }
         this.socket.on(ServerSocket.Message, ({ message }) => this.messages.push(message));
         this.socket.on(ServerSocket.CancelGame, () => (this.canceled = true));
         this.socket.on(ServerSocket.UpdatePaused, reason => (this.pauseReason = reason));
@@ -99,10 +99,34 @@ export class Client {
         this.socket.on(HostServerSocket.UpdateNumSubmittedResponders, (_, total) => (this.numResponders = total));
         this.socket.on(HostServerSocket.UpdateGamePreview, names => (this.preview = names));
         this.socket.on(HostServerSocket.PlayVoice, (_, voiceLine) => (this.voiceLine = voiceLine));
-        this.socket.on(ServerSocket.StartTimeout, (type: SessionTimeoutType, openTimeMs: number, _: number, windowID: number) => {
+        this.socket.on(ServerSocket.StartTimeout, (type: SessionTimeoutType, openTimeMs: number, _: number, windowID: string) => {
             this.windowOpenTimeMs = openTimeMs;
             this.socket.emit(PlayerSocket.ResponseWindowArrived, type, windowID, 0);
         });
+    }
+
+    get sessionState() {
+        return this.builder.snapshot.sessionState;
+    }
+
+    get responseWindowID() {
+        return this.builder.snapshot.responseWindowID;
+    }
+
+    updateResponse(response: string) {
+        this.socket.emit(PlayerSocket.UpdateResponse, response, this.responseWindowID);
+    }
+
+    submitResponse(response: string) {
+        this.socket.emit(PlayerSocket.SubmitResponse, response, this.responseWindowID);
+    }
+
+    get round() {
+        return this.builder.snapshot.triviaRound;
+    }
+
+    get players() {
+        return this.builder.snapshot.sessionPlayers;
     }
 
     get me(): Player {
@@ -211,11 +235,7 @@ export async function answer(player: Client, response: string) {
     await until(() => player.me.state === PlayerState.PromptClueResponse, "they can respond");
     await until(() => Date.now() > player.windowOpenTimeMs + 20, "response window is open");
 
-    if (response) {
-        player.socket.emit(PlayerSocket.UpdateResponse, response);
-    }
-
-    player.socket.emit(PlayerSocket.SubmitResponse);
+    player.submitResponse(response);
 }
 
 export const getRoomServer = () => roomServer;

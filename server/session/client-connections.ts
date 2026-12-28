@@ -1,12 +1,26 @@
-import { AttemptReconnectResult, type ClientSocket, getEnumName, ServerSocket, ServerSocketMessage, type UntrustedEventArgs } from "clues-shared";
+import {
+    AttemptReconnectResult,
+    type ClientSocket,
+    getEnumName,
+    ServerSocket,
+    ServerSocketMessage,
+    SOCKET_PROTOCOL_VERSION,
+    type UntrustedEventArgs
+} from "clues-shared";
 
 import type { GameFlow } from "./game-flow.js";
 import { deleteSession, getGame } from "./sessions.js";
 import type { GameSocket } from "./sockets.js";
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 
-// which game each socket belongs to. a socket is never in more than one game at a time
+// a game can survive a deploy, but a tab that's already open still speaks the old protocol
+export function checkClientVersion(socket: GameSocket, version: unknown) {
+    if (version !== SOCKET_PROTOCOL_VERSION) {
+        socket.emit(ServerSocket.Message, new ServerSocketMessage("Clues! has been updated. Refresh this page to keep playing", true));
+    }
+}
 
+// which game each socket belongs to. a socket is never in more than one game at a time
 export function getSocketGame(socket: GameSocket) {
     const { sessionName } = socket.data;
     return sessionName === undefined ? undefined : getGame(sessionName);
