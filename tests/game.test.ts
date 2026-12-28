@@ -296,15 +296,19 @@ describe("game", { concurrency: true }, () => {
         selector.socket.emit(PlayerSocket.SelectClue, "constructor", 0);
         other.socket.emit(HostSocket.PlayAgain);
         other.socket.emit(HostSocket.LeaveSession);
-        await wait(200);
+        // the big screen can be a few messages behind either phone
+        await Promise.all(players.map(player => player.socket.emitWithAck(ClientSocket.SyncClock)));
+        await host.socket.emitWithAck(ClientSocket.SyncClock);
 
         assert.equal(host.sessionState, SessionState.PromptClueSelection);
         assert.equal(host.canceled, false);
+        assert.ok(!host.round!.categories[0].clues[0].completed);
 
         // an impatient double tap only selects the first clue
         selector.socket.emit(PlayerSocket.SelectClue, 1, 1);
         selector.socket.emit(PlayerSocket.SelectClue, 2, 2);
-        await wait(200);
+        await selector.socket.emitWithAck(ClientSocket.SyncClock);
+        await host.socket.emitWithAck(ClientSocket.SyncClock);
         assert.equal(host.round!.categories[1].clues[1].completed, true);
         assert.ok(!host.round!.categories[2].clues[2].completed);
     });
