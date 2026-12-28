@@ -234,7 +234,8 @@ export class GameFlow {
 
         session.resetClueSelection();
 
-        const clueSelector = session.players[clueSelectorID ?? ""];
+        // a reconnect may have changed their socket ID while we were waiting
+        const clueSelector = clueSelectorID ? session.players[session.clueSelectorID] : undefined;
 
         if (!clueSelector?.connected || this.lastCluePosition) {
             return this.moveOnToNextClue();
@@ -429,10 +430,8 @@ export class GameFlow {
         // check if this player needs to become the game starter
         session.promptGameStarter();
 
-        // if the session is waiting for a clue selection, and this newly joined player is the only one here... they need to select a clue
-        if (!this.restartPoint && session.isWaitingForClueSelection && session.getConnectedPeopleIDs().length === 1) {
-            session.resetClueSelection();
-            session.promptClueSelection();
+        // if the room was empty, there might be nobody left to pick. a returning selector keeps their turn
+        if (!this.restartPoint && session.isWaitingForClueSelection && (session.replaceMissingClueSelector() || session.clueSelectorID === playerID)) {
             this.startClueSelectionNudges();
         }
 
@@ -454,9 +453,13 @@ export class GameFlow {
             }
         }
 
-        const wasClueSelector = playerID === this.session.clueSelectorID;
-        this.session.disconnectPlayer(playerID);
-        this.handleClueSelectorGone(wasClueSelector);
+        session.disconnectPlayer(playerID);
+
+        // don't let the last nudge pass their turn on while we're still waiting for them
+        if (session.isWaitingForClueSelection && playerID === session.clueSelectorID) {
+            this.stage.cancelTimer(SessionTimeoutType.ClueSelectionNudge);
+        }
+
         this.clue.handlePlayerDisconnected();
         this.waitForMissingPlayers();
     }
@@ -476,6 +479,11 @@ export class GameFlow {
     }
 
     private handlePlayerGone() {
+        if (!this.restartPoint && this.session.replaceMissingClueSelector()) {
+            this.startClueSelectionNudges();
+            this.onProgress?.();
+        }
+
         this.clue.handlePlayerDisconnected();
 
         // someone else might be about to come back, and they might not agree
@@ -487,22 +495,13 @@ export class GameFlow {
 
     // the host doesn't want this player here anymore
     removePlayer(playerID: SocketID) {
-        const wasClueSelector = playerID === this.session.clueSelectorID;
         this.session.removePlayer(playerID);
 
         if (this.session.isPhonesOnly) {
             delete this.session.hosts[playerID];
         }
 
-        this.handleClueSelectorGone(wasClueSelector);
         this.handlePlayerGone();
-    }
-
-    // someone else is picking now, so give them just as much time
-    private handleClueSelectorGone(wasClueSelector: boolean) {
-        if (wasClueSelector && this.session.isWaitingForClueSelection) {
-            this.startClueSelectionNudges();
-        }
     }
 
     // this player left on purpose. unlike one who disconnected, we don't expect them to come back

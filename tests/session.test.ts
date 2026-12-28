@@ -48,7 +48,7 @@ import { GamePreparation } from "../server/session/game-preparation";
 import { HostReactions } from "../server/session/host-reactions";
 import { getPublicPlayers } from "../server/session/public-state";
 import { overturnRuling, rule, voteToReverseRuling } from "../server/session/rulings";
-import { Session } from "../server/session/session";
+import { COMING_BACK_DURATION_MS, Session } from "../server/session/session";
 import { SessionTimers } from "../server/session/session-timers";
 import { Stage } from "../server/session/stage";
 import { chooseVoiceLine } from "../server/session/voice-lines";
@@ -642,9 +642,71 @@ describe("time", () => {
             assert.equal(ann.score, -200);
         });
 
+        test("a new round starts with a random player among those tied for last", t => {
+            const { session } = createGame(TriviaClueBonus.None, ["ann", "bob", "cat", "dan"]);
+            const random = t.mock.method(Math, "random", () => 0);
+            session.resetClueSelection();
+            session.promptClueSelection(true);
+            assert.equal(session.clueSelectorID, "ann");
+
+            session.players.ann.score = 200;
+            session.players.cat.score = -200;
+            session.disconnectPlayer("cat");
+            assert.equal(session.getLowestScorePlayerID(), "bob");
+            random.mock.mockImplementation(() => 0.99);
+            assert.equal(session.getLowestScorePlayerID(), "dan");
+            session.players.dan.score = 100;
+            assert.equal(session.getLowestScorePlayerID(), "bob");
+        });
+
+        test("a new connection keeps the pick, even when someone else could take it", async () => {
+            const { session, game } = createGame();
+            const selector = session.clueSelectorID;
+            game.disconnectPlayer(selector);
+            mock.timers.tick(100);
+            game.joinAsPlayer("back", `client-${selector}`, selector);
+            mock.timers.tick(COMING_BACK_DURATION_MS);
+            await settle();
+
+            assert.equal(session.clueSelectorID, "back");
+            assert.ok(session.canSelectClue("back", 0, 0));
+            assert.equal(Object.values(session.players).filter(player => player.state === PlayerState.PromptClueSelection).length, 1);
+        });
+
+        test("a connection lost during the reveal doesn't cost the winner their pick", async () => {
+            const { session, game, selectClue, buzzAndRespond, skipUntil } = createGame();
+            const winner = session.clueSelectorID === "ann" ? "bob" : "ann";
+            selectClue(0);
+            await buzzAndRespond(winner, TriviaClueDecision.Correct);
+            game.disconnectPlayer(winner);
+            game.updateVoiceDuration(session.currentVoiceLine, 0);
+            await skipUntil(() => session.isWaitingForClueSelection);
+            assert.equal(session.clueSelectorID, winner);
+
+            game.joinAsPlayer("back", `client-${winner}`, winner);
+            assert.ok(session.canSelectClue("back", 1, 0));
+        });
+
+        test("a player who leaves or gets kicked gives up their pick right away", () => {
+            for (const howTheyGo of ["leave", "removePlayer"] as const) {
+                const { session, game } = createGame();
+                const selector = session.clueSelectorID;
+                game[howTheyGo](selector);
+                assert.notEqual(session.clueSelectorID, selector);
+                assert.ok(session.canSelectClue(session.clueSelectorID, 0, 0));
+            }
+        });
+
         test("someone else gets to pick if whoever's turn it is isn't there", async () => {
             const { session, audience, game } = createGame(TriviaClueBonus.None, ["ann", "bob", "cat", "dan"]);
-            game.disconnectPlayer(session.clueSelectorID);
+            const selector = session.clueSelectorID;
+            game.disconnectPlayer(selector);
+            mock.timers.tick(COMING_BACK_DURATION_MS - 1);
+            await settle();
+            assert.equal(session.clueSelectorID, selector);
+            mock.timers.tick(100);
+            await settle();
+            assert.notEqual(session.clueSelectorID, selector);
 
             const pickers: string[] = [];
             for (let i = 0; i < 4 * 72; i++) {
@@ -667,7 +729,10 @@ describe("time", () => {
         test("the last player here keeps their turn", async () => {
             const { session, game } = createGame();
             game.disconnectPlayer(session.clueSelectorID);
+            mock.timers.tick(COMING_BACK_DURATION_MS + 100);
+            await settle();
             const { clueSelectorID } = session;
+            assert.ok(session.players[clueSelectorID].connected);
 
             for (let i = 0; i < 200; i++) {
                 mock.timers.tick(500);
@@ -1073,6 +1138,8 @@ describe("time", () => {
             assert.equal(await waitForNudges(), 0);
 
             game.disconnectPlayer("ann");
+            mock.timers.tick(COMING_BACK_DURATION_MS + 100);
+            await settle();
             assert.equal(session.clueSelectorID, "bob");
 
             // picking a clue puts an end to it. everything after this belongs to the clue

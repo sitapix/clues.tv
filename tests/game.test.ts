@@ -266,6 +266,22 @@ describe("game", { concurrency: true }, () => {
         await until(() => alice.messages.length, "anything other than an image is rejected");
     });
 
+    test("the clue selector can reconnect and still pick while someone else is here", async () => {
+        const { host, players } = await createGame("ann", "bob");
+        await startGame(host, players);
+        const selector = getSelector(players);
+        const oldID = selector.socket.id!;
+        selector.socket.disconnect();
+        await until(() => host.players[oldID]?.connected === false, "the host noticed the disconnect");
+        assert.equal(host.players[oldID].state, PlayerState.PromptClueSelection);
+
+        selector.connect();
+        await selector.socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, selector.clientID);
+        await until(() => selector.me?.state === PlayerState.PromptClueSelection, "the new connection kept the turn");
+        selector.socket.emit(PlayerSocket.SelectClue, 0, 0);
+        await until(() => host.round?.categories[0].clues[0].completed, "their pick counted");
+    });
+
     test("only the right player can act, and players can't control the host", async () => {
         const { host, players } = await createGame("ann", "bob");
         await until(() => players.some(player => player.me?.state === PlayerState.PromptStartGame), "someone can start");

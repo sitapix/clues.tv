@@ -3,6 +3,9 @@
 
 ## _Unreleased_
 
+- If your phone loses its connection when it's your turn to pick a clue, you have five seconds to get back and keep your turn
+- When a round starts with a tie for the lowest score, the game picks someone at random from everyone tied
+
 ## _Version 2.1.2_
 
 ### On your phone
