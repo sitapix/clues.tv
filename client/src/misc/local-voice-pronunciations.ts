@@ -290,6 +290,9 @@ Pomare=pˈOmɑɹˌA SoFi=sˈOfˌI Tanganyika=tˌæŋɡənjˈikə Usain=jusˈAn W
 Aloha_Oe=əlˈOhɑ_ˈOˌA bin_Laden=bˌɪn_lˈɑdən CABG=kˈæbɪʤ CNET=sˈinˌɛt Colbert=kOlbˈɛɹ Colbert_Report=kOlbˈɛɹ_ɹəpˈɔɹ DeGeneres=dəʤˈɛnəɹəs
 Faerie_Queene=fˈɛɹi_kwˈin iMovie=ˈImˌuvi iPad=ˈIpˌæd iPads=ˈIpˌædz laissez=lˌɛzA MeToo=mˌitˈu Mussolini=mˌusəlˈini Oglethorpe=ˈOɡəlθˌɔɹp
 Oprah=ˈOpɹə Porthos=pɔɹtˈOs Proust=pɹˈust Putnam=pˈʌtnəm Ramirez=ɹəmˈɪɹɛz Saget=sˈæɡət Shia_LaBeouf=ʃˈIə_ləbˈʌf WiFi=wˈIfˌI Wii=wˈi Zuckerberg=zˈʌkəɹbˌɜɹɡ
+Annan=ˈænæn Dershowitz=dˈɜɹʃəwɪts Durante=dəɹˈænti Durocher=dəɹˈOʃəɹ Hanson=hˈænsən Iacocca=ˌIəkˈOkə Kowalski=kəwˈɔlski Kylie=kˈIli
+Latifah=lətˈifə LeVar=ləvˈɑɹ Macaulay=məkˈɔli MacGregor=məɡɹˈɛɡəɹ MacNeil=məknˈil Padua=pˈæduə Rimbaud=ɹæmbˈO
+noobs=nˈubz resumay=ɹˈɛzəmˌA Sault_Ste._Marie=sˈu_sˈAnt_məɹˈi
 `;
 
 // these mean something else unless they're capitalized
@@ -432,12 +435,15 @@ const HOMOGRAPHS: [RegExp, string][] = [
     [/(?<=\b(?:the|its|media|video|online|alcohol|fat|water|carbon|adult|of|sugar) )content\b/gi, "kˈɑntˌɛnt"],
     [/\bcontents\b/gi, "kˈɑntˌɛnts"],
     [/\bbook of job\b/gi, "bˌʊk əv ʤˈOb"],
+    [/\bproduce(?= and to produce\b)/gi, "pɹˈOdˌus"],
+    [/\brefuse(?= and to refuse\b)/gi, "ɹˈɛfjˌus"],
     [/^Job$/, "ʤˈOb"]
 ];
 
 // these are pronounced differently as a verb, i.e. "a world record" and "to record"
 const VERBS = {
     alternate: "ˈɔltəɹnˌAt",
+    compact: "kəmpˈækt",
     conduct: "kəndˈʌkt",
     conflict: "kənflˈɪkt",
     contract: "kəntɹˈækt",
@@ -452,6 +458,7 @@ const VERBS = {
     graduate: "ɡɹˈæʤuˌAt",
     house: "hˈWz",
     insult: "ɪnsˈʌlt",
+    intern: "ɪntˈɜɹn",
     moderate: "mˈɑdəɹˌAt",
     object: "əbʤˈɛkt",
     perfect: "pəɹfˈɛkt",
@@ -485,10 +492,11 @@ const PRONUNCIATION_GUIDES: Record<string, Record<string, string>> = {
     desert: { "DES-ert": "dˈɛzəɹt", "de-SERT": VERBS.desert },
     does: { DOHZ: "dˈOz", DUHZ: "dˈʌz" },
     dove: { DOHV: "dˈOv", DUV: "dˈʌv" },
+    entrance: { "IN-trunce": "ˈɛntɹəns", "in-TRANCE": "ɪntɹˈæns" },
     excuse: { "ek-SKYOOZ": VERBS.excuse, "ek-SKYOOS": "ɪkskjˈus" },
     incense: { "ins-ENSE": "ɪnsˈɛns", "IN-sense": "ˈɪnsɛns" },
     lead: { led: "lˈɛd", leed: "lˈid" },
-    minute: { "MIN-it": "mˈɪnət", "my-NUTE": "mInˈut" },
+    minute: { "MIN-it": "mˈɪnət", "MIN-ut": "mˈɪnət", "my-NUTE": "mInˈut", "my-NOOT": "mInˈut" },
     mobile: { "MO-byle": "mˈObˌIl", "mo-BEEL": "mObˈil" },
     moped: { MOPED: "mˈOpt", "MO-ped": "mˈOpˌɛd" },
     nice: { NYSE: "nˈIs", NEESE: "nˈis" },
@@ -496,7 +504,7 @@ const PRONUNCIATION_GUIDES: Record<string, Record<string, string>> = {
     pate: { PATE: "pˈAt", "pa-TAY": "pɑtˈA" },
     perfect: { "PER-fikt": "pˈɜɹfɪkt", "per-FEKT": VERBS.perfect },
     permit: { "per-MIT": VERBS.permit, "PER-mit": "pˈɜɹmɪt" },
-    polish: { "PAHL-ish": "pˈɑlɪʃ", "PAW-lish": "pˈɔlɪʃ", "POLE-ish": "pˈOlɪʃ", "POH-lish": "pˈOlɪʃ" },
+    polish: { "PAHL-ish": "pˈɑlɪʃ", "PAW-lish": "pˈɔlɪʃ", "paw-lish": "pˈɔlɪʃ", "POLE-ish": "pˈOlɪʃ", "POH-lish": "pˈOlɪʃ", "poh-lish": "pˈOlɪʃ" },
     primer: { "PRIHM-er": "pɹˈɪməɹ", "PRIM-er": "pɹˈɪməɹ", "PRY-mer": "pɹˈIməɹ" },
     produce: { "pruh-DEUCE": "pɹədˈus", "PRO-deuce": "pɹˈOdˌus" },
     project: { "PRAH-jekt": "pɹˈɑʤɛkt", "proh-JEKT": VERBS.project },
@@ -509,6 +517,7 @@ const PRONUNCIATION_GUIDES: Record<string, Record<string, string>> = {
     shower: { "SHO-er": "ʃˈOəɹ", "SHAU-er": "ʃˈWəɹ" },
     sow: { soh: "sˈO", SOH: "sˈO", sow: "sˈW", SAU: "sˈW" },
     tangier: { "TANG-ee-er": "tˈæŋiəɹ", "tan-JEER": "tænʤˈɪɹ" },
+    tijuana: { "tee-WAHN-ah": "tˌiwˈɑnə" },
     wind: { wind: "wˈɪnd", wined: "wˈInd" },
     wound: { woond: "wˈund", wownd: "wˈWnd" }
 };

@@ -40,6 +40,8 @@ const ORDINALS = [
     "thirty first"
 ];
 
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
 // numerals after these names are spoken as ordinals: "Henry VIII" is "Henry the eighth", but "Rocky IV" is "Rocky 4"
 const REGNAL_NAMES = new Set([
     "abdulhamid",
@@ -208,7 +210,7 @@ const REGNAL_NAMES = new Set([
 // these names take a suffix like "the second", but only for longer numerals. a single letter could be an initial or the X in Malcolm X
 const NUMBERED_NAMES = new Set(
     (
-        "adams aquino astor austin bridges byrd connor cornaro ewing field ford griffin jackson johnson jones lee malcolm murray nelson parker perry " +
+        "adams aquino astor austin blythe bridges byrd connor cornaro ewing field ford griffin jackson johnson jones lee malcolm murray nelson parker perry " +
         "rockefeller strauss thompson vanderbilt wainwright"
     ).split(" ")
 );
@@ -247,6 +249,7 @@ const NAMES: Record<string, string> = {
     BFF4Ls: "B.F.F 4 L's",
     CoQ10: "Co Q 10",
     "Cs-2": "C.S 2",
+    "E-2Cs": "E two C's",
     "E!lucidates": "elucidates",
     Ei8ht: "Eight",
     IEEE: "I triple E",
@@ -254,16 +257,20 @@ const NAMES: Record<string, string> = {
     "M&M": "M and M",
     "M*A*S*H": "Mash",
     "M'm": "Mmm",
+    "M!ssundaztood": "Misunderstood",
     NaCl: "N.A.C.L",
     "Ni-Cd": "N.I C.D",
     NSYNC: "In Sync",
+    Numb3rs: "Numbers",
     "P!NK": "Pink",
     "P!nk": "Pink",
     RISD: "Rizdee",
+    "R'n'B": "R and B",
     RZA: "Rizza",
     S$: "S dollar sign",
     SZA: "Sizza",
     Se7en: "Seven",
+    Sk8er: "Skater",
     SPf66: "S.P.F 66",
     "ST:TNG": "S.T. T.N.G",
     "U-Pb": "U.P.B",
@@ -274,6 +281,7 @@ const NAMES: Record<string, string> = {
     gr8: "great",
     iOS: "I.O.S",
     mRNA: "M.R.N.A",
+    n00bs: "noobs",
     str8: "straight"
 };
 
@@ -297,6 +305,7 @@ const UNITS: Record<string, string> = {
     kw: "kilowatts",
     kW: "kilowatts",
     kWh: "kilowatt hours",
+    kHz: "kilohertz",
     db: "decibels",
     dB: "decibels",
     mpg: "miles per gallon",
@@ -336,7 +345,9 @@ const CAPITALIZED_INITIALS = new Set(
         "AAM AAR ADA ADC ADL AE AFB AFK AIG AIP AMD ANTM ASU AVP AXP AYSO AZ BBBY BDA BEV BWI BYOB CA CAA CDU CFDA CWA DAR DEA DKNY ECG EF ELP EMR EPS " +
         "FFA FHA FSA FSU GA GRE GTI HDPE HIMYM IBS ICBL IL IM ISF ITTF JLA LEV LMU LOC MCA MTA NGO OBE OCR OPI OPV OWH PSU RA RDA RFID SAR SBA SDI SEIU SPCA " +
         "KXLU SRI TCBY UAL UDHR UO UPF USBGN USG USMC USNS VA VGA WABC WBO WDIV WEWS WPRI XY YSL " +
-        "ACS AJC BCE EBV EEC EMI FBLA IAAF IBD MDI MDMA MSU OAU OBP OSU RTOS TGI UBS USF YVR"
+        "ACS AJC BCE EBV EEC EMI FBLA IAAF IBD MDI MDMA MSU OAU OBP OSU RTOS TGI UBS USF YVR " +
+        "AAMOF AAPL AFROTC AL AMR AMS AV BEF BOMC BPOE BYO CEEB CCU CI CPO DBA DMI ECSC EDS EITC EOE ETS EWF FIV FTASB FYEO GED GTE HEW IBEW IFO ILM " +
+        "ISBN ISDN ITT KABC LLLI LOTR LTIC MCI MIB MSA MWA NCPA OHS OTC PBA PFDA PSI PWA QED RFI RI SASE SLA TWIMC ULC UMW USFL USGA USN UST UW VAB WMO YTD"
     ).split(" ")
 );
 
@@ -617,6 +628,10 @@ const CLEAR_LITTLE_WORDS: Record<LittleWord, string> = {
 const QUOTED_LITTLE_WORD_PATTERN = new RegExp(`"(${LITTLE_WORDS.join("|")})"`, "gi");
 
 export function formatLocalVoiceText(text: string) {
+    text = text.replace(/\(x\^2\)\/4p\b/g, "X squared over four P");
+    text = text.replace(/\(C5H5\)2\b/g, "open parenthesis C 5 H 5 close parenthesis 2");
+    text = text.replace(/\b(\d+)x(?= \+ )/g, "$1 X");
+    text = text.replace(/\b42Rr\b/g, "42 capital R lowercase R");
     text = text.replace(/\bmc2\b/g, "M.C squared");
     text = text.replace(/\bmv2\b/g, "M.V squared");
     text = text.replace(/(?:\(4\/3\)|\b4\/3 x )pi ?r3\b/g, "4 thirds pi R cubed");
@@ -626,7 +641,7 @@ export function formatLocalVoiceText(text: string) {
         (_, variable: string, sign: string, value: string) => `(${variable} ${sign === "+" ? "plus" : "minus"} ${value}) squared`
     );
     // "TiCl4" sounds like "tickle four" unless each letter is separate. keep numbers like the 15 in C10H15NO together
-    text = text.replace(/\b(?:AuH2O|C10H15NO|CaCO3|CaSO4|CHCl3|Cu2S|Fe2O3|FePO4|FeTiO3|SiO2|SnF2|TiCl4)\b/g, formula =>
+    text = text.replace(/\b(?:AuH2O|C4H8Cl2S|C10H15NO|CaCO3|CaSO4|CHCl3|Cu2S|Fe2O3|FePO4|FeTiO3|SiO2|SnF2|TiCl4)\b/g, formula =>
         formula.replace(/[a-z]+/gi, letters => Array.from(letters.toUpperCase()).join(".")).replace(/(?<=\d)(?=[A-Z])|(?<=[A-Z])(?=\d)/g, " ")
     );
     text = text.replace(/\b(\d+)-([A-Z])s\b/g, "$1 $2's");
@@ -642,6 +657,11 @@ export function formatLocalVoiceText(text: string) {
     text = text.replace(/\bw\/ ?(?=[\w"'$])/g, "with ");
 
     // sounds that people make
+    text = text.replace(/\bBzz+t\b/gi, "buzz");
+    text = text.replace(/\bGrrr+\b/gi, "growl");
+    text = text.replace(/\b(?:Bl(?:bl)*-){2,}Bl(?:bl)*\b/gi, "blah blah blah");
+    text = text.replace(/\b(?:Ps-){2,}ps\b/gi, "psst");
+    text = text.replace(/\bMmgh-mm-mm\b/gi, "Mmm");
     text = text.replace(/\bm{5,}\b|\bm'm\b/gi, "Mmm");
     text = text.replace(/\bs+h{2,}\b/gi, "shush");
     text = text.replace(/\bbr{2,}\b/gi, "burr");
@@ -659,7 +679,10 @@ export function formatLocalVoiceText(text: string) {
     text = speakLowercaseRomanNumerals(text);
 
     // "John McCain (III)", and "his father, the III"
-    text = text.replace(/\bThe IV(?= of his name\b)/g, "The fourth");
+    text = text.replace(
+        /(?<=\b[Tt]he (?:last )?)(IV|VI|XI|XIII)(?= (?:of (?:his|this) name|king of this name|& last pope|to serve as)\b)/g,
+        numeral => ORDINALS[parseRomanNumeral(numeral)] ?? numeral
+    );
     text = text.replace(/(\w )\(([IVXL]{2,})\)|\b(the )(III?|IV|VIII?)\b/g, (match, name = "", numeral = "", article = "", ordinal = "") => {
         const word = ORDINALS[parseRomanNumeral(numeral || ordinal)];
         return word ? `${name ? `${name}the ` : article}${word}` : match;
@@ -692,12 +715,29 @@ export function formatLocalVoiceText(text: string) {
     text = text.replace(/\b(\d)'(\d|1[01])\b/g, "$1 foot $2");
     text = text.replace(/(\d ?)([AP])M\b/g, "$1$2.M");
 
+    // read the date before the fractions pass can turn "7/3/76" into a fraction. the clue may be from any century
+    text = text.replace(/\bb (?=\d{1,2}\/\d{1,2}\/\d{2}\b)/g, "born ");
+    text = text.replace(
+        /(?<![\d/-])\b(0?[1-9]|1[0-2])([/-])(0?[1-9]|[12]\d|3[01])\2(\d{2}|\d{4})\b(?![/-]\d)/g,
+        (date, month: string, separator: string, day: string, year: string, offset: number) => {
+            // "on 8-3-87", but leave a bowling split or a sequence like "8-9-10" alone
+            if (separator === "-" && year.length === 2 && !/\bon $/i.test(text.slice(0, offset))) {
+                return date;
+            }
+            const spokenYear = year === "00" ? "2000" : year.length === 2 ? `'${year}` : year;
+            return `${MONTHS[Number(month) - 1]} ${Number(day)}, ${spokenYear}`;
+        }
+    );
+
     // "July 4" is the fourth, but leave years, ranges and dates like "July 4th" alone
     text = text.replace(
         /\b(January|February|March|April|May|June|July|August|September|October|November|December) ([12]\d|3[01]|[1-9])\b(?![.,:/-]\d| ever\b)/gi,
         (date, month: string, day: string, offset: number) =>
             text.startsWith("'s", offset + date.length) ? `${month} ${ORDINALS[Number(day)]}` : date + getOrdinalSuffix(day)
     );
+
+    text = text.replace(/\b16ths\b/g, "sixteenths");
+    text = text.replace(/\b(\d+)pk\b/g, "$1 P.K");
 
     // times: "7:30" -> "7 30", "7:05" -> "7 oh 5", "7:00" -> "7"
     text = text.replace(/\bthis:00\b/g, "this o'clock");

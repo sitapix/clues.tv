@@ -26,7 +26,15 @@ import { generateTriviaGame, getNormalizedAnswer } from "../server/api-requests/
 import { checkAnswer, getKnownAnswerKeys, isObviouslyCorrect } from "../server/misc/answer-checker";
 import { chooseFreshVoiceLine } from "../server/misc/fresh-voice-lines";
 import { getLANAddress } from "../server/misc/lan-address";
-import { formatClueResponse, formatNameText, formatSpokenVoiceLine, isMediaClue, isSameName, validatePlayerName } from "../server/misc/text-utils";
+import {
+    formatClueResponse,
+    formatNameText,
+    formatSpokenVoiceLine,
+    getSpokenAnswer,
+    isMediaClue,
+    isSameName,
+    validatePlayerName
+} from "../server/misc/text-utils";
 import { Session } from "../server/session/session";
 import { getExpirationPeriodMs } from "../server/session/sessions";
 
@@ -130,6 +138,11 @@ test("abbreviations are spoken as words", () => {
         "The answer was St..": "The answer was S.T.",
         "Use Ctrl-C, Ctrl-V and Ctrl-Alt-Delete": "Use Control C, Control V and Control Alt Delete",
         "a 62-sq-mi. country": "a 62 square mile country",
+        "Ch. 1, chap. IV and Deut. 19:15": "chapter 1, chapter IV and Deuteronomy 19:15",
+        "At the Govt. building on Wall St.: S&P": "At the Government building on Wall Street: S&P",
+        "He QB'd a 2-pt. conversion": "He quarterbacked a 2-point conversion",
+        "From Hdqtrs in Phoenix": "From Headquarters in Phoenix",
+        "In the Sup. Ct. Justice's chambers": "In the Supreme Court Justice's chambers",
         "www.example.org": "W.W.W dot example dot org",
         "Upper Canada (Ontario)'s capital": "Upper Canada Ontario's capital",
         "(Misty) May(-Treanor)": "(Misty) May-Treanor",
@@ -194,6 +207,20 @@ test("the host spells out initials without giving away what they stand for", () 
 test("the host spells out what players have to decode", () => {
     const clue = (question: string, category: string) => formatSpokenVoiceLine(question, VoiceLineType.ReadClue, category);
     assert.equal(clue("VII: XXX", "roman times"), "V.I.I, colon, X.X.X");
+    assert.equal(clue("III cubed", "roman numeral math"), "I.I.I cubed");
+    assert.equal(clue("CIX", "convert the roman numerals"), "C.I.X");
+    assert.equal(clue("AAII", "states without consonants"), "A.A.I.I");
+    assert.equal(clue("ME", "u.s. postal abbreviations"), "M.E");
+    assert.equal(clue("In Europe: BUD", "airport codes"), "In Europe: B.U.D");
+    assert.equal(clue("BUD", "flowers"), "BUD");
+    assert.equal(clue("The ave., this", "abbreviations"), "The A.V.E., this");
+    assert.equal(clue("The V stands for this in Brown v. Board", "legal briefs"), "The V stands for this in Brown V Board");
+    assert.equal(clue("Brown v. Board", "legal briefs"), "Brown versus Board");
+    assert.equal(clue("A form of a word: dim.", "etymologists' abbreviations"), "A form of a word: D.I.M.");
+    assert.equal(clue("LaF (a dialect)", "dict. abbrev."), "L.A.F (a dialect)");
+    assert.equal(clue("DAL BAB KLM UAL", "symbolic industries"), "D.A.L B.A.B K.L.M U.A.L");
+    assert.equal(clue("Silver chloride: ___Cl", "giff us ze formula!"), "Silver chloride: blank C.L");
+    assert.equal(clue("Baking soda: ____HCO3", "missing elements"), "Baking soda: blank H.C.O 3");
     assert.equal(clue("A hint: CXXXVIII", "roman numerals"), "A hint: C.X.X.X.V.I.I.I");
     assert.equal(clue("AAAEE", "consonant-free state capitals"), "A.A.A.E.E");
     assert.equal(clue("LSN", "a state of vwllssnss"), "L.S.N");
@@ -202,6 +229,32 @@ test("the host spells out what players have to decode", () => {
     assert.equal(clue("Symbols Os & Ir", "chemical element pairs"), "Symbols O.S & I.R");
     assert.equal(clue("Ben, NASA & Rocky VII", "movies"), "Ben, NASA & Rocky VII");
     assert.equal(formatSpokenVoiceLine("It was BEN.", VoiceLineType.ShowCorrectAnswer, "the u.n.'s country abbreviation"), "It was BEN.");
+});
+
+test("blanks stay separate from letters and underscores in addresses keep their names", () => {
+    const say = (text: string) => formatSpokenVoiceLine(text, VoiceLineType.ReadClue);
+    assert.equal(say("b__d"), "B blank D");
+    assert.equal(say("a_o_l"), '"A" blank O blank L');
+    assert.equal(say("A ____ ____"), "A blank blank");
+    assert.equal(say("C____ P____"), "C blank P blank");
+    assert.equal(say("fake_leg@example.net"), "fake underscore leg@example dot net");
+    assert.equal(say("f(x) = ax2 + bx + c"), "F of X equals A.X squared plus B.X plus C");
+});
+
+test("the reading of an answer can depend on the question", () => {
+    assert.equal(getSpokenAnswer("lead", "elements", "This metal has the symbol Pb"), "led");
+    assert.equal(getSpokenAnswer("lead", "journalism", "The top story"), "lead");
+    assert.equal(getSpokenAnswer("a bass", "music", "A low singing voice"), "a base");
+    assert.equal(getSpokenAnswer("a bass", "fishing", "A freshwater fish"), "a bass");
+    assert.equal(getSpokenAnswer("a bow", "theater", "The actor takes one at the curtain call"), "a bough");
+    assert.equal(getSpokenAnswer("a bow", "music", "A violinist uses one"), "a bow");
+    assert.equal(getSpokenAnswer("Nice", "travel", "This French Riviera city"), "niece");
+    assert.equal(getSpokenAnswer("Nice", "adjectives", "Pleasant or kind"), "Nice");
+    assert.equal(getSpokenAnswer("Reading", "towns", "This city in Pennsylvania"), "Redding");
+    assert.equal(getSpokenAnswer("IV", "nursing", "A drip"), "I.V");
+    assert.equal(getSpokenAnswer("IV", "royalty", "The last King William"), "the fourth");
+    assert.equal(getSpokenAnswer("Sr", "abbreviations"), "S.R");
+    assert.equal(getSpokenAnswer("Henry Sr.", "family"), "Henry Sr.");
 });
 
 test("the local voice uses the pronunciation notes in an answer in the order they were given", () => {
@@ -213,6 +266,9 @@ test("the local voice uses the pronunciation notes in an answer in the order the
     assert.equal(answer("permit [per-MIT/PER-mit]"), "It was pəɹmˈɪt and pˈɜɹmɪt.");
     assert.equal(answer("August [AW-gust]/august [aw-GUST]"), "It was ˈɔɡəst and ɔɡˈʌst.");
     assert.equal(answer("wind [unknown]"), "It was wind [unknown].");
+    assert.equal(answer("entrance [IN-trunce] & entrance [in-TRANCE]"), "It was ˈɛntɹəns & ɪntɹˈæns.");
+    assert.equal(answer("minute [my-NOOT] & minute [MIN-ut]"), "It was mInˈut & mˈɪnət.");
+    assert.equal(answer("polish [paw-lish] & Polish [poh-lish]"), "It was pˈɔlɪʃ & pˈOlɪʃ.");
 });
 
 test("the host reads Roman numerals with ordinal endings", () => {
@@ -235,6 +291,9 @@ test("the local voice pronounces letters, names and numbers in context", async (
     assert.match(await pronounce("It was bass [bass/base].", VoiceLineType.ShowCorrectAnswer), /bˈæs .*bˈAs/);
     assert.match(await pronounce("The iPad", VoiceLineType.ReadClue), /ˈIpˌæd/);
     assert.match(await pronounce("XY", VoiceLineType.ReadClue), /ˌɛkswˈI/);
+    assert.match(await pronounce("b__d", VoiceLineType.ReadCategoryName), /bˈi blˈæŋk dˈi/);
+    assert.match(await pronounce(getSpokenAnswer("intern", "spelled the same"), VoiceLineType.ShowCorrectAnswer), /ˈɪnt.*ɪntˈɜɹn/);
+    assert.match(await pronounce(getSpokenAnswer("refuse", "spelled the same"), VoiceLineType.ShowCorrectAnswer), /ɹˈɛfjˌus .*ɹəfjˈuz/);
 });
 
 test("the local voice says names the same way when they own something", async () => {
@@ -313,7 +372,17 @@ test("local voice text is spelled out", () => {
         "call 555-867-5309": "call 555-867-5309",
         "7:30, 7:05 and 7:00": "7 30, 7 oh 5 and 7",
         "5 1/2 cups, 3/4 full": "5 and one half cups, three quarters full",
-        "on 1/2/1999": "on 1/2/1999",
+        "on 1/2/1999": "on January 2nd, 1999",
+        "On 7/3/76": "On July 3rd, '76",
+        "9/11/01": "September 11th, oh 1",
+        "11-19-1999": "November 19th, 1999",
+        "8-9-10": "8-9-10",
+        "9/11 and 24/7": "9/11 and 24/7",
+        "ISBN, MCI and OTC": "I.S.B.N, M.C.I and O.T.C",
+        "Sk8er and Numb3rs": "Skater and Numbers",
+        "17-kHz": "17 kilohertz",
+        "Macaulay Culkin": "məkˈɔli Culkin",
+        "Sault Ste. Marie": "sˈu sˈAnt məɹˈi",
         "St. Louis' #1 song, No. 5": "Saint lˈuəs number 1 song, number 5",
         "Robert Louis Stevenson": "Robert lˈuəs Stevenson",
         "Billie Jean King and Jean Valjean": "Billie Jean King and ʒˈɑn vælʒˈɑn",

@@ -187,9 +187,11 @@ const SPOKEN_ABBREVIATIONS: Record<string, string> = {
     Amer: "American",
     Assn: "Association",
     Assoc: "Association",
+    Admin: "Administration",
     Bldg: "Building",
     Brit: "British",
     Corp: "Corporation",
+    Govt: "Government",
     Ency: "Encyclopedia",
     Eur: "European",
     Inc: "Incorporated",
@@ -199,9 +201,11 @@ const SPOKEN_ABBREVIATIONS: Record<string, string> = {
     Mme: "Madame",
     Natl: "National",
     Phila: "Philadelphia",
+    Rd: "Road",
     Sci: "Science",
     Secy: "Secretary",
     Wisc: "Wisconsin",
+    abbr: "abbreviation",
     abbrev: "abbreviation",
     abbrevs: "abbreviations",
     anniv: "anniversary",
@@ -209,14 +213,18 @@ const SPOKEN_ABBREVIATIONS: Record<string, string> = {
     assn: "association",
     assoc: "association",
     asst: "assistant",
+    ave: "avenue",
+    avg: "average",
     blvd: "boulevard",
     bldg: "building",
     capt: "captain",
     corp: "corporation",
     dept: "department",
     depts: "departments",
+    deg: "degrees",
     govt: "government",
     hdqrs: "headquarters",
+    incl: "including",
     intl: "international",
     lbs: "pounds",
     lt: "lieutenant",
@@ -388,6 +396,21 @@ function expandAbbreviations(text: string) {
     text = text.replace(/\bNat'l\b/gi, "national");
     text = text.replace(/\bInt'l\b/gi, "international");
     text = text.replace(/\bHQ'd\b/g, "headquartered");
+    text = text.replace(/\bHdqtrs\b/g, "Headquarters");
+    text = text.replace(/\bQB'd\b/g, "quarterbacked");
+    text = text.replace(/(\d)-pt\. (?=conversion|shot|lead|play)/g, "$1-point ");
+    text = text.replace(/(\d)-mo\. (?=[a-z])/g, "$1-month ");
+    text = text.replace(/\bsquare-mi\. (?=[a-z])/g, "square mile ");
+    text = text.replace(/\bSup\. Ct\. (?=Justice)/g, "Supreme Court ");
+    text = text.replace(/\bper qt\./g, "per quart");
+    text = text.replace(/\bProf\. of\b/g, "Professor of");
+    text = text.replace(/\bMass\. (?=Bay|General|Governor|Avenue)/g, "Massachusetts ");
+    text = text.replace(/\bcont\. (?=European|U\.S\.)/g, "continental ");
+    text = text.replace(/\bpt\. (?=in|where)/g, "point ");
+    text = text.replace(/\bNat\. (?=[A-Z])/g, "National ");
+    text = text.replace(/\bch\. (?=[A-Z])/g, "champion ");
+    text = text.replace(/\b(?:Ch|chap)\. (?=\d|[IVX]+\b)/g, "chapter ");
+    text = text.replace(/\bDeut\. (?=\d)/g, "Deuteronomy ");
     text = text.replace(/\bCtrl[-+](Alt[-+])?/gi, (_, alt?: string) => (alt ? "Control Alt " : "Control "));
     text = text.replace(/(\d)-wd\b/g, "$1-word");
     text = text.replace(
@@ -405,10 +428,12 @@ function expandAbbreviations(text: string) {
     expand(/\bOK\. St\./g, () => "Oklahoma State");
     expand(/\bSt,(?= [A-Z])|\bSt\.(?= blank\b|;)/g, () => "Saint");
     expand(/(?<=\b[A-Z]\.[A-Z]\. )St\.(?=\?)/g, () => "Street");
+    expand(/(?<=\b[A-Z]\w+ )St\.(?=:)/g, () => "Street");
     text = text.replace(/(?<=\b[A-Z]\w+ )St(?= is\b)/g, "Street");
     expand(/(?<=[A-Z]\w+ )St\.(?= [a-z&]|,|$)/g, () => "Street");
     text = text.replace(/\bSt\.(?=$| was the answer\b)/g, "S.T.");
     expand(/(?<=, )Mt\.(?=,|$)/g, () => "Montana");
+    expand(/(?<='s )Mt\.(?= was\b)/g, () => "Mountain");
 
     // "Cambridge U.", but not "Cambridge U.K."
     expand(/(?<=[A-Z]\w+ )U\.(?! ?[A-Z]\.|\w)/g, () => "University");
@@ -467,6 +492,69 @@ function spellLetters(letters: string) {
     return Array.from(letters.toUpperCase()).join(".");
 }
 
+// the answers here give the noun first, then the verb. a little context helps both voices give them different stresses
+const SPELLED_THE_SAME = new Map([
+    ["compact", "a compact and to compact"],
+    ["intern", "an intern and to intern"],
+    ["desert", "a desert and to desert"],
+    ["produce", "produce and to produce"],
+    ["refuse", "refuse and to refuse"]
+]);
+
+// the voice only hears the answer at reveal time, so give it the reading that fits the clue
+export function getSpokenAnswer(answer: string, category = "", question = "") {
+    if (category === "spelled the same") {
+        return SPELLED_THE_SAME.get(answer) ?? answer;
+    }
+    if (/^[MDCLXVI]{2,}$/.test(answer) && /roman numeral/i.test(`${category} ${question}`)) {
+        return spellLetters(answer);
+    }
+    if (answer === "IV") {
+        return /\b(?:King|William)\b/.test(question) ? "the fourth" : "I.V";
+    }
+    if (category === "2-letter abbrev." || category === "abbreviated u.s. states" || category === "chemical elements go postal") {
+        return answer.replace(/\b[A-Z]{2}\b/g, spellLetters);
+    }
+    if (category === "giff us ze formula!" || category === "abbreviations") {
+        return answer.replace(/^[A-Z][a-z]$/, spellLetters);
+    }
+    if (category === "need help with pronunciation?" && answer === "Hue") {
+        return "whey";
+    }
+    if (answer === "@" || answer === "the @ sign") {
+        return "the at sign";
+    }
+    switch (answer.toLowerCase()) {
+        case "lead":
+        case "a lead sled":
+            return /\b(element|metal|plumbum|pollutant|galena|Pb)\b/i.test(question) ? answer.replace(/lead/i, "led") : answer;
+        case "bass":
+        case "a bass":
+        case "the bass":
+            return /\b(instruments?|guitar|violin|fiddle|voice|singer|jazz|band|opera)\b/i.test(`${category} ${question}`)
+                ? answer.replace(/bass/i, "base")
+                : answer;
+        case "bow":
+        case "a bow":
+            return /\b(curtain call|handshake|ship|scrape)\b/i.test(`${category} ${question}`) ? answer.replace(/bow/i, "bough") : answer;
+        case "reading":
+            return /\b(city|town|pennsylvania)\b/i.test(question) ? "Redding" : answer;
+        case "nice":
+            return /\b(city|riviera|france|cote d'azur)\b/i.test(question) ? "niece" : answer;
+        case "mobile":
+            return /\bAlabama\b/i.test(question) ? "Mo-beel" : answer;
+        case "does":
+            return /\b(bucks|deer|female)\b/i.test(question) ? "doze" : answer;
+        case "live":
+            return /\b(telecast|broadcast)\b/i.test(question) ? "lyve" : answer;
+        case "resume":
+        case "a resume":
+            return /\b(employers|work experience|curriculum vitae)\b/i.test(question) ? answer.replace(/resume/i, "resumay") : answer;
+        default:
+            return answer;
+    }
+}
+
 // in these categories the puzzle is the string of letters itself, even when it looks like a word
 const LETTER_PUZZLES = new Set([
     "50-point scrabble words",
@@ -474,9 +562,27 @@ const LETTER_PUZZLES = new Set([
     "add some consonants",
     "consonant craving",
     "consonant-free state capitals",
+    "states without consonants",
+    "consonant-less countries",
+    "countries without their vowels",
+    "missing vowels",
+    "mssng vwls",
+    "mything vowels",
     "disemvowelment",
     "the vowels are mything",
+    "airport codes",
+    "international airport codes",
+    "international road vehicle stickers",
+    "stock symbols",
+    "stock symbol shopping",
+    "stock symbol primer",
+    "stock symbol-ic",
+    "symbolic industries",
+    "symbolic stocks",
+    "a stockpile",
     "canadian postal abbreviations",
+    "american postal abbreviations",
+    "u.s. postal abbreviations",
     "the u.n.'s country abbreviation",
     "u.n. country abbreviations",
     "abbrev. tv"
@@ -488,13 +594,46 @@ function speakLetterPuzzles(text: string, category: string) {
         return text.replace(/\+f6\$>z!Q/g, "plus F six dollar sign greater than Z exclamation point Q");
     }
 
+    if (category === "@$&!") {
+        return text.replace("The $ ", "The dollar sign ").replace(" &s ", " ampersands ");
+    }
+
+    // expanding "ave." to "avenue" or "v." to "versus" can give away the whole answer
+    if (/\bV stands for\b/.test(text)) {
+        return text.replace(/\bv\.(?= [A-Z])/g, "V");
+    }
+    if (category === "dict. abbrev.") {
+        return text.replace(/^[a-z]+(?=\.? \()/i, spellLetters);
+    }
+    if (category === "etymologists' abbreviations") {
+        return text.replace(/(?<=: )[a-z]{2,}(?=\.$)/i, spellLetters);
+    }
+    if (category === "dictionary abbr.") {
+        return text.replace(/\bn\.pl\./g, "N.P.L").replace(/\b(?:colloq|syn|Ob|obs)(?=\.)|\b(?:LL|LME)\b/g, spellLetters);
+    }
+    if (category.includes("abbr")) {
+        text = text.replace(/\b(?:apt|bldg|bdrm|avg|ave|pref|suff|Isth|whf|ml|fl|oz|imper|lb)(?=\.)|\b(?:DBA|PIP)\b/g, spellLetters);
+    }
+
     // saying "seven" for VII gives away part of the answer in "roman times"
     if (category === "roman times") {
         return text.replace(/\b[IVXL]+\b/g, spellLetters).replace(": ", ", colon, ");
     }
 
-    if (category === "roman numerals" || /\broman numerals?\b/i.test(text)) {
+    if (category === "roman numeral math") {
+        return text.replace(/\b[MDCLXVI]+\b/g, spellLetters);
+    }
+
+    if (/^(?:convert the )?roman numerals?$/.test(category) || /\broman numerals?\b|From Roman, that is/i.test(text)) {
         return text.replace(/\b[MDCLXVI]{2,}\b/g, spellLetters);
+    }
+
+    if (category === "giff us ze formula!" || category === "missing elements") {
+        return text.replace(/(?<=_)[A-Za-z0-9]+/g, formula => formula.replace(/[A-Za-z]+/g, spellLetters).replace(/(?<=\d)(?=[A-Z])|(?<=[A-Z])(?=\d)/g, " "));
+    }
+
+    if (category === "this category is abbreviated" || category === "an abbrev. categ.") {
+        return text.replace(/(?<=: )[A-Za-z]{2,3}$/g, spellLetters);
     }
 
     if (category === "bible book abbreviations" || category === "cartographic abbreviations" || category === "elemental clues") {
@@ -561,7 +700,7 @@ export function formatSpokenVoiceLine(text: string, type: VoiceLineType, categor
 
     // invisible characters that ended up in the clue as text
     text = text.replace(/&(?:NoBreak|ZWNJ|nbsp);/gi, "");
-    text = text.replace(/&#699;|\[sic\]/gi, "");
+    text = text.replace(/&#(?:699|191);|\[sic\]|\[unable to identify speaker\] */gi, "");
     text = text.replace(/&pi;/g, "pi ");
 
     // the two "A"s in NASA would otherwise sound like "as"
@@ -584,8 +723,18 @@ export function formatSpokenVoiceLine(text: string, type: VoiceLineType, categor
         return getOrdinalSuffix(String(value)) === suffix.toLowerCase() ? `${value}${suffix.toLowerCase()}` : match;
     });
 
-    // "_____" should be spoken as "blank"
-    text = text.replace(/_+/g, "blank");
+    // "b__d" has three distinct sounds. in e-mail addresses the same character is an underscore
+    if (text.includes("_")) {
+        const isAddress = /@|\.php\b|\. Subject:/.test(text);
+        if (!isAddress) {
+            text = text.replace(/(?<![a-z])[a-z](?=_)|(?<=_)[a-z](?![a-z])/gi, letter => (letter.toLowerCase() === "a" ? '"A"' : letter.toUpperCase()));
+        }
+        text = text.replace(/_+/g, (blank, offset: number) => {
+            const before = /[\w"]/.test(text.charAt(offset - 1)) ? " " : "";
+            const after = /[\w"]/.test(text.charAt(offset + blank.length)) ? " " : "";
+            return before + (isAddress && blank.length === 1 ? "underscore" : "blank") + after;
+        });
+    }
 
     // an answer like "Lombard St." can end up with a second period from the host's line
     text = text.replace(/(\w)\.\.$/, "$1.");
@@ -598,7 +747,10 @@ export function formatSpokenVoiceLine(text: string, type: VoiceLineType, categor
     // "'The horror!' he said", and "for a spin-or was it?-around the block". a voice could take any of this punctuation for a part of the word next to it
     text = text.replace(/([.,!?])'(?!\w)/g, "$1");
     text = text.replace(/!(?='s\b)/g, "");
-    text = text.replace(/([!?)])--?(?=['\w])/g, "$1 - ");
+    text = text.replace(/([!?)])--? *(?=['\w&])/g, "$1 - ");
+    text = text.replace(/(\w)\(, ([^()]*)\)/g, "$1, $2");
+    text = text.replace(/(?<=\s)'(?=\$\d)/g, "");
+    text = text.replace(/\/(?=\$\d)/g, " or ");
     text = text.replace(/\)\(/g, ") (");
     text = text.replace(/\.\)(?=[A-Z])/g, ".) ");
     text = text.replace(/\((\w[^()]*)\)'s\b/g, "$1's");
@@ -613,6 +765,7 @@ export function formatSpokenVoiceLine(text: string, type: VoiceLineType, categor
     text = text.replace(/\(: ([^()]+)\)/g, ": $1");
     // keep the grouping audible if the question is about the order of operations
     if (text.includes("=")) {
+        text = text.replace(/\bf\(x\) ?= ?ax2 \+ bx \+ c\b/gi, "F of X equals A.X squared plus B.X plus C");
         text = text.replace(/(?<=[\d)])x(?=[\d(])/g, " times ");
         text = text.replace(/\((\d+(?: times \d+)+)\)/g, "open parenthesis $1 close parenthesis");
     }
@@ -628,7 +781,8 @@ export function formatSpokenVoiceLine(text: string, type: VoiceLineType, categor
                 .map(part => (part.length === 2 ? spellLetters(part) : part))
                 .join(" dot ")
     );
-    text = text.replace(/(\w)\.(com|org|gov|net|edu)\b/g, "$1 dot $2");
+    text = text.replace(/\?\.(?=com\b)/g, " question mark dot ");
+    text = text.replace(/(\w)\.(com|org|gov|net|edu|mil|tv)\b/g, "$1 dot $2");
     text = text.replace(/(?<=\s)\.([a-z]{2})\b/g, (_, domain: string) => `dot ${spellLetters(domain)}`);
 
     text = expandAbbreviations(text);

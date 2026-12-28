@@ -960,6 +960,14 @@ describe("time", () => {
                 ["#", "hashtag"],
                 ["*", "asterisk"],
                 [">", "greater than"],
+                ['"!"', "exclamation point"],
+                ["@$&!", "at sign, dollar sign, ampersand, exclamation point"],
+                ['"ii", sir!', "aye aye, sir!"],
+                ["b__d", "B blank D"],
+                ["11/30", "November thirtieth"],
+                ["psych 101", "psych one oh 1"],
+                ["let's hit highway 101", "let's hit highway 101"],
+                ["vwllss flwrs", "vowelless flowers"],
                 ["go ivth & rule", "go 4th & rule"],
                 ["bush i & ii cabinet members", "Bush one & two cabinet members"],
                 ["qe ii's pms", "Q.E. two's pms"],
@@ -972,6 +980,39 @@ describe("time", () => {
                 assert.equal(chooseVoiceLine(session, VoiceLineType.ReadClueSelection), `${spoken} for 200`);
                 assert.equal(rounds[0].categories[0].name, title);
             }
+        });
+
+        test("the title sounds like aye aye, and the explanation spells the two letters", () => {
+            const { session, rounds } = createGame();
+            session.readingCategoryIndex = 0;
+            rounds[0].categories[0].name = '"ii", sir!';
+            const introduction = chooseVoiceLine(session, VoiceLineType.ReadCategoryName);
+            assert.ok(introduction?.includes("aye aye, sir!"));
+            assert.ok(introduction?.includes("I.I"));
+        });
+
+        test("the clue stays a puzzle and only the spoken reveal uses the reading that fits it", () => {
+            const { session, rounds } = createGame();
+            session.categoryIndex = 0;
+            session.clueIndex = 0;
+            const category = rounds[0].categories[0];
+            const clue = category.clues[0];
+            category.name = "roman numeral math";
+            clue.question = "III cubed";
+            clue.answer = "XXVII";
+
+            assert.equal(chooseVoiceLine(session, VoiceLineType.ReadClue), "I.I.I cubed");
+            assert.ok(chooseVoiceLine(session, VoiceLineType.ShowCorrectAnswer)?.includes("X.X.V.I.I"));
+            assert.equal(clue.answer, "XXVII");
+
+            category.name = "elements";
+            clue.question = "This metal has the symbol Pb";
+            clue.answer = "lead";
+            assert.equal(chooseVoiceLine(session, VoiceLineType.ReadClue), "This metal has the symbol P.B");
+            for (const type of [VoiceLineType.ShowCorrectAnswer, VoiceLineType.ShowCorrectAnswerAfterMiss, VoiceLineType.NobodyBuzzed]) {
+                assert.ok(chooseVoiceLine(session, type)?.includes("led"));
+            }
+            assert.equal(clue.answer, "lead");
         });
 
         test("the host leaves Roman times for the players to work out", () => {
