@@ -26,7 +26,15 @@ import { generateTriviaGame, getNormalizedAnswer } from "../server/api-requests/
 import { checkAnswer, getKnownAnswerKeys, isObviouslyCorrect } from "../server/misc/answer-checker";
 import { chooseFreshVoiceLine } from "../server/misc/fresh-voice-lines";
 import { getLANAddress } from "../server/misc/lan-address";
-import { formatClueResponse, formatNameText, formatSpokenVoiceLine, isMediaClue, isSameName, validatePlayerName } from "../server/misc/text-utils";
+import {
+    formatClueResponse,
+    formatNameText,
+    formatSpokenVoiceLine,
+    getSpokenAnswer,
+    isMediaClue,
+    isSameName,
+    validatePlayerName
+} from "../server/misc/text-utils";
 import { Session } from "../server/session/session";
 import { getExpirationPeriodMs } from "../server/session/sessions";
 
@@ -121,12 +129,31 @@ test("abbreviations are spoken as words", () => {
         "Ouch... that hurt": "Ouch; that hurt",
         "the floss(ing)": "the flossing",
         "(electro)magnetic fields": "electromagnetic fields",
+        "Bedloe('s Island)": "Bedloe's Island",
+        "(Mt.) McKinley": "(Mount) McKinley",
+        "The Nat'l team at the Int'l games": "The national team at the international games",
+        "It's HQ'd in Chicago": "It's headquartered in Chicago",
+        "(Reporting from Chicago, IL.) This city": "(Reporting from Chicago, Illinois.) This city",
+        "Its postal abbreviation is IL": "Its postal abbreviation is IL",
+        "The answer was St..": "The answer was S.T.",
+        "Use Ctrl-C, Ctrl-V and Ctrl-Alt-Delete": "Use Control C, Control V and Control Alt Delete",
+        "a 62-sq-mi. country": "a 62 square mile country",
+        "Ch. 1, chap. IV and Deut. 19:15": "chapter 1, chapter IV and Deuteronomy 19:15",
+        "At the Govt. building on Wall St.: S&P": "At the Government building on Wall Street: S&P",
+        "He QB'd a 2-pt. conversion": "He quarterbacked a 2-point conversion",
+        "From Hdqtrs in Phoenix": "From Headquarters in Phoenix",
+        "In the Sup. Ct. Justice's chambers": "In the Supreme Court Justice's chambers",
+        "www.example.org": "W.W.W dot example dot org",
         "Upper Canada (Ontario)'s capital": "Upper Canada Ontario's capital",
         "(Misty) May(-Treanor)": "(Misty) May-Treanor",
         "this-or is it?-word": "this-or is it? - word",
         "'The horror! The horror!'": "'The horror! The horror!",
         "burn it; / he wrote / this": "burn it; he wrote, this",
         "a mlb.com article": "a mlb dot com article",
+        "Chewy(.com)": "Chewy dot com",
+        "2001(: A Space Odyssey)": "2001: A Space Odyssey",
+        "The answer was (F)5.": "The answer was F 5.",
+        "It was Lombard St..": "It was Lombard Street.",
         "a 50-ft. cliff, $21 bil. later": "a 50 foot cliff, $21 billion later",
         "Bourbon St. in New Orleans": "Bourbon Street in New Orleans",
         "East 127th St.": "East 127th Street.",
@@ -154,6 +181,121 @@ test("abbreviations are spoken as words", () => {
     }
 });
 
+test("the host spells out initials without giving away what they stand for", () => {
+    const spokenTexts: Record<string, string> = {
+        "Nothing new, it's BAU": "Nothing new, it's B.A.U",
+        "DOB, DOA & the DOD's EAMs": "D.O.B, D.O.A & the D.O.D's E.A.M's",
+        "GMTA, OTOH, WYWH & #icymi": "G.M.T.A, O.T.O.H, W.Y.W.H & hashtag I.C.Y.M.I",
+        "ADHD, SEO, IoT, TL;DR": "A.D.H.D, S.E.O, I.O.T, T.L.D.R",
+        "Bau, BAUHAUS & B.A.U.": "Bau, BAUHAUS & B.A.U.",
+        "NASA, NATO, FOMO & SCUBA": "NASA, NATO, FOMO & SCUBA",
+        'The two "A"s in NASA': "The two A's in NASA",
+        'The "DEW" line': "The dew line",
+        "The ACT and ACT UP": "The ACT and act UP",
+        "Agents of S.H.I.E.L.D. and CHiPS": "Agents of shield and Chips",
+        "The domain is .az": "The domain is dot A.Z"
+    };
+
+    for (const [text, spokenText] of Object.entries(spokenTexts)) {
+        assert.equal(formatSpokenVoiceLine(text, VoiceLineType.ReadClue), spokenText);
+    }
+
+    assert.equal(formatSpokenVoiceLine("The answer was S.W.A.T..", VoiceLineType.ShowCorrectAnswer), "The answer was swat.");
+    assert.equal(formatSpokenVoiceLine("tl;dw", VoiceLineType.ReadCategoryName), "T.L.D.W");
+});
+
+test("the host spells out what players have to decode", () => {
+    const clue = (question: string, category: string) => formatSpokenVoiceLine(question, VoiceLineType.ReadClue, category);
+    assert.equal(clue("VII: XXX", "roman times"), "V.I.I, colon, X.X.X");
+    assert.equal(clue("III cubed", "roman numeral math"), "I.I.I cubed");
+    assert.equal(clue("CIX", "convert the roman numerals"), "C.I.X");
+    assert.equal(clue("AAII", "states without consonants"), "A.A.I.I");
+    assert.equal(clue("ME", "u.s. postal abbreviations"), "M.E");
+    assert.equal(clue("In Europe: BUD", "airport codes"), "In Europe: B.U.D");
+    assert.equal(clue("BUD", "flowers"), "BUD");
+    assert.equal(clue("The ave., this", "abbreviations"), "The A.V.E., this");
+    assert.equal(clue("The V stands for this in Brown v. Board", "legal briefs"), "The V stands for this in Brown V Board");
+    assert.equal(clue("Brown v. Board", "legal briefs"), "Brown versus Board");
+    assert.equal(clue("A form of a word: dim.", "etymologists' abbreviations"), "A form of a word: D.I.M.");
+    assert.equal(clue("LaF (a dialect)", "dict. abbrev."), "L.A.F (a dialect)");
+    assert.equal(clue("DAL BAB KLM UAL", "symbolic industries"), "D.A.L B.A.B K.L.M U.A.L");
+    assert.equal(clue("Silver chloride: ___Cl", "giff us ze formula!"), "Silver chloride: blank C.L");
+    assert.equal(clue("Baking soda: ____HCO3", "missing elements"), "Baking soda: blank H.C.O 3");
+    assert.equal(clue("A hint: CXXXVIII", "roman numerals"), "A hint: C.X.X.X.V.I.I.I");
+    assert.equal(clue("AAAEE", "consonant-free state capitals"), "A.A.A.E.E");
+    assert.equal(clue("LSN", "a state of vwllssnss"), "L.S.N");
+    assert.equal(clue("BEN", "the u.n.'s country abbreviation"), "B.E.N");
+    assert.equal(clue("Ne: It follows Ezra", "bible book abbreviations"), "N.E: It follows Ezra");
+    assert.equal(clue("Symbols Os & Ir", "chemical element pairs"), "Symbols O.S & I.R");
+    assert.equal(clue("Ben, NASA & Rocky VII", "movies"), "Ben, NASA & Rocky VII");
+    assert.equal(formatSpokenVoiceLine("It was BEN.", VoiceLineType.ShowCorrectAnswer, "the u.n.'s country abbreviation"), "It was BEN.");
+});
+
+test("blanks stay separate from letters and underscores in addresses keep their names", () => {
+    const say = (text: string) => formatSpokenVoiceLine(text, VoiceLineType.ReadClue);
+    assert.equal(say("b__d"), "B blank D");
+    assert.equal(say("a_o_l"), '"A" blank O blank L');
+    assert.equal(say("A ____ ____"), "A blank blank");
+    assert.equal(say("C____ P____"), "C blank P blank");
+    assert.equal(say("fake_leg@example.net"), "fake underscore leg@example dot net");
+    assert.equal(say("f(x) = ax2 + bx + c"), "F of X equals A.X squared plus B.X plus C");
+});
+
+test("the reading of an answer can depend on the question", () => {
+    assert.equal(getSpokenAnswer("lead", "elements", "This metal has the symbol Pb"), "led");
+    assert.equal(getSpokenAnswer("lead", "journalism", "The top story"), "lead");
+    assert.equal(getSpokenAnswer("a bass", "music", "A low singing voice"), "a base");
+    assert.equal(getSpokenAnswer("a bass", "fishing", "A freshwater fish"), "a bass");
+    assert.equal(getSpokenAnswer("a bow", "theater", "The actor takes one at the curtain call"), "a bough");
+    assert.equal(getSpokenAnswer("a bow", "music", "A violinist uses one"), "a bow");
+    assert.equal(getSpokenAnswer("Nice", "travel", "This French Riviera city"), "niece");
+    assert.equal(getSpokenAnswer("Nice", "adjectives", "Pleasant or kind"), "Nice");
+    assert.equal(getSpokenAnswer("Reading", "towns", "This city in Pennsylvania"), "Redding");
+    assert.equal(getSpokenAnswer("IV", "nursing", "A drip"), "I.V");
+    assert.equal(getSpokenAnswer("IV", "royalty", "The last King William"), "the fourth");
+    assert.equal(getSpokenAnswer("Sr", "abbreviations"), "S.R");
+    assert.equal(getSpokenAnswer("Henry Sr.", "family"), "Henry Sr.");
+});
+
+test("the local voice uses the pronunciation notes in an answer in the order they were given", () => {
+    const answer = (text: string) => formatLocalVoiceText(formatSpokenVoiceLine(`It was ${text}.`, VoiceLineType.ShowCorrectAnswer));
+    assert.equal(answer("lead [led/leed]"), "It was lˈɛd and lˈid.");
+    assert.equal(answer("primer [PRY-mer/PRIHM-er]"), "It was pɹˈIməɹ and pɹˈɪməɹ.");
+    assert.equal(answer("primer [PRIHM-er/PRY-mer]"), "It was pɹˈɪməɹ and pɹˈIməɹ.");
+    assert.equal(answer('nice ["NYSE"] & Nice ["NEESE"]'), "It was nˈIs & nˈis.");
+    assert.equal(answer("permit [per-MIT/PER-mit]"), "It was pəɹmˈɪt and pˈɜɹmɪt.");
+    assert.equal(answer("August [AW-gust]/august [aw-GUST]"), "It was ˈɔɡəst and ɔɡˈʌst.");
+    assert.equal(answer("wind [unknown]"), "It was wind [unknown].");
+    assert.equal(answer("entrance [IN-trunce] & entrance [in-TRANCE]"), "It was ˈɛntɹəns & ɪntɹˈæns.");
+    assert.equal(answer("minute [my-NOOT] & minute [MIN-ut]"), "It was mInˈut & mˈɪnət.");
+    assert.equal(answer("polish [paw-lish] & Polish [poh-lish]"), "It was pˈɔlɪʃ & pˈOlɪʃ.");
+});
+
+test("the host reads Roman numerals with ordinal endings", () => {
+    assert.equal(formatSpokenVoiceLine("go IVth & rule", VoiceLineType.ReadCategoryName), "go 4th & rule");
+    assert.equal(formatSpokenVoiceLine("the IIIrd, VIth and XXXIIIrd", VoiceLineType.ReadClue), "the 3rd, 6th and 33rd");
+    assert.equal(formatSpokenVoiceLine("list, ist, Lilith, IXrd, IV", VoiceLineType.ReadClue), "list, ist, Lilith, IXrd, IV");
+});
+
+test("the local voice pronounces letters, names and numbers in context", async () => {
+    const { loadParadee } = await import(new URL("../client/public/voices/heart/paradee.mjs", import.meta.url).href);
+    const voice = await loadParadee({ warmup: false });
+    const pronounce = (line: string, type: VoiceLineType) => voice.phonemize(formatLocalVoiceText(formatSpokenVoiceLine(line, type)));
+
+    assert.match(await pronounce("It's BAU, this", VoiceLineType.ReadClue), /bˌiˌAjˈu/);
+    assert.match(await pronounce("It was S.W.A.T..", VoiceLineType.ShowCorrectAnswer), /swˈɑt/);
+    assert.match(await pronounce("It was a SCIF.", VoiceLineType.NobodyBuzzed), /skˈɪf/);
+    assert.match(await pronounce("St. Louis & Louis XIV", VoiceLineType.ReadClue), /lˈuəs .*lˈui/);
+    assert.match(await pronounce("July 4, 1776", VoiceLineType.ReadClue), /fˈɔɹθ/);
+    assert.equal(await pronounce("go ivth & rule", VoiceLineType.ReadCategoryName), await pronounce("go fourth and rule", VoiceLineType.ReadCategoryName));
+    assert.match(await pronounce("It was bass [bass/base].", VoiceLineType.ShowCorrectAnswer), /bˈæs .*bˈAs/);
+    assert.match(await pronounce("The iPad", VoiceLineType.ReadClue), /ˈIpˌæd/);
+    assert.match(await pronounce("XY", VoiceLineType.ReadClue), /ˌɛkswˈI/);
+    assert.match(await pronounce("b__d", VoiceLineType.ReadCategoryName), /bˈi blˈæŋk dˈi/);
+    assert.match(await pronounce(getSpokenAnswer("intern", "spelled the same"), VoiceLineType.ShowCorrectAnswer), /ˈɪnt.*ɪntˈɜɹn/);
+    assert.match(await pronounce(getSpokenAnswer("refuse", "spelled the same"), VoiceLineType.ShowCorrectAnswer), /ɹˈɛfjˌus .*ɹəfjˈuz/);
+});
+
 test("the local voice says names the same way when they own something", async () => {
     const frontend = new URL("../client/public/voices/heart/frontend/", import.meta.url);
     const { parsePlx2 } = await import(new URL("plx2.mjs", frontend).href);
@@ -174,6 +316,15 @@ test("local voice text is spelled out", () => {
         "Rocky IV and World War II": "Rocky 4 and World War 2",
         "Super Bowl XLIX": "Super Bowl 49",
         "Act V": "Act 5",
+        "the book I'll read, chapter XI, act IV": "the book I'll read, chapter 11, act 4",
+        "chapter I of the book I read": "chapter 1 of the book I read",
+        "Act 1, Scene iv": "Act 1, Scene 4",
+        "1914: XV": "1914: 15",
+        "1990: I'm ready": "1990: I'm ready",
+        "1992: I.W.A.L.Y.": "1992: I.W.A.L.Y.",
+        "David I. Smith": "David I. Smith",
+        "Henry Ford II & John Adams II": "Henry Ford the second & John Adams the second",
+        "Pomare IV and Yohannes IV": "pˈOmɑɹˌA the fourth and jOhˈɑnɛs the fourth",
         "WWI & WWII": "World War 1 & World War 2",
         "World War I & II": "World War 1 & 2",
         "both World Wars I and II": "both World Wars 1 and 2",
@@ -182,7 +333,7 @@ test("local voice text is spelled out", () => {
         "Super Bowls I, II & IV": "Super Bowls 1, 2 & 4",
         "Charles I & II": "Charles the first & the second",
         "I'm Henry VIII, I Am": "I'm Henry the eighth, I Am",
-        "XX or XY, XL & XXL": "XX or XY, XL & XXL",
+        "XX or XY, XL & XXL": "XX or X.Y, XL & XXL",
         "Pedro I & Article I": "Pedro the first & Article 1",
         "a Saturn V at Super Bowl L": "a Saturn 5 at Super Bowl 50",
         "Louis L'Amour": "Louis L'Amour",
@@ -192,6 +343,7 @@ test("local voice text is spelled out", () => {
         "Mr. & Mrs. Smith": "mˈɪstəɹ & mˈɪsᵻz Smith",
 
         "a $5 bill": "a 5 dollar bill",
+        "$25K and a $7k bill": "$25,000 and a 7,000 dollar bill",
         "a $1.5 million prize": "a 1.5 million dollar prize",
         "the $2 million in cash": "the $2 million in cash",
         "for $5 million": "for $5 million",
@@ -210,7 +362,9 @@ test("local voice text is spelled out", () => {
         INXS: "ˌɪnəksˈɛs",
         "a tear in his eye": "a tear in his eye",
         "King George III & I": "King George the third & I",
-        "Malcolm X, Vitamin C and an IV": "Malcolm X, Vitamin C and an IV",
+        "Malcolm X, Vitamin C and an IV": "Malcolm X, Vitamin C and an I.V",
+        "the IV drip": "the I.V drip",
+        "Class II-IV": "Class 2 to 4",
         "Then I left": "Then I left",
         "THE CIVIL WAR MIX": "THE CIVIL WAR MIX",
         "LeBron James & Leonardo DiCaprio": "ləbɹˈɑn James & Leonardo Dicaprio",
@@ -218,8 +372,33 @@ test("local voice text is spelled out", () => {
         "call 555-867-5309": "call 555-867-5309",
         "7:30, 7:05 and 7:00": "7 30, 7 oh 5 and 7",
         "5 1/2 cups, 3/4 full": "5 and one half cups, three quarters full",
-        "on 1/2/1999": "on 1/2/1999",
-        "St. Louis' #1 song, No. 5": "Saint Louis' number 1 song, number 5",
+        "on 1/2/1999": "on January 2nd, 1999",
+        "On 7/3/76": "On July 3rd, '76",
+        "9/11/01": "September 11th, oh 1",
+        "11-19-1999": "November 19th, 1999",
+        "8-9-10": "8-9-10",
+        "9/11 and 24/7": "9/11 and 24/7",
+        "ISBN, MCI and OTC": "I.S.B.N, M.C.I and O.T.C",
+        "Sk8er and Numb3rs": "Skater and Numbers",
+        "17-kHz": "17 kilohertz",
+        "Macaulay Culkin": "məkˈɔli Culkin",
+        "Sault Ste. Marie": "sˈu sˈAnt məɹˈi",
+        "St. Louis' #1 song, No. 5": "Saint lˈuəs number 1 song, number 5",
+        "Robert Louis Stevenson": "Robert lˈuəs Stevenson",
+        "Billie Jean King and Jean Valjean": "Billie Jean King and ʒˈɑn vælʒˈɑn",
+        "Jay-Z/Beyonce": "Jay-Z biˈɑnsA",
+        "May 11, August 23, March 21st, and July 2021": "May 11th, August 23rd, March 21st, and July 2021",
+        "325 mg, 10 mL and 425-hp": "325 milligrams, 10 milliliters and 425 horsepower",
+        "E = mc2": "E equals M.C squared",
+        "NaCl & CHCl3": "N.A.C.L & C.H.C.L 3",
+        "March 26's date": "March twenty sixth's date",
+        "AIG, BYOB, YSL & RFID": "A.I.G, B.Y.O.B, Y.S.L & R.F.I.D",
+        "TiCl4 and Fe2O3": "T.I.C.L 4 and F.E 2 O 3",
+        "Shia LaBeouf and Oprah": "ʃˈIə ləbˈʌf and ˈOpɹə",
+        "Lennon-McCartney": "Lennon mə kˈɑɹtni",
+        "Airbnb and 23andMe": "Air B.N.B and 23 and Me",
+        "TCU & ASMR": "T.C.U & A.S.M.R",
+        "A-T-L-A-S": "A.T.L.A.S",
         "AT&T": "A.T. and T",
         "a 100 km race": "a 100 kilometers race",
         "The U.S. spent $3.5 million": "The U.S. spent $3.5 million",
@@ -250,6 +429,9 @@ test("local voice text is spelled out", () => {
         "Blanche DuBois": "Blanche dubwˈɑ",
         "super PACs": "super pˈæks",
         "Cio-Cio-San": "ʧˈO ʧˈO San",
+        "the A in ARC": "the ˈA in ARC",
+        "WYSIWYG and MS-DOS": "wˈɪziwˌɪɡ and MS dˈɑs",
+        "NASDAQ and EBITDA": "nˈæzdˌæk and ˈibɪtdˌɑ",
 
         // these are written in the voice's own phonemes, because it gets them wrong otherwise
         "Emily's friend Sean": "ˈɛməliz friend ʃˈɔn",
@@ -294,7 +476,7 @@ test("local voice text is spelled out", () => {
         "is no. 62": "is number 62",
         "#AtoZ": "hashtag AtoZ",
         "a 2 1/8 inch": "a 2 and one eighth inch",
-        "meet me in st. louis": "meet me in Saint louis",
+        "meet me in st. louis": "meet me in Saint lˈuəs",
         "This London st. became famous": "This London st. became famous",
         "vwllss movies": "vwllss movies",
         "a 5 km race": "a 5 kilometers race"

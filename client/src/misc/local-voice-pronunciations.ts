@@ -281,10 +281,22 @@ Yearwood=jˈɪɹwʊd Yeats=jˈAts Yehudi=jəhˈudi Yeoh=jˈO Yevgeny=jɛvɡˈAni
 Yves=ˈiv Zaccheus=zækˈiəs Zach=zˈæk Zacharias=zˌækəɹˈIəs Zachary=zˈækəɹi Zahn=zˈæn Zaire=zɑˈɪɹ Zebulon=zˈɛbjələn Zedong=dzədˈɔŋ Zelensky=zəlˈɛnski
 Zelenskyy=zəlˈɛnski Zellweger=zˈɛlwˌɛɡəɹ Zenger=zˈɛŋəɹ Zeno=zˈinO Zhang=ʤˈɑŋ Zhao=ʤˈW Zheng=ʤˈʌŋ Zhivago=ʒəvˈɑɡO Zhou=ʤˈO Zoe=zˈOi Zoey=zˈOi Zooey=zˈOi
 zoological=zˌOəlˈɑʤəkᵊl Zsa=ʒˈɑ Joneses=ʤˈOnzᵻz ANZAC=ˈænzˌæk MIG=mˈɪɡ NSAID=ˈɛnsˌAd PAC=pˈæk
+ASCAP=ˈæskˌæp ASEAN=ˈɑsiˌɑn BOGOF=bˈɑɡˌɔf DOS=dˈɑs EBITDA=ˈibɪtdˌɑ FICO=fˈIkO FSBO=fˈɪzbO GIF=ʤˈɪf GIGO=ɡˈIɡO IROC=ˈIɹˌɑk LORAN=lˈɔɹˌæn
+NAIRU=nˈIɹu NASDAQ=nˈæzdˌæk PIIGS=pˈɪɡz PRI=pɹˈi SABENA=səbˈAnə SCIF=skˈɪf TANSTAAFL=tˈænstˌæfəl TARDIS=tˈɑɹdɪs VRBO=vˈɜɹbO WYSIWYG=wˈɪziwˌɪɡ
+Appalachians=ˌæpəlˈAʧiənz Archibald=ˈɑɹʧəbˌɔld BoJack=bˈOʤˌæk Cabello=kəbˈAjO Chevrolet=ʃˌɛvɹəlˈA Dionysus=dˌIənˈIsəs Dolittle=dˈulˌɪtəl Gaiman=ɡˈAmən
+GEICO=ɡˈIkO Gonzalez=ɡɑnzˈɑlɛz Huygens=hˈIɡənz JoJo=ʤˈOʤˌO Kubrick=kˈubɹɪk LinkedIn=lˌɪŋktˈɪn MacDowell=məkdˈWəl MacFarlane=məkfˈɑɹlən MacLeod=məklˈWd
+Matthew=mˈæθju minutes=mˈɪnəts MoMA=mˈOmə Momoa=mOmˈOə NOAA=nˈOə Peloponnesian=pˌɛləpənˈiʒən Pelosi=pəlˈOsi PETA=pˈitə Saoirse=sˈɜɹʃə singin=sˈɪŋɪn
+Pomare=pˈOmɑɹˌA SoFi=sˈOfˌI Tanganyika=tˌæŋɡənjˈikə Usain=jusˈAn Weeknd=wˈikˌɛnd Yohannes=jOhˈɑnɛs Zendaya=zɛndˈAə
+Aloha_Oe=əlˈOhɑ_ˈOˌA bin_Laden=bˌɪn_lˈɑdən CABG=kˈæbɪʤ CNET=sˈinˌɛt Colbert=kOlbˈɛɹ Colbert_Report=kOlbˈɛɹ_ɹəpˈɔɹ DeGeneres=dəʤˈɛnəɹəs
+Faerie_Queene=fˈɛɹi_kwˈin iMovie=ˈImˌuvi iPad=ˈIpˌæd iPads=ˈIpˌædz laissez=lˌɛzA MeToo=mˌitˈu Mussolini=mˌusəlˈini Oglethorpe=ˈOɡəlθˌɔɹp
+Oprah=ˈOpɹə Porthos=pɔɹtˈOs Proust=pɹˈust Putnam=pˈʌtnəm Ramirez=ɹəmˈɪɹɛz Saget=sˈæɡət Shia_LaBeouf=ʃˈIə_ləbˈʌf WiFi=wˈIfˌI Wii=wˈi Zuckerberg=zˈʌkəɹbˌɜɹɡ
+Annan=ˈænæn Dershowitz=dˈɜɹʃəwɪts Durante=dəɹˈænti Durocher=dəɹˈOʃəɹ Hanson=hˈænsən Iacocca=ˌIəkˈOkə Kowalski=kəwˈɔlski Kylie=kˈIli
+Latifah=lətˈifə LeVar=ləvˈɑɹ Macaulay=məkˈɔli MacGregor=məɡɹˈɛɡəɹ MacNeil=məknˈil Padua=pˈæduə Rimbaud=ɹæmbˈO
+noobs=nˈubz resumay=ɹˈɛzəmˌA Sault_Ste._Marie=sˈu_sˈAnt_məɹˈi
 `;
 
 // these mean something else unless they're capitalized
-const CAPITALIZED_WORDS = new Set(["Cio", "Nas", "PAC"]);
+const CAPITALIZED_WORDS = new Set(["CABG", "Cio", "DOS", "Nas", "PAC", "PRI"]);
 
 export const LOCAL_VOICE_PRONUNCIATIONS = new Map<string, string>();
 const NAMES = new Set<string>();
@@ -326,6 +338,10 @@ function addS(phonemes: string) {
 
 // words that are spelled the same, but pronounced differently depending on what they mean. the voice only knows one way to say each of these
 const HOMOGRAPHS: [RegExp, string][] = [
+    // the city and the author end in an s, unlike Louis XIV
+    [/(?<=\bsaint )louis\b|\blouis(?=\)? Stevenson\b)/gi, "lˈuəs"],
+    [/\bJean(?=[ -](?:Antoine|Baptiste|Claude|Cocteau|de|Dujardin|Francois|Jacques|Lafitte|Marie|Michel|Paul|Pierre|Renoir|Valjean)\b)/gi, "ʒˈɑn"],
+
     // W.E.B. Du Bois didn't say his name the French way, and neither does the town in Wyoming, but Blanche DuBois does
     [/(?<!\bBlanche )\bDu Bois\b/g, "dubˈYs"],
     [/(?<=\bw\.? ?e\.? ?b\.?\)? )du ?bois\b|\bdubois(?=,? wyo)/gi, "dubˈYs"],
@@ -392,7 +408,7 @@ const HOMOGRAPHS: [RegExp, string][] = [
     [/(?<=\b(?:to a|a|very|so|too|is|are|was|were|as|lies|came|come|up|be|get|gets|got) )close\b(?! (?:your|the|its|his|her)\b)/gi, "klˈOs"],
     [/(?<=\b(?:come|comes|came|coming|drew|draws|draw|bring|brings|brought) to a )klˈOs/g, "klˈOz"],
     [
-        /(?<=\b(?:to|will|would|must|can|could|didn't|don't|did) )close\b(?! (?:friends?|proximity|range|to|contact|quarters|encounters?)\b)|\bclose(?= (?:your|the|its|his|her|out|down|up shop)\b)/gi,
+        /(?<=\b(?:to|will|would|must|can|could|didn't|don't|did) )close\b(?! (?:friends?|proximity|range|to|contact|quarters|encounters?)\b)|\bclose(?= (?:your|the|its|his|her|out|down|up shop|parenthesis)\b)/gi,
         "klˈOz"
     ],
 
@@ -419,12 +435,15 @@ const HOMOGRAPHS: [RegExp, string][] = [
     [/(?<=\b(?:the|its|media|video|online|alcohol|fat|water|carbon|adult|of|sugar) )content\b/gi, "kˈɑntˌɛnt"],
     [/\bcontents\b/gi, "kˈɑntˌɛnts"],
     [/\bbook of job\b/gi, "bˌʊk əv ʤˈOb"],
+    [/\bproduce(?= and to produce\b)/gi, "pɹˈOdˌus"],
+    [/\brefuse(?= and to refuse\b)/gi, "ɹˈɛfjˌus"],
     [/^Job$/, "ʤˈOb"]
 ];
 
 // these are pronounced differently as a verb, i.e. "a world record" and "to record"
-const VERBS: Record<string, string> = {
+const VERBS = {
     alternate: "ˈɔltəɹnˌAt",
+    compact: "kəmpˈækt",
     conduct: "kəndˈʌkt",
     conflict: "kənflˈɪkt",
     contract: "kəntɹˈækt",
@@ -439,6 +458,7 @@ const VERBS: Record<string, string> = {
     graduate: "ɡɹˈæʤuˌAt",
     house: "hˈWz",
     insult: "ɪnsˈʌlt",
+    intern: "ɪntˈɜɹn",
     moderate: "mˈɑdəɹˌAt",
     object: "əbʤˈɛkt",
     perfect: "pəɹfˈɛkt",
@@ -456,13 +476,76 @@ const VERBS: Record<string, string> = {
     transport: "tɹænspˈɔɹt"
 };
 
+// the same word can have both readings in one answer. the notes in brackets tell us which comes first
+const PRONUNCIATION_GUIDES: Record<string, Record<string, string>> = {
+    alternate: { "ALL-tur-nut": "ˈɔltəɹnət", "ALL-ter-nit": "ˈɔltəɹnət", "ALL-tur-nate": VERBS.alternate, "ALL-ter-nate": VERBS.alternate },
+    appropriate: { "uh-PRO-pree-ut": "əpɹˈOpɹiət", "uh-PRO-pree-ate": "əpɹˈOpɹiˌAt" },
+    august: { "aw-GUST": "ɔɡˈʌst", "AW-gust": "ˈɔɡəst" },
+    bass: { bass: "bˈæs", base: "bˈAs" },
+    bow: { BOH: "bˈO", BOW: "bˈW" },
+    buffet: { "BUF-fit": "bˈʌfət", "buf-FAY": "bəfˈA" },
+    close: { clohs: "klˈOs", clohz: "klˈOz" },
+    combine: { "CAHM-bine": "kˈɑmbˌIn", "cum-BINE": "kəmbˈIn" },
+    conduct: { "kun-DUKT": VERBS.conduct, "KAHN-dukt": "kˈɑndʌkt" },
+    contract: { "KAHN-tract": "kˈɑntɹˌækt", "kin-TRACT": VERBS.contract },
+    defect: { "DEE-fekt": "dˈifɛkt", "di-FEKT": VERBS.defect },
+    desert: { "DES-ert": "dˈɛzəɹt", "de-SERT": VERBS.desert },
+    does: { DOHZ: "dˈOz", DUHZ: "dˈʌz" },
+    dove: { DOHV: "dˈOv", DUV: "dˈʌv" },
+    entrance: { "IN-trunce": "ˈɛntɹəns", "in-TRANCE": "ɪntɹˈæns" },
+    excuse: { "ek-SKYOOZ": VERBS.excuse, "ek-SKYOOS": "ɪkskjˈus" },
+    incense: { "ins-ENSE": "ɪnsˈɛns", "IN-sense": "ˈɪnsɛns" },
+    lead: { led: "lˈɛd", leed: "lˈid" },
+    minute: { "MIN-it": "mˈɪnət", "MIN-ut": "mˈɪnət", "my-NUTE": "mInˈut", "my-NOOT": "mInˈut" },
+    mobile: { "MO-byle": "mˈObˌIl", "mo-BEEL": "mObˈil" },
+    moped: { MOPED: "mˈOpt", "MO-ped": "mˈOpˌɛd" },
+    nice: { NYSE: "nˈIs", NEESE: "nˈis" },
+    pasty: { "PACE-tee": "pˈAsti", "PASS-tee": "pˈæsti" },
+    pate: { PATE: "pˈAt", "pa-TAY": "pɑtˈA" },
+    perfect: { "PER-fikt": "pˈɜɹfɪkt", "per-FEKT": VERBS.perfect },
+    permit: { "per-MIT": VERBS.permit, "PER-mit": "pˈɜɹmɪt" },
+    polish: { "PAHL-ish": "pˈɑlɪʃ", "PAW-lish": "pˈɔlɪʃ", "paw-lish": "pˈɔlɪʃ", "POLE-ish": "pˈOlɪʃ", "POH-lish": "pˈOlɪʃ", "poh-lish": "pˈOlɪʃ" },
+    primer: { "PRIHM-er": "pɹˈɪməɹ", "PRIM-er": "pɹˈɪməɹ", "PRY-mer": "pɹˈIməɹ" },
+    produce: { "pruh-DEUCE": "pɹədˈus", "PRO-deuce": "pɹˈOdˌus" },
+    project: { "PRAH-jekt": "pɹˈɑʤɛkt", "proh-JEKT": VERBS.project },
+    reading: { "REED-ing": "ɹˈidɪŋ", "REDD-ing": "ɹˈɛdɪŋ" },
+    rebel: { "re-BEL": VERBS.rebel, "REB-el": "ɹˈɛbəl" },
+    recreation: { "REE-cree-A-shun": "ɹˌikɹiˈAʃən", "rek-ree-A-shun": "ɹˌɛkɹiˈAʃən" },
+    refuse: { "re-FUSE": "ɹɪfjˈuz", "REF-use": "ɹˈɛfjˌus" },
+    resume: { "ree-ZOOM": "ɹɪzˈum", "REHZ-oo-may": "ɹˈɛzəmˌA" },
+    sewer: { "SOH-whir": "sˈOəɹ", "SOO-whir": "sˈuəɹ" },
+    shower: { "SHO-er": "ʃˈOəɹ", "SHAU-er": "ʃˈWəɹ" },
+    sow: { soh: "sˈO", SOH: "sˈO", sow: "sˈW", SAU: "sˈW" },
+    tangier: { "TANG-ee-er": "tˈæŋiəɹ", "tan-JEER": "tænʤˈɪɹ" },
+    tijuana: { "tee-WAHN-ah": "tˌiwˈɑnə" },
+    wind: { wind: "wˈɪnd", wined: "wˈInd" },
+    wound: { woond: "wˈund", wownd: "wˈWnd" }
+};
+
+function speakPronunciationGuides(text: string) {
+    // "lead [led/leed]" and "August [AW-gust]/august [aw-GUST]" are two ways of writing a pair
+    return text.replace(/\b([a-z]+) \[([a-z.-]+(?:\/[a-z.-]+)?)\](\/(?=[a-z]+ \[))?/gi, (match, word: string, guides: string, next?: string) => {
+        const readings = PRONUNCIATION_GUIDES[word.toLowerCase()];
+        if (!readings) {
+            return match;
+        }
+
+        // the initials pass can turn a syllable like "MIT" into "M.I.T"
+        const sounds = guides
+            .replaceAll(".", "")
+            .split("/")
+            .map(guide => readings[guide]);
+        return sounds.every(sound => typeof sound === "string") ? sounds.join(" and ") + (next ? " and " : "") : match;
+    });
+}
+
 const VERB_PATTERN = new RegExp(
     `(?<=\\b(?:to|will|would|could|can|can't|may|might|must|should|didn't|don't|doesn't|couldn't|wouldn't) )(${Object.keys(VERBS).join("|")})\\b(?!-| (?:highs?|lows?|levels?|numbers?|day|time|labels?|companies|management|players?|states?|matter|arrest)\\b)`,
     "g"
 );
 
 function speakHomographs(text: string) {
-    text = text.replace(VERB_PATTERN, verb => VERBS[verb] ?? verb);
+    text = text.replace(VERB_PATTERN, verb => VERBS[verb as keyof typeof VERBS] ?? verb);
 
     for (const [pattern, phonemes] of HOMOGRAPHS) {
         text = text.replace(pattern, phonemes);
@@ -472,10 +555,14 @@ function speakHomographs(text: string) {
 }
 
 export function speakPronunciations(text: string) {
+    if (text.includes("[")) {
+        text = speakPronunciationGuides(text);
+    }
     text = speakHomographs(text);
     text = text.replace(PHRASE_PATTERN, phrase => LOCAL_VOICE_PRONUNCIATIONS.get(phrase.toLowerCase()) ?? phrase);
 
     // "McGregor" is said like "muh Gregor", and "McDonald" like "muck Donald"
+    text = text.replace(/(?<=\w)-(?=Mc[A-Z])/g, " ");
     text = text.replace(
         /\b[Mm]c([A-Za-z][a-z]{2,})/g,
         (match, name: string) => findPronunciation(match) ?? `${/^(?:[gkq]|c(?![ei]))/i.test(name) ? "mə" : "mək"} ${name}`
@@ -503,7 +590,7 @@ export function speakPronunciations(text: string) {
     });
 
     // phonemes can't be attached to a word that's written normally, or that word would be taken for phonemes too. "live-action" and "Thomas' book"
-    text = text.replace(/(?<=[ˈˌ][^\s-]*)-(?=[\p{L}\d])|(?<=[\p{L}\d])-(?=[^\s-]*[ˈˌ])/gu, " ");
+    text = text.replace(/(?<=[ˈˌ][^\s/-]*)[/-](?=[\p{L}\d])|(?<=[\p{L}\d])[/-](?=[^\s/-]*[ˈˌ])/gu, " ");
     text = text.replace(/([ˈˌ][^\s'/]*)'s(?!\p{L})/gu, (_, phonemes: string) => addS(phonemes));
     return text.replace(/([ˈˌ]\p{L}+)(?:'(?!\p{L})|\/)/gu, (match, phonemes: string) => (match.endsWith("/") ? `${phonemes} ` : phonemes));
 }

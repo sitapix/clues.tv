@@ -52,7 +52,7 @@ import type { VoiceLineSubject } from "./host-reactions.js";
 import type { Session } from "./session.js";
 import { chooseFreshVoiceLine } from "../misc/fresh-voice-lines.js";
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
-import { formatSpokenVoiceLine, getQuotedCategoryTexts, joinWithAnd } from "../misc/text-utils.js";
+import { formatSpokenVoiceLine, getQuotedCategoryTexts, getSpokenAnswer, joinWithAnd } from "../misc/text-utils.js";
 
 // a joke is only funny the first time, so this remembers what the host's already heard
 function chooseFresh(session: Session, voiceLines: string[]) {
@@ -139,6 +139,73 @@ function getAnnouncementVoiceLines(session: Session, announcement: SessionAnnoun
     }
 }
 
+// a voice can skip a symbol or miss the joke when there's only a category name to go by
+const SPOKEN_CATEGORY_NAMES = new Map([
+    ["#", "hashtag"],
+    ["*", "asterisk"],
+    [">", "greater than"],
+    ['"!"', "exclamation point"],
+    ["@$&!", "at sign, dollar sign, ampersand, exclamation point"],
+    ["$ in the news", "money in the news"],
+    ["make $$$ in your spare time!", "make money in your spare time!"],
+    ["ga$", "gas"],
+    ["01/01/01", "January first, 2001"],
+    ["11/30", "November thirtieth"],
+    ["the fabulous (18)50s", "the fabulous 1850s"],
+    ["the 4-ts", "the four T's"],
+    ["d(5 letters)d", "D, five letters, D"],
+    ["it's pg-13", "it's P.G. thirteen"],
+    ["ps2", "P.S. two"],
+    ["int. org.", "international organization"],
+    ["misc.", "miscellaneous"],
+    ["jan.", "January"],
+    ["penn. names", "Pennsylvania names"],
+    ["five about tenn.", "five about Tennessee"],
+    ["so. cal.", "Southern California"],
+    ["geo. abbrev.", "geographic abbreviations"],
+    ["dict. abbrev.", "dictionary abbreviations"],
+    ["an abbrev. categ.", "an abbreviated category"],
+    ["jr.'s & sr.'s", "juniors & seniors"],
+    ['phony."com"s', "phony dot coms"],
+    ['"ii", sir!', "aye aye, sir!"],
+    // some boards are about people called "the third", others about words with three i's
+    ["iii", "I.I.I"],
+    ["profiles in carvage ii", "profiles in carvage two"],
+    ["the ii", "the second"],
+    ["the iii", "the third"],
+    ["celebrating the iv", "celebrating the fourth"],
+    ["vi pack", "six pack"],
+    ["bush i & ii cabinet members", "Bush one & two cabinet members"],
+    ["initials to roman numerals to numbers ii", "initials to Roman numerals to numbers two"],
+    ["initials to roman numerals to numbers iii", "initials to Roman numerals to numbers three"],
+    ['back in the 6-"t"s', "back in the six T's"],
+    ['2-"to"-2', "two, to, two"],
+    ["you got 2 as & 1b", "you got two A's & one B"],
+    ["m*a*s*h", "Mash"],
+    ["mssng vwls", "missing vowels"],
+    ["vwllss", "vowelless"],
+    ["vwllss flwrs", "vowelless flowers"],
+    ["vwllss frt", "vowelless fruit"],
+    ["vwllss cntrs", "vowelless countries"],
+    ["vwllss vgtbls", "vowelless vegetables"]
+]);
+
+function getSpokenCategoryName(name: string) {
+    // course numbers like "psych 101" are read differently from highway numbers
+    if (!name.endsWith("highway 101")) {
+        name = name.replace(/ 10([12])$/, " one oh $1");
+    }
+    return SPOKEN_CATEGORY_NAMES.get(name) ?? name.replace(/\bsgt\. (?=pepper)/g, "Sergeant ");
+}
+
+// the title can be a pun, but when we explain the quotation marks players need to hear the actual letters
+const QUOTED_SYMBOLS = new Map([
+    ["!", "exclamation point"],
+    ["ii", "I.I"],
+    ["iv", "I.V"],
+    ["ix", "I.X"]
+]);
+
 // decide what the host should say. returns undefined if there's nothing worth saying
 export function chooseVoiceLine(session: Session, type: VoiceLineType, subject?: VoiceLineSubject) {
     debugLog(LogCategory.Voice, `choosing a voice line of type: ${getEnumName(VoiceLineType, type)}`, LogVerbosity.Verbose);
@@ -172,7 +239,7 @@ export function chooseVoiceLine(session: Session, type: VoiceLineType, subject?:
                 } else if (quotedText !== undefined) {
                     if (/^[a-z]$/i.test(quotedText)) {
                         voiceLine += `. ${getRandomChoiceNoRepeat(QUOTED_LETTER_CATEGORY_VOICE_LINES)}`;
-                    } else if (/^[a-z]+$/i.test(quotedText)) {
+                    } else if (/^[a-z]+$/i.test(quotedText) && !QUOTED_SYMBOLS.has(quotedText)) {
                         voiceLine += `. ${getRandomChoiceNoRepeat(QUOTED_WORD_CATEGORY_VOICE_LINES)}`;
                     } else {
                         voiceLine += `. ${getRandomChoiceNoRepeat(QUOTED_OTHER_CATEGORY_VOICE_LINES)}`;
@@ -325,23 +392,25 @@ export function chooseVoiceLine(session: Session, type: VoiceLineType, subject?:
 
     const readingCategoryName = session.getReadingCategory()?.name;
     if (readingCategoryName) {
-        voiceLine = voiceLine.replaceAll(VoiceLineVariable.ReadingCategoryName, () => readingCategoryName);
+        voiceLine = voiceLine.replaceAll(VoiceLineVariable.ReadingCategoryName, () => getSpokenCategoryName(readingCategoryName));
 
         const quotedTexts = getQuotedCategoryTexts(readingCategoryName);
         if (quotedTexts.length) {
-            voiceLine = voiceLine.replaceAll(VoiceLineVariable.QuotedCategoryText, () => joinWithAnd(quotedTexts));
+            voiceLine = voiceLine.replaceAll(VoiceLineVariable.QuotedCategoryText, () =>
+                joinWithAnd(quotedTexts.map(text => QUOTED_SYMBOLS.get(text) ?? text))
+            );
         }
     }
 
     const categoryName = session.getCurrentCategory()?.name;
     if (categoryName) {
-        voiceLine = voiceLine.replaceAll(VoiceLineVariable.CategoryName, () => categoryName);
+        voiceLine = voiceLine.replaceAll(VoiceLineVariable.CategoryName, () => getSpokenCategoryName(categoryName));
     }
 
     const clue = session.getCurrentClue();
     if (clue) {
         voiceLine = voiceLine.replaceAll(VoiceLineVariable.ClueValue, () => `${clue.value}`);
-        voiceLine = voiceLine.replaceAll(VoiceLineVariable.ClueAnswer, () => clue.answer);
+        voiceLine = voiceLine.replaceAll(VoiceLineVariable.ClueAnswer, () => getSpokenAnswer(clue.answer, categoryName, clue.question));
     }
 
     if (subject) {
@@ -366,7 +435,7 @@ export function chooseVoiceLine(session: Session, type: VoiceLineType, subject?:
         voiceLine = voiceLine.replaceAll(VoiceLineVariable.LeaderScore, () => `${leader.score} dollars`);
     }
 
-    voiceLine = formatSpokenVoiceLine(voiceLine, type);
+    voiceLine = formatSpokenVoiceLine(voiceLine, type, categoryName);
 
     debugLog(LogCategory.Voice, `final spoken voice line: "${voiceLine}"`, LogVerbosity.Verbose);
 

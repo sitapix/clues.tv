@@ -3,6 +3,13 @@
 
 ## _Unreleased_
 
+- The host spells out initials like BAU and DOB and reads acronyms like SWAT and WYSIWYG as words
+- The host says “Go fourth and rule” when the category is “Go IVth & rule”
+- The host says “Aye aye, sir!” for “II, sir!” and reads “B__D” as “B, blank, D”
+- When the host reveals an answer like “lead” or “bass”, the clue helps decide how to say it
+- The host reads dates, measurements and names like St. Louis and Saoirse Ronan more clearly
+- The host spells out the letters in puzzles like Roman Times so you can work out the answer
+- When an answer has two pronunciations, the built-in voice says both, like “bass” the fish and “bass” the instrument
 - If your phone loses its connection when it's your turn to pick a clue, you have five seconds to get back and keep your turn
 - When a round starts with a tie for the lowest score, the game picks someone at random from everyone tied
 - Locking in sends your whole answer or wager, even if your connection dropped while you were typing
