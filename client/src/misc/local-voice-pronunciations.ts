@@ -325,6 +325,36 @@ Spicoli=spɪkˈOli Stoppard=stˈɑpəɹd Strahan=stɹˈAhæn Streisand=stɹˈIs�
 Thalberg=θˈɔlbɜɹɡ Thrombey=θɹˈɑmbi Thunberg=tˈunbɜɹɡ Tobey=tˈObi Tombaugh=tˈɑmbˌɔ Turgenev=tʊɹɡˈɛnjɛf Tussaud=tusˈO Villeneuve=vˌilənˈɜv
 Vronsky=vɹˈɑnski Wagner=vˈɑɡnəɹ Waititi=wˈItiti Wambach=wˈɑmbˌɑk Wasserstein=wˈɑsəɹstˌin Wiig=wˈiɡ Wilde=wˈIld Wouk=wˈOk Xi=ʃˈi Yousafzai=jˌuzəfsˈI
 Zemeckis=zəmˈɛkɪs
+Abramovich=ˌɑbɹəmˈOvɪʧ Aghdashloo=ɑɡdˈɑʃlu Aguinaldo=ˌɑɡinˈɑldO Albarn=ˈɔlbɑɹn Aldean=ældˈin Alekhine=ˈælɪkin Alexievich=ˌælɛksijˈɛvɪʧ
+Anagonye=ˌænəɡˈɑnjA Anquetil=ɑŋktˈil Arcimboldo=ˌɑɹʧɪmbˈɔldO Ardern=ɑɹdˈɜɹn Aronofsky=ˌæɹənˈɔfski Ayoade=ˌIOˈɑdi Bachelet=bɑʧɛlˈɛt Baderinwa=bˈɑdɹɪnwɑ
+Bagehot=bˈæʤət Beaumarchais=bˌOmɑɹʃˈA Bechet=bəʃˈA Berenstain=bˈɛɹənstˌAn Birbiglia=bəɹbˈɪɡliə Blagojevich=bləɡˈYəvɪʧ Bledel=blədˈɛl Bleriot=blˈɛɹiO
+Bonheur=bɔnˈɜɹ Boreanaz=bˌɔɹiˈɑnəs Borgnine=bˈɔɹɡnIn Bourke-White=bˈɜɹk_wˈIt Boyega=bOjˈAɡə Brockovich=bɹˈɑkəvɪʧ Brunelleschi=bɹˌunəlˈɛski
+Bukele=bukˈAlA Bulgakov=bʊlɡˈɑkɔf Bunuel=bunjˈɛl Buonarrotti=bwˌɔnəɹˈɔti Bure=bʊɹˈA Buttigieg=bˈutɪʤəʤ Bysshe=bˈɪʃ Caillat=kælˈA Cey=sˈA Chabert=ʃəbˈɛɹ
+Chandrasekhar=ʧˌʌndɹəsˈAkəɹ Chbosky=ʃəbˈɑski Chidi=ʧˈidi Chihuly=ʧɪhˈuli Chiklis=ʧˈɪklɪs Comey=kˈOmi Congreve=kˈɑŋɡɹiv Corenswet=kˈɔɹənswˌɛt
+Cruyff=kɹˈYf Cudi=kˈʌdi Cukor=kjˈukɔɹ Dalgliesh=dˈælɡliʃ Danticat=dɑntikˈɑ Daudet=dOdˈA DeChambeau=dəʃæmbˈO Derulo=dəɹˈulO Dessalines=dɛsəlˈin
+Divac=dˈivɑts Djimon=ʤˈImən Doncic=dˈɑnʧɪʧ Doohan=dˈuən Draisaitl=dɹˈIzˌItᵊl Dudamel=dudəmˈɛl Eadweard=ˈɛdwəɹd Ederle=ˈAdəɹli Edwidge=ɛdwˈiʤ
+Eisenstaedt=ˈIzənstˌæt Embiid=ɛmbˈid Eruzione=ɪɹˌuziˈOni Escoffier=ˌɛskɔfjˈA Esiason=əsˈIəsən Eyck=ˈIk Fagerbakke=fˈAɡəɹbɑki Farage=fˈæɹɑʒ
+Farmiga=fɑɹmˈiɡə Foer=fˈɔɹ Fokine=fˈOkin Fresnel=fɹˈAnɛl Gabourey=ɡæbˈuɹˌA Gein=ɡˈin Gentileschi=ʤˌɛntɪlˈɛski Gericault=ʒˌɛɹikˈO Giambi=ʤiˈɑmbi
+Gillibrand=ʤˈɪlɪbɹænd Gilot=ʒilˈO Gomulka=ɡəmˈʊlkə Grofe=ɡɹˈOfA Guterres=ɡutˈɛɹɛʃ Gygax=ɡˈIɡæks Hargitay=hˈɑɹɡɪtˌA Hasan=hˈʌsən Headey=hˈidi
+Henie=hˈɛni Herjavec=həɹʤˈɑvɛk Hijuelos=iwˈɛlOs Hindemith=hˈɪndəmɪt Hiroshige=hˌɪɹOʃˈiɡA Hounsou=ˈunsu Hus=hˈus Hynde=hˈInd Iamaleava=iˌɑmɑlˈAɑvɑ
+Iguodala=ɪɡwədˈɑlə Imbruglia=ɪmbɹˈuliə Inarritu=injˈɑɹitu Ionescu=jOnˈɛsku Ivanisevic=ˌivɑnˈiʃəvɪʧ Jan_Steen=jˈɑn_stˈAn Jhabvala=ʤæbvˈɑlə Jobim=ʒObˈim
+Kahanamoku=kɑhˌɑnɑmˈOku Kahneman=kˈɑnəmən Kamakawiwo'ole=kəmˌɑkəvˌivOˈOlA Kazantzakis=kˌæzæntzˈɑkɪs Keeshan=kˈiʃən Khabibulin=hˌæbibˈulɪn
+Khachaturian=kˌɑʧətʊɹˈiən Kiedis=kˈidɪs Kieslowski=kjɛʃlˈɔfski Kinte=kˈɪntA Klobuchar=klˈObəʃɑɹ Knausgaard=knˈWsɡɑɹd Knopfler=nˈɑfləɹ Koechner=kˈɛknəɹ
+Koepka=kˈɛpkə Krzysztof=kɹˈɪʃtɔf Kunta=kˈuntɑ LaLanne=ləlˈAn Lauda=lˈWdə Lehar=lˈAhɑɹ Leoncavallo=lˌAOnkəvˈɑlO Leutze=lˈYtsə Lourd=lˈɔɹd
+Lubezki=lubˈɛski Luhrmann=lˈʊɹmən Maathai=mɑðˈI Makeba=məkˈAbə Malevich=məlˈAvɪʧ Mallarme=mˌælɑɹmˈA Mamdani=məmdˈɑni Mariduena=mˌɑɹidwˈɛnjə
+Mariska=məɹˈɪʃkə Marjane=mɑɹʒˈɑn Maslany=mæslˈæni Maupassant=mˌOpəsˈɑn McGoohan=məɡˈuən McVie=məkvˈi Mifune=mifˈunɛ Minhaj=mˈɪnhɑʒ Mishima=mɪʃˈimə
+Mochrie=mˈɑkɹi Monae=mOnˈA Montgolfier=mˌɑnɡɔlfjˈA Moranis=məɹˈænɪs Muybridge=mˈIbɹɪʤ Naipaul=nˈIpɔl Najimy=nəʤˈɪmi Navalny=nəvˈɑlni
+Nedoroscik=nˌɛdəɹˈɑzɪk Nezet-Seguin=nɛzˈA_sAɡˈʌn Noether=nˈɜɹtə Novoselic=nˌOvəsˈɛlɪʧ Nowitzki=nOvˈɪtski Ntozake=ˌɛntOzˈɑki Nwodim=wˈOdɪm Nyad=nˈIˌæd
+Obergefell=ˈObəɹɡəfɛl Ocasek=Okˈæsɪk Olympe=Olˈæmp Olyphant=ˈɑlɪfənt Omidyar=ˈOmɪdiˌɑɹ Pachelbel=pˈɑkəlbˌɛl Panettiere=pˌænətiˈɛɹ Peckinpah=pˈɛkɪnpˌɑ
+Pichai=pɪʧˈI Pieneman=pˈinəmɑn Pinchot=pˈɪnʃO Pirsig=pˈɜɹsɪɡ Pogacar=pOɡˈɑʧɑɹ Poincare=pwˌɑnkɑɹˈA Poiret=pwɑɹˈA Porzingis=pɔɹzˈɪŋɡɪs Prepon=pɹˈipɑn
+Prigozhin=pɹɪɡˈOʒɪn Psaki=sˈɑki Purkyne=pˈʊɹkɪnjɛ Raimi=ɹˈAmi Rajskub=ɹˈIskəb Ramanujan=ɹˌɑmənˈuʤən Richthofen=ɹˈɪkthˌOfən Rochambeau=ɹˌOʃæmbˈO
+Roethlisberger=ɹˈɑθlɪsbˌɜɹɡəɹ Romijn=ɹOmˈAn Ruscha=ɹuʃˈA Sapkowski=sɑpkˈɔfski Saramago=sˌɑɹəmˈɑɡu Satie=sɑtˈi Satrapi=sˌɑtɹɑpˈi Schickele=ʃˈɪkəli
+Schiele=ʃˈilə Scioscia=sˈOʃə Scottoline=skˌɑTəlˈini Semmelweis=zˈɛmᵊlvIs Shange=ʃˈɔŋɡA Sheinbaum=ʃˈAnbˌWm Shohreh=ʃˈɔɹA Sidibe=sɪdˈibˌA
+Sienkiewicz=ʃɛŋkjˈɛvɪʧ Sinema=sˈɪnəmə Siqueiros=sikˈAɹOs Soyinka=ʃOjˈɪŋkə Spyri=ʃpˈiɹi Srinivasa=sɹˌinivˈɑsə Staubach=stˈɔbɑk Sunak=sˈunæk
+Sweelinck=svˈAlɪŋk Szpilman=ʃpˈilmɑn Szyslak=sˈɪzlæk Tadej=tɑdˈA Talleyrand=tˌælAɹˈɑn Taurasi=təɹɑsˈi Theismann=θˈIzmən Thenardier=tənˈɑɹdiˌA
+Thile=θˈili Tiant=tiˈɑnt Tkachuk=kəʧˈʌk Tokarczuk=tOkˈɑɹʧʊk Toshiro=tOʃˈiɹO Tudyk=tjˈudɪk Turturro=təɹtˈʊɹO Urlacher=ˈɜɹlækəɹ Ussher=ˈʌʃəɹ
+Verghese=vəɹɡˈis Verlaine=vɛɹlˈɛn Viorst=viˈɔɹst Vlade=vlˈɑdA Watteau=wɑtˈO Webern=vˈAbəɹn Wembanyama=wˌɛmbənjˈɑmə Wimsey=wˈɪmzi Wladyslaw=vwɑdˈɪswɑf
+Wojtyla=vYtˈiwɑ Wole=wˈOlA Wuornos=wˈɜɹnɑs Xolo=ʃˈOlO Yannick=jænˈik Zelezny=ʒˈɛlɛzni Zevon=zˈivɑn Ziering=zˈɪɹɪŋ Zizka=ʒˈɪʃkɑ Zworykin=zwˈɔɹɪkɪn
 `;
 
 // these mean something else unless they're capitalized
@@ -386,6 +416,15 @@ const HOMOGRAPHS: [RegExp, string][] = [
     [/\bAntonin(?=\)? Dvorak\b)/gi, "ˈɑntənˌin"],
     [/\bCesar(?=\)? Chavez\b)/gi, "sˈɛsɑɹ"],
     [/\bJaime(?= (?:& Cersei|Lannister)\b)/gi, "ʤˈAmi"],
+    [/\bJan(?=\)? (?:Bruegh?el|Hus|Purkyne|Sweelinck|van Eyck|Vermeer|Willem|Zelezny|Zizka)\b)/gi, "jˈɑn"],
+    [/\bIan(?=\)? Ziering\b)/gi, "ˈIən"],
+    [/\bKirsten(?=\)? Gillibrand\b)|\bKyrsten(?=\)? Sinema\b)/gi, "kˈɪɹstən"],
+    [/\bJoel(?=\)? Embiid\b)/gi, "ʤOˈɛl"],
+    [/\bEgo(?=\)? Nwodim\b)/gi, "ˈɛɡO"],
+
+    // these can also be a drink or a verb, as in "he gouges a hole"
+    [/(?<=\bPaul\)? )Mescal\b/gi, "mˈɛskəl"],
+    [/(?<=\bde )Gouges\b/gi, "ɡˈuʒ"],
 
     // the knife is named after Jim Bowie, who said it differently from David Bowie
     [/(?<=\b(?:Jim|James)\)? )Bowie\b|\bBowie(?= (?:knives|knife|State)\b)/gi, "bˈui"],

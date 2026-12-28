@@ -305,13 +305,17 @@ test("the local voice reads surnames in categories, clues and revealed answers",
 
     assert.match(await pronounce("the quotable oscar wilde", VoiceLineType.ReadCategoryName), /wˈIld$/);
     assert.match(await pronounce("Dvořák’s New World Symphony"), /dvˈɔɹʒˌɑks/);
+    assert.match(await pronounce("Luka Dončić's shot"), /dˈɑnʧɪʧᵻz/);
+    assert.match(await pronounce("Margaret Bourke-White's photographs"), /bˈɜɹk wˈIts/);
     assert.match(await pronounce("The youngest of the Brontës"), /bɹˈɑntiz$/);
     assert.match(await pronounce("Lupita Nyong’o"), /njˈɔŋO$/);
     assert.match(await pronounce("César Chávez"), /sˈɛsɑɹ ʧˈɑvɛz/);
     assert.match(await pronounce("Benoît Blanc's case"), /bɛnwˈɑ blˈɑŋks/);
+    assert.match(await pronounce("Chidi Anagonye"), /ʧˈidi ˌænəɡˈɑnjA$/);
     assert.match(await pronounce("Edmond Dantès"), /dɑntˈɛs$/);
     assert.match(await pronounce("Achilles' heel"), /əkˈɪliz/);
     assert.match(await pronounce("It was (Truman) Capote.", VoiceLineType.ShowCorrectAnswer), /kəpˈOTi/);
+    assert.match(await pronounce("It was (Dale) Chihuly.", VoiceLineType.ShowCorrectAnswer), /ʧɪhˈuli/);
     assert.match(await pronounce("It was Atreides.", VoiceLineType.NobodyBuzzed), /ətɹˈAədiz/);
 
     // the same spelling can belong to two people or even be a pair of initials
@@ -322,6 +326,20 @@ test("the local voice reads surnames in categories, clues and revealed answers",
     assert.match(await pronounce("Jim Bowie and David Bowie"), /bˈui .*bˈOi/);
     assert.match(await pronounce("Richard Wagner and Honus Wagner"), /vˈɑɡnəɹ .*wˈæɡnəɹ/);
     assert.match(await pronounce("Eugene Levy and a tax levy"), /lˈivi .*lˈɛvi/);
+});
+
+test("the local voice uses the rest of the name to pick a pronunciation", async () => {
+    const pronounce = await loadPronouncer();
+
+    assert.match(await pronounce("Jan Hus and Jan Brady"), /jˈɑn hˈus .*ʤˈæn/);
+    assert.match(await pronounce("Ian Ziering and Ian Fleming"), /ˈIən zˈɪɹɪŋ .*ˈiən/);
+    assert.match(await pronounce("Kirsten Gillibrand and Kyrsten Sinema"), /kˈɪɹstən ʤˈɪlɪbɹænd .*kˈɪɹstən sˈɪnəmə/);
+    assert.match(await pronounce("Joel Embiid and Billy Joel"), /ʤOˈɛl ɛmbˈid .*ʤˈOᵊl/);
+    assert.match(await pronounce("Ego Nwodim's alter ego"), /ˈɛɡO wˈOdɪmz .*ˈiɡO/);
+    assert.match(await pronounce("Paul Mescal and a bottle of mescal"), /mˈɛskᵊl .*mɛskˈæl/);
+    assert.match(await pronounce("It was (Paul) Mescal.", VoiceLineType.ShowCorrectAnswer), /mˈɛskᵊl/);
+    assert.match(await pronounce("Olympe de Gouges"), /ɡˈuʒ$/);
+    assert.match(await pronounce("He gouges a hole in the wood"), /ɡˈWʤᵻz/);
 });
 
 test("the local voice says names the same way when they own something", async () => {
