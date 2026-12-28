@@ -121,6 +121,16 @@ test("abbreviations are spoken as words", () => {
         "Ouch... that hurt": "Ouch; that hurt",
         "the floss(ing)": "the flossing",
         "(electro)magnetic fields": "electromagnetic fields",
+        "Bedloe('s Island)": "Bedloe's Island",
+        "(Mt.) McKinley": "(Mount) McKinley",
+        "The Nat'l team at the Int'l games": "The national team at the international games",
+        "It's HQ'd in Chicago": "It's headquartered in Chicago",
+        "(Reporting from Chicago, IL.) This city": "(Reporting from Chicago, Illinois.) This city",
+        "Its postal abbreviation is IL": "Its postal abbreviation is IL",
+        "The answer was St..": "The answer was S.T.",
+        "Use Ctrl-C, Ctrl-V and Ctrl-Alt-Delete": "Use Control C, Control V and Control Alt Delete",
+        "a 62-sq-mi. country": "a 62 square mile country",
+        "www.example.org": "W.W.W dot example dot org",
         "Upper Canada (Ontario)'s capital": "Upper Canada Ontario's capital",
         "(Misty) May(-Treanor)": "(Misty) May-Treanor",
         "this-or is it?-word": "this-or is it? - word",
@@ -181,6 +191,30 @@ test("the host spells out initials without giving away what they stand for", () 
     assert.equal(formatSpokenVoiceLine("tl;dw", VoiceLineType.ReadCategoryName), "T.L.D.W");
 });
 
+test("the host spells out what players have to decode", () => {
+    const clue = (question: string, category: string) => formatSpokenVoiceLine(question, VoiceLineType.ReadClue, category);
+    assert.equal(clue("VII: XXX", "roman times"), "V.I.I, colon, X.X.X");
+    assert.equal(clue("A hint: CXXXVIII", "roman numerals"), "A hint: C.X.X.X.V.I.I.I");
+    assert.equal(clue("AAAEE", "consonant-free state capitals"), "A.A.A.E.E");
+    assert.equal(clue("LSN", "a state of vwllssnss"), "L.S.N");
+    assert.equal(clue("BEN", "the u.n.'s country abbreviation"), "B.E.N");
+    assert.equal(clue("Ne: It follows Ezra", "bible book abbreviations"), "N.E: It follows Ezra");
+    assert.equal(clue("Symbols Os & Ir", "chemical element pairs"), "Symbols O.S & I.R");
+    assert.equal(clue("Ben, NASA & Rocky VII", "movies"), "Ben, NASA & Rocky VII");
+    assert.equal(formatSpokenVoiceLine("It was BEN.", VoiceLineType.ShowCorrectAnswer, "the u.n.'s country abbreviation"), "It was BEN.");
+});
+
+test("the local voice uses the pronunciation notes in an answer in the order they were given", () => {
+    const answer = (text: string) => formatLocalVoiceText(formatSpokenVoiceLine(`It was ${text}.`, VoiceLineType.ShowCorrectAnswer));
+    assert.equal(answer("lead [led/leed]"), "It was lˈɛd and lˈid.");
+    assert.equal(answer("primer [PRY-mer/PRIHM-er]"), "It was pɹˈIməɹ and pɹˈɪməɹ.");
+    assert.equal(answer("primer [PRIHM-er/PRY-mer]"), "It was pɹˈɪməɹ and pɹˈIməɹ.");
+    assert.equal(answer('nice ["NYSE"] & Nice ["NEESE"]'), "It was nˈIs & nˈis.");
+    assert.equal(answer("permit [per-MIT/PER-mit]"), "It was pəɹmˈɪt and pˈɜɹmɪt.");
+    assert.equal(answer("August [AW-gust]/august [aw-GUST]"), "It was ˈɔɡəst and ɔɡˈʌst.");
+    assert.equal(answer("wind [unknown]"), "It was wind [unknown].");
+});
+
 test("the host reads Roman numerals with ordinal endings", () => {
     assert.equal(formatSpokenVoiceLine("go IVth & rule", VoiceLineType.ReadCategoryName), "go 4th & rule");
     assert.equal(formatSpokenVoiceLine("the IIIrd, VIth and XXXIIIrd", VoiceLineType.ReadClue), "the 3rd, 6th and 33rd");
@@ -198,6 +232,9 @@ test("the local voice pronounces letters, names and numbers in context", async (
     assert.match(await pronounce("St. Louis & Louis XIV", VoiceLineType.ReadClue), /lˈuəs .*lˈui/);
     assert.match(await pronounce("July 4, 1776", VoiceLineType.ReadClue), /fˈɔɹθ/);
     assert.equal(await pronounce("go ivth & rule", VoiceLineType.ReadCategoryName), await pronounce("go fourth and rule", VoiceLineType.ReadCategoryName));
+    assert.match(await pronounce("It was bass [bass/base].", VoiceLineType.ShowCorrectAnswer), /bˈæs .*bˈAs/);
+    assert.match(await pronounce("The iPad", VoiceLineType.ReadClue), /ˈIpˌæd/);
+    assert.match(await pronounce("XY", VoiceLineType.ReadClue), /ˌɛkswˈI/);
 });
 
 test("the local voice says names the same way when they own something", async () => {
@@ -222,6 +259,10 @@ test("local voice text is spelled out", () => {
         "Act V": "Act 5",
         "the book I'll read, chapter XI, act IV": "the book I'll read, chapter 11, act 4",
         "chapter I of the book I read": "chapter 1 of the book I read",
+        "Act 1, Scene iv": "Act 1, Scene 4",
+        "1914: XV": "1914: 15",
+        "1990: I'm ready": "1990: I'm ready",
+        "1992: I.W.A.L.Y.": "1992: I.W.A.L.Y.",
         "David I. Smith": "David I. Smith",
         "Henry Ford II & John Adams II": "Henry Ford the second & John Adams the second",
         "Pomare IV and Yohannes IV": "pˈOmɑɹˌA the fourth and jOhˈɑnɛs the fourth",
@@ -233,7 +274,7 @@ test("local voice text is spelled out", () => {
         "Super Bowls I, II & IV": "Super Bowls 1, 2 & 4",
         "Charles I & II": "Charles the first & the second",
         "I'm Henry VIII, I Am": "I'm Henry the eighth, I Am",
-        "XX or XY, XL & XXL": "XX or XY, XL & XXL",
+        "XX or XY, XL & XXL": "XX or X.Y, XL & XXL",
         "Pedro I & Article I": "Pedro the first & Article 1",
         "a Saturn V at Super Bowl L": "a Saturn 5 at Super Bowl 50",
         "Louis L'Amour": "Louis L'Amour",
@@ -281,6 +322,11 @@ test("local voice text is spelled out", () => {
         "325 mg, 10 mL and 425-hp": "325 milligrams, 10 milliliters and 425 horsepower",
         "E = mc2": "E equals M.C squared",
         "NaCl & CHCl3": "N.A.C.L & C.H.C.L 3",
+        "March 26's date": "March twenty sixth's date",
+        "AIG, BYOB, YSL & RFID": "A.I.G, B.Y.O.B, Y.S.L & R.F.I.D",
+        "TiCl4 and Fe2O3": "T.I.C.L 4 and F.E 2 O 3",
+        "Shia LaBeouf and Oprah": "ʃˈIə ləbˈʌf and ˈOpɹə",
+        "Lennon-McCartney": "Lennon mə kˈɑɹtni",
         "Airbnb and 23andMe": "Air B.N.B and 23 and Me",
         "TCU & ASMR": "T.C.U & A.S.M.R",
         "A-T-L-A-S": "A.T.L.A.S",

@@ -961,6 +961,8 @@ describe("time", () => {
                 ["*", "asterisk"],
                 [">", "greater than"],
                 ["go ivth & rule", "go 4th & rule"],
+                ["bush i & ii cabinet members", "Bush one & two cabinet members"],
+                ["qe ii's pms", "Q.E. two's pms"],
                 ["vi pack", "six pack"],
                 ["the iii", "the third"],
                 ['the "iv" league', "the I.V league"]
@@ -970,6 +972,20 @@ describe("time", () => {
                 assert.equal(chooseVoiceLine(session, VoiceLineType.ReadClueSelection), `${spoken} for 200`);
                 assert.equal(rounds[0].categories[0].name, title);
             }
+        });
+
+        test("the host leaves Roman times for the players to work out", () => {
+            const { session, rounds } = createGame();
+            session.categoryIndex = 0;
+            session.clueIndex = 0;
+            const category = rounds[0].categories[0];
+            category.name = "roman times";
+            category.clues[0].question = "VII: XXX";
+            category.clues[0].answer = "7:30";
+
+            assert.equal(chooseVoiceLine(session, VoiceLineType.ReadClue), "V.I.I, colon, X.X.X");
+            assert.equal(category.clues[0].question, "VII: XXX");
+            assert.ok(chooseVoiceLine(session, VoiceLineType.ShowCorrectAnswer)?.includes("7:30"));
         });
 
         test("the host only says what's true", () => {

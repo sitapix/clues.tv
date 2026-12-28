@@ -29,7 +29,15 @@ const ORDINALS = [
     "twentieth",
     "twenty first",
     "twenty second",
-    "twenty third"
+    "twenty third",
+    "twenty fourth",
+    "twenty fifth",
+    "twenty sixth",
+    "twenty seventh",
+    "twenty eighth",
+    "twenty ninth",
+    "thirtieth",
+    "thirty first"
 ];
 
 // numerals after these names are spoken as ordinals: "Henry VIII" is "Henry the eighth", but "Rocky IV" is "Rocky 4"
@@ -228,36 +236,45 @@ const FRACTIONS: Record<string, string> = {
 // names that nobody could sound out
 const NAMES: Record<string, string> = {
     "*NSYNC": "In Sync",
+    "2lt": "2 L.T",
     "23andMe": "23 and Me",
+    "4chan": "4 chan",
     A$AP: "Aysap",
     "AC/DC": "A.C D.C",
     AAA: "triple A",
     Airbnb: "Air B.N.B",
     "B*Witched": "Bewitched",
     BFF4Ls: "B.F.F 4 L's",
-    CaCO3: "C.A.C.O 3",
-    CHCl3: "C.H.C.L 3",
+    CoQ10: "Co Q 10",
     "Cs-2": "C.S 2",
+    "E!lucidates": "elucidates",
+    Ei8ht: "Eight",
     IEEE: "I triple E",
     Ke$ha: "Kesha",
     "M&M": "M and M",
     "M*A*S*H": "Mash",
     "M'm": "Mmm",
     NaCl: "N.A.C.L",
+    "Ni-Cd": "N.I C.D",
     NSYNC: "In Sync",
     "P!NK": "Pink",
     "P!nk": "Pink",
     RISD: "Rizdee",
     RZA: "Rizza",
+    S$: "S dollar sign",
     SZA: "Sizza",
     Se7en: "Seven",
+    SPf66: "S.P.F 66",
     "ST:TNG": "S.T. T.N.G",
     "U-Pb": "U.P.B",
     USAID: "U.S. Aid",
+    Vega$: "Vegas",
     crwth: "crooth",
+    "dc-3": "D.C 3",
     gr8: "great",
     iOS: "I.O.S",
-    mRNA: "M.R.N.A"
+    mRNA: "M.R.N.A",
+    str8: "straight"
 };
 
 const NAME_PATTERN = new RegExp(
@@ -277,7 +294,12 @@ const UNITS: Record<string, string> = {
     mL: "milliliters",
     cc: "cubic centimeters",
     hp: "horsepower",
+    kw: "kilowatts",
+    kW: "kilowatts",
     kWh: "kilowatt hours",
+    db: "decibels",
+    dB: "decibels",
+    mpg: "miles per gallon",
     lb: "pounds",
     lbs: "pounds",
     ft: "feet",
@@ -310,7 +332,11 @@ const CAPITALIZED_INITIALS = new Set(
         "CBOT CES CIW CMCSA CO CPI CSA CU CVA DBEYR DE DHMO DIA DITL DPI DYFI ECT EDT EFX ENT EOM EUV EW FA FAF FGA FHBA FIH GIS GPO HBU HDMI HOF HOV HRE " +
         "IBC ICBC ICCF ICRC ICTV IFC IIT IPCC IPV IQD IR ISP ITC IUD IWB JIC KACL KE KOIT KXAN LAPL LBO LSE LTTE LWOP MRNA NAGC NDA NEC NEH NFPA NFPO NHA NIH NIS " +
         "NKOTB NRLCA NY NYPL OBJ OLTL ONJ OOO OOTD OPS ORD OTR PBUH PDE PFWA PPI PTFE RATM RSPCA RTO SAF SATB SBUX SE SEL SHSU SNHU SOTY SPI STBA TBI TCU TDI " +
-        "UEA UNHCHR UPEB UPN USAFF USCCR USMA USNA USX UTC UVB VLO VOA VRA WNYX WOIO WTOL XOM"
+        "UEA UNHCHR UPEB UPN USAFF USCCR USMA USNA USX UTC UVB VLO VOA VRA WNYX WOIO WTOL XOM " +
+        "AAM AAR ADA ADC ADL AE AFB AFK AIG AIP AMD ANTM ASU AVP AXP AYSO AZ BBBY BDA BEV BWI BYOB CA CAA CDU CFDA CWA DAR DEA DKNY ECG EF ELP EMR EPS " +
+        "FFA FHA FSA FSU GA GRE GTI HDPE HIMYM IBS ICBL IL IM ISF ITTF JLA LEV LMU LOC MCA MTA NGO OBE OCR OPI OPV OWH PSU RA RDA RFID SAR SBA SDI SEIU SPCA " +
+        "KXLU SRI TCBY UAL UDHR UO UPF USBGN USG USMC USNS VA VGA WABC WBO WDIV WEWS WPRI XY YSL " +
+        "ACS AJC BCE EBV EEC EMI FBLA IAAF IBD MDI MDMA MSU OAU OBP OSU RTOS TGI UBS USF YVR"
     ).split(" ")
 );
 
@@ -417,7 +443,8 @@ function speakLowercaseRomanNumerals(text: string) {
     return text.replace(/\b([a-z]+) (?=[ivxl]+\b(?!\.\w))((?:xl|l?x{0,3})(?:ix|iv|v?i{0,3}))\b/gi, (match, word: string, numeral: string, offset: number) => {
         const isRegnal = REGNAL_NAMES.has(word);
 
-        if (!isRegnal && !NUMBERED_WORDS.has(word)) {
+        const numberedWord = numeral === numeral.toLowerCase() ? word.toLowerCase() : word;
+        if (!isRegnal && !NUMBERED_WORDS.has(numberedWord)) {
             return match;
         }
 
@@ -446,6 +473,7 @@ const FRACTION_DENOMINATORS: Record<string, string> = {
 // "1/100" -> "1 100th", and "3/5" -> "3 fifths". anything that isn't obviously a fraction is left alone, like "9/11" and "24/7"
 function speakFractions(text: string) {
     text = text.replace(/\b(\d{1,2})\/([48])(?= time\b)/g, "$1 $2");
+    text = text.replace(/\b(\d+)\/100ths\b/g, "$1 hundredths");
 
     // "5 1/2" -> "5 and one half"
     text = text.replace(/(?<![\d/])(\d+ )?([1-7]\/[2348])(?![\d/])/g, (match, whole: string | undefined, fraction: string) => {
@@ -470,6 +498,7 @@ function speakFractions(text: string) {
 
 // the voice always says "dollars" at the end: "a $5 bill" would be a "five dollars bill", and "$100-a-day" would be "one hundred a day dollars"
 function speakPrices(text: string) {
+    text = text.replace(/\b(\d+)\$(?!\w)/g, "$$$1");
     text = text.replace(/\$(\d+)[kK]\b/g, "$$$1,000");
     text = text.replace(/\bNZ(?=\$\d)/g, "New Zealand ");
     text = text.replace(/(\$[\d,.]*\d)-(?=(?:million|billion|trillion)\b)/g, "$1 ");
@@ -588,8 +617,18 @@ const CLEAR_LITTLE_WORDS: Record<LittleWord, string> = {
 const QUOTED_LITTLE_WORD_PATTERN = new RegExp(`"(${LITTLE_WORDS.join("|")})"`, "gi");
 
 export function formatLocalVoiceText(text: string) {
-    text = text.replace(/\bE ?= ?mc2\b/g, "E equals M.C squared");
-    text = text.replace(/\(4\/3\)pi r3\b/g, "4 thirds pi R cubed");
+    text = text.replace(/\bmc2\b/g, "M.C squared");
+    text = text.replace(/\bmv2\b/g, "M.V squared");
+    text = text.replace(/(?:\(4\/3\)|\b4\/3 x )pi ?r3\b/g, "4 thirds pi R cubed");
+    text = text.replace(/\by2 ?= ?2px\b/g, "Y squared equals 2 P X");
+    text = text.replace(
+        /\(([xy]) ([+-]) (\d+)\)2\b/gi,
+        (_, variable: string, sign: string, value: string) => `(${variable} ${sign === "+" ? "plus" : "minus"} ${value}) squared`
+    );
+    // "TiCl4" sounds like "tickle four" unless each letter is separate. keep numbers like the 15 in C10H15NO together
+    text = text.replace(/\b(?:AuH2O|C10H15NO|CaCO3|CaSO4|CHCl3|Cu2S|Fe2O3|FePO4|FeTiO3|SiO2|SnF2|TiCl4)\b/g, formula =>
+        formula.replace(/[a-z]+/gi, letters => Array.from(letters.toUpperCase()).join(".")).replace(/(?<=\d)(?=[A-Z])|(?<=[A-Z])(?=\d)/g, " ")
+    );
     text = text.replace(/\b(\d+)-([A-Z])s\b/g, "$1 $2's");
     text = text.replace(/\bM&Ms\b/g, "M and M's");
     text = text.replace(NAME_PATTERN, name => NAMES[name] ?? name);
@@ -603,6 +642,7 @@ export function formatLocalVoiceText(text: string) {
     text = text.replace(/\bw\/ ?(?=[\w"'$])/g, "with ");
 
     // sounds that people make
+    text = text.replace(/\bm{5,}\b|\bm'm\b/gi, "Mmm");
     text = text.replace(/\bs+h{2,}\b/gi, "shush");
     text = text.replace(/\bbr{2,}\b/gi, "burr");
     text = text.replace(/\btsk\b/gi, "tisk");
@@ -611,12 +651,15 @@ export function formatLocalVoiceText(text: string) {
     text = text.replace(/\bWW ?(III|II|I)\b/gi, (_, numeral: string) => `World War ${numeral.length}`);
     text = text.replace(/\bWWs(?= [IVX])/g, "World Wars");
     text = text.replace(/\b([Cc]lass) ([IVXL]+)-([IVXL]+)\b/g, "$1 $2 to $3");
-    text = text.replace(/(?<=\ban )IV\b|\bIV(?= (?:drip|line|bag|fluid)s?\b)/gi, "I.V");
+    text = text.replace(/(?<=\ban )IV\b|\bIV(?= (?:drip|line|bag|fluid|pole)s?\b)/gi, "I.V");
+    // a year followed by just a numeral, like "1914: XV". "1995: I..." could be a title or a quote
+    text = text.replace(/(?<=^\d{4}: )[IVX]{2,}$|^[IVX]{2,}(?=: )/g, numeral => String(parseRomanNumeral(numeral)));
     text = speakRomanNumeralLists(text);
     text = speakRomanNumerals(text);
     text = speakLowercaseRomanNumerals(text);
 
     // "John McCain (III)", and "his father, the III"
+    text = text.replace(/\bThe IV(?= of his name\b)/g, "The fourth");
     text = text.replace(/(\w )\(([IVXL]{2,})\)|\b(the )(III?|IV|VIII?)\b/g, (match, name = "", numeral = "", article = "", ordinal = "") => {
         const word = ORDINALS[parseRomanNumeral(numeral || ordinal)];
         return word ? `${name ? `${name}the ` : article}${word}` : match;
@@ -652,11 +695,13 @@ export function formatLocalVoiceText(text: string) {
     // "July 4" is the fourth, but leave years, ranges and dates like "July 4th" alone
     text = text.replace(
         /\b(January|February|March|April|May|June|July|August|September|October|November|December) ([12]\d|3[01]|[1-9])\b(?![.,:/-]\d| ever\b)/gi,
-        (_, month: string, day: string) => `${month} ${day}${getOrdinalSuffix(day)}`
+        (date, month: string, day: string, offset: number) =>
+            text.startsWith("'s", offset + date.length) ? `${month} ${ORDINALS[Number(day)]}` : date + getOrdinalSuffix(day)
     );
 
     // times: "7:30" -> "7 30", "7:05" -> "7 oh 5", "7:00" -> "7"
     text = text.replace(/\bthis:00\b/g, "this o'clock");
+    text = text.replace(/\b(\d{1,2});(?=[0-5]\d\b)/g, "$1:");
     text = text.replace(/\b(\d{1,2}):([0-5])(\d)\b/g, (_, hour: string, tens: string, ones: string) => {
         if (tens === "0") {
             return ones === "0" ? hour : `${hour} oh ${ones}`;

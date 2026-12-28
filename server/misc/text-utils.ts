@@ -214,6 +214,7 @@ const SPOKEN_ABBREVIATIONS: Record<string, string> = {
     capt: "captain",
     corp: "corporation",
     dept: "department",
+    depts: "departments",
     govt: "government",
     hdqrs: "headquarters",
     intl: "international",
@@ -315,6 +316,60 @@ const MID_SENTENCE_ABBREVIATIONS: Record<string, string> = {
     temp: "temperature"
 };
 
+// clues sometimes open with a reporter's location, like "(in Atlanta, GA.)". elsewhere the state might be what we're asking for
+const STATE_NAMES: Record<string, string> = {
+    AL: "Alabama",
+    AK: "Alaska",
+    AZ: "Arizona",
+    AR: "Arkansas",
+    CA: "California",
+    CO: "Colorado",
+    CT: "Connecticut",
+    DE: "Delaware",
+    FL: "Florida",
+    GA: "Georgia",
+    HI: "Hawaii",
+    ID: "Idaho",
+    IL: "Illinois",
+    IN: "Indiana",
+    IA: "Iowa",
+    KS: "Kansas",
+    KY: "Kentucky",
+    LA: "Louisiana",
+    ME: "Maine",
+    MD: "Maryland",
+    MA: "Massachusetts",
+    MI: "Michigan",
+    MN: "Minnesota",
+    MS: "Mississippi",
+    MO: "Missouri",
+    MT: "Montana",
+    NE: "Nebraska",
+    NV: "Nevada",
+    NH: "New Hampshire",
+    NJ: "New Jersey",
+    NM: "New Mexico",
+    NY: "New York",
+    NC: "North Carolina",
+    ND: "North Dakota",
+    OH: "Ohio",
+    OK: "Oklahoma",
+    OR: "Oregon",
+    PA: "Pennsylvania",
+    RI: "Rhode Island",
+    SC: "South Carolina",
+    SD: "South Dakota",
+    TN: "Tennessee",
+    TX: "Texas",
+    UT: "Utah",
+    VT: "Vermont",
+    VA: "Virginia",
+    WA: "Washington",
+    WV: "West Virginia",
+    WI: "Wisconsin",
+    WY: "Wyoming"
+};
+
 // clues are full of abbreviations that voices would read letter by letter, or not at all
 function expandAbbreviations(text: string) {
     const expand = (pattern: RegExp, getWords: (...groups: string[]) => string) => {
@@ -329,6 +384,17 @@ function expandAbbreviations(text: string) {
 
     const getPattern = (abbreviations: Record<string, string>) => `(${Object.keys(abbreviations).join("|")})\\.`;
 
+    text = text.replace(/^(\([^)]*\b[A-Z][A-Za-z'-]+, )([A-Z]{2})(?=\.?\))/, (_, intro: string, code: string) => intro + (STATE_NAMES[code] ?? code));
+    text = text.replace(/\bNat'l\b/gi, "national");
+    text = text.replace(/\bInt'l\b/gi, "international");
+    text = text.replace(/\bHQ'd\b/g, "headquartered");
+    text = text.replace(/\bCtrl[-+](Alt[-+])?/gi, (_, alt?: string) => (alt ? "Control Alt " : "Control "));
+    text = text.replace(/(\d)-wd\b/g, "$1-word");
+    text = text.replace(
+        /(\d)(?:-sq[- ]| square-)(mi\.|mile\b|ft\.)/g,
+        (_, digit: string, unit: string) => `${digit} square ${unit === "ft." ? "foot" : "mile"}`
+    );
+
     // "13th c." is a century, "c. 1300" is circa, and "5th C.E." is neither
     expand(/(\d(?:st|nd|rd|th))[ -]c(?:ent)?(?:\.(?!E\.)|(?=\s|$))/gi, (ordinal = "") => `${ordinal} century`);
     expand(/(?<![\w.])c\. ?(?='?\d)/g, () => "circa ");
@@ -336,7 +402,12 @@ function expandAbbreviations(text: string) {
     // "Bourbon St. in New Orleans" and "East 127th St." are streets, but "Edna St. Vincent Millay" is a saint
     expand(/(\d(?:st|nd|rd|th)) St\./g, (ordinal = "") => `${ordinal} Street`);
     expand(/(?<=\b(?:Arizona|Florida|Iowa|Kansas|Michigan|Mississippi|Ohio|Oklahoma|Oregon|Penn) )St\./g, () => "State");
+    expand(/\bOK\. St\./g, () => "Oklahoma State");
+    expand(/\bSt,(?= [A-Z])|\bSt\.(?= blank\b|;)/g, () => "Saint");
+    expand(/(?<=\b[A-Z]\.[A-Z]\. )St\.(?=\?)/g, () => "Street");
+    text = text.replace(/(?<=\b[A-Z]\w+ )St(?= is\b)/g, "Street");
     expand(/(?<=[A-Z]\w+ )St\.(?= [a-z&]|,|$)/g, () => "Street");
+    text = text.replace(/\bSt\.(?=$| was the answer\b)/g, "S.T.");
     expand(/(?<=, )Mt\.(?=,|$)/g, () => "Montana");
 
     // "Cambridge U.", but not "Cambridge U.K."
@@ -369,7 +440,7 @@ function expandAbbreviations(text: string) {
     expand(/\b(Mar|Apr|Jun|Jul)\. (?=\d)/g, (month = "") => `${{ Mar: "March", Apr: "April", Jun: "June", Jul: "July" }[month]} `);
     expand(/(?<=\w) v\. (?=[A-Zt])/g, () => " versus ");
 
-    expand(new RegExp(`(?<![\\w.])${getPattern(NAME_ABBREVIATIONS)}(?= [A-Z])`, "g"), (word = "") => NAME_ABBREVIATIONS[word] ?? word);
+    expand(new RegExp(`(?<![\\w.])${getPattern(NAME_ABBREVIATIONS)}(?=\\)? [A-Z])`, "g"), (word = "") => NAME_ABBREVIATIONS[word] ?? word);
     expand(
         new RegExp(`(\\d)[ -]?${getPattern(UNIT_ABBREVIATIONS)}`, "gi"),
         (digit = "", word = "") => `${digit} ${UNIT_ABBREVIATIONS[word.toLowerCase()] ?? word}`
@@ -396,6 +467,47 @@ function spellLetters(letters: string) {
     return Array.from(letters.toUpperCase()).join(".");
 }
 
+// in these categories the puzzle is the string of letters itself, even when it looks like a word
+const LETTER_PUZZLES = new Set([
+    "50-point scrabble words",
+    "new to the scrabble players dictionary",
+    "add some consonants",
+    "consonant craving",
+    "consonant-free state capitals",
+    "disemvowelment",
+    "the vowels are mything",
+    "canadian postal abbreviations",
+    "the u.n.'s country abbreviation",
+    "u.n. country abbreviations",
+    "abbrev. tv"
+]);
+
+function speakLetterPuzzles(text: string, category: string) {
+    // the garbled text in the millennium bug clue is part of the joke
+    if (category === "alphanumeric terms") {
+        return text.replace(/\+f6\$>z!Q/g, "plus F six dollar sign greater than Z exclamation point Q");
+    }
+
+    // saying "seven" for VII gives away part of the answer in "roman times"
+    if (category === "roman times") {
+        return text.replace(/\b[IVXL]+\b/g, spellLetters).replace(": ", ", colon, ");
+    }
+
+    if (category === "roman numerals" || /\broman numerals?\b/i.test(text)) {
+        return text.replace(/\b[MDCLXVI]{2,}\b/g, spellLetters);
+    }
+
+    if (category === "bible book abbreviations" || category === "cartographic abbreviations" || category === "elemental clues") {
+        return text.replace(/^([A-Za-z]{2,4})-?(?=[.,: ])/g, (_, letters: string) => spellLetters(letters));
+    }
+
+    if (LETTER_PUZZLES.has(category) || /\bvwll?ss/.test(category)) {
+        return text.replace(/(?<![\w.])[A-Z]{2,}(?!\w|\.\w)/g, spellLetters);
+    }
+
+    return text;
+}
+
 function speakAcronyms(text: string) {
     // a few acronyms are written with periods even though they're said as words
     text = text.replace(/\b(?:S\.W\.A\.T|S\.H\.I\.E\.L\.D|S\.W\.I\.N\.E|e\.l\.f)\b(?!\.\w)\.?/g, word => word.replaceAll(".", "").toLowerCase());
@@ -413,6 +525,15 @@ function speakAcronyms(text: string) {
     text = text.replace(/\bA\/S\/L\b/g, "A.S.L");
     text = text.replace(/\bIoT\b/g, "I.O.T");
     text = text.replace(/\bAM(?=(?:-| & )FM\b)/g, "A.M");
+    text = text.replace(/\bQE ?II\b/gi, "Q.E. two");
+    text = text.replace(/\bBush I(?='s\b)/g, "Bush one");
+    text = text.replace(/\bGN'R\b/g, "G.N.R");
+    text = text.replace(/\bmp3(s?)\b/gi, "MP3$1");
+    text = text.replace(/\bC-?3PO\b/gi, "C 3 P.O");
+    text = text.replace(/\bRGIII\b/g, "R.G. three");
+    text = text.replace(/\b(\d+) Ms\b/g, "$1 M's");
+    // keep the element a mystery when the clue gives its symbol
+    text = text.replace(/(?<=\b(?:[Ss]ymbols?|abbreviated|[Ss]ymbols [A-Z][a-z] &) )[A-Z][a-z]\b/g, spellLetters);
 
     // the same letters can have different readings, like the college test and the group ACT UP
     text = text.replace(/\bACT(?=[ -]UP\b)/g, "act");
@@ -431,15 +552,22 @@ const QUOTED_LITTLE_WORD_PATTERN = new RegExp(
     "gi"
 );
 
-export function formatSpokenVoiceLine(text: string, type: VoiceLineType) {
+export function formatSpokenVoiceLine(text: string, type: VoiceLineType, categoryName = "") {
     text = formatText(text);
+
+    if (type === VoiceLineType.ReadClue) {
+        text = speakLetterPuzzles(text, categoryName.toLowerCase());
+    }
 
     // invisible characters that ended up in the clue as text
     text = text.replace(/&(?:NoBreak|ZWNJ|nbsp);/gi, "");
+    text = text.replace(/&#699;|\[sic\]/gi, "");
+    text = text.replace(/&pi;/g, "pi ");
 
     // the two "A"s in NASA would otherwise sound like "as"
     text = text.replace(/"([A-Z])"s\b/g, "$1's");
     text = text.replace(/"iv"/gi, "I.V");
+    text = text.replace(/(\d)-(?="[A-Z]")/g, "$1 ");
 
     // quotation marks shouldn't be spoken or accidentally interrupt the voice's flow, except for the ones around a little word
     text = text.replace(QUOTED_LITTLE_WORD_PATTERN, (match, word: string, punctuation: string) => {
@@ -469,20 +597,37 @@ export function formatSpokenVoiceLine(text: string, type: VoiceLineType) {
 
     // "'The horror!' he said", and "for a spin-or was it?-around the block". a voice could take any of this punctuation for a part of the word next to it
     text = text.replace(/([.,!?])'(?!\w)/g, "$1");
+    text = text.replace(/!(?='s\b)/g, "");
     text = text.replace(/([!?)])--?(?=['\w])/g, "$1 - ");
     text = text.replace(/\)\(/g, ") (");
+    text = text.replace(/\.\)(?=[A-Z])/g, ".) ");
     text = text.replace(/\((\w[^()]*)\)'s\b/g, "$1's");
     text = text.replace(/([.,;:!?])? \/ /g, (_, punctuation = ",") => `${punctuation} `);
     text = text.replace(/-(?=\$\d)/g, " - ");
 
     // "floss(ing)" and "(electro)magnetic" are single words
     text = text.replace(/\([!?]\)/g, "");
+    text = text.replace(/\('s ([^()]+)\)/g, "'s $1");
     text = text.replace(/\(([A-Z])\)(?=\d)/g, "$1 ");
     text = text.replace(/(\w)\(\.(\w+)\)/g, "$1.$2");
     text = text.replace(/\(: ([^()]+)\)/g, ": $1");
+    // keep the grouping audible if the question is about the order of operations
+    if (text.includes("=")) {
+        text = text.replace(/(?<=[\d)])x(?=[\d(])/g, " times ");
+        text = text.replace(/\((\d+(?: times \d+)+)\)/g, "open parenthesis $1 close parenthesis");
+    }
     text = text.replace(/(\w)\((-?\w[^()]*)\)/g, "$1$2");
     text = text.replace(/\(([^()\d]*[a-z]-?)\)(?=[a-z])/gi, "$1");
 
+    text = text.replace(
+        /\bwww\.([\w-]+(?:\.[\w-]+)*)/gi,
+        (_, domain: string) =>
+            "W.W.W dot " +
+            domain
+                .split(".")
+                .map(part => (part.length === 2 ? spellLetters(part) : part))
+                .join(" dot ")
+    );
     text = text.replace(/(\w)\.(com|org|gov|net|edu)\b/g, "$1 dot $2");
     text = text.replace(/(?<=\s)\.([a-z]{2})\b/g, (_, domain: string) => `dot ${spellLetters(domain)}`);
 

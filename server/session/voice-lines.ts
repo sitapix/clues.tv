@@ -147,7 +147,12 @@ const SPOKEN_CATEGORY_NAMES = new Map([
     ["the ii", "the second"],
     ["the iii", "the third"],
     ["celebrating the iv", "celebrating the fourth"],
-    ["vi pack", "six pack"]
+    ["vi pack", "six pack"],
+    ["bush i & ii cabinet members", "Bush one & two cabinet members"],
+    ["initials to roman numerals to numbers ii", "initials to Roman numerals to numbers two"],
+    ["initials to roman numerals to numbers iii", "initials to Roman numerals to numbers three"],
+    ['back in the 6-"t"s', "back in the six T's"],
+    ['2-"to"-2', "two, to, two"]
 ]);
 
 // decide what the host should say. returns undefined if there's nothing worth saying
@@ -377,7 +382,7 @@ export function chooseVoiceLine(session: Session, type: VoiceLineType, subject?:
         voiceLine = voiceLine.replaceAll(VoiceLineVariable.LeaderScore, () => `${leader.score} dollars`);
     }
 
-    voiceLine = formatSpokenVoiceLine(voiceLine, type);
+    voiceLine = formatSpokenVoiceLine(voiceLine, type, categoryName);
 
     debugLog(LogCategory.Voice, `final spoken voice line: "${voiceLine}"`, LogVerbosity.Verbose);
 
