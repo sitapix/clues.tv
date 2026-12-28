@@ -291,8 +291,7 @@ export class Bots {
     }
 
     private respond(botID: SocketID, response: string) {
-        this.game.clue.updateResponse(botID, response);
-        this.game.clue.submitResponse(botID);
+        this.game.clue.submitResponse(botID, response);
     }
 
     private answer(botID: SocketID, player: Player) {

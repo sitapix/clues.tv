@@ -63,7 +63,8 @@ Environment variables are set by a .env file at the roots of the server and clie
 - Clients get the board when a round starts and whenever they reconnect. During a clue, only that clue changes. Both updates use the same rules for hiding questions, answers and bonuses
 - Only screens showing a live response get updates while someone types. When everyone answers or wagers at once, the server keeps each draft private
 - Every tab of a browser has the same client ID, so a new tab takes the old one's place. The old one gets told (see `takeOver`), and it hangs up, because anything that's sent to the whole room would still reach it. The same browser can be the host in one tab and a player in another, and then neither of them is replaced
-- What a player is typing is also kept in their tab (see [response-draft](../client/src/session/response-draft.ts)). If they lose their connection, it's sent again once they're back
+- The [draft](../client/src/session/response-draft.ts) in a player's tab belongs to one response window. Quick edits share an update, but locking in sends the complete answer or wager right away. The server uses the last edit it received if time runs out
+- A reconnect or pause keeps the same window ID. Until the server marks the player idle, their phone can resend a locked response for that window. A new prompt gets a fresh ID, even when the host asks for more detail on the same clue
 
 ## _Scheduled Action Windows_
 - Time-sensitive player actions (buzzing, responding) are governed by "action windows" scheduled in real-world clock time, rather than timers that start whenever each client happens to hear about them

@@ -362,7 +362,7 @@ describe("time", () => {
 
             mock.timers.tick(100);
             window.confirm("ann", window.id);
-            window.confirm("bob", window.id - 1);
+            window.confirm("bob", "earlier window");
             assert.ok(!window.accelerate(everyoneIsHere), "bob confirmed the wrong window");
 
             // the slowest player decides how long everyone waits
@@ -504,8 +504,7 @@ describe("time", () => {
 
             const respond = async (playerID: string, response: string) => {
                 await openWindow(PlayerState.PromptClueResponse, playerID);
-                game.clue.updateResponse(playerID, response);
-                game.clue.submitResponse(playerID);
+                game.clue.submitResponse(playerID, response);
             };
 
             const buzzAndRespond = async (playerID: string, response: string) => {
@@ -570,7 +569,7 @@ describe("time", () => {
                 game.clue.updateResponse("bob", TriviaClueDecision.Incorrect);
 
                 if (didSubmit) {
-                    game.clue.submitResponse("bob");
+                    game.clue.submitResponse("bob", TriviaClueDecision.Incorrect);
                     await settle();
                     assert.equal(session.state, SessionState.WaitingForClueDecision);
                 }
@@ -830,8 +829,7 @@ describe("time", () => {
                 audience.events.slice(start).map(({ event }) => event),
                 [HostServerSocket.UpdatePlayerResponses]
             );
-            game.clue.updateResponse("ann", TriviaClueDecision.Correct);
-            game.clue.submitResponse("ann");
+            game.clue.submitResponse("ann", TriviaClueDecision.Correct);
             await skipUntil(() => session.displayingCorrectAnswer);
             assert.equal(audience.events.filter(({ event }) => event === ServerSocket.UpdateTriviaRound).length, 1);
             const updates = audience.events.filter(({ event }) => event === ServerSocket.UpdateTriviaClue);
@@ -929,8 +927,7 @@ describe("time", () => {
             selectClue(0);
             for (const name of ["ann", "bob"]) {
                 await openWindow(PlayerState.PromptWager, name);
-                game.clue.updateResponse(name, "1000");
-                game.clue.submitResponse(name);
+                game.clue.submitResponse(name, "1000");
             }
             await respond("ann", TriviaClueDecision.Incorrect);
             await respond("bob", TriviaClueDecision.Incorrect);
@@ -1083,7 +1080,7 @@ describe("time", () => {
             await openWindow(PlayerState.PromptBuzz, "ann");
             game.clue.buzz("ann");
             await openWindow(PlayerState.PromptClueResponse, "ann");
-            game.clue.submitResponse("ann");
+            game.clue.submitResponse("ann", "");
             await skipUntil(() => session.state === SessionState.WaitingForClueDecision);
 
             game.setPaused(PauseReason.Manual, true);
@@ -1206,7 +1203,7 @@ describe("time", () => {
                 await openWindow(PlayerState.PromptBuzz, "ann");
                 game.clue.buzz("ann");
                 await openWindow(PlayerState.PromptClueResponse, "ann");
-                game.clue.submitResponse("ann");
+                game.clue.submitResponse("ann", "");
                 await skipUntil(() => session.state === SessionState.WaitingForClueDecision);
 
                 const { length } = audience.events;
@@ -1224,8 +1221,8 @@ describe("time", () => {
             session.players.cat.score = 5000;
             selectClue(0);
             await openWindow(PlayerState.PromptClueResponse, "ann");
-            game.clue.submitResponse("ann");
-            game.clue.submitResponse("bob");
+            game.clue.submitResponse("ann", "");
+            game.clue.submitResponse("bob", "");
             assert.equal(session.state, SessionState.ClueResponse);
 
             game.removePlayer("cat");
@@ -1397,8 +1394,7 @@ describe("time", () => {
                     await openWindow(PlayerState.PromptClueResponse, "ann");
                 }
                 if (state > SessionState.ClueResponse) {
-                    game.clue.updateResponse("ann", TriviaClueDecision.Correct);
-                    game.clue.submitResponse("ann");
+                    game.clue.submitResponse("ann", TriviaClueDecision.Correct);
                     await settle();
                 }
                 await skipUntil(() => session.state === state);
@@ -1552,8 +1548,7 @@ describe("time", () => {
             test("don't get credit for an answer they never finished", async () => {
                 const { game, session, skipUntil, botID } = await openTossupWithBot({ isCorrect: true, willBuzz: true });
                 await skipUntil(() => session.state === SessionState.ClueResponse && session.actionWindow.isOpen);
-                game.clue.updateResponse(botID, session.getCurrentClue()!.answer.slice(0, 3));
-                game.clue.submitResponse(botID);
+                game.clue.submitResponse(botID, session.getCurrentClue()!.answer.slice(0, 3));
 
                 await skipUntil(() => !!session.players[botID].clueDecisionInfo);
                 assert.equal(session.players[botID].clueDecisionInfo!.decision, TriviaClueDecision.Incorrect);

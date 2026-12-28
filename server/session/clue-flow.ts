@@ -645,8 +645,10 @@ export class ClueFlow {
         }
     }
 
-    submitResponse(playerID: SocketID) {
+    submitResponse(playerID: SocketID, response: string) {
         if (this.session.canRespond(playerID)) {
+            // the last edit might never have made it here. once they're idle even a retry can't change their answer
+            this.session.updateResponse(playerID, response);
             this.session.submitResponse(playerID);
             this.broadcast.state();
 
@@ -654,7 +656,7 @@ export class ClueFlow {
         }
     }
 
-    confirmWindow(playerID: SocketID, windowID: number) {
+    confirmWindow(playerID: SocketID, windowID: string) {
         this.session.actionWindow.confirm(playerID, windowID);
         this.attemptAccelerateWindow();
     }

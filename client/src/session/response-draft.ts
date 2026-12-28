@@ -1,29 +1,67 @@
-import type { PlayerResponseType, TriviaClue } from "clues-shared";
+import { PlayerSocket } from "clues-shared";
 
-// what they've typed so far, and whether they already locked it in. the server doesn't hear about any of it while our connection is down, and the box that
-// they typed it in goes away for a moment once we're back. so it can't be the only one who knows
+// keep the draft in this tab. the box they typed it in goes away for a moment when they reconnect
 interface ResponseDraft {
-    key: string;
+    windowID: string;
     response: string;
     isLockedIn: boolean;
 }
 
 let draft: ResponseDraft | undefined;
 
-// a clue can have both a wager and an answer
-export function getDraftKey(clue: Pick<TriviaClue, "id"> | undefined, responseType: PlayerResponseType) {
-    return `${clue?.id}-${responseType}`;
+// asking for more detail opens another window on the very same clue
+export function getResponseDraft(windowID: string) {
+    return draft?.windowID === windowID ? draft : undefined;
 }
 
-export function getResponseDraft(key: string) {
-    return draft?.key === key ? draft : undefined;
-}
-
-export function setResponseDraft(newDraft: ResponseDraft) {
-    draft = newDraft;
-}
-
-// call this once nobody's answering anymore. the same clue might start over, and then they get to change their mind
 export function clearResponseDraft() {
     draft = undefined;
+}
+
+const EDIT_INTERVAL_MS = 150;
+
+type SendResponse = (event: typeof PlayerSocket.UpdateResponse | typeof PlayerSocket.SubmitResponse, response: string, windowID: string) => void;
+
+// one sender per prompt. only edits can wait, and only while there's still time left to type
+export class ResponseSender {
+    private lastSentMs = -Infinity;
+    private pending: ReturnType<typeof setTimeout> | undefined;
+
+    constructor(
+        private windowID: string,
+        private send: SendResponse
+    ) {}
+
+    edit(response: string, closeTimeMs: number) {
+        draft = { windowID: this.windowID, response, isLockedIn: false };
+        const now = Date.now();
+        const delayMs = this.lastSentMs + EDIT_INTERVAL_MS - now;
+
+        // if they run out of time, the server uses the last edit it got
+        if (delayMs <= 0 || closeTimeMs - now <= EDIT_INTERVAL_MS) {
+            this.flush();
+        } else {
+            this.pending ??= setTimeout(() => this.flush(), delayMs);
+        }
+    }
+
+    lockIn(response: string) {
+        draft = { windowID: this.windowID, response, isLockedIn: true };
+        this.flush();
+    }
+
+    flush() {
+        this.cancel();
+        const current = getResponseDraft(this.windowID);
+        if (current) {
+            this.lastSentMs = Date.now();
+            // a retry has to stand on its own even if none of the edits got through
+            this.send(current.isLockedIn ? PlayerSocket.SubmitResponse : PlayerSocket.UpdateResponse, current.response, this.windowID);
+        }
+    }
+
+    cancel() {
+        clearTimeout(this.pending);
+        this.pending = undefined;
+    }
 }

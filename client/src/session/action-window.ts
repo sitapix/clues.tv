@@ -30,7 +30,7 @@ function setCurrentWindow(newWindow: ActionWindow | undefined) {
     listeners.forEach(listener => listener());
 }
 
-function handleStart(type: SessionTimeoutType, openServerTimeMs: number, closeServerTimeMs: number, windowID: number) {
+function handleStart(type: SessionTimeoutType, openServerTimeMs: number, closeServerTimeMs: number, windowID: string) {
     const openTimeMs = estimateClientTimeMs(openServerTimeMs);
     const closeTimeMs = estimateClientTimeMs(closeServerTimeMs);
     const remainingMs = openTimeMs - Date.now();

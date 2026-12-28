@@ -96,6 +96,7 @@ export default function PlayerLayout() {
         }
     }, [activePrompt]);
 
+    const { responseWindowID } = context;
     const isAnyoneResponding = context.sessionState === SessionState.ClueResponse || context.sessionState === SessionState.WagerResponse;
 
     useEffect(() => {
@@ -161,14 +162,24 @@ export default function PlayerLayout() {
             case SessionState.ClueResponse:
                 {
                     if (player.state === PlayerState.PromptClueResponse) {
-                        return { component: <PlayerResponse player={player} responseType={PlayerResponseType.Clue} />, state: PlayerComponentState.Response };
+                        return {
+                            component: (
+                                <PlayerResponse key={responseWindowID} windowID={responseWindowID} player={player} responseType={PlayerResponseType.Clue} />
+                            ),
+                            state: PlayerComponentState.Response
+                        };
                     }
                 }
                 break;
             case SessionState.WagerResponse:
                 {
                     if (player.state === PlayerState.PromptWager) {
-                        return { component: <PlayerResponse player={player} responseType={PlayerResponseType.Wager} />, state: PlayerComponentState.Response };
+                        return {
+                            component: (
+                                <PlayerResponse key={responseWindowID} windowID={responseWindowID} player={player} responseType={PlayerResponseType.Wager} />
+                            ),
+                            state: PlayerComponentState.Response
+                        };
                     }
                 }
                 break;

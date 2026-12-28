@@ -45,6 +45,12 @@ export class Broadcast {
         this.onUpdate?.();
     }
 
+    // keep the prompt and its id together, even for someone joining while the timer is paused
+    private get responseWindowID() {
+        const { state, actionWindow } = this.session;
+        return state === SessionState.ClueResponse || state === SessionState.WagerResponse ? actionWindow.id : undefined;
+    }
+
     private sendState() {
         const { currentAnnouncement, state, phaseTimer, name } = this.session;
         phaseTimer.update(name, currentAnnouncement !== undefined ? "Announcement" : getEnumName(SessionState, state));
@@ -55,7 +61,7 @@ export class Broadcast {
         }
 
         this.toEveryone(ServerSocket.UpdateSpotlightResponderID, this.session.spotlightResponderID);
-        this.toEveryone(ServerSocket.UpdateSessionState, this.session.state);
+        this.toEveryone(ServerSocket.UpdateSessionState, this.session.state, this.responseWindowID);
 
         if (!shouldHideResponses(this.session)) {
             this.toEveryone(ServerSocket.UpdateSessionPlayers, getPublicPlayers(this.session));
@@ -192,7 +198,7 @@ export class Broadcast {
 
         // include this player's own response, so they can pick up where they left off
         this.toClient(clientID, ServerSocket.UpdateSpotlightResponderID, session.spotlightResponderID);
-        this.toClient(clientID, ServerSocket.UpdateSessionState, session.state);
+        this.toClient(clientID, ServerSocket.UpdateSessionState, session.state, this.responseWindowID);
         this.toClient(clientID, ServerSocket.UpdateSessionPlayers, getPublicPlayers(session, clientID));
 
         if (isHost) {

@@ -7,6 +7,7 @@ import {
     PLACEHOLDER_TRIVIA_ROUND,
     Player,
     PlayerResponseType,
+    PlayerSocket,
     PlayerState,
     type ServerEvent,
     type ServerEventArgs,
@@ -26,7 +27,7 @@ import {
 
 import { getCurrentHelpTopicID, getHelpSections, type HelpAudience, HelpTopicID } from "../client/src/misc/help-topics";
 import { getClueView } from "../client/src/session/clue-view";
-import { clearResponseDraft, getDraftKey, getResponseDraft, setResponseDraft } from "../client/src/session/response-draft";
+import { clearResponseDraft, getResponseDraft, ResponseSender } from "../client/src/session/response-draft";
 import { SessionSnapshotBuilder } from "../client/src/session/session-snapshot";
 
 function createBuilder(holdPartialUpdates?: boolean) {
@@ -335,17 +336,63 @@ describe("help", () => {
     });
 });
 
-test("an answer that was typed while disconnected is only ever sent for the same clue", () => {
-    const [clue, otherClue] = PLACEHOLDER_TRIVIA_ROUND.categories[0]!.clues.map((clue, i) => ({ ...clue, id: i }));
-    const key = getDraftKey(clue, PlayerResponseType.Clue);
+test("quick edits share an update and locking in replaces any pending edit", t => {
+    t.mock.timers.enable({ apis: ["Date", "setTimeout"] });
+    t.after(clearResponseDraft);
+    const sent: string[][] = [];
+    const sender = new ResponseSender("first", (...args) => sent.push(args));
+    sender.edit("m", 5000);
+    sender.edit("me", 5000);
+    sender.edit("mer", 5000);
+    assert.deepEqual(sent, [[PlayerSocket.UpdateResponse, "m", "first"]]);
+    t.mock.timers.tick(150);
+    assert.deepEqual(sent[1], [PlayerSocket.UpdateResponse, "mer", "first"]);
 
-    setResponseDraft({ key, response: "mercury", isLockedIn: true });
-    assert.equal(getResponseDraft(key)?.response, "mercury");
-    assert.equal(getResponseDraft(getDraftKey(clue, PlayerResponseType.Wager)), undefined);
-    assert.equal(getResponseDraft(getDraftKey(otherClue, PlayerResponseType.Clue)), undefined);
+    sender.edit("merc", 5000);
+    sender.lockIn("mercury");
+    assert.deepEqual(sent[2], [PlayerSocket.SubmitResponse, "mercury", "first"]);
+    t.mock.timers.tick(500);
+    assert.equal(sent.length, 3);
+
+    const back = new ResponseSender("first", (...args) => sent.push(args));
+    back.flush();
+    assert.deepEqual(sent[3], sent[2]);
+    new ResponseSender("next", (...args) => sent.push(args)).flush();
+    assert.equal(sent.length, 4);
+});
+
+test("the last letters before time runs out and an empty pass go out immediately", t => {
+    t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 900 });
+    t.after(clearResponseDraft);
+    const sent: string[][] = [];
+    const sender = new ResponseSender("last", (...args) => sent.push(args));
+    sender.edit("a", 1000);
+    sender.edit("ab", 1000);
+    sender.lockIn("");
+    assert.deepEqual(sent, [
+        [PlayerSocket.UpdateResponse, "a", "last"],
+        [PlayerSocket.UpdateResponse, "ab", "last"],
+        [PlayerSocket.SubmitResponse, "", "last"]
+    ]);
+});
+
+test("a locked draft survives a reconnect but not another prompt on the same clue", () => {
+    const { builder, send } = createBuilder();
+    const prompt = (windowID: string) => {
+        send(ServerSocket.UpdateSessionState, SessionState.ClueResponse, windowID);
+        send(ServerSocket.UpdateSessionPlayers, {});
+        return getResponseDraft(builder.snapshot.responseWindowID);
+    };
+
+    prompt("first");
+    const sender = new ResponseSender(builder.snapshot.responseWindowID, () => {});
+    sender.lockIn("mercury");
+    assert.equal(prompt("first")?.response, "mercury");
+    assert.equal(prompt("first")?.isLockedIn, true);
+    assert.equal(prompt("more detail"), undefined);
 
     clearResponseDraft();
-    assert.equal(getResponseDraft(key), undefined);
+    assert.equal(getResponseDraft("first"), undefined);
 });
 
 test("a browser that blocks storage gets a replacement that works the same way", async () => {

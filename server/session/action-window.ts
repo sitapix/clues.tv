@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { SessionTimeoutType, SocketID } from "clues-shared";
 
 // a short period of time where players may buzz in or respond. it's scheduled a little ahead of time, so that it opens on every screen at once.
@@ -17,8 +18,7 @@ export class ActionWindow {
     static MAX_LATENCY_CREDIT_MS = 500;
     static LATENCY_CREDIT_SLACK_MS = 100;
 
-    // clients use this to tell us which window they're confirming
-    id = 0;
+    id = "";
     type: SessionTimeoutType | undefined;
 
     private openTimeMs = 0;
@@ -33,7 +33,8 @@ export class ActionWindow {
     private unconfirmedPlayerIDs: SocketID[] | undefined;
 
     schedule(type: SessionTimeoutType, durationMs: number, playerIDs: SocketID[]) {
-        this.id++;
+        // a replayed clue after a restart mustn't accept a submission from the first time around
+        this.id = randomUUID();
         this.type = type;
         this.durationMs = durationMs;
         this.scheduledTimeMs = Date.now();
@@ -61,7 +62,7 @@ export class ActionWindow {
         return this.times.closeTimeMs - Date.now() + ActionWindow.CLOSE_SLACK_MS;
     }
 
-    confirm(playerID: SocketID, windowID: number) {
+    confirm(playerID: SocketID, windowID: string) {
         if (windowID !== this.id || !this.unconfirmedPlayerIDs?.includes(playerID)) {
             return;
         }

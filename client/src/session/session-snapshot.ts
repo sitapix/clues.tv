@@ -24,6 +24,7 @@ import {
 export interface SessionSnapshot {
     sessionName: string;
     sessionState: SessionState;
+    responseWindowID: string;
     sessionPlayers: SessionPlayers;
     spotlightResponderID: SocketID;
     triviaRound: TriviaRound | undefined;
@@ -62,6 +63,7 @@ export interface SessionSnapshot {
 export const INITIAL_SESSION_SNAPSHOT: SessionSnapshot = {
     sessionName: "",
     sessionState: SessionState.Lobby,
+    responseWindowID: "",
     sessionPlayers: {},
     spotlightResponderID: "",
     triviaRound: undefined,
@@ -136,7 +138,7 @@ export class SessionSnapshotBuilder {
         [ServerSocket.UpdatePaused]: pauseReason => this.update({ pauseReason: pauseReason ?? undefined }),
 
         [ServerSocket.UpdateSpotlightResponderID]: spotlightResponderID => this.hold({ spotlightResponderID }),
-        [ServerSocket.UpdateSessionState]: sessionState => this.hold({ sessionState }),
+        [ServerSocket.UpdateSessionState]: (sessionState, responseWindowID) => this.hold({ sessionState, responseWindowID: responseWindowID ?? "" }),
         [ServerSocket.UpdateSessionPlayers]: players => {
             this.update({ ...this.held, sessionPlayers: this.addSignatures(players) });
             this.held = {};
@@ -162,18 +164,23 @@ export class SessionSnapshotBuilder {
         [ServerSocket.UpdateTriviaRound]: triviaRound => this.update({ triviaRound: triviaRound ? TriviaRound.clone(triviaRound) : undefined }),
         [ServerSocket.UpdateTriviaClue]: (categoryIndex, clueIndex, clue) => {
             const { triviaRound } = this.snapshot;
-            if (!triviaRound?.categories[categoryIndex]?.clues[clueIndex]) {
+            if (!triviaRound) {
                 return;
             }
 
             const round = TriviaRound.clone(triviaRound);
+            const category = round.categories[categoryIndex];
+            if (!category?.clues[clueIndex]) {
+                return;
+            }
+
             // like a fresh copy of the board, only the current clue has any text
             const previous = round.categories[this.snapshot.categoryIndex]?.clues[this.snapshot.clueIndex];
             if (previous) {
                 previous.question = "";
                 previous.answer = "";
             }
-            round.categories[categoryIndex].clues[clueIndex] = TriviaClue.clone(clue);
+            category.clues[clueIndex] = TriviaClue.clone(clue);
             round.setClueCompleted(categoryIndex, clueIndex);
             this.update({ triviaRound: round });
         },

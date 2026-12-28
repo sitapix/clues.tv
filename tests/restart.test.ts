@@ -173,8 +173,7 @@ describe("restarting a room", { concurrency: true }, () => {
             await skipUntil(host, () => players.every(player => player.me.state === state), `everyone is in state ${state}`);
             await until(() => players.every(player => Date.now() > player.windowOpenTimeMs + 20), "window is open");
             players.forEach((player, index) => {
-                player.socket.emit(PlayerSocket.UpdateResponse, responses[index]);
-                player.socket.emit(PlayerSocket.SubmitResponse);
+                player.submitResponse(responses[index]);
             });
         };
 

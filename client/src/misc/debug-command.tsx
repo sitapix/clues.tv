@@ -159,7 +159,7 @@ export function handleDebugCommand(...call: DebugCommandCall) {
             break;
         case DebugCommand.StartTimeout:
             {
-                emitMockSocketEvent(ServerSocket.StartTimeout, SessionTimeoutType.Announcement, Date.now(), Date.now() + 60000, 0);
+                emitMockSocketEvent(ServerSocket.StartTimeout, SessionTimeoutType.Announcement, Date.now(), Date.now() + 60000, "debug");
             }
             break;
         case DebugCommand.ShowAnnouncement:

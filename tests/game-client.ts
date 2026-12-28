@@ -98,10 +98,22 @@ export class Client {
         this.socket.on(HostServerSocket.UpdateNumSubmittedResponders, (_, total) => (this.numResponders = total));
         this.socket.on(HostServerSocket.UpdateGamePreview, names => (this.preview = names));
         this.socket.on(HostServerSocket.PlayVoice, (_, voiceLine) => (this.voiceLine = voiceLine));
-        this.socket.on(ServerSocket.StartTimeout, (type: SessionTimeoutType, openTimeMs: number, _: number, windowID: number) => {
+        this.socket.on(ServerSocket.StartTimeout, (type: SessionTimeoutType, openTimeMs: number, _: number, windowID: string) => {
             this.windowOpenTimeMs = openTimeMs;
             this.socket.emit(PlayerSocket.ResponseWindowArrived, type, windowID, 0);
         });
+    }
+
+    get responseWindowID() {
+        return this.builder.snapshot.responseWindowID;
+    }
+
+    updateResponse(response: string) {
+        this.socket.emit(PlayerSocket.UpdateResponse, response, this.responseWindowID);
+    }
+
+    submitResponse(response: string) {
+        this.socket.emit(PlayerSocket.SubmitResponse, response, this.responseWindowID);
     }
 
     get round() {
@@ -218,11 +230,7 @@ export async function answer(player: Client, response: string) {
     await until(() => player.me.state === PlayerState.PromptClueResponse, "they can respond");
     await until(() => Date.now() > player.windowOpenTimeMs + 20, "response window is open");
 
-    if (response) {
-        player.socket.emit(PlayerSocket.UpdateResponse, response);
-    }
-
-    player.socket.emit(PlayerSocket.SubmitResponse);
+    player.submitResponse(response);
 }
 
 export const getRoomServer = () => roomServer;
