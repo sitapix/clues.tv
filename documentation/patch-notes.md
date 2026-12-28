@@ -3,6 +3,8 @@
 
 ## _Unreleased_
 
+## _Version 2.1.4_
+
 ### The host
 - The built-in voice pronounces more names correctly, including Charlotte Brontë, Celeste Ng, Luka Dončić and Chidi Anagonye
 
