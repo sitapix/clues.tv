@@ -539,8 +539,8 @@ function speakInitials(text: string) {
             return VOWELLESS_WORDS.has(match.toLowerCase()) ? match : match.toUpperCase();
         }
 
-        // "Cio-Cio-San" isn't a job
-        if (/^[A-Z][a-z]+$/.test(letters) && /[aeiouy]/i.test(letters)) {
+        // "Cio-Cio-San" isn't a job, and Ng can be a surname even without a vowel
+        if (letters === "Ng" || (/^[A-Z][a-z]+$/.test(letters) && /[aeiouy]/i.test(letters))) {
             return match;
         }
 
@@ -670,6 +670,8 @@ export function formatLocalVoiceText(text: string) {
 
     text = text.replace(/\bWW ?(III|II|I)\b/gi, (_, numeral: string) => `World War ${numeral.length}`);
     text = text.replace(/\bWWs(?= [IVX])/g, "World Wars");
+    // keep the president's name out of the Roman numerals, even when it's in all caps
+    text = text.replace(/(?<=\b(?:President|Premier|Chairman) )XI\b|\bXI(?= Jinping\b)/gi, "Xi");
     text = text.replace(/\b([Cc]lass) ([IVXL]+)-([IVXL]+)\b/g, "$1 $2 to $3");
     text = text.replace(/(?<=\ban )IV\b|\bIV(?= (?:drip|line|bag|fluid|pole)s?\b)/gi, "I.V");
     // a year followed by just a numeral, like "1914: XV". "1995: I..." could be a title or a quote

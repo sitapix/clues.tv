@@ -3,6 +3,9 @@
 
 ## _Unreleased_
 
+### The host
+- The built-in voice pronounces more names correctly, from Charlotte Brontë and Celeste Ng to detective Benoît Blanc
+
 ## _Version 2.1.3_
 
 ### The host
