@@ -1,3 +1,6 @@
+// an older tab won't know how to update its board or lock in an answer
+export const SOCKET_PROTOCOL_VERSION = "2";
+
 // events whose names are specifically reserved by socket.io or built-in JS
 // (this isn't an enum, because whoever reserved these is expecting the exact strings)
 export const ReservedEvent = {

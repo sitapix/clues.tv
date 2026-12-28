@@ -5,6 +5,7 @@ import type { GameNamespace, GameSocket, SocketData } from "../server/session/so
 // what we remember about a connection while its room is asleep
 export interface SocketAttachment {
     id: SocketID;
+    version?: string | undefined;
     newSessionName?: string | undefined;
     // whoever this is in the current game, if they're in it
     clientID?: string | undefined;

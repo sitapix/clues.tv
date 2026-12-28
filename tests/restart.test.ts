@@ -1,6 +1,17 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
-import { AttemptReconnectResult, CheatSocket, ClientSocket, HostSocket, PauseReason, PlayerSocket, PlayerState, SessionState } from "clues-shared";
+import {
+    AttemptReconnectResult,
+    CheatSocket,
+    ClientSocket,
+    HostSocket,
+    PauseReason,
+    PlayerSocket,
+    PlayerState,
+    ServerSocket,
+    SessionState,
+    SOCKET_PROTOCOL_VERSION
+} from "clues-shared";
 
 process.env.TEST_SERVER = "worker";
 
@@ -264,12 +275,30 @@ describe("restarting a room", { concurrency: true }, () => {
         await until(() => getScores(host).bob > 0, "bob is right");
     });
 
+    test("a tab from before the update gets told to refresh", async () => {
+        const { host } = await createGame("ann");
+        const ws = new WebSocket(`${getServer().url}/api/socket?room=${host.sessionName}`);
+        const messages: string[] = [];
+        ws.addEventListener("message", ({ data }) => {
+            const frame = JSON.parse(data);
+            if (frame.e === ServerSocket.Message) {
+                messages.push(frame.a[0].message);
+            }
+        });
+        try {
+            await until(() => messages.length, "a refresh message arrives");
+            assert.match(messages[0], /refresh/i);
+        } finally {
+            ws.close();
+        }
+    });
+
     test("nobody can create a game in someone else's room, or one that doesn't exist", async () => {
         const { host } = await createGame("ann");
         const { url } = getServer();
 
         for (const room of [host.sessionName, "zzzz", "bcdf"]) {
-            const ws = new WebSocket(`${url}/api/socket?room=${room}`);
+            const ws = new WebSocket(`${url}/api/socket?room=${room}&version=${SOCKET_PROTOCOL_VERSION}`);
             await new Promise(resolve => ws.addEventListener("message", resolve, { once: true }));
             const messages: string[] = [];
             ws.addEventListener("message", ({ data }) => messages.push(data));

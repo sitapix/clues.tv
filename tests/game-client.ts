@@ -13,7 +13,8 @@ import {
     PlayerState,
     ServerSocket,
     SessionState,
-    type SessionTimeoutType
+    type SessionTimeoutType,
+    SOCKET_PROTOCOL_VERSION
 } from "clues-shared";
 import { io as connect, type Socket } from "socket.io-client";
 
@@ -81,7 +82,9 @@ export class Client {
     }
 
     connect() {
-        this.socket = roomServer ? connectToRooms(roomServer.url) : connect(`http://localhost:${PORT}`, { forceNew: true, transports: ["websocket"] });
+        this.socket = roomServer
+            ? connectToRooms(roomServer.url)
+            : connect(`http://localhost:${PORT}`, { forceNew: true, transports: ["websocket"], query: { version: SOCKET_PROTOCOL_VERSION } });
         sockets.push(this.socket);
 
         this.socket.on(ServerSocket.UpdateSessionName, name => (this.sessionName = name));

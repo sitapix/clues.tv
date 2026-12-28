@@ -7,6 +7,7 @@
 - When a round starts with a tie for the lowest score, the game picks someone at random from everyone tied
 - Locking in sends your whole answer or wager, even if your connection dropped while you were typing
 - If the host asks for more detail, reconnecting won't lock in your first answer again
+- If an update means you need to refresh the page to keep playing, you'll see a message
 
 ## _Version 2.1.2_
 

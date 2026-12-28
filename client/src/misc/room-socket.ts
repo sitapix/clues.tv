@@ -7,6 +7,7 @@ import {
     ReservedEvent,
     ServerSocket,
     type ServerToClientEvents,
+    SOCKET_PROTOCOL_VERSION,
     type SocketID
 } from "clues-shared";
 
@@ -274,7 +275,11 @@ export class RoomSocket {
     // rooms
     // ==================
     private getSocketURL(roomName: string | undefined) {
-        return `${this.url}/api/socket${roomName === undefined ? "" : `?room=${encodeURIComponent(roomName)}`}`;
+        const params = new URLSearchParams({ version: SOCKET_PROTOCOL_VERSION });
+        if (roomName !== undefined) {
+            params.set("room", roomName);
+        }
+        return `${this.url}/api/socket?${params}`;
     }
 
     private async checkRoom(roomName: string) {

@@ -1,4 +1,4 @@
-import { ClientSocket, type ClientToServerEvents, ReservedEvent, type ServerToClientEvents } from "clues-shared";
+import { ClientSocket, type ClientToServerEvents, ReservedEvent, type ServerToClientEvents, SOCKET_PROTOCOL_VERSION } from "clues-shared";
 import { io, type Socket } from "socket.io-client";
 
 import { isOffline, isWorker } from "./env";
@@ -10,7 +10,7 @@ type ClientSocketType = Socket<ServerToClientEvents, ClientToServerEvents>;
 // RoomSocket can do everything that we use socket.io for, and it's going to replace it once the worker can do everything that the node server can
 export const socket: ClientSocketType = isWorker
     ? (new RoomSocket(window.location.origin.replace(/^http/, "ws")) as unknown as ClientSocketType)
-    : io({ transports: ["websocket", "polling"], autoConnect: !isOffline });
+    : io({ transports: ["websocket", "polling"], autoConnect: !isOffline, query: { version: SOCKET_PROTOCOL_VERSION } });
 
 // estimate the offset between the server's clock and this client's clock
 const CLOCK_SYNC_SAMPLES = 3;
