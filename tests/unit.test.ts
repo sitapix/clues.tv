@@ -277,10 +277,14 @@ test("the host reads Roman numerals with ordinal endings", () => {
     assert.equal(formatSpokenVoiceLine("list, ist, Lilith, IXrd, IV", VoiceLineType.ReadClue), "list, ist, Lilith, IXrd, IV");
 });
 
-test("the local voice pronounces letters, names and numbers in context", async () => {
+async function loadPronouncer() {
     const { loadParadee } = await import(new URL("../client/public/voices/heart/paradee.mjs", import.meta.url).href);
     const voice = await loadParadee({ warmup: false });
-    const pronounce = (line: string, type: VoiceLineType) => voice.phonemize(formatLocalVoiceText(formatSpokenVoiceLine(line, type)));
+    return (line: string, type: VoiceLineType = VoiceLineType.ReadClue) => voice.phonemize(formatLocalVoiceText(formatSpokenVoiceLine(line, type)));
+}
+
+test("the local voice pronounces letters, names and numbers in context", async () => {
+    const pronounce = await loadPronouncer();
 
     assert.match(await pronounce("It's BAU, this", VoiceLineType.ReadClue), /bˌiˌAjˈu/);
     assert.match(await pronounce("It was S.W.A.T..", VoiceLineType.ShowCorrectAnswer), /swˈɑt/);
@@ -294,6 +298,48 @@ test("the local voice pronounces letters, names and numbers in context", async (
     assert.match(await pronounce("b__d", VoiceLineType.ReadCategoryName), /bˈi blˈæŋk dˈi/);
     assert.match(await pronounce(getSpokenAnswer("intern", "spelled the same"), VoiceLineType.ShowCorrectAnswer), /ˈɪnt.*ɪntˈɜɹn/);
     assert.match(await pronounce(getSpokenAnswer("refuse", "spelled the same"), VoiceLineType.ShowCorrectAnswer), /ɹˈɛfjˌus .*ɹəfjˈuz/);
+});
+
+test("the local voice reads surnames in categories, clues and revealed answers", async () => {
+    const pronounce = await loadPronouncer();
+
+    assert.match(await pronounce("the quotable oscar wilde", VoiceLineType.ReadCategoryName), /wˈIld$/);
+    assert.match(await pronounce("Dvořák’s New World Symphony"), /dvˈɔɹʒˌɑks/);
+    assert.match(await pronounce("Luka Dončić's shot"), /dˈɑnʧɪʧᵻz/);
+    assert.match(await pronounce("Margaret Bourke-White's photographs"), /bˈɜɹk wˈIts/);
+    assert.match(await pronounce("The youngest of the Brontës"), /bɹˈɑntiz$/);
+    assert.match(await pronounce("Lupita Nyong’o"), /njˈɔŋO$/);
+    assert.match(await pronounce("César Chávez"), /sˈɛsɑɹ ʧˈɑvɛz/);
+    assert.match(await pronounce("Benoît Blanc's case"), /bɛnwˈɑ blˈɑŋks/);
+    assert.match(await pronounce("Chidi Anagonye"), /ʧˈidi ˌænəɡˈɑnjA$/);
+    assert.match(await pronounce("Edmond Dantès"), /dɑntˈɛs$/);
+    assert.match(await pronounce("Achilles' heel"), /əkˈɪliz/);
+    assert.match(await pronounce("It was (Truman) Capote.", VoiceLineType.ShowCorrectAnswer), /kəpˈOTi/);
+    assert.match(await pronounce("It was (Dale) Chihuly.", VoiceLineType.ShowCorrectAnswer), /ʧɪhˈuli/);
+    assert.match(await pronounce("It was Atreides.", VoiceLineType.NobodyBuzzed), /ətɹˈAədiz/);
+
+    // the same spelling can belong to two people or even be a pair of initials
+    assert.match(await pronounce("It was (Celeste) Ng.", VoiceLineType.ShowCorrectAnswer), /ˈɪŋ/);
+    assert.match(await pronounce("Kim Ng & the initials NG"), /ˈæŋ .*ˌɛnʤˈi/);
+    assert.match(await pronounce("(Joe) Louis and Louis XIV"), /lˈuəs .*lˈui/);
+    assert.match(await pronounce("Jean Sibelius and Jean Smart"), /ʒˈɑn .*ʤˈin/);
+    assert.match(await pronounce("Jim Bowie and David Bowie"), /bˈui .*bˈOi/);
+    assert.match(await pronounce("Richard Wagner and Honus Wagner"), /vˈɑɡnəɹ .*wˈæɡnəɹ/);
+    assert.match(await pronounce("Eugene Levy and a tax levy"), /lˈivi .*lˈɛvi/);
+});
+
+test("the local voice uses the rest of the name to pick a pronunciation", async () => {
+    const pronounce = await loadPronouncer();
+
+    assert.match(await pronounce("Jan Hus and Jan Brady"), /jˈɑn hˈus .*ʤˈæn/);
+    assert.match(await pronounce("Ian Ziering and Ian Fleming"), /ˈIən zˈɪɹɪŋ .*ˈiən/);
+    assert.match(await pronounce("Kirsten Gillibrand and Kyrsten Sinema"), /kˈɪɹstən ʤˈɪlɪbɹænd .*kˈɪɹstən sˈɪnəmə/);
+    assert.match(await pronounce("Joel Embiid and Billy Joel"), /ʤOˈɛl ɛmbˈid .*ʤˈOᵊl/);
+    assert.match(await pronounce("Ego Nwodim's alter ego"), /ˈɛɡO wˈOdɪmz .*ˈiɡO/);
+    assert.match(await pronounce("Paul Mescal and a bottle of mescal"), /mˈɛskᵊl .*mɛskˈæl/);
+    assert.match(await pronounce("It was (Paul) Mescal.", VoiceLineType.ShowCorrectAnswer), /mˈɛskᵊl/);
+    assert.match(await pronounce("Olympe de Gouges"), /ɡˈuʒ$/);
+    assert.match(await pronounce("He gouges a hole in the wood"), /ɡˈWʤᵻz/);
 });
 
 test("the local voice says names the same way when they own something", async () => {
@@ -367,7 +413,7 @@ test("local voice text is spelled out", () => {
         "Class II-IV": "Class 2 to 4",
         "Then I left": "Then I left",
         "THE CIVIL WAR MIX": "THE CIVIL WAR MIX",
-        "LeBron James & Leonardo DiCaprio": "ləbɹˈɑn James & Leonardo Dicaprio",
+        "LeBron James & Leonardo DiCaprio": "ləbɹˈɑn James & Leonardo dikˈæpɹiO",
         "From 1914-1918": "From 1914 to 1918",
         "call 555-867-5309": "call 555-867-5309",
         "7:30, 7:05 and 7:00": "7 30, 7 oh 5 and 7",
@@ -461,7 +507,21 @@ test("local voice text is spelled out", () => {
         "he used to use the use of": "he jˈust to use the jˈus of",
         "it came to a close; close your eyes": "it came to a klˈOz; klˈOz your eyes",
         "a sea bass & a bass guitar": "a sea bass & a bˈAs guitar",
-        "Symbol Mg, by Celeste Ng": "Symbol MG, by Celeste NG",
+        "Symbol Mg, by Celeste Ng": "Symbol MG, by Celeste ˈɪŋ",
+        "(Bette) Davis & Bette Midler": "(bˈɛti) Davis & Bette Midler",
+        "Ralph Fiennes & Ralph Ellison": "ɹˈAf fˈInz & ɹˈælf Ellison",
+        "Colin Powell & Colin Firth": "kˈOlɪn Powell & kˈɑlən Firth",
+        "Ursula K. Le Guin": "Ursula K. lə ɡwˈɪn",
+        "Celeste Ng's novel": "Celeste ˈɪŋz novel",
+        "Philip Ng": "Philip ˈɛŋ",
+        "President Xi and the Greek letter xi": "President ʃˈi and the Greek letter xi",
+        "Premier XI and Pius XI": "Premier ʃˈi and Pius the eleventh",
+        "Xi Jinping": "ʃˈi ʤɪnpˈɪŋ",
+        "Sade & the Marquis de Sade": "ʃɑdˈA & the mɑɹkˌi də sˈɑd",
+        "Edvard Munch and John Munch": "Edvard mˈʊŋk and John mˈʌnʧ",
+        "to munch on a snack": "to munch on a snack",
+        "Sonny Bono and Bono": "Sonny bˈOnO and bˈɑnO",
+        "a pro bono case": "a pro bono case",
         "he signed with LIV": "he signed with LIV",
         "Super Bowl LIV": "Super Bowl 54",
         "the AK-47": "the A.K-47",
