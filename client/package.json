@@ -1,6 +1,6 @@
 {
     "name": "clues-client",
-    "version": "2.1.4",
+    "version": "2.1.5",
     "author": "Isaac Redlon",
     "scripts": {
         "dev": "vite",

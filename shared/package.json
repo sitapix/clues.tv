@@ -1,6 +1,6 @@
 {
     "name": "clues-shared",
-    "version": "2.1.4",
+    "version": "2.1.5",
     "author": "Isaac Redlon",
     "type": "module",
     "main": "index.ts"

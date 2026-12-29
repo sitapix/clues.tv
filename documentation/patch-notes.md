@@ -3,6 +3,8 @@
 
 ## _Unreleased_
 
+## _Version 2.1.5_
+
 ### Sharing
 - Links to Clues! show a picture of the board when you share them
 
