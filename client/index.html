@@ -7,18 +7,26 @@
     is by itself (see visible-height.ts) -->
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-visual" />
 
-    <title>Clues! - A free couch co-op trivia game</title>
+    <title>Clues! - Free trivia party game for your TV and phones</title>
     <meta name="description"
-        content="Play trivia solo or with friends. Host a game on your computer, then join from any device. Free to play, no sign-ups or downloads" />
+        content="Host a free trivia game on your TV or computer, and everyone buzzes in on their phone. Play with friends and family, or solo. No sign-ups or downloads" />
+
+    <!-- links to a room, like /?join=ABCD, are all the same page to a search engine -->
+    <link rel="canonical" href="https://clues.tv/" />
 
     <meta name="application-name" content="Clues!" />
     <script type="application/ld+json">
     {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
+        "@type": ["WebApplication", "VideoGame"],
         "name": "Clues!",
-        "description": "Play trivia solo or with friends. Host a game on your computer, then join from any device. Free to play, no sign-ups or downloads",
+        "url": "https://clues.tv/",
+        "image": "https://clues.tv/social-preview.png",
+        "description": "Host a free trivia game on your TV or computer, and everyone buzzes in on their phone. Play with friends and family, or solo. No sign-ups or downloads",
         "applicationCategory": "GameApplication",
+        "genre": ["Trivia", "Party game"],
+        "playMode": ["SinglePlayer", "MultiPlayer"],
+        "gamePlatform": "Web browser",
         "operatingSystem": "Any",
         "browserRequirements": "Requires JavaScript",
         "offers": {
@@ -32,9 +40,16 @@
     <!-- social link previews -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Clues!" />
-    <meta property="og:title" content="Clues! - A free couch co-op trivia game" />
+    <meta property="og:title" content="Clues! - Free trivia party game for your TV and phones" />
     <meta property="og:description"
-        content="Play trivia solo or with friends. Host a game on your computer, then join from any device. Free to play, no sign-ups or downloads" />
+        content="Host a free trivia game on your TV or computer, and everyone buzzes in on their phone. Play with friends and family, or solo. No sign-ups or downloads" />
+
+    <meta property="og:url" content="https://clues.tv/" />
+    <meta property="og:image" content="https://clues.tv/social-preview.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The Clues! board, with six trivia categories and the prices of their clues" />
+    <meta name="twitter:card" content="summary_large_image" />
 
     <!-- favicon -->
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">

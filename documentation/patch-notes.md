@@ -3,6 +3,9 @@
 
 ## _Unreleased_
 
+### Sharing
+- Links to Clues! show a picture of the board when you share them
+
 ## _Version 2.1.4_
 
 ### The host
