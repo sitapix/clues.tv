@@ -8,7 +8,7 @@ import { joinSentences } from "./PlayerStatus";
 import { formatDollarValueString } from "../../misc/client-utils";
 import { NO_AUTOFILL } from "../../misc/no-autofill";
 import { checkConnection, socket } from "../../misc/socket";
-import { focusFieldAfterTaps } from "../../misc/still-page";
+import { focusFieldAfterTaps, useIsKeyboardMissing } from "../../misc/still-page";
 import { isActionWindowOpen, useActionWindow, useIsActionWindowOpen } from "../../session/action-window";
 import { getResponseDraft, ResponseSender } from "../../session/response-draft";
 import { useClueView, useSession } from "../../session/session-context";
@@ -47,14 +47,17 @@ export default function PlayerResponse({ windowID, player, responseType }: Playe
     const isPaused = !!context.pauseReason;
     const inputRef = useRef<HTMLInputElement>(null);
 
+    const isKeyboardMissing = useIsKeyboardMissing(!isPaused && !isLockedIn);
+
+    // the sooner this is after a tap, the more likely it is that a phone opens its keyboard. so this doesn't wait for the clock to start.
     // pausing puts the keyboard away
     useEffect(() => {
-        if (!windowOpen || isPaused) {
+        if (isPaused) {
             return;
         }
 
         return focusFieldAfterTaps(inputRef);
-    }, [windowOpen, isPaused]);
+    }, [isPaused]);
 
     const resend = useEffectEvent(() => {
         if (windowOpen && !isPaused && context.responseWindowID === windowID) {
@@ -89,7 +92,8 @@ export default function PlayerResponse({ windowID, player, responseType }: Playe
     const isWager = responseType === PlayerResponseType.Wager;
 
     const emitUpdateResponse = (response: string) => {
-        if (isLockedIn || isPaused || !isActionWindowOpen(SessionTimeoutType.ResponseWindow)) {
+        // they can already type before the clock starts. the server only listens to it after that, and then it gets all of this (see resend)
+        if (isLockedIn || isPaused) {
             return;
         }
 
@@ -157,11 +161,12 @@ export default function PlayerResponse({ windowID, player, responseType }: Playe
                     <Input
                         ref={inputRef}
                         aria-label={isWager ? "Your wager" : "Your answer"}
-                        placeholder={isWager ? `Wager ${wagerRange}` : "Type your answer"}
+                        placeholder={isWager ? `Wager ${wagerRange}` : isKeyboardMissing ? "Tap here to type" : "Type your answer"}
                         value={response}
                         onChange={e => emitUpdateResponse(e.target.value)}
                         isInvalid={isWagerInvalid}
-                        isDisabled={!windowOpen || isSending}
+                        // a tap on a disabled field does nothing at all, and it might be the only thing that opens the keyboard
+                        isDisabled={isPaused || isSending}
                         inputMode={isWager ? "numeric" : "text"}
                         maxLength={isWager ? 9 : MAX_CLUE_RESPONSE_LENGTH}
                         enterKeyHint={"send"}

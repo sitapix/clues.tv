@@ -3,6 +3,10 @@
 
 ## _Unreleased_
 
+### On your phone
+- You can tap the answer box and start typing as soon as you see it. It used to ignore taps until everyone's phone was ready, so the keyboard didn't always open
+- If your phone doesn't open the keyboard by itself, the box says “Tap here to type”, and every tap tries again
+
 ### On a TV
 - A TV that runs Android, like Google TV or a Chromecast, goes right to “Host a game”. It used to get the page for phones, which asked for your name
 - On a tablet, “Use this as the big screen” comes before the other ways to start a game

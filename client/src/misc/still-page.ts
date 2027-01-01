@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 
 import { getPageZoom, isZoomedIn } from "./page-zoom";
 import { LocalStorageKey } from "./ui-constants";
@@ -28,6 +28,9 @@ const SETTLE_TIME_MS = 150;
 
 // anyone who's going to tap again does it before this
 const DOUBLE_TAP_TIME_MS = 400;
+
+// it doesn't open until they've stopped tapping (see focusFieldAfterTaps), and then it takes a moment
+export const KEYBOARD_WAIT_TIME_MS = 1200;
 
 const viewport = window.visualViewport;
 
@@ -118,6 +121,42 @@ export function useFocusOnMount(fieldRef: { current: HTMLElement | null }, isEna
     }, []);
 }
 
+// an iphone only opens the keyboard for a tap, and sometimes there hasn't been one in a while. then it's up to them, so they have to know about it
+export function useIsKeyboardMissing(isEnabled: boolean) {
+    const [isMissing, setIsMissing] = useState(false);
+
+    useEffect(() => {
+        // a computer already has one
+        if (!isEnabled || !viewport || !window.matchMedia("(pointer: coarse)").matches) {
+            return;
+        }
+
+        const update = () => setIsMissing(!isKeyboardOpen());
+        let isWaiting = true;
+
+        const timer = window.setTimeout(() => {
+            isWaiting = false;
+            update();
+        }, KEYBOARD_WAIT_TIME_MS);
+
+        const handleResize = () => {
+            if (!isWaiting || isKeyboardOpen()) {
+                update();
+            }
+        };
+
+        viewport.addEventListener("resize", handleResize);
+
+        return () => {
+            window.clearTimeout(timer);
+            viewport.removeEventListener("resize", handleResize);
+            setIsMissing(false);
+        };
+    }, [isEnabled]);
+
+    return isMissing;
+}
+
 export function useStillPage() {
     useEffect(() => {
         let settleTimer: number | undefined;
@@ -137,9 +176,11 @@ export function useStillPage() {
             }
 
             // once they're already typing in it, a tap is how they move the cursor. but if we're the ones who focused it, then an iphone doesn't always
-            // open the keyboard, and this tap is what does. not every keyboard takes up space, so that only goes for the first tap
+            // open the keyboard, and this tap is what does. not every keyboard takes up space, but as soon as they've typed something they must have one.
+            // until then, every tap gets to try again
             const isFocused = field === document.activeElement;
-            if (isFocused && (isKeyboardOpen() || field === tappedField)) {
+            const hasTyped = field === tappedField && field instanceof HTMLInputElement && !!field.value;
+            if (isFocused && (isKeyboardOpen() || hasTyped)) {
                 return;
             }
 
