@@ -83,18 +83,19 @@ export default function ResponderInfo({
         );
     } else if (showResponderInfo) {
         if (showSubmittedResponders) {
-            responderInfoState = isWagerResponse ? "submitted-wager-responses" : "submitted-clue-responses";
+            responderInfoState = isWagerResponse ? "submitted-wager-responses" : "all-play-answers";
             responderInfoBox = (
-                <Box className={"box screen submitted-responders-box"}>
+                <Box className={"box screen submitted-responders-box all-play"}>
                     <Heading className={"title-text"} fontSize={"1.75em"}>
                         {numSubmittedResponders} of {numResponders} locked in
                     </Heading>
                 </Box>
             );
         } else if (isChecking && !responder) {
-            responderInfoState = "checking";
+            // the correct answer is showing up right above this, so the same box stays there, and only what it says is different
+            responderInfoState = "all-play-answers";
             responderInfoBox = (
-                <Box className={"box screen submitted-responders-box"}>
+                <Box className={"box screen submitted-responders-box all-play"}>
                     <Heading className={"title-text"} fontSize={"1.75em"}>
                         Checking everyone's answers…
                     </Heading>
@@ -172,7 +173,7 @@ export default function ResponderInfo({
                     {/* the box stays where it is and changes color. only what's in it is new, so there's never an empty one */}
                     <Box id={"signature-box"} className={`box screen ${verdictClassName}`} padding={showClueDecision ? "1em" : "0em"}>
                         {showClueDecision && clueDecisionInfo ? (
-                            <Box key={"decision"} className={"clue-decision"} width={"100%"}>
+                            <Box key={"decision"} width={"100%"}>
                                 <Text fontSize={"1.25em"} lineHeight={1.15}>
                                     <b>{clueDecisionInfo.decision.toUpperCase()}</b>
                                 </Text>
@@ -229,6 +230,9 @@ export default function ResponderInfo({
     } else if (responderInfoState === "get-ready" || responderInfoState === "buzz-prompt") {
         // get out of the way immediately, because everyone's waiting to buzz in, or to see who did
         timeout = { enter: 200, exit: 0 };
+    } else if (responderInfoState === "all-play-answers") {
+        // everyone's answers take its place. there's nothing to see in between
+        timeout = { enter: 200, exit: 0 };
     }
 
     return (
@@ -242,7 +246,7 @@ export default function ResponderInfo({
                 mountOnEnter
                 unmountOnExit
             >
-                <Box ref={responderInfoRef} id={"responder-info-box"}>
+                <Box ref={responderInfoRef} id={"responder-info-box"} className={showAllPlayResults ? "results" : undefined}>
                     {responderInfoBox}
                 </Box>
             </CSSTransition>

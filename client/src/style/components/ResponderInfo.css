@@ -11,9 +11,6 @@
 /* it already has an outline before there's a verdict, so that nothing moves once there is one */
 .clue-card #signature-box {
     border: 0.15em solid transparent;
-    transition:
-        background-color var(--time-show) var(--ease-out),
-        border-color var(--time-show) var(--ease-out);
 }
 
 /* the same as the box on a phone. "buzz in!" was just here, and it's red, so being wrong only gets the outline */
@@ -28,6 +25,11 @@
 
 .clue-card #signature-box.incorrect .score-text {
     color: var(--phone-incorrect);
+}
+
+/* one-off: fits "checking everyone's answers…", so that the box doesn't change size once everyone's locked in */
+.submitted-responders-box.all-play {
+    min-width: 31em;
 }
 
 .submitted-responders-box {
@@ -64,17 +66,16 @@
     animation: fade-in var(--time-show) var(--ease-out) both;
 }
 
-/* clue decision anims */
-
-.clue-decision {
-    animation: fade-in var(--time-show) var(--ease-out) both;
-}
-
 /* responder info anims */
 
 .responder-info-appear,
 .responder-info-enter {
     animation: responder-info-pop var(--time-show) var(--ease-out) both;
+}
+
+/* the answer is already up. this only says who got it, so it's just there, the same as the answer was */
+#responder-info-box.results {
+    animation: none;
 }
 
 .responder-info-exit {
