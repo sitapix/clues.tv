@@ -120,6 +120,7 @@ Environment variables are set by a .env file at the roots of the server and clie
 - Its reply must be: "correct", "incorrect", or "needs more detail"
 - A [local checker](../server/misc/answer-checker.ts) goes first. If it's an obvious match, there's no API request. It also takes over if the request fails or times out, or if there's no API key. It allows for small typos, number formats, surnames, and alternatives in parentheses
 - Reversal votes are the safety net for any bad ruling, and they're shown on the host's screen
+- The next clue waits for a vote, but only for 10 seconds, and only once for each clue. If nobody agrees with whoever started it, the game doesn't wait for them again unless someone else votes too
 
 - Test #1: `trivia question: "This man was the second president of the U.S.". correct answer: "John Adams". response: "John"` should be `needs more detail`
 - Test #2: `trivia question: "This is the color of the middle stripe of the U.S. flag". correct answer: "red". response: "red or white"` should be `needs more detail`

@@ -9,7 +9,8 @@ import { Layer } from "../../misc/ui-constants";
 import "../../style/components/HostAppeal.css";
 
 // everything else has to shrink to make room for this, so it only stays for long enough to read
-const APPEAL_DURATION_MS = 9000;
+// that's also at least as long as the next clue waits for it (see pacing.ts)
+const APPEAL_DURATION_MS = 10000;
 
 // anyone can vote from their phone, but the whole room should get to argue about it
 export default function HostAppeal({ appeal }: { appeal: ClueAppeal | undefined }) {

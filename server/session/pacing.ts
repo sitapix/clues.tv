@@ -37,6 +37,10 @@ const TOSSUP_WINDOW_DURATION_MS = 300;
 
 const CLUE_SELECTION_NUDGE_DELAY_MS = 12000;
 
+// how long the next clue waits for a vote, starting with the first one. it's enough for everyone to find the button, and most of it usually goes by while
+// the answer's still up
+const REVERSAL_VOTE_DURATION_MS = 10000;
+
 function getVoiceLineDurationMs(session: Session) {
     return getVoiceDurationMs(session.currentVoiceLine) / session.voiceSpeed;
 }
@@ -115,6 +119,11 @@ export function getTimerDurationMs(session: Session, type: SessionTimeoutType) {
         case SessionTimeoutType.ClueSelectionNudge:
             {
                 durationMs = CLUE_SELECTION_NUDGE_DELAY_MS;
+            }
+            break;
+        case SessionTimeoutType.ReversalVote:
+            {
+                durationMs = REVERSAL_VOTE_DURATION_MS;
             }
             break;
         case SessionTimeoutType.ReadingClueDecision:

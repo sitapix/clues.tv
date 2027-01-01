@@ -56,9 +56,16 @@ export default function PlayerClueSelection() {
     const picker = pickerID ? sessionPlayers[pickerID] : undefined;
     const pickerName = pickerID === ownPlayerID ? "You" : picker && formatPlayerName(picker.name);
 
+    // the next clue waits for it, and otherwise it'd look like their tap didn't do anything
+    const isVoteOpen = Object.values(sessionPlayers).some(({ clueDecisionInfo: info }) => info && !info.isReversal && info.reversalVoterIDs.length > 0);
+
     const getStatus = (): PlayerStatusInfo => {
         // we hear about everyone's state right before our own prompt
         if (isPicking || (!isShowingPick && currentPickerID === ownPlayerID)) {
+            if (tappedTile && isVoteOpen) {
+                return { title: "Good pick!", detail: "It's up next, after the vote", tone: "yours" };
+            }
+
             return { title: "Your pick!", detail: wasNudged ? "Everyone's waiting for you" : "Tap an amount", tone: "yours" };
         }
 

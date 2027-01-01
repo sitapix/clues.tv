@@ -691,6 +691,94 @@ describe("time", () => {
             assert.ok(session.players.ann.clueDecisionInfo?.isReversal);
         });
 
+        // ann missed the first clue, and everyone's back at the board
+        async function createVote(playerNames = ["ann", "bob", "cat"]) {
+            const created = createGame(TriviaClueBonus.None, playerNames);
+            const { session, selectClue, skipUntil, buzzAndRespond } = created;
+            selectClue(0);
+            await buzzAndRespond("ann", TriviaClueDecision.Incorrect);
+            await skipUntil(() => session.state === SessionState.PromptClueSelection);
+
+            const pass = async (durationMs: number) => {
+                for (let i = 0; i < durationMs; i += 100) {
+                    mock.timers.tick(100);
+                    await settle();
+                }
+            };
+
+            return { ...created, pass };
+        }
+
+        test("the next clue waits for a vote, and then it's whatever they picked last", async () => {
+            const { session, game, selectClue, pass } = await createVote();
+            game.voteToReverseDecision("ann", "ann");
+            selectClue(1);
+            await pass(1000);
+            selectClue(2);
+            await pass(8000);
+            assert.equal(session.state, SessionState.PromptClueSelection);
+
+            await pass(1500);
+            assert.equal(session.state, SessionState.ReadingClueSelection);
+            assert.equal(session.categoryIndex, 2);
+            assert.equal(session.players.ann.score, -200);
+        });
+
+        test("the next clue doesn't wait any longer once there are enough votes", async () => {
+            const { session, game, selectClue, pass } = await createVote();
+            game.voteToReverseDecision("ann", "ann");
+            selectClue(1);
+            await pass(1000);
+            game.voteToReverseDecision("bob", "ann");
+            await pass(1000);
+            assert.equal(session.players.ann.score, 200);
+            assert.equal(session.state, SessionState.PromptClueSelection, "everyone gets to see it first");
+
+            await pass(2000);
+            assert.equal(session.state, SessionState.ReadingClueSelection);
+        });
+
+        test("nobody has to wait if there isn't a vote", async () => {
+            const { session, selectClue, pass } = await createVote();
+            selectClue(1);
+            await pass(100);
+            assert.equal(session.state, SessionState.ReadingClueSelection);
+        });
+
+        test("one person can't keep holding up the game by themselves", async () => {
+            const { session, game, selectClue, skipUntil, buzzAndRespond, pass } = await createVote();
+            game.voteToReverseDecision("cat", "ann");
+            await pass(5000);
+            game.voteToReverseDecision("cat", "ann");
+            selectClue(1);
+            await pass(5200);
+            assert.equal(session.state, SessionState.ReadingClueSelection, "voting again doesn't start over");
+
+            await buzzAndRespond("ann", TriviaClueDecision.Incorrect);
+            await skipUntil(() => session.displayingCorrectAnswer);
+            game.voteToReverseDecision("cat", "ann");
+
+            // this is the last clue, so it goes up by itself
+            const revealTimeMs = Date.now();
+            await skipUntil(() => session.currentAnnouncement === SessionAnnouncement.FinalClue);
+            assert.ok(Date.now() - revealTimeMs < 9000);
+        });
+
+        test("the last clue waits for a vote too, even though nobody picks it", async () => {
+            const { session, game, selectClue, skipUntil, buzzAndRespond, pass } = await createVote();
+            selectClue(1);
+            await buzzAndRespond("ann", TriviaClueDecision.Incorrect);
+            await skipUntil(() => session.displayingCorrectAnswer);
+            game.voteToReverseDecision("ann", "ann");
+            await pass(9000);
+            assert.equal(session.currentAnnouncement, undefined);
+
+            game.voteToReverseDecision("bob", "ann");
+            assert.equal(session.players.ann.score, 0);
+            await pass(3000);
+            assert.equal(session.currentAnnouncement, SessionAnnouncement.FinalClue);
+        });
+
         test("the host can still overturn a ruling after the next clue starts", async () => {
             const { session, game, rounds, selectClue, skipUntil, buzzAndRespond } = createGame();
             selectClue(0);
