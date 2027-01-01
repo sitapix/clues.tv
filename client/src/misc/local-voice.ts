@@ -50,8 +50,33 @@ export function loadLocalVoice(): Promise<Worker> {
     return newLoadPromise;
 }
 
-function encodeWav(chunks: Float32Array[]) {
+// quieter than anyone could hear over a TV
+const SILENCE_LEVEL = 0.005;
+
+// the last sound still needs to fade out
+const SILENCE_PADDING_SAMPLES = SAMPLE_RATE * 0.06;
+
+// this voice ends every line with almost half a second of nothing, and the buzzers can't open until it's over
+export function countSpokenSamples(chunks: Float32Array[]) {
     const numSamples = chunks.reduce((total, chunk) => total + chunk.length, 0);
+    let chunkStart = 0;
+    let spokenEnd = 0;
+
+    for (const chunk of chunks) {
+        for (const [i, sample] of chunk.entries()) {
+            if (Math.abs(sample) > SILENCE_LEVEL) {
+                spokenEnd = chunkStart + i + 1;
+            }
+        }
+
+        chunkStart += chunk.length;
+    }
+
+    return spokenEnd ? Math.min(spokenEnd + SILENCE_PADDING_SAMPLES, numSamples) : numSamples;
+}
+
+function encodeWav(chunks: Float32Array[]) {
+    const numSamples = countSpokenSamples(chunks);
     const view = new DataView(new ArrayBuffer(44 + numSamples * 2));
 
     const writeText = (offset: number, text: string) => {
@@ -76,6 +101,10 @@ function encodeWav(chunks: Float32Array[]) {
     let offset = 44;
     for (const chunk of chunks) {
         for (const sample of chunk) {
+            if (offset >= view.byteLength) {
+                break;
+            }
+
             view.setInt16(offset, Math.max(-1, Math.min(1, sample)) * 0x7fff, true);
             offset += 2;
         }

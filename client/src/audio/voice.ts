@@ -10,6 +10,9 @@ import { LocalStorageKey } from "../misc/ui-constants";
 
 const BASE_VOICE_VOLUME = 0.75;
 
+// hearing that a line is over is always better than guessing, so give that a chance to get there first
+const VOICE_END_SLACK_SEC = 0.4;
+
 let currentVoiceAudio: HTMLAudioElement | undefined;
 
 function getVoiceVolume() {
@@ -147,7 +150,16 @@ function playVoiceAudio(src: string, voiceLine: string, voiceSpeed: number, play
     const voiceToken = currentVoiceToken;
     const audio = modernVoiceAudio;
 
-    audio.onplaying = () => setHostSpeaking(true);
+    audio.onplaying = () => {
+        setHostSpeaking(true);
+
+        // without this, the server would wait for twice as long as it takes if it never heard that we're done.
+        // there's no telling how long a stream is going to be
+        if (Number.isFinite(audio.duration)) {
+            const remainingSec = (audio.duration - audio.currentTime) / audio.playbackRate;
+            socket.emit(HostSocket.UpdateVoiceDuration, voiceLine, remainingSec + VOICE_END_SLACK_SEC);
+        }
+    };
 
     audio.onended = () => {
         setHostSpeaking(false);

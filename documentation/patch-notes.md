@@ -3,6 +3,10 @@
 
 ## _Unreleased_
 
+### Buzzing in
+- The buzzers open sooner after the host finishes reading a clue, especially with the built-in voice
+- Someone's phone being asleep doesn't hold up everyone else's buzzer for five seconds anymore
+
 ### Answers
 - A full name counts when the clue only has a last name for its answer. In an All Play, “Sylvia Plath” was ruled wrong because the answer was “Plath”
 - When an answer has more than one part, each word can be in a different form. “Contradiction and contraception” counts for “contradict & contraception”
