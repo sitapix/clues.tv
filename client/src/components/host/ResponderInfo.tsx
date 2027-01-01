@@ -40,7 +40,6 @@ export default function ResponderInfo({
     isChecking
 }: ResponderInfoProps) {
     const responderInfoRef = useRef(null);
-    const clueDecisionRef = useRef(null);
 
     const context = useSession();
     const { getDecision } = useClueView();
@@ -170,36 +169,25 @@ export default function ResponderInfo({
             responderInfoState = responder.clientID;
             responderInfoBox = (
                 <Stack direction={"row"} justifyContent={"center"}>
-                    <SwitchTransition>
-                        <CSSTransition
-                            key={showClueDecision ? "show-clue-decision" : "show-signature"}
-                            nodeRef={clueDecisionRef}
-                            timeout={200}
-                            classNames={"clue-decision"}
-                            appear
-                            mountOnEnter
-                            unmountOnExit
-                        >
-                            <Box id={"signature-box"} className={`box screen ${verdictClassName}`} padding={showClueDecision ? "1em" : "0em"}>
-                                <Box ref={clueDecisionRef} height={showClueDecision ? "auto" : "100%"} width={"100%"}>
-                                    {showClueDecision && clueDecisionInfo ? (
-                                        <>
-                                            <Text fontSize={"1.25em"} lineHeight={1.15}>
-                                                <b>{clueDecisionInfo.decision.toUpperCase()}</b>
-                                            </Text>
-                                            {clueDecisionInfo.decision !== TriviaClueDecision.NeedsMoreDetail && (
-                                                <Heading className={"score-text"}>
-                                                    <Text fontSize={"0.9em"}>{formatDollarValueString(clueDecisionInfo.clueValue * decisionModifier)}</Text>
-                                                </Heading>
-                                            )}
-                                        </>
-                                    ) : (
-                                        <Signature player={responder} />
-                                    )}
-                                </Box>
+                    {/* the box stays where it is and changes color. only what's in it is new, so there's never an empty one */}
+                    <Box id={"signature-box"} className={`box screen ${verdictClassName}`} padding={showClueDecision ? "1em" : "0em"}>
+                        {showClueDecision && clueDecisionInfo ? (
+                            <Box key={"decision"} className={"clue-decision"} width={"100%"}>
+                                <Text fontSize={"1.25em"} lineHeight={1.15}>
+                                    <b>{clueDecisionInfo.decision.toUpperCase()}</b>
+                                </Text>
+                                {clueDecisionInfo.decision !== TriviaClueDecision.NeedsMoreDetail && (
+                                    <Heading className={"score-text"}>
+                                        <Text fontSize={"0.9em"}>{formatDollarValueString(clueDecisionInfo.clueValue * decisionModifier)}</Text>
+                                    </Heading>
+                                )}
                             </Box>
-                        </CSSTransition>
-                    </SwitchTransition>
+                        ) : (
+                            <Box key={"signature"} height={"100%"} width={"100%"}>
+                                <Signature player={responder} />
+                            </Box>
+                        )}
+                    </Box>
 
                     <Box className={"box screen"} padding={"1em"} width={isWagerResponse ? "18vw" : "32vw"} height={"7em"}>
                         {responder && (
