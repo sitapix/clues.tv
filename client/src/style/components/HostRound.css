@@ -55,6 +55,11 @@
     animation: zoom-to-panel var(--time-travel) var(--ease-travel) both;
 }
 
+/* if it's still sliding, the edge of the one before it would end up on the board too */
+.category-cards-exit .category-cards-strip {
+    transition: none;
+}
+
 /* once a clue is over, it's just a quick cut back to the board */
 .clue-card-exit,
 .session-state-exit #host-round {
