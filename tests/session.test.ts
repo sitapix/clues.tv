@@ -586,6 +586,22 @@ describe("time", () => {
             return { ...created, clueID, getScores: () => Object.values(created.session.players).map(player => player.score) };
         }
 
+        test("a miss doesn't keep everyone else waiting for as long as the answer stays up", async () => {
+            const { session, selectClue, skipUntil, buzzAndRespond } = createGame();
+            session.voiceSpeed = 100; // the host picks a line at random, and some of them take longer than this
+            selectClue(0);
+
+            await buzzAndRespond("ann", TriviaClueDecision.Incorrect);
+            const missTimeMs = Date.now();
+            await skipUntil(() => session.state === SessionState.ClueTossup);
+            assert.ok(Date.now() - missTimeMs <= 2000);
+
+            await buzzAndRespond("bob", TriviaClueDecision.Incorrect);
+            const revealTimeMs = Date.now();
+            await skipUntil(() => session.state === SessionState.PromptClueSelection);
+            assert.ok(Date.now() - revealTimeMs >= 2500, "there's an answer to read");
+        });
+
         test("a clue is over as soon as a reversal makes someone right about it", async () => {
             const { session, audience, game, skipUntil, getScores } = await createMiss();
 

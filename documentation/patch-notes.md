@@ -3,6 +3,11 @@
 
 ## _Unreleased_
 
+### Speed
+- After a wrong answer, the buzzers open again as soon as the host is done talking
+- It takes less time to find out if you were right
+- Announcements, and everyone's answers to an All Play, don't stay up for as long
+
 ### Overturning a ruling
 - In an All Play, everyone who gave the same answer shares one vote. If three people said “Sylvia Plath”, you only have to vote once, and all three get their money
 - While there's a vote going on, the button on your phone says so, like “Overturn it? 2 of 5 votes”. It used to only be on the TV
