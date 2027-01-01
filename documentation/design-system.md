@@ -76,7 +76,7 @@ Two corners only look right inside of each other if the inner one is rounder by 
 |---|---|---|
 | `--outline-tap` | 2px | You can tap this, or type in it |
 | `--outline-picked` | 3px | This is the one you picked, or it's someone's turn |
-| `--outline-box` | 4px | The buzzers are open, or this is how it went |
+| `--outline-box` | 4px | The buzzers are open or about to be, or this is how it went |
 
 A line between two rows is 1px. So is the one with "or" in it, which goes between choices that lead to completely different places, like joining a game, starting one or playing alone.
 
@@ -202,6 +202,8 @@ There are two kinds of things on the TV:
 
 - **The board**, which is anything that a real one would have: the amounts, the clue, the categories and the podiums. It's square, and it copies the proportions of a real one instead of following any of this
 - **Everything else**, which is in front of the board. It's round (`--radius-panel`), and it has a hard shadow (`--shadow-panel`), just like the buzzer has an edge. The lobby, the menu, whoever is answering and the timer are all like this
+
+The lights next to a clue are dark while the host is reading it. They get a white outline right before the buzzers open, and then they all turn red at once. So does the buzzer on everyone's phone.
 
 "Buzz in!" looks exactly like the buzzer on everyone's phone, and it shows up at the same moment. The clue steps back while an answer is being checked, and once the correct one is up.
 

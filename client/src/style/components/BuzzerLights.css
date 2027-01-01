@@ -1,0 +1,40 @@
+/* in the empty space on both sides of the clue, where they can't cover up any of it */
+.buzzer-lights {
+    position: absolute;
+    /* one-off: the timer is right above these */
+    inset-block: 2em 1em;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+/* one-off: the middle of the space next to the clue (see #clue-text) */
+.buzzer-lights.left {
+    inset-inline-start: 4.5vw;
+}
+
+.buzzer-lights.right {
+    inset-inline-end: 4.5vw;
+}
+
+.buzzer-light {
+    /* one-off: as large as a light would be on a real board, so that everyone can see it from the couch */
+    width: 2em;
+    aspect-ratio: 1;
+    border: var(--outline-box) solid transparent;
+    border-radius: 50%;
+    background-color: var(--clues-navy);
+}
+
+/* any second now */
+.buzzer-lights.ready .buzzer-light {
+    border-color: white;
+}
+
+/* the same as the buzzer on everyone's phone. they come on without any animation, because it's a race */
+.buzzer-lights.open .buzzer-light {
+    border-color: white;
+    background-color: var(--live);
+    /* one-off: it's a light, so it has to glow */
+    box-shadow: 0 0 1.5em 0.25em white;
+}

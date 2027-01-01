@@ -147,7 +147,7 @@ export default function PlayerBuzzer() {
             const [firstPlayer] = missedPlayers;
 
             if (!firstPlayer) {
-                return "Wait…";
+                return "Get ready…";
             }
 
             return missedPlayers.length > 1 ? `${missedPlayers.length} players missed it` : `${formatPlayerName(firstPlayer.name)} missed it`;
@@ -207,7 +207,7 @@ export default function PlayerBuzzer() {
                 ) : (
                     <button
                         type={"button"}
-                        className={`buzzer ${armed ? "armed" : ""} ${buzzed && !locked ? "buzzed" : ""} ${failed && !locked ? "failed" : ""}`}
+                        className={`buzzer ${armed ? "armed" : ""} ${!locked && !isWindowOpen ? "ready" : ""} ${buzzed && !locked ? "buzzed" : ""} ${failed && !locked ? "failed" : ""}`}
                         aria-disabled={!armed}
                         onPointerDown={attemptBuzz}
                         // a click without any detail came from a keyboard or a screen reader. everything else was already handled as soon as it was touched
