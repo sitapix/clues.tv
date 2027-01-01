@@ -2,6 +2,7 @@ import { DEFAULT_VOICE_SPEED, HostSocket, VoiceType, VolumeType } from "clues-sh
 
 import { setHostSpeaking } from "./audio-context";
 import { getSpeechSynthesisVoice } from "./classic-voices";
+import { estimateRemainingVoiceMs, type SpokenWord } from "./voice-progress";
 import { getEffectiveVolume, onVolumeChange } from "./volume";
 import { socket } from "../misc/socket";
 import { LocalStorageKey } from "../misc/ui-constants";
@@ -74,6 +75,7 @@ export function stopVoice() {
     if (currentVoiceAudio) {
         // detach the handlers before pausing so that interrupting a stream doesn't trigger the fallback voice
         currentVoiceAudio.onplaying = null;
+        currentVoiceAudio.ondurationchange = null;
         currentVoiceAudio.onended = null;
         currentVoiceAudio.onerror = null;
         currentVoiceAudio.pause();
@@ -104,7 +106,10 @@ export function unlockVoiceAudio() {
     modernVoiceAudio.play().catch(() => {});
 }
 
-function playOpenAIVoice(voiceType: VoiceType, voiceLine: string, voiceSpeed: number) {
+// safari never finds out how long a stream is, and it doesn't even notice when one is over. that goes for every browser on an iphone too
+const canFollowStreams = !navigator.vendor.startsWith("Apple");
+
+async function playOpenAIVoice(voiceType: VoiceType, voiceLine: string, voiceSpeed: number) {
     stopVoice();
 
     // stream the audio straight from the server so playback can begin before the whole file is ready
@@ -112,10 +117,47 @@ function playOpenAIVoice(voiceType: VoiceType, voiceLine: string, voiceSpeed: nu
     const src = `/api/voice?sessionName=${encodeURIComponent(sessionName)}&voiceType=${voiceType}&voiceLine=${encodeURIComponent(voiceLine)}`;
 
     // if the API stream fails for some reason: fall back to the browser's built-in voice
-    playVoiceAudio(src, voiceLine, voiceSpeed, () => playSpeechSynthesisVoice(voiceType, voiceLine, voiceSpeed));
+    const playFallbackVoice = () => playSpeechSynthesisVoice(voiceType, voiceLine, voiceSpeed);
+
+    if (canFollowStreams) {
+        playVoiceAudio(src, voiceLine, voiceSpeed, playFallbackVoice);
+        return;
+    }
+
+    // it starts a little later this way, but that's a lot better than everyone waiting for a host who's already done
+    const voiceToken = currentVoiceToken;
+
+    try {
+        const response = await fetch(src);
+        const audioBlob = await response.blob();
+
+        if (voiceToken !== currentVoiceToken) {
+            return;
+        }
+
+        if (!response.ok || !audioBlob.size) {
+            throw new Error(`there's no audio for this voice line (${response.status})`);
+        }
+
+        playVoiceBlob(audioBlob, voiceLine, voiceSpeed, playFallbackVoice);
+    } catch (e) {
+        if (voiceToken === currentVoiceToken) {
+            console.error(e);
+            playFallbackVoice();
+        }
+    }
 }
 
-let localVoiceObjectURL: string | undefined;
+let voiceObjectURL: string | undefined;
+
+function playVoiceBlob(audioBlob: Blob, voiceLine: string, voiceSpeed: number, playFallbackVoice: () => void) {
+    if (voiceObjectURL) {
+        URL.revokeObjectURL(voiceObjectURL);
+    }
+
+    voiceObjectURL = URL.createObjectURL(audioBlob);
+    playVoiceAudio(voiceObjectURL, voiceLine, voiceSpeed, playFallbackVoice);
+}
 
 async function playLocalVoice(voiceLine: string, voiceSpeed: number) {
     stopVoice();
@@ -132,12 +174,7 @@ async function playLocalVoice(voiceLine: string, voiceSpeed: number) {
             return;
         }
 
-        if (localVoiceObjectURL) {
-            URL.revokeObjectURL(localVoiceObjectURL);
-        }
-
-        localVoiceObjectURL = URL.createObjectURL(audioBlob);
-        playVoiceAudio(localVoiceObjectURL, voiceLine, voiceSpeed, playFallbackVoice);
+        playVoiceBlob(audioBlob, voiceLine, voiceSpeed, playFallbackVoice);
     } catch (e) {
         if (voiceToken === currentVoiceToken) {
             console.error(e);
@@ -150,16 +187,24 @@ function playVoiceAudio(src: string, voiceLine: string, voiceSpeed: number, play
     const voiceToken = currentVoiceToken;
     const audio = modernVoiceAudio;
 
-    audio.onplaying = () => {
-        setHostSpeaking(true);
+    let isPlaying = false;
 
-        // without this, the server would wait for twice as long as it takes if it never heard that we're done.
-        // there's no telling how long a stream is going to be
-        if (Number.isFinite(audio.duration)) {
+    // without this, the server would wait for twice as long as it takes if it never heard that we're done
+    const reportDuration = () => {
+        if (isPlaying && Number.isFinite(audio.duration)) {
             const remainingSec = (audio.duration - audio.currentTime) / audio.playbackRate;
             socket.emit(HostSocket.UpdateVoiceDuration, voiceLine, remainingSec + VOICE_END_SLACK_SEC);
         }
     };
+
+    audio.onplaying = () => {
+        isPlaying = true;
+        setHostSpeaking(true);
+        reportDuration();
+    };
+
+    // nobody knows how long a stream is until all of it is here, which is usually a couple of seconds before it's over
+    audio.ondurationchange = reportDuration;
 
     audio.onended = () => {
         setHostSpeaking(false);
@@ -189,6 +234,9 @@ let utteranceStarted = false;
 let utteranceStartedInterval: ReturnType<typeof setTimeout> | undefined;
 
 const MAX_UTTERANCE_RETRIES = 3;
+
+// the closer we are to the end, the better we can tell when it is. nobody needs to know any sooner than this
+const MAX_ESTIMATE_MS = 2500;
 
 function playSpeechSynthesisVoice(voiceType: VoiceType, voiceLine: string, voiceSpeed: number) {
     stopVoice();
@@ -224,6 +272,22 @@ function playSpeechSynthesisVoiceInternal(voiceType: VoiceType, voiceLine: strin
         clearInterval(utteranceStartedInterval);
         setHostSpeaking(voiceToken === currentVoiceToken);
     };
+
+    const words: SpokenWord[] = [];
+
+    utterance.onboundary = e => {
+        if (voiceToken !== currentVoiceToken || e.name !== "word") {
+            return;
+        }
+
+        words.push({ charIndex: e.charIndex, timeMs: performance.now() });
+
+        const remainingMs = estimateRemainingVoiceMs(utterance.text, words);
+        if (remainingMs !== undefined && remainingMs < MAX_ESTIMATE_MS) {
+            socket.emit(HostSocket.UpdateVoiceDuration, voiceLine, remainingMs / 1000 + VOICE_END_SLACK_SEC);
+        }
+    };
+
     utterance.onend = () => {
         finishSpeaking();
 

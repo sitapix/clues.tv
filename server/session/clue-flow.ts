@@ -212,6 +212,10 @@ export class ClueFlow {
             }
         }
 
+        if (winner) {
+            stage.withdrawBuzzers();
+        }
+
         if (winner === responder) {
             // everyone just saw it happen, so all that's missing is the answer
             this.revealCorrectAnswer();
@@ -314,7 +318,7 @@ export class ClueFlow {
     // returns whoever gets to respond, or undefined if time ran out
     private async waitForBuzz(openTimeMs?: number) {
         this.tossup = undefined;
-        this.session.displayTossupClue(openTimeMs);
+        this.session.displayTossupClue(openTimeMs, this.stage.takeAnnouncedBuzzers());
 
         const buzzWindow = this.stage.wait(SessionTimeoutType.BuzzWindow);
         this.broadcast.state();
@@ -437,7 +441,11 @@ export class ClueFlow {
             stage.playAudio(AudioType.Applause);
         }
 
-        await stage.wait(SessionTimeoutType.ReadingClueDecision);
+        if (isIncorrect && !session.displayingCorrectAnswer && session.getCurrentClue()?.bonus === TriviaClueBonus.None) {
+            await stage.waitForMiss();
+        } else {
+            await stage.wait(SessionTimeoutType.ReadingClueDecision);
+        }
     }
 
     // this always goes out before the state that it belongs to. a TV doesn't show an answer until then, but the other way around, it would spend a moment

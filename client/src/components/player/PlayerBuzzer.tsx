@@ -30,13 +30,20 @@ export default function PlayerBuzzer() {
     const context = useSession();
     const { spotlightResponder, spotlightDecision, getDecision } = useClueView();
 
-    const locked = context.sessionState !== SessionState.ClueTossup;
+    const actionWindow = useActionWindow();
+
+    // after a miss, we know when the buzzers open again before we hear that it's time to. bad wifi shouldn't make anyone late
+    const isReopened =
+        context.sessionState === SessionState.ReadingClueDecision &&
+        actionWindow?.type === SessionTimeoutType.BuzzWindow &&
+        actionWindow.isOpen &&
+        !actionWindow.isOnHold;
+    const locked = context.sessionState !== SessionState.ClueTossup && !isReopened;
 
     const [lockedOut, setLockedOut] = useState(false);
     const isWindowOpen = useIsActionWindowOpen(SessionTimeoutType.BuzzWindow);
     const armed = isWindowOpen && !locked && !lockedOut;
 
-    const actionWindow = useActionWindow();
     const openTimeMs = !locked && actionWindow?.type === SessionTimeoutType.BuzzWindow && !actionWindow.isOnHold ? actionWindow.openTimeMs : undefined;
 
     const [buzzed, setBuzzed] = useState(false);

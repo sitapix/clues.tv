@@ -14,6 +14,9 @@ export class ActionWindow {
     // about a second, and this still gets there before it matters
     static KNOWN_OPEN_LEAD_MS = 1200;
 
+    // it's still better than asking everyone first, as long as there's at least this much time left
+    static MIN_KNOWN_OPEN_LEAD_MS = 700;
+
     static OPEN_SLACK_MS = 250;
     static CLOSE_SLACK_MS = 500;
 

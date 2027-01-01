@@ -877,27 +877,30 @@ export class Session {
         this.setPlayersIdle();
     }
 
-    displayTossupClue(openTimeMs?: number) {
+    displayTossupClue(openTimeMs?: number, isScheduled?: boolean) {
         this.state = SessionState.ClueTossup;
         this.buzzPlayerIDs = [];
         this.buzzReactionTimesMs = {};
         this.spotlightResponderID = "";
 
-        const potentialResponderIDs: SocketID[] = [];
-
         for (const [playerID, player] of Object.entries(this.players)) {
             // players may only respond to each clue once
             if (this.previousResponderIDs.includes(playerID)) {
                 player.setIdle();
-                continue;
-            }
-
-            player.state = PlayerState.PromptBuzz;
-
-            if (player.connected) {
-                potentialResponderIDs.push(playerID);
+            } else {
+                player.state = PlayerState.PromptBuzz;
             }
         }
+
+        if (!isScheduled) {
+            this.scheduleBuzzWindow(openTimeMs);
+        }
+    }
+
+    scheduleBuzzWindow(openTimeMs?: number) {
+        const potentialResponderIDs = Object.keys(this.players).filter(
+            playerID => this.players[playerID]?.connected && !this.previousResponderIDs.includes(playerID)
+        );
 
         const durationMs = (this.triviaGame?.settings.buzzWindowDurationSec || 0) * 1000;
         this.actionWindow.schedule(SessionTimeoutType.BuzzWindow, durationMs, potentialResponderIDs, openTimeMs);

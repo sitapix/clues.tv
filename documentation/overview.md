@@ -74,6 +74,8 @@ Environment variables are set by a .env file at the roots of the server and clie
 - Clients estimate their clock offset from the server, and each window opens slightly in the future so every player's screen unlocks at the same real-world instant regardless of latency
 - Each window is provisionally scheduled at a worst-case open time. Every potential responder confirms receipt of the window schedule, and once all of them have, the server pulls the open time forward and re-broadcasts. This way even a badly desynced player gets their full window, but a frozen client can only delay everyone up to the cap
 - When the host's voice line has a known length, nobody has to confirm anything. The server moves on to the buzzers a little before the host is done, and tells everyone exactly when they open. A phone with bad wifi still hears about it in time, and there's no second message that could get there too late
+- It isn't always known from the start. A streamed voice only has a length once all of it has arrived, and the browser's built-in voices never have one, so the TV estimates it from how fast they say each word (see [voice-progress.ts](../client/src/audio/voice-progress.ts)). Some of them, like Google's, don't tell us about words at all. Those still need confirmations
+- The same goes for a miss. Everyone hears when the buzzers open again while the decision is still on screen, and a phone opens its buzzer at that time even if it hasn't heard that the decision is over
 - The client timer UI stays hidden until the window's open instant, so the countdown appears simultaneously on every screen already showing the full duration
 
 ## _[Logging](../server/misc/log.ts)_

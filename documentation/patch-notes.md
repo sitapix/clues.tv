@@ -32,7 +32,8 @@
 - There's a row of lights on your buzzer. They're dark while the host is reading, and then they come on from both sides. Your buzzer opens when the one in the middle does
 - Your buzzer gets a white outline and says “Get ready…” right before it opens
 - The buzzers open sooner after the host finishes reading a clue, especially with the built-in voice
-- On bad wifi, your buzzer opens on time a lot more often. Phones find out when it opens while the host is still finishing the clue, so a slow message doesn't make you late
+- On bad wifi, your buzzer opens on time a lot more often. Phones find out when it opens while the host is still finishing the clue, so a slow message doesn't make you late. The same goes for when they open again after someone misses it
+- With OpenAI's voices in Safari, the game doesn't wait around for several seconds after the host is done talking anymore
 - Someone's phone being asleep doesn't hold up everyone else's buzzer for five seconds anymore
 
 ### Answers

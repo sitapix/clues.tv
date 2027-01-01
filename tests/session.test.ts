@@ -1491,6 +1491,68 @@ describe("time", () => {
             assert.ok(session.canBuzz("ann"));
         });
 
+        // the TV says how long the host needs in order to say that ann was wrong
+        async function createAnnouncedMiss() {
+            const created = createGame(TriviaClueBonus.None, ["ann", "bob", "cat"]);
+            const { session, audience, game, selectClue, buzzAndRespond } = created;
+            selectClue(0);
+            await buzzAndRespond("ann", TriviaClueDecision.Incorrect);
+
+            const openTimeMs = Date.now() + 2000 + ActionWindow.MIN_OPEN_DELAY_MS;
+            game.updateVoiceDuration(session.currentVoiceLine, 2000);
+            assert.deepEqual(audience.last(ServerSocket.StartTimeout)!.slice(0, 2), [SessionTimeoutType.BuzzWindow, openTimeMs]);
+            assert.equal(session.state, SessionState.ReadingClueDecision, "everyone's still looking at what happened");
+
+            return { ...created, openTimeMs, windowID: session.actionWindow.id };
+        }
+
+        test("after a miss, phones know when the buzzers open again while it's still on screen", async () => {
+            const { session, game, openTimeMs, windowID } = await createAnnouncedMiss();
+
+            // hearing that the host is done doesn't change anything
+            game.updateVoiceDuration(session.currentVoiceLine, 0);
+            mock.timers.tick(1999);
+            await settle();
+            assert.equal(session.state, SessionState.ReadingClueDecision);
+            assert.ok(!session.canBuzz("bob"));
+
+            mock.timers.tick(1);
+            await settle();
+            assert.equal(session.state, SessionState.ClueTossup);
+            assert.equal(session.actionWindow.id, windowID);
+            assert.equal(session.actionWindow.times.openTimeMs, openTimeMs);
+
+            mock.timers.tick(ActionWindow.MIN_OPEN_DELAY_MS);
+            assert.ok(session.canBuzz("bob"));
+            assert.ok(!session.canBuzz("ann"), "only one chance each");
+        });
+
+        test("a pause moves buzzers that haven't opened yet", async () => {
+            const { session, audience, game, openTimeMs } = await createAnnouncedMiss();
+            game.setPaused(PauseReason.Manual, true);
+            mock.timers.tick(5000);
+            await settle();
+            game.setPaused(PauseReason.Manual, false);
+            assert.equal(audience.last(ServerSocket.StartTimeout)![1], openTimeMs + 5000);
+            assert.equal(session.state, SessionState.ReadingClueDecision);
+        });
+
+        test("buzzers don't open again if it wasn't a miss after all", async () => {
+            const { session, audience, game } = await createAnnouncedMiss();
+            game.voteToReverseDecision("bob", "ann");
+            game.voteToReverseDecision("cat", "ann");
+            assert.equal(session.players.ann.score, 200);
+
+            mock.timers.tick(2000);
+            await settle();
+            assert.ok(session.displayingCorrectAnswer);
+            assert.ok(!session.canBuzz("bob"));
+
+            const lastStart = audience.events.findLastIndex(({ event }) => event === ServerSocket.StartTimeout);
+            const lastStop = audience.events.findLastIndex(({ event }) => event === ServerSocket.StopTimeout);
+            assert.ok(lastStop > lastStart, "nobody's buzzer is waiting for it anymore");
+        });
+
         test("nobody gets an answer box before the host is done reading an all play", async () => {
             const { session, game, selectClue, skipUntil } = createGame(TriviaClueBonus.AllPlay);
             selectClue(0);

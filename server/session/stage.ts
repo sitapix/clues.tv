@@ -46,6 +46,10 @@ export class Stage {
     // undefined unless the host is still going to be talking by then
     private clueEndTimeMs: number | undefined;
 
+    // is this decision a miss that someone else can still answer?
+    private reopensBuzzers = false;
+    private areBuzzersAnnounced = false;
+
     // whatever finished waiting while the game was paused
     private resumeCallbacks: (() => void)[] = [];
 
@@ -79,6 +83,8 @@ export class Stage {
     private endScene() {
         this.scene++;
         this.leavesClueEarly = false;
+        this.reopensBuzzers = false;
+        this.areBuzzersAnnounced = false;
         this.timers.stopAll();
     }
 
@@ -148,6 +154,33 @@ export class Stage {
         return this.clueEndTimeMs;
     }
 
+    // someone was wrong, and everyone else is about to get another chance. they can hear about it while they're still looking at what happened
+    async waitForMiss() {
+        this.reopensBuzzers = true;
+        await this.wait(SessionTimeoutType.ReadingClueDecision);
+        this.reopensBuzzers = false;
+    }
+
+    private announceBuzzers(openTimeMs: number) {
+        this.session.scheduleBuzzWindow(openTimeMs);
+        this.areBuzzersAnnounced = true;
+        this.broadcastWindow(SessionTimeoutType.BuzzWindow);
+    }
+
+    // returns whether everyone already knows when the buzzers open
+    takeAnnouncedBuzzers() {
+        const { areBuzzersAnnounced } = this;
+        this.areBuzzersAnnounced = false;
+        return areBuzzersAnnounced;
+    }
+
+    // it turns out that nobody gets another chance
+    withdrawBuzzers() {
+        if (this.takeAnnouncedBuzzers()) {
+            this.broadcast.toEveryone(ServerSocket.StopTimeout);
+        }
+    }
+
     restartTimer(type: SessionTimeoutType, durationMs: number) {
         if (type === SessionTimeoutType.ReadingClue) {
             this.clueEndTimeMs = undefined;
@@ -175,8 +208,10 @@ export class Stage {
     private broadcastWindow(type: SessionTimeoutType, clientID?: SocketID) {
         const isWindow = type === SessionTimeoutType.BuzzWindow || type === SessionTimeoutType.ResponseWindow;
 
+        const isAnnounced = type === SessionTimeoutType.BuzzWindow && this.areBuzzersAnnounced;
+
         // everyone gets an update once the clock is running again
-        if (!isWindow || !this.timers.isRunning(type) || this.session.isPaused) {
+        if (!isWindow || !(isAnnounced || this.timers.isRunning(type)) || this.session.isPaused) {
             return;
         }
 
@@ -194,7 +229,12 @@ export class Stage {
 
     // for a client that just got here
     sendWindowsTo(clientID: SocketID) {
-        this.timers.types.forEach(type => this.broadcastWindow(type, clientID));
+        this.sendWindows(clientID);
+    }
+
+    private sendWindows(clientID?: SocketID) {
+        const types = this.areBuzzersAnnounced ? [...this.timers.types, SessionTimeoutType.BuzzWindow] : this.timers.types;
+        types.forEach(type => this.broadcastWindow(type, clientID));
     }
 
     // finish whatever we're waiting for right now
@@ -252,7 +292,7 @@ export class Stage {
             this.clueEndTimeMs += pauseDurationMs;
         }
 
-        timers.types.forEach(type => this.broadcastWindow(type));
+        this.sendWindows();
 
         const didHostMissVoiceLine = session.currentVoiceLineHeld || reason === PauseReason.Manual || pauseDurationMs >= MIN_PAUSE_DURATION_TO_REPEAT_VOICE_MS;
         if (didHostMissVoiceLine && !session.currentVoiceLineFinished) {
@@ -344,9 +384,20 @@ export class Stage {
                 continue;
             }
 
-            if (type === SessionTimeoutType.ReadingClue && this.leavesClueEarly && remainingMs > ActionWindow.KNOWN_OPEN_LEAD_MS) {
-                this.restartTimer(type, remainingMs - ActionWindow.KNOWN_OPEN_LEAD_MS);
+            const isReadingClue = type === SessionTimeoutType.ReadingClue;
+            const isRevealingMiss = type === SessionTimeoutType.ReadingClueDecision && this.reopensBuzzers;
+
+            // everyone already knows when this is over
+            if (isRevealingMiss && this.areBuzzersAnnounced) {
+                continue;
+            }
+
+            if (isReadingClue && this.leavesClueEarly && remainingMs >= ActionWindow.MIN_KNOWN_OPEN_LEAD_MS) {
+                this.restartTimer(type, Math.max(remainingMs - ActionWindow.KNOWN_OPEN_LEAD_MS, 0));
                 this.clueEndTimeMs = Date.now() + remainingMs;
+            } else if (isRevealingMiss && remainingMs >= ActionWindow.MIN_KNOWN_OPEN_LEAD_MS) {
+                this.restartTimer(type, remainingMs);
+                this.announceBuzzers(Date.now() + remainingMs + ActionWindow.MIN_OPEN_DELAY_MS);
             } else {
                 this.restartTimer(type, remainingMs);
             }
