@@ -18,6 +18,7 @@ import {
     TriviaGameSettings,
     type TriviaGameSettingsPreset,
     TriviaRound,
+    unpackPlayers,
     VoiceType
 } from "clues-shared";
 
@@ -137,7 +138,14 @@ export class SessionSnapshotBuilder {
 
             // nobody's waiting once there's a clue
             const waitingPickerID = sessionState === SessionState.PromptClueSelection ? this.snapshot.waitingPickerID : undefined;
-            this.update({ sessionPlayers: this.addSignatures(players), sessionState, spotlightResponderID, responseWindowID, announcement, waitingPickerID });
+            this.update({
+                sessionPlayers: this.addSignatures(unpackPlayers(players)),
+                sessionState,
+                spotlightResponderID,
+                responseWindowID,
+                announcement,
+                waitingPickerID
+            });
         },
         [HostServerSocket.UpdatePlayerResponses]: (playerID, responses) => {
             const { sessionPlayers } = this.snapshot;

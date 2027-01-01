@@ -56,7 +56,7 @@ Environment variables are set by a .env file at the roots of the server and clie
 
 ## _Socket Networking_
 - Node uses socket.io and the worker uses WebSockets. Both send the same [events](../shared/src/socket-events.ts). The [event names](../shared/src/socket-constants.ts) are grouped by sender in plain objects (`as const`) with a type of the same name. Use `getEnumValues`, `getEnumName` and `isEnumValue` to work with them
-- The session state, players, spotlight responder and response window ID arrive in one update so the client can show them together
+- The session state, players, spotlight responder and response window ID arrive in one update so the client can show them together. Whatever a player still has the default of is left out, and a clue that several of them answered is only in there once (see [player-updates.ts](../shared/src/player-updates.ts))
 - Within a session, hosts and players are associated with their socket ID, which is ultimately how we send messages to specific clients. IMPORTANT: socket IDs are transient, they're likely to change often and unpredictably. This codebase is actively concerned with handling that possibility
 - Clients store a unique "client ID" so they can be remembered if they attempt to reconnect after disconnecting. This will always stay the same for a particular client, even as their socket ID changes
 - Client events are handled seperately depending on if they were emitted by a [host](../server/session/handle-host-event.ts) or [player](../server/session/handle-player-event.ts). As a style rule: event handlers only check that a message makes sense. What to do about it is up to GameFlow (or ClueFlow, for anything that players do during a clue)

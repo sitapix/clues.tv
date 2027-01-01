@@ -3,6 +3,7 @@ import {
     getRandomNum,
     HostServerSocket,
     PLACEHOLDER_TRIVIA_ROUND,
+    packPlayers,
     Player,
     PlayerResponseType,
     type PlayerState,
@@ -95,7 +96,7 @@ let currentState: SessionState = SessionState.Lobby;
 function updateSession(players = currentPlayers, state = currentState) {
     currentPlayers = players;
     currentState = state;
-    emitMockSocketEvent(ServerSocket.UpdateSession, players, state, "socket1", "debug");
+    emitMockSocketEvent(ServerSocket.UpdateSession, packPlayers(players), state, "socket1", "debug");
 }
 
 export function handleDebugCommand(...call: DebugCommandCall) {

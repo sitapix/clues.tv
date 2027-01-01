@@ -1,6 +1,7 @@
 import {
     getEnumName,
     HostServerSocket,
+    packPlayers,
     type PlayerSignature,
     type PlayerSignatures,
     type ServerEvent,
@@ -48,7 +49,7 @@ export class Broadcast {
     private sessionUpdate(viewerID?: SocketID): ServerEventArgs<typeof ServerSocket.UpdateSession> {
         const { state, spotlightResponderID, actionWindow } = this.session;
         const responseWindowID = state === SessionState.ClueResponse || state === SessionState.WagerResponse ? actionWindow.id : "";
-        return [getPublicPlayers(this.session, viewerID), state, spotlightResponderID, responseWindowID];
+        return [packPlayers(getPublicPlayers(this.session, viewerID)), state, spotlightResponderID, responseWindowID];
     }
 
     private sendState() {

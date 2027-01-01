@@ -13,7 +13,9 @@ import {
     SessionState,
     type TriviaClue,
     TriviaClueBonus,
-    type TriviaRound
+    type TriviaRound,
+    type PlayersUpdate,
+    unpackPlayers
 } from "clues-shared";
 
 import "./no-services";
@@ -285,7 +287,7 @@ describe("phones only", () => {
         sent.length = 0;
         game.broadcast.state();
 
-        const getResponse = (id: string) => (getLast(id, ServerSocket.UpdateSession)![0] as typeof session.players).ann.responses[PlayerResponseType.Clue];
+        const getResponse = (id: string) => unpackPlayers(getLast(id, ServerSocket.UpdateSession)![0] as PlayersUpdate).ann.responses[PlayerResponseType.Clue];
         assert.equal(getResponse("ann"), "secret");
         assert.equal(getResponse("bob"), "");
         assert.equal(getResponse("tv"), "");
