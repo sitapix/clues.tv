@@ -22,9 +22,9 @@ export function getClues(name: string, year: number, difficulties: TriviaClueDif
     }));
 }
 
-export function getGames(numCategories: number, year: number): NewGame[] {
+export function getGames(numCategories: number, year: number, difficulties?: TriviaClueDifficulty[]): NewGame[] {
     return Array.from({ length: numCategories }, (_, i) => ({
-        categories: [{ name: `ZOO ${i}`, clues: getClues(`zoo ${i}`, year) }],
+        categories: [{ name: `ZOO ${i}`, clues: getClues(`zoo ${i}`, year, difficulties) }],
         finalClue: { categoryName: `FINAL ZOO ${i}`, question: `This animal is the last of zoo ${i}`, answer: `${ANIMALS[i % ANIMALS.length]}`, year }
     }));
 }

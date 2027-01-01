@@ -287,7 +287,7 @@ describe("game preparation", () => {
         const { preparation, requests } = createPreparation();
 
         const first = preparation.rollGame();
-        preparation.usePreset(TriviaGameSettingsPreset.Party);
+        preparation.usePreset(TriviaGameSettingsPreset.Normal);
         const second = preparation.rollGame();
 
         requests[1].finish();
@@ -295,7 +295,7 @@ describe("game preparation", () => {
         requests[0].finish();
         assert.equal(await first, false);
 
-        assert.equal((await preparation.takeGame())!.settings.difficulty, getPresetGameSettings(TriviaGameSettingsPreset.Party).difficulty);
+        assert.equal((await preparation.takeGame())!.settings.difficulty, getPresetGameSettings(TriviaGameSettingsPreset.Normal).difficulty);
     });
 
     test("a custom game that takes too long doesn't replace the one that already started", async () => {
@@ -310,7 +310,7 @@ describe("game preparation", () => {
 
         requests[1].finish();
         assert.equal(await custom, false);
-        assert.equal(preparation.preset, TriviaGameSettingsPreset.Normal);
+        assert.equal(preparation.preset, TriviaGameSettingsPreset.Party);
         assert.equal(preparation.previewCategoryNames, undefined);
     });
 
@@ -325,7 +325,7 @@ describe("game preparation", () => {
         requests[0].finish();
         assert.equal(await roll, true);
 
-        assert.equal(preparation.preset, TriviaGameSettingsPreset.Normal);
+        assert.equal(preparation.preset, TriviaGameSettingsPreset.Party);
         assert.deepEqual(preparation.previewCategoryNames, ["things"]);
     });
 
@@ -1147,6 +1147,20 @@ describe("time", () => {
 
             game.playAgain();
             assert.deepEqual(getStarters(), [otherID]);
+        });
+
+        test("a new room starts with a party game, and playing again keeps whatever they picked", async () => {
+            const { session, game } = createGame();
+            assert.equal(session.preparation.preset, TriviaGameSettingsPreset.Party);
+
+            session.preparation.usePreset(TriviaGameSettingsPreset.Normal);
+            session.preparation.useClueYears(2000, 2005);
+            session.endGame();
+            game.playAgain();
+
+            const { preset, settings } = session.preparation;
+            assert.equal(preset, TriviaGameSettingsPreset.Normal);
+            assert.deepEqual([settings.minClueYear, settings.maxClueYear], [2000, 2005]);
         });
 
         test("the host can fix the final clue after the game is over", async () => {

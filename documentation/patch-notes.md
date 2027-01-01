@@ -3,6 +3,9 @@
 
 ## _Unreleased_
 
+### Picking a game
+- New games start out as Party, which is shorter and easier. You can still switch to Normal, and playing again keeps whatever you picked
+
 ### Speed
 - After a wrong answer, the buzzers open again as soon as the host is done talking
 - It takes less time to find out if you were right
