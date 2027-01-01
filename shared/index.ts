@@ -10,3 +10,4 @@ export * from "./src/trivia-game-settings";
 export * from "./src/trivia-game";
 export * from "./src/utils";
 export * from "./src/session-names";
+export * from "./src/player-updates";

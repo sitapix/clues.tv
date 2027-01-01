@@ -32,7 +32,8 @@ import {
     TriviaRound,
     TriviaRoundSettings,
     TriviaRoundType,
-    VoiceLineType
+    VoiceLineType,
+    type PlayersUpdate
 } from "clues-shared";
 
 import "./no-services";
@@ -1136,7 +1137,7 @@ describe("time", () => {
             assert.equal(getPublicPlayers(session).ann.clueDecisionInfo?.clue.answer, answer);
 
             const updates = audience.events.filter(({ event }) => event === ServerSocket.UpdateSession);
-            assert.ok(updates.some(({ args }) => (args[0] as SessionPlayers).ann.clueDecisionInfo));
+            assert.ok(updates.some(({ args }) => (args[0] as PlayersUpdate).players.ann.clueDecisionInfo));
 
             const everything = JSON.stringify(updates);
             assert.ok(!everything.includes("client-ann"));

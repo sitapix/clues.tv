@@ -311,8 +311,8 @@ export function startSession() {
             localStorage.setItem(LocalStorageKey.SessionName, sessionName);
             updateQASessionName(sessionName);
         },
-        [ServerSocket.UpdateSession]: sessionPlayers => {
-            if (!isPlayer && socket.id && sessionPlayers[socket.id]) {
+        [ServerSocket.UpdateSession]: ({ players }) => {
+            if (!isPlayer && socket.id && players[socket.id]) {
                 isPlayer = true;
                 notify();
             }

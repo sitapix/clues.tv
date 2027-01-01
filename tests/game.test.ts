@@ -14,9 +14,10 @@ import {
     PlayerSocket,
     PlayerState,
     ServerSocket,
-    type SessionPlayers,
     SessionState,
-    type TriviaRound
+    type TriviaRound,
+    type PlayersUpdate,
+    unpackPlayers
 } from "clues-shared";
 
 import {
@@ -191,7 +192,8 @@ describe("game", { concurrency: true }, () => {
         let answerShownAfterFirstDecision = false;
         let numDecisionsWithAnswer = 0;
         host.socket.on(HostServerSocket.RevealClueDecision, (showCorrectAnswer: boolean) => (numDecisionsWithAnswer += showCorrectAnswer ? 1 : 0));
-        cat.socket.on(ServerSocket.UpdateSession, (sessionPlayers: SessionPlayers, _state: SessionState, spotlightID: string) => {
+        cat.socket.on(ServerSocket.UpdateSession, (players: PlayersUpdate, _state: SessionState, spotlightID: string) => {
+            const sessionPlayers = unpackPlayers(players);
             const annSeenByCat = sessionPlayers[ann.socket.id!];
             if (
                 cat.sessionState < SessionState.GameOver &&
@@ -531,7 +533,8 @@ describe("game", { concurrency: true }, () => {
 
         let wasSpoiled = false;
         let alsoGotIt: string[] = [];
-        host.socket.on(ServerSocket.UpdateSession, (sessionPlayers: SessionPlayers) => {
+        host.socket.on(ServerSocket.UpdateSession, (players: PlayersUpdate) => {
+            const sessionPlayers = unpackPlayers(players);
             const names = Object.values(sessionPlayers)
                 .filter(player => player.playedAlongCorrectly)
                 .map(player => player.name);

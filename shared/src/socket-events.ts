@@ -1,10 +1,10 @@
 import type { AudioType, VoiceType } from "./audio-constants";
 import type { BotLevel, SoloSetup } from "./bots";
+import type { PlayersUpdate } from "./player-updates";
 import type {
     AttemptReconnectResult,
     ClueAppeal,
     PauseReason,
-    Player,
     PlayerResponses,
     PlayerSignatures,
     SessionAnnouncement,
@@ -31,12 +31,7 @@ export interface ServerToClientEvents {
     [ServerSocket.Message]: (message: ServerSocketMessage) => void;
     [ServerSocket.CancelGame]: (serverCrashed?: boolean) => void;
     [ServerSocket.UpdateSessionName]: (sessionName: string) => void;
-    [ServerSocket.UpdateSession]: (
-        players: Record<SocketID, Serialized<Player>>,
-        state: SessionState,
-        spotlightResponderID: SocketID,
-        responseWindowID: string
-    ) => void;
+    [ServerSocket.UpdateSession]: (players: PlayersUpdate, state: SessionState, spotlightResponderID: SocketID, responseWindowID: string) => void;
     [ServerSocket.UpdatePlayerSignatures]: (signatures: PlayerSignatures) => void;
     [ServerSocket.UpdateTriviaRound]: (triviaRound: Nullable<Serialized<TriviaRound>>) => void;
     [ServerSocket.UpdateTriviaClue]: (categoryIndex: number, clueIndex: number, clue: Serialized<TriviaClue>) => void;

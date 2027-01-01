@@ -15,7 +15,9 @@ import {
     SessionState,
     type SoloSetup,
     TriviaClueBonus,
-    TriviaGameSettingsPreset
+    TriviaGameSettingsPreset,
+    type PlayersUpdate,
+    unpackPlayers
 } from "clues-shared";
 
 import "./no-services";
@@ -164,7 +166,7 @@ describe("solo", () => {
         const updates = sent.filter(({ event }) => event === ServerSocket.UpdateSession);
         assert.equal(updates.length, 1);
 
-        const [players] = updates[0].args as [typeof session.players];
+        const players = unpackPlayers(updates[0].args[0] as PlayersUpdate);
         assert.equal(players.phone.responses[PlayerResponseType.Clue], "mine");
         assert.equal(players[botID].responses[PlayerResponseType.Clue], "");
     });
