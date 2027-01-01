@@ -1,6 +1,6 @@
 import { Button, Flex, Input, Stack, Text } from "@chakra-ui/react";
 import { MAX_CLUE_RESPONSE_LENGTH, type Player, PlayerResponseType, SessionTimeoutType, TriviaClueBonus } from "clues-shared";
-import { type FormEvent, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useEffectEvent, useRef, useState } from "react";
 
 import PlayerClue from "./PlayerClue";
 import { announce } from "./PlayerAnnouncer";
@@ -8,7 +8,7 @@ import { joinSentences } from "./PlayerStatus";
 import { formatDollarValueString } from "../../misc/client-utils";
 import { NO_AUTOFILL } from "../../misc/no-autofill";
 import { checkConnection, socket } from "../../misc/socket";
-import { focusFieldAfterTaps, releaseField, useIsKeyboardMissing } from "../../misc/still-page";
+import { focusFieldAfterTaps, useIsKeyboardMissing } from "../../misc/still-page";
 import { isActionWindowOpen, useActionWindow, useIsActionWindowOpen } from "../../session/action-window";
 import { getResponseDraft, ResponseSender } from "../../session/response-draft";
 import { useClueView, useSession } from "../../session/session-context";
@@ -58,9 +58,6 @@ export default function PlayerResponse({ windowID, player, responseType }: Playe
 
         return focusFieldAfterTaps(inputRef);
     }, [isPaused]);
-
-    // a normal effect would be too late, because the field is already gone by then
-    useLayoutEffect(() => () => releaseField(inputRef.current), []);
 
     const resend = useEffectEvent(() => {
         if (windowOpen && !isPaused && context.responseWindowID === windowID) {

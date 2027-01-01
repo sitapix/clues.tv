@@ -131,14 +131,8 @@ function focusSpareField() {
     // menus keep the focus to themselves, and everything else that can be focused like this has its own use for a tap
     const isBusy = !!document.activeElement?.matches("input, select, textarea") || !!document.querySelector("[role=dialog]");
 
-    if (!isBusy) {
-        spareField?.focus({ preventScroll: true });
-    }
-}
-
-// for a field that's about to go away. they can send an answer with the keyboard itself, and there might not be another tap before the next one
-export function releaseField(field: HTMLElement | null) {
-    if (field && field === document.activeElement) {
+    // switching to it while the keyboard is still open makes an iphone hold on to the keyboard, and it can get stuck on top of the buzzer
+    if (!isBusy && !isKeyboardOpen()) {
         spareField?.focus({ preventScroll: true });
     }
 }
@@ -302,6 +296,11 @@ export function useStillPage() {
         updateFieldFontSize();
 
         const handleResize = () => {
+            // it opened for an answer box that's already gone
+            if (isKeyboardOpen() && spareField && document.activeElement === spareField) {
+                spareField.blur();
+            }
+
             if (!viewport || isZoomedIn()) {
                 return;
             }
