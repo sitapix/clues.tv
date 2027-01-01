@@ -31,6 +31,10 @@
 - If it's been more than 30 minutes since you played and nobody finished that game, it asks if you want to go back to it. After 4 hours, it doesn't ask and goes right to the home page
 - When the TV disconnects, there's a button to leave the game on your phone, so you don't have to look for it in the menu
 
+### While it's loading
+- The page starts out with the real logo, and the lights from the buzzer show that it's still loading. Getting back into a game looks the same
+- The words on the first screen don't change shape right after they show up anymore
+
 ### Overturning a ruling
 - In an All Play, everyone who gave the same answer shares one vote. If three people said “Sylvia Plath”, you only have to vote once, and all three get their money
 - Picking the next clue doesn't cut off a vote anymore. The game waits up to 10 seconds for everyone to vote, and moves on sooner if it's overturned. If someone starts a vote and nobody else agrees, the game won't wait for just them again

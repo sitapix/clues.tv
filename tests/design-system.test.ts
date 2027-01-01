@@ -6,6 +6,7 @@ import { test } from "node:test";
 const STYLE_PATH = "client/src/style/components";
 const STYLE_SHEETS = [
     "HostMenu",
+    "LoadingLights",
     "MenuPanel_Help",
     "PhoneLobby",
     "PlayerBuzzer",

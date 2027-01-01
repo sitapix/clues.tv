@@ -1,0 +1,92 @@
+/* index.html has a copy of these, because it needs them before any of this is here */
+.loading-lights {
+    /* exactly where the loading page has them: half of its logo, and the space under that, below the middle of the screen */
+    /* one-off: the same size as in index.html */
+    --loading-logo-height: calc(clamp(200px, 30vw, 1200px) * 0.1875);
+    position: fixed;
+    /* one-off: see above. half of a light is above that line */
+    inset: calc(50vh + var(--loading-logo-height) / 2 + 0.375em) 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-apart);
+    color: white;
+    /* one-off: most of the time it's done before anyone would see this, so it waits a moment */
+    animation: fade-in var(--time-show) var(--ease-out) 500ms both;
+}
+
+.loading-lights-row {
+    display: flex;
+    gap: var(--space-between);
+}
+
+.loading-light {
+    /* one-off: it's a light bulb, and not something to read or tap */
+    width: 0.75em;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    /* one-off: it's turned off, no matter what the background is */
+    background-color: rgb(0 0 0 / 40%);
+}
+
+/* only how see-through it is changes, because that keeps going while the browser is busy */
+.loading-light::after {
+    content: "";
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background-color: white;
+    /* one-off: it's a light, so it has to glow */
+    box-shadow: 0 0 0.6em 0.06em white;
+    opacity: 0;
+    /* one-off: it goes on for as long as it takes, so it's a lot slower than anything that someone did */
+    animation: loading-light 1600ms ease calc(700ms + var(--light-step, 0) * 150ms) infinite;
+}
+
+/* from both sides to the middle */
+.loading-light:is(:nth-child(2), :nth-child(6)) {
+    --light-step: 1;
+}
+
+.loading-light:is(:nth-child(3), :nth-child(5)) {
+    --light-step: 2;
+}
+
+.loading-light:nth-child(4) {
+    --light-step: 3;
+}
+
+.loading-lights:not(.with-label) .loading-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+@keyframes loading-light {
+    0%,
+    70%,
+    100% {
+        opacity: 0;
+    }
+
+    10%,
+    50% {
+        opacity: 1;
+    }
+}
+
+/* lights that don't move, or that are all the same color, don't say anything. so the words do */
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+    .loading-lights-row {
+        display: none;
+    }
+
+    .loading-lights:not(.with-label) .loading-label {
+        position: static;
+        width: auto;
+        height: auto;
+        clip-path: none;
+    }
+}
