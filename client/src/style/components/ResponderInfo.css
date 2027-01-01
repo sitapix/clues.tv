@@ -8,14 +8,22 @@
     overflow: hidden;
 }
 
+/* it already has an outline before there's a verdict, so that nothing moves once there is one */
+.clue-card #signature-box {
+    border: 0.15em solid transparent;
+    transition:
+        background-color var(--time-show) var(--ease-out),
+        border-color var(--time-show) var(--ease-out);
+}
+
 /* the same as the box on a phone. "buzz in!" was just here, and it's red, so being wrong only gets the outline */
 .clue-card #signature-box.correct {
     background-color: var(--result-correct);
-    border: 0.15em solid var(--phone-correct);
+    border-color: var(--phone-correct);
 }
 
 .clue-card #signature-box.incorrect {
-    border: 0.15em solid var(--phone-incorrect);
+    border-color: var(--phone-incorrect);
 }
 
 .clue-card #signature-box.incorrect .score-text {
@@ -58,12 +66,8 @@
 
 /* clue decision anims */
 
-.clue-decision-enter {
+.clue-decision {
     animation: fade-in var(--time-show) var(--ease-out) both;
-}
-
-.clue-decision-exit {
-    animation: fade-out var(--time-show) var(--ease-out) both;
 }
 
 /* responder info anims */

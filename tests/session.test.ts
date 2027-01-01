@@ -575,6 +575,24 @@ describe("time", () => {
             assert.equal(session.clueSelectorID, "ann");
         });
 
+        test("the TV always has the answer by the time it hears that a clue is over", async () => {
+            for (const decision of [TriviaClueDecision.Correct, TriviaClueDecision.Incorrect, undefined]) {
+                const { audience, selectClue, skipUntil, buzzAndRespond, session } = createGame(TriviaClueBonus.None, ["ann"]);
+                selectClue(0);
+
+                if (decision) {
+                    await buzzAndRespond("ann", decision);
+                }
+                await skipUntil(() => session.displayingCorrectAnswer);
+
+                const answerIndex = audience.events.findLastIndex(({ event, args }) => event === HostServerSocket.RevealClueDecision && args[0]);
+                const stateIndex = audience.events.findIndex(
+                    ({ event, args }) => event === ServerSocket.UpdateSession && args[1] === SessionState.ReadingClueDecision
+                );
+                assert.ok(answerIndex >= 0 && answerIndex < stateIndex);
+            }
+        });
+
         // ann's wrong, and everyone else still has a chance
         async function createMiss() {
             const created = createGame(TriviaClueBonus.None, ["ann", "bob", "cat"]);

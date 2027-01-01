@@ -422,8 +422,8 @@ export class ClueFlow {
         }
 
         this.playDecisionSound(decision);
-        stage.animatePositionChanges();
         broadcast.answer();
+        stage.animatePositionChanges();
 
         const voiceLineType = session.displayingCorrectAnswer && isIncorrect ? VoiceLineType.ShowCorrectAnswerAfterMiss : VoiceLineType.RevealClueDecision;
         stage.playVoiceLine(voiceLineType, isIncorrect ? MISS_VOICE_DELAY_MS : 0);
@@ -435,6 +435,8 @@ export class ClueFlow {
         await stage.wait(SessionTimeoutType.ReadingClueDecision);
     }
 
+    // this always goes out before the state that it belongs to. a TV doesn't show an answer until then, but the other way around, it would spend a moment
+    // on a clue that's over without an answer, and everything would flicker
     private revealCorrectAnswer() {
         this.session.displayingCorrectAnswer = true;
         this.settle();
@@ -444,9 +446,8 @@ export class ClueFlow {
     // nobody responded to this clue, so we have to say it ourselves
     private async revealUnclaimedAnswer(voiceLineType: VoiceLineType = VoiceLineType.ShowCorrectAnswer) {
         this.session.finishBuzzWindow();
-        this.broadcast.state();
-
         this.revealCorrectAnswer();
+        this.broadcast.state();
         this.stage.playVoiceLine(voiceLineType);
 
         await this.stage.wait(SessionTimeoutType.ReadingClueDecision);
@@ -472,9 +473,8 @@ export class ClueFlow {
 
         session.finishBuzzWindow();
         session.spotlightResponderID = session.getPlayerID(winner);
-        broadcast.state();
-
         this.revealCorrectAnswer();
+        broadcast.state();
         stage.playVoiceLine(VoiceLineType.RulingReversed, 0, { name: winner.name });
 
         await stage.wait(SessionTimeoutType.ReadingClueDecision);
