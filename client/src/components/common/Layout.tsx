@@ -6,7 +6,7 @@ import OpenElsewhereScreen from "./OpenElsewhereScreen";
 import PauseScreen from "./PauseScreen";
 import HostLayout from "../host/HostLayout";
 import PlayerLayout from "../player/PlayerLayout";
-import { setIsBigScreen } from "../../misc/ui-scale";
+import { setIsBigScreen, watchScreenSize } from "../../misc/ui-scale";
 import { useWakeLock } from "../../misc/wake-lock";
 import { startActionWindows } from "../../session/action-window";
 import { SessionContext } from "../../session/session-context";
@@ -29,6 +29,7 @@ export default function Layout() {
 
     // the TV is part of the room, so its text needs to be a lot larger
     useLayoutEffect(() => setIsBigScreen(!isPlayer), [isPlayer]);
+    useEffect(watchScreenSize, []);
 
     useWakeLock(!!sessionName && sessionState !== SessionState.GameOver);
 
