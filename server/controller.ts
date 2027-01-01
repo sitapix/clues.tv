@@ -21,7 +21,8 @@ dotenv.config({ quiet: true });
 const app = express();
 const server = createServer(app);
 
-const io: GameServer = new Server(server, { pingInterval: 10000, pingTimeout: 10000 });
+// both sides use these to find out that a connection is dead, which takes up to both of them combined. nobody can start over before they know
+const io: GameServer = new Server(server, { pingInterval: 5000, pingTimeout: 5000 });
 const port = process.env.PORT || 3000;
 
 // gzip responses (most importantly the client JS bundle, which every new visitor downloads)

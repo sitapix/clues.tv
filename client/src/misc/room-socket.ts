@@ -14,8 +14,12 @@ import {
 // the browser's side of a room (see worker/room.ts). every room has its own address, so there's nothing to connect to until someone creates or joins one.
 // other than that, this works the same way as socket.io: events go both ways, and any event can have a callback
 
-const RECONNECT_DELAY_MS = { min: 500, max: 5000 };
-const PING_INTERVAL_MS = 15 * 1000;
+// whoever lost their wifi is usually back within seconds, and everyone else is still playing
+const RECONNECT_DELAY_MS = { min: 500, max: 1000 };
+const CONNECT_TIMEOUT_MS = 5000;
+
+// it takes up to two of these to find out that nobody can hear us
+const PING_INTERVAL_MS = 5000;
 
 interface ReservedEvents {
     [ReservedEvent.Connect]: () => void;
@@ -67,6 +71,7 @@ class Connection {
 
     private ws: WebSocket;
     private pingInterval: ReturnType<typeof setInterval>;
+    private connectTimeout: ReturnType<typeof setTimeout>;
     private isWaitingForPong = false;
     private isClosed = false;
 
@@ -77,6 +82,7 @@ class Connection {
     ) {
         this.ws = new WebSocket(url);
         this.pingInterval = setInterval(() => this.ping(), PING_INTERVAL_MS);
+        this.connectTimeout = setTimeout(() => this.handleClose(), CONNECT_TIMEOUT_MS);
 
         this.ws.addEventListener("close", () => this.handleClose());
         this.ws.addEventListener("error", () => this.handleClose());
@@ -95,6 +101,7 @@ class Connection {
 
             if (id) {
                 this.id = id;
+                clearTimeout(this.connectTimeout);
                 onOpen();
             } else if (callbackID !== undefined) {
                 this.callbacks.get(callbackID)?.(...args);
@@ -130,6 +137,7 @@ class Connection {
     close() {
         this.isClosed = true;
         clearInterval(this.pingInterval);
+        clearTimeout(this.connectTimeout);
         this.ws.close();
     }
 
@@ -161,6 +169,7 @@ export class RoomSocket {
     private nextConnection: Connection | undefined;
 
     private retryTimeout: ReturnType<typeof setTimeout> | undefined;
+    private nextRetry: (() => void) | undefined;
     private numRetries = 0;
 
     // the url is either ws:// or wss://, without a path
@@ -229,7 +238,7 @@ export class RoomSocket {
     }
 
     disconnect() {
-        clearTimeout(this.retryTimeout);
+        this.cancelRetry();
         this.nextConnection?.close();
         this.nextConnection = undefined;
         this.connection?.close();
@@ -291,7 +300,7 @@ export class RoomSocket {
     private move(event: string, args: unknown[], roomName: string | undefined) {
         const didJoin = roomEvents[event]?.didJoin;
 
-        clearTimeout(this.retryTimeout);
+        this.cancelRetry();
         this.nextConnection?.close();
 
         // we might hear about the new room before we know whether we're allowed to be there
@@ -385,8 +394,21 @@ export class RoomSocket {
     private retry(callback: () => void) {
         const delayMs = Math.min(RECONNECT_DELAY_MS.min * 2 ** this.numRetries++, RECONNECT_DELAY_MS.max);
 
+        this.cancelRetry();
+        this.nextRetry = callback;
+        this.retryTimeout = setTimeout(() => this.retryNow(), delayMs * (0.5 + Math.random() / 2));
+    }
+
+    // does nothing if we aren't waiting for another attempt
+    retryNow() {
+        const { nextRetry } = this;
+        this.cancelRetry();
+        nextRetry?.();
+    }
+
+    private cancelRetry() {
         clearTimeout(this.retryTimeout);
-        this.retryTimeout = setTimeout(callback, delayMs * (0.5 + Math.random() / 2));
+        this.nextRetry = undefined;
     }
 
     private setConnected() {

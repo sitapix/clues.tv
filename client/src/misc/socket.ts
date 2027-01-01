@@ -7,11 +7,19 @@ import { RoomSocket } from "./room-socket";
 
 type ClientSocketType = Socket<ServerToClientEvents, ClientToServerEvents>;
 
+// a phone that just lost its wifi is usually back within seconds, and everyone else is still playing
+const SOCKET_OPTIONS = {
+    reconnectionDelay: 500,
+    reconnectionDelayMax: 1000,
+    // a message that went nowhere isn't going to get an answer. it's better to start over
+    timeout: 5000
+};
+
 // while developing, vite forwards everything meant for the server (see vite.config.ts). so it's always at the same address as this page.
 // RoomSocket can do everything that we use socket.io for, and it's going to replace it once the worker can do everything that the node server can
 export const socket: ClientSocketType = isWorker
     ? (new RoomSocket(window.location.origin.replace(/^http/, "ws")) as unknown as ClientSocketType)
-    : io({ transports: ["websocket", "polling"], autoConnect: !isOffline, query: { version: SOCKET_PROTOCOL_VERSION } });
+    : io({ transports: ["websocket", "polling"], autoConnect: !isOffline, ...SOCKET_OPTIONS, query: { version: SOCKET_PROTOCOL_VERSION } });
 
 const clockSync = new ClockSync(callback => socket.emit(ClientSocket.SyncClock, callback));
 
@@ -40,6 +48,22 @@ export function checkConnection(): Promise<boolean> {
             resolve(!timeoutError);
         });
     });
+}
+
+// their wifi is back, or they're looking at this again. don't wait for the next attempt, and don't believe that an old connection still works
+export async function restoreConnection() {
+    if (socket.connected) {
+        return checkConnection();
+    }
+
+    if (isWorker) {
+        (socket as unknown as RoomSocket).retryNow();
+    } else if (socket.active) {
+        // socket.io only starts over right away if it thinks that we gave up
+        socket.disconnect().connect();
+    }
+
+    return false;
 }
 
 // convert a timestamp on the server's clock to this client's clock
