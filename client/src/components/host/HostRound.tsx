@@ -86,7 +86,7 @@ export default function HostRound({ triviaRound, readingCategoryIndex, card, hid
 
     return (
         <Box ref={roundRef} id={"host-round"}>
-            <Box visibility={hideBoard ? "hidden" : "visible"}>
+            <Box className={"round-board"} visibility={hideBoard ? "hidden" : "visible"}>
                 <HostBoard triviaRound={triviaRound} fill={shouldFillBoard && !isBoardFilled} />
             </Box>
 

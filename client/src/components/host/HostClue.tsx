@@ -86,16 +86,9 @@ export default function HostClue({ triviaCategory, triviaClue, showCorrectAnswer
             </Box>
 
             <Box id={"correct-answer-box"}>
-                {/* start over with every clue. otherwise the last answer would turn into this clue's answer on its way out */}
-                <CSSTransition
-                    key={triviaClue.id}
-                    nodeRef={correctAnswerRef}
-                    in={showCorrectAnswer}
-                    timeout={200}
-                    classNames={"correct-answer"}
-                    appear
-                    mountOnEnter
-                >
+                {/* it's just there all of a sudden, and it stays until the clue is gone. start over with every clue, because otherwise the last answer would
+                turn into this clue's answer on its way out */}
+                <CSSTransition key={triviaClue.id} nodeRef={correctAnswerRef} in={showCorrectAnswer} timeout={0} mountOnEnter>
                     <Box ref={correctAnswerRef} height={"100%"}>
                         <FitText text={triviaClue.answer} maxFontSizeEm={3.25} minFontSizeEm={1} className={"board-text gold-text"} />
                     </Box>

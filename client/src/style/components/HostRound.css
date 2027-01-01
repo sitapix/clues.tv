@@ -1,8 +1,6 @@
 #host-round {
     position: relative;
-    /* see HostAppeal */
-    height: calc(100vh - var(--appeal-height));
-    margin-block-start: var(--appeal-height);
+    height: 100vh;
     width: 100vw;
     overflow: hidden;
 
@@ -11,6 +9,11 @@
     --panel-y: 40vh;
     --panel-scale-x: 0.2;
     --panel-scale-y: 0.2;
+}
+
+/* only the board makes room for a vote. a card that did would jump while everyone's looking at it (see HostAppeal) */
+.round-board {
+    padding-block-start: var(--appeal-height);
 }
 
 .round-card {

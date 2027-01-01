@@ -84,6 +84,8 @@ export default function HostScoreStrip() {
                 const index = visibleOrder.indexOf(player.clientID);
                 const score = scores[player.clientID] ?? player.score;
                 const change = changes[player.clientID];
+                // it waits for the money to land. otherwise the old score would also jump as soon as there's a ruling
+                const isLanding = !!change && score === player.score;
                 const isSpotlight = player.clientID === spotlightClientID && context.sessionState !== SessionState.PromptClueSelection;
 
                 return (
@@ -96,7 +98,7 @@ export default function HostScoreStrip() {
                         <span className={"host-score-name"}>{formatPlayerName(player.name)}</span>
                         <span
                             key={score}
-                            className={`host-score-value score-text ${score < 0 ? "negative" : ""} ${change ? "changed" : ""}`}
+                            className={`host-score-value score-text ${score < 0 ? "negative" : ""} ${isLanding ? "changed" : ""}`}
                             style={{ "--score-scale": getScoreScale(score) } as CSSProperties}
                         >
                             {formatDollarValueString(score)}

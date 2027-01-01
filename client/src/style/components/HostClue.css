@@ -25,6 +25,11 @@
     opacity: 0.6;
 }
 
+/* the answer, the ruling and this all change at once. if each of them faded in, the whole screen would look like it's moving */
+#clue.revealed #clue-text {
+    transition: none;
+}
+
 #clue.checking #clue-text {
     /* one-off: most answers are checked before this, and it shouldn't flicker for those */
     transition-delay: 0.3s;
@@ -48,9 +53,4 @@
 .clue-card .box.screen,
 #desktop-timer-wrapper {
     background-color: var(--clues-navy);
-}
-
-.correct-answer-appear,
-.correct-answer-enter {
-    animation: fade-in var(--time-show) var(--ease-out) both;
 }
