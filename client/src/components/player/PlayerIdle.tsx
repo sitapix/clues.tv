@@ -12,7 +12,6 @@ import {
     TriviaClueDecision
 } from "clues-shared";
 import { useEffect, useState } from "react";
-import { isMobile } from "react-device-detect";
 
 import PlayerClue, { PlayerBonusCard, PlayerCategoryCard } from "./PlayerClue";
 import PlayerDecisions from "./PlayerDecisions";
@@ -24,6 +23,7 @@ import { getAnsweringStatus, getJudgingStatus, getRuledStatus } from "./responde
 import SignatureButton from "./SignatureButton";
 import SkipButton from "./SkipButton";
 import { formatDollarValueString, formatOrdinal, formatPlayerName, getPlace } from "../../misc/client-utils";
+import { isMobile } from "../../misc/device";
 import { emitLeaveSession } from "../../misc/leave-session";
 import { socket } from "../../misc/socket";
 import { SESSION_ANNOUNCEMENT_DETAILS, SESSION_ANNOUNCEMENT_MESSAGES } from "../../misc/ui-constants";

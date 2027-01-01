@@ -3,6 +3,10 @@
 
 ## _Unreleased_
 
+### On a TV
+- A TV that runs Android, like Google TV or a Chromecast, goes right to “Host a game”. It used to get the page for phones, which asked for your name
+- On a tablet, “Use this as the big screen” comes before the other ways to start a game
+
 ### Buzzing in
 - The buzzers open sooner after the host finishes reading a clue, especially with the built-in voice
 - Someone's phone being asleep doesn't hold up everyone else's buzzer for five seconds anymore
