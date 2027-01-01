@@ -4,10 +4,11 @@ import type { SessionTimeoutType, SocketID } from "clues-shared";
 // a short period of time where players may buzz in or respond. it's scheduled a little ahead of time, so that it opens on every screen at once.
 // see "scheduled action windows" in documentation/overview.md
 export class ActionWindow {
-    // even a badly desynced player gets their full window, but a frozen client can only hold up everyone else for this long
-    static MAX_OPEN_DELAY_MS = 5000;
+    // a phone that's asleep can still look like it's connected, and everyone else is staring at a clue that's already been read. so this is only long
+    // enough for a slow connection
+    static MAX_OPEN_DELAY_MS = 1500;
 
-    static MIN_OPEN_DELAY_MS = 500;
+    static MIN_OPEN_DELAY_MS = 300;
     static OPEN_SLACK_MS = 250;
     static CLOSE_SLACK_MS = 500;
 

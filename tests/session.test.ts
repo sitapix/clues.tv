@@ -377,6 +377,17 @@ describe("time", () => {
             assert.ok(window.isOpen);
         });
 
+        test("one phone that's asleep doesn't hold up the whole room", () => {
+            const window = new ActionWindow();
+            window.schedule(SessionTimeoutType.BuzzWindow, 5000, ["ann", "asleep"]);
+            mock.timers.tick(50);
+            window.confirm("ann", window.id);
+            assert.ok(!window.accelerate(everyoneIsHere));
+
+            mock.timers.tick(1450);
+            assert.ok(window.isOpen);
+        });
+
         test("doesn't wait for anyone who's gone, and never opens later than planned", () => {
             const window = new ActionWindow();
             window.schedule(SessionTimeoutType.ResponseWindow, 5000, ["ann", "bob"]);
@@ -1262,7 +1273,7 @@ describe("time", () => {
             selectClue(1);
             await skipUntil(() => session.state === SessionState.ClueTossup);
             const previousNumVoiceLines = numVoiceLines();
-            mock.timers.tick(9000);
+            mock.timers.tick(6000);
             await settle();
             assert.equal(numVoiceLines(), previousNumVoiceLines);
         });
