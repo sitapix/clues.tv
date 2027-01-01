@@ -2,13 +2,14 @@ import { Box, Flex } from "@chakra-ui/react";
 import { PlayerSocket, SessionState, SessionTimeoutType, TriviaClueDecision } from "clues-shared";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
+import BuzzerLights from "./BuzzerLights";
 import PlayerClue from "./PlayerClue";
 import PlayerScoreTiles from "./PlayerScoreTiles";
 import PlayerStatus, { type PlayerStatusInfo } from "./PlayerStatus";
 import { getAnsweringStatus, getJudgingStatus, getRuledStatus } from "./responder-status";
 import { formatPlayerName } from "../../misc/client-utils";
 import { socket } from "../../misc/socket";
-import { getActionWindowElapsedMs, isActionWindowOpen, useIsActionWindowOpen } from "../../session/action-window";
+import { getActionWindowElapsedMs, isActionWindowOpen, useActionWindow, useIsActionWindowOpen } from "../../session/action-window";
 import { useClueView, useSession } from "../../session/session-context";
 
 import "../../style/components/PlayerBuzzer.css";
@@ -34,6 +35,9 @@ export default function PlayerBuzzer() {
     const [lockedOut, setLockedOut] = useState(false);
     const isWindowOpen = useIsActionWindowOpen(SessionTimeoutType.BuzzWindow);
     const armed = isWindowOpen && !locked && !lockedOut;
+
+    const actionWindow = useActionWindow();
+    const openTimeMs = !locked && actionWindow?.type === SessionTimeoutType.BuzzWindow && !actionWindow.isOnHold ? actionWindow.openTimeMs : undefined;
 
     const [buzzed, setBuzzed] = useState(false);
     const [failed, setFailed] = useState(false);
@@ -213,6 +217,9 @@ export default function PlayerBuzzer() {
                         // a click without any detail came from a keyboard or a screen reader. everything else was already handled as soon as it was touched
                         onClick={e => e.detail === 0 && attemptBuzz()}
                     >
+                        {(!locked || context.sessionState === SessionState.ReadingClue) && (
+                            <BuzzerLights key={openTimeMs} openTimeMs={openTimeMs} isOpen={!locked && isWindowOpen} />
+                        )}
                         <span role={"status"}>{getLabel()}</span>
                     </button>
                 )}

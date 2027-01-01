@@ -3,7 +3,6 @@ import { type Player, PlayerResponseType, SessionState, type TriviaCategory, typ
 import { useRef } from "react";
 import { CSSTransition } from "react-transition-group";
 
-import BuzzerLights from "./BuzzerLights";
 import HostScoreStrip from "./HostScoreStrip";
 import ResponderInfo from "./ResponderInfo";
 import FitText from "../common/FitText";
@@ -52,10 +51,6 @@ export default function HostClue({ triviaCategory, triviaClue, showCorrectAnswer
     // the final answers take turns being revealed, which is already a lot more interesting than waiting
     const isChecking = context.sessionState === SessionState.WaitingForClueDecision && triviaClue.bonus !== TriviaClueBonus.AllWager;
 
-    // nobody has to buzz in for a bonus
-    const isWaitingForBuzzers = context.sessionState === SessionState.ReadingClue || context.sessionState === SessionState.ClueTossup;
-    const showLights = isWaitingForBuzzers && triviaClue.bonus === TriviaClueBonus.None;
-
     return (
         <Box id={"clue"} className={isChecking ? "checking" : showCorrectAnswer ? "revealed" : ""}>
             <Box id={"clue-header"} onClick={() => handleDebugCommand(DebugCommand.UpdateSessionState, SessionState.PromptClueSelection)}>
@@ -75,7 +70,6 @@ export default function HostClue({ triviaCategory, triviaClue, showCorrectAnswer
 
             {/* it's still a dollar value from the board until the clue is read */}
             <Box id={"clue-text"}>
-                {showLights && <BuzzerLights isReady={context.sessionState === SessionState.ClueTossup} isOpen={!!buzzersOpen} />}
                 {showQuestion ? (
                     <FitText key={"question"} text={triviaClue.question} maxFontSizeEm={4.5} minFontSizeEm={1.25} className={"board-text"} />
                 ) : (
