@@ -175,6 +175,19 @@ button:not(.buzzer, [role="tab"]):active:not(:disabled) {
     clip-path: inset(50%);
 }
 
+/* safari has to believe that someone could type in this (see still-page), so it can't just be hidden */
+.spare-field {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    height: 1px;
+    width: 1px;
+    opacity: 0;
+    /* or safari zooms in on it */
+    font-size: var(--min-field-font-size);
+    pointer-events: none;
+}
+
 /* fingers aren't as precise as a mouse */
 @media (pointer: coarse) {
     .chakra-button,

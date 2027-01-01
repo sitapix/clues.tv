@@ -21,7 +21,8 @@
 ### On your phone
 - If your phone had a slow connection while it was joining, everything could open a few seconds late on it for the whole game, including the buzzer and the answer box. Now it catches up right away
 - You can tap the answer box and start typing as soon as you see it. It used to ignore taps until everyone's phone was ready, so the keyboard didn't always open
-- If your phone doesn't open the keyboard by itself, the box says “Tap here to type”, and every tap tries again
+- On an iPhone, the keyboard opens by itself when it's your turn to answer. It often didn't, and you had to tap the box first
+- If your phone still doesn't open the keyboard, the box says “Tap here to type”, and every tap tries again
 - You can also tap the box to get the keyboard back after locking your phone, using another app or zooming in
 - There's only one button next to the answer box now. It says “I don't know” until you've typed something, and then it's “Lock it in”. They used to be right on top of each other, so a finger that slipped could give up instead of answering
 - Picking “Min”, “Half” or “All in!” doesn't close the keyboard anymore, so “Lock it in” stays where it is
