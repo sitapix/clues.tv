@@ -66,10 +66,10 @@ function JoinedPlayerBox(player: Player, numPracticeBuzzes = 0, onRemove?: () =>
         <Flex key={player.clientID} className={"lobby-player"} opacity={player.connected ? 1 : 0.5}>
             {/* a new key starts the animation over with every buzz */}
             {numPracticeBuzzes > 0 && <Box key={numPracticeBuzzes} ref={scrollToBuzz} className={"lobby-player-buzz"} />}
-            <Box className={`signature-tile ${player.signatureImageBase64 ? "" : "blank"}`}>
+            <Box className={"lobby-player-signature"}>
                 <Signature player={player} />
             </Box>
-            <Text className={"lobby-player-name"} noOfLines={2}>
+            <Text key={`name-${numPracticeBuzzes}`} className={`lobby-player-name ${numPracticeBuzzes > 0 ? "buzzed" : ""}`} noOfLines={2}>
                 {formatPlayerName(player.name)}
                 {player.botLevel && <span className={"lobby-bot-level"}>{BOT_LEVELS.find(({ level }) => level === player.botLevel)?.name} bot</span>}
             </Text>
@@ -80,7 +80,6 @@ function JoinedPlayerBox(player: Player, numPracticeBuzzes = 0, onRemove?: () =>
                     icon={<CloseIcon />}
                     className={"quiet-button remove-bot-button"}
                     size={"sm"}
-                    marginLeft={"auto"}
                     aria-label={`Kick ${formatPlayerName(player.name)}`}
                 />
             )}
