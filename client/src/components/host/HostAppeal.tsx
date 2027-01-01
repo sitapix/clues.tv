@@ -8,7 +8,7 @@ import { Layer } from "../../misc/ui-constants";
 
 import "../../style/components/HostAppeal.css";
 
-// everything else has to shrink to make room for this, so it only stays for long enough to read
+// the board has to shrink to make room for this, and it covers up a clue's category, so it only stays for long enough to read.
 // that's also at least as long as the next clue waits for it (see pacing.ts)
 const APPEAL_DURATION_MS = 10000;
 
