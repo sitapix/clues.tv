@@ -16,6 +16,8 @@
 - On a tablet, “Use this as the big screen” comes before the other ways to start a game
 
 ### Buzzing in
+- There are lights on both sides of the clue on the TV. They're dark while the host is reading, and they all turn on as soon as you can buzz in
+- Your buzzer gets a white outline and says “Get ready…” right before it opens
 - The buzzers open sooner after the host finishes reading a clue, especially with the built-in voice
 - Someone's phone being asleep doesn't hold up everyone else's buzzer for five seconds anymore
 

@@ -6,6 +6,7 @@ shadows, so without this there'd be no way to tell what's selected or whose turn
     .clue-selection .clue-value-button.picked,
     [role="tab"][aria-selected="true"]:is(.player-sheet *, .host-panel *),
     .buzzer.armed,
+    .buzzer-lights.open .buzzer-light,
     .clue-card .box.screen.buzzers-open {
         forced-color-adjust: none;
         background-color: Highlight;

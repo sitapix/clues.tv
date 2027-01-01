@@ -57,6 +57,11 @@ the size doesn't depend on the font size, so that the buzzer doesn't move when i
         box-shadow var(--time-press) var(--ease-out);
 }
 
+/* it's about to open, at the same time as the lights on the TV */
+.buzzer.ready {
+    border: var(--outline-box) solid white;
+}
+
 .buzzer.armed {
     background-color: var(--live);
     /* not everyone can see that it turned red */
