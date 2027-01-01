@@ -11,10 +11,12 @@ interface RulingVoteProps {
     showName?: boolean;
     // the only thing on screen that says how the vote is going
     showVotes?: boolean;
+    // there's already a vote, and it's the one thing on screen for this player to do
+    isAsked?: boolean;
 }
 
 // what someone would say out loud if they didn't agree with a ruling. it takes most of the room to change it
-export default function RulingVote({ playerID, showName, showVotes }: RulingVoteProps) {
+export default function RulingVote({ playerID, showName, showVotes, isAsked }: RulingVoteProps) {
     const { sessionPlayers, ownPlayerID } = useSession();
 
     const player = sessionPlayers[playerID];
@@ -56,7 +58,7 @@ export default function RulingVote({ playerID, showName, showVotes }: RulingVote
     return (
         <Button
             onClick={() => socket.emit(PlayerSocket.VoteToReverseDecision, playerID)}
-            className={"secondary-button"}
+            className={`${isAsked ? "primary-button" : "secondary-button"} ruling-vote-button`}
             flexShrink={0}
             aria-label={`${label}. Vote to overturn the ruling for ${isOwn ? "you" : name}${numVotes ? `, ${votes} so far` : ""}`}
         >

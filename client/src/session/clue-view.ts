@@ -1,4 +1,13 @@
-import { type Player, PlayerState, SessionState, type SocketID, TriviaClueBonus, TriviaClueDecision, type TriviaClueDecisionInfo } from "clues-shared";
+import {
+    canReverseDecision,
+    type Player,
+    PlayerState,
+    SessionState,
+    type SocketID,
+    TriviaClueBonus,
+    TriviaClueDecision,
+    type TriviaClueDecisionInfo
+} from "clues-shared";
 
 import type { SessionSnapshot } from "./session-snapshot";
 
@@ -80,6 +89,29 @@ export function getClueView({ announcement, sessionState, sessionPlayers, spotli
         return info.decision === TriviaClueDecision.Correct ? info.clueValue : -info.clueValue;
     };
 
+    // whoever's ruling everyone else is voting on, unless this player already did. if there's more than one, it's the one that's the closest to being
+    // overturned. it's only once everyone's seen the ruling, and until there's another clue
+    const getOpenVote = (voterID: SocketID): SocketID | undefined => {
+        if (sessionState !== SessionState.ReadingClueDecision && sessionState !== SessionState.PromptClueSelection) {
+            return undefined;
+        }
+
+        const [topVote] = Object.entries(sessionPlayers)
+            .flatMap(([playerID, player]) => {
+                const info = getDecision(player);
+                if (!info || !canReverseDecision(info) || info.reversalVoterIDs.includes(voterID)) {
+                    return [];
+                }
+
+                const numVotes = info.reversalVoterIDs.filter(voterID => sessionPlayers[voterID]?.connected).length;
+                return numVotes ? [{ playerID, numVotes }] : [];
+            })
+            // someone who's being asked about their own answer would rather see that one than someone else's who said the same thing
+            .sort((a, b) => b.numVotes - a.numVotes || Number(b.playerID === voterID) - Number(a.playerID === voterID));
+
+        return topVote?.playerID;
+    };
+
     // what everyone's waiting on this player to do
     const getActivity = (playerID: SocketID) => {
         if (sessionPlayers[playerID]?.state === PlayerState.PromptClueSelection && sessionState === SessionState.PromptClueSelection) {
@@ -114,6 +146,7 @@ export function getClueView({ announcement, sessionState, sessionPlayers, spotli
         getDecision,
         canStillBuzz,
         getScoreChange,
+        getOpenVote,
         getActivity
     };
 }

@@ -168,7 +168,7 @@ function getProblems({ isPlayer, isJoined, isSolo, hasBigScreen, isInCharge }: H
                               ? 'Tap "I was right" under the result and it gets overturned.'
                               : 'Tap the button under the result, like "I was right" or "That\'s not right". If more than half of the players agree, it gets overturned. Bots don\'t vote.',
                           "In an All Play, one vote counts for everyone who gave the same answer.",
-                          "Do it before the next clue is picked. Once someone votes, the next clue waits up to 10 seconds for everyone else. If you don't see it, look behind \"Last answer\". Final Clue answers can't be voted on."
+                          "Do it before the next clue is picked. Once someone votes, everyone else gets asked too, and the next clue waits for up to 10 seconds. If you don't see it, look behind \"Last answer\". Final Clue answers can't be voted on."
                       ]
                     : [
                           'Players can tap the button under the result on their phones, like "I was right". If more than half of them agree, it gets overturned. Bots don\'t vote.'

@@ -10,8 +10,8 @@
 
 ### Overturning a ruling
 - In an All Play, everyone who gave the same answer shares one vote. If three people said “Sylvia Plath”, you only have to vote once, and all three get their money
+- When someone votes, it shows up on everyone's phone, along with what was said and the correct answer. You don't have to look behind “Last answer” for it, and after you vote, you can see how many votes there are
 - Picking the next clue doesn't cut off a vote anymore. The game waits up to 10 seconds for everyone to vote, and moves on sooner if it's overturned. If someone starts a vote and nobody else agrees, the game won't wait for just them again
-- While there's a vote going on, the button on your phone says so, like “Overturn it? 2 of 5 votes”. It used to only be on the TV
 
 ### On your phone
 - You can tap the answer box and start typing as soon as you see it. It used to ignore taps until everyone's phone was ready, so the keyboard didn't always open

@@ -1,4 +1,4 @@
-import { type Player, PlayerResponseType } from "clues-shared";
+import { type Player, PlayerResponseType, TriviaClueDecision } from "clues-shared";
 
 import type { PlayerStatusInfo } from "./PlayerStatus";
 import { formatPlayerName } from "../../misc/client-utils";
@@ -20,6 +20,18 @@ export function getJudgingStatus(responder: Player, hasBigScreen: boolean): Play
         title: `Is ${formatPlayerName(responder.name)} right?`,
         player: responder,
         answer: (!hasBigScreen && responder.responses[PlayerResponseType.Clue]) || undefined
+    };
+}
+
+// someone else already voted, so nobody should have to go looking for what it's about. the clue and its answer are still right above this
+export function getVoteStatus(responder: Player, isOwn: boolean): PlayerStatusInfo {
+    const info = responder.clueDecisionInfo;
+    const opposite = info?.decision === TriviaClueDecision.Correct ? "wrong" : "right";
+
+    return {
+        title: `${isOwn ? "Were you" : `Was ${formatPlayerName(responder.name)}`} ${opposite}?`,
+        player: responder,
+        answer: info?.response
     };
 }
 

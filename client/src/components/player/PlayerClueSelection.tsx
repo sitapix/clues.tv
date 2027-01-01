@@ -4,6 +4,7 @@ import { type CSSProperties, useEffect, useRef, useState } from "react";
 
 import PlayerDecisions from "./PlayerDecisions";
 import PlayerStatus, { type PlayerStatusInfo } from "./PlayerStatus";
+import RulingVote from "./RulingVote";
 import { formatDollarValueString, formatPlayerName } from "../../misc/client-utils";
 import { getTileKey, getTileProps, useClueOrigins } from "../../misc/clue-origin";
 import { socket } from "../../misc/socket";
@@ -18,7 +19,7 @@ const MAX_CLUES_PER_ROW = 6;
 // the entire board fits on a phone, so any clue is only one tap away. without a big screen, it's also here while someone else is picking
 export default function PlayerClueSelection() {
     const { sessionPlayers, sessionState, ownPlayerID, triviaRound, categoryIndex: pickedCategoryIndex, clueIndex: pickedClueIndex } = useSession();
-    const { isShowingPick: isPickOnScreen, isBoardOpen } = useClueView();
+    const { isShowingPick: isPickOnScreen, isBoardOpen, getOpenVote } = useClueView();
 
     // the clue is already up by the time this is on its way out. don't let go of the pick for that last moment
     const isShowingPick = isPickOnScreen || !isBoardOpen;
@@ -59,18 +60,24 @@ export default function PlayerClueSelection() {
     // the next clue waits for it, and otherwise it'd look like their tap didn't do anything
     const isVoteOpen = Object.values(sessionPlayers).some(({ clueDecisionInfo: info }) => info && !info.isReversal && info.reversalVoterIDs.length > 0);
 
+    // whoever's picking still has to see that it's their turn, so this only gets the line under it
+    const openVoteID = getOpenVote(ownPlayerID);
+    const votedPlayer = openVoteID ? sessionPlayers[openVoteID] : undefined;
+    const voteDetail =
+        votedPlayer && `${openVoteID === ownPlayerID ? "You" : formatPlayerName(votedPlayer.name)} said "${votedPlayer.clueDecisionInfo?.response}"`;
+
     const getStatus = (): PlayerStatusInfo => {
         // we hear about everyone's state right before our own prompt
         if (isPicking || (!isShowingPick && currentPickerID === ownPlayerID)) {
             if (tappedTile && isVoteOpen) {
-                return { title: "Good pick!", detail: "It's up next, after the vote", tone: "yours" };
+                return { title: "Good pick!", detail: voteDetail ?? "It's up next, after the vote", tone: "yours" };
             }
 
-            return { title: "Your pick!", detail: wasNudged ? "Everyone's waiting for you" : "Tap an amount", tone: "yours" };
+            return { title: "Your pick!", detail: voteDetail ?? (wasNudged ? "Everyone's waiting for you" : "Tap an amount"), tone: "yours" };
         }
 
         if (!isShowingPick) {
-            return { title: currentPickerID ? `${pickerName} is picking` : "Picking the next clue" };
+            return { title: currentPickerID ? `${pickerName} is picking` : "Picking the next clue", detail: voteDetail };
         }
 
         // the board already says which one it was. we wouldn't know who picked it if we only just got here
@@ -136,7 +143,7 @@ export default function PlayerClueSelection() {
             )}
 
             <PlayerStatus status={getStatus()} variant={"bar"}>
-                <PlayerDecisions collapsed />
+                {openVoteID ? <RulingVote playerID={openVoteID} showName showVotes isAsked /> : <PlayerDecisions collapsed />}
             </PlayerStatus>
         </Flex>
     );

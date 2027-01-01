@@ -974,6 +974,25 @@ the words are in the middle of whatever room there is, and anything there is to 
     border-radius: var(--radius-inside);
 }
 
+/* what someone said could be a lot longer than this, and the board shouldn't have to shrink because of it */
+.player-status.bar .player-status-detail {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+}
+
+/* someone's name could be in it, and it still has to leave room for whose turn it is */
+.player-status.bar .ruling-vote-button {
+    flex-shrink: 1;
+    max-width: 55%;
+    line-height: var(--line-tight);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+}
+
 /* everyone's waiting for this player, so it has to stand out from whenever it's someone else's turn */
 .player-status.bar.yours {
     box-shadow: inset 0 0 0 var(--outline-picked) var(--clues-yellow);

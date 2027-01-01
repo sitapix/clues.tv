@@ -19,7 +19,8 @@ import PlayerPracticeBuzzer from "./PlayerPracticeBuzzer";
 import PlayerScoreboard, { MAX_LIVE_SCOREBOARD_PLAYERS } from "./PlayerScoreboard";
 import PlayerScoreTiles from "./PlayerScoreTiles";
 import PlayerStatus, { type PlayerStatusInfo } from "./PlayerStatus";
-import { getAnsweringStatus, getJudgingStatus, getRuledStatus } from "./responder-status";
+import { getAnsweringStatus, getJudgingStatus, getRuledStatus, getVoteStatus } from "./responder-status";
+import RulingVote from "./RulingVote";
 import SignatureButton from "./SignatureButton";
 import SkipButton from "./SkipButton";
 import { formatDollarValueString, formatOrdinal, formatPlayerName, getPlace } from "../../misc/client-utils";
@@ -44,7 +45,9 @@ export default function PlayerIdle({ player: initialPlayer, onEditSignature, pro
     const player = context.sessionPlayers[context.ownPlayerID] || initialPlayer;
     const { announcement, isSolo, isPhoneHost, hasBigScreen } = context;
     const isAlone = Object.keys(context.sessionPlayers).length === 1;
-    const { triviaClue, isPlaying, isLastClue, spotlightResponder, getDecision } = useClueView();
+    const { triviaClue, isPlaying, isLastClue, spotlightResponder, getDecision, getOpenVote } = useClueView();
+    const openVoteID = getOpenVote(context.ownPlayerID);
+    const votedPlayer = openVoteID ? context.sessionPlayers[openVoteID] : undefined;
     const [isLoading, setIsLoading] = useState(false);
 
     const isLobby = context.sessionState === SessionState.Lobby;
@@ -81,6 +84,11 @@ export default function PlayerIdle({ player: initialPlayer, onEditSignature, pro
         const players = Object.values(context.sessionPlayers);
         const isSpotlight = context.spotlightResponderID === context.ownPlayerID;
         const spotlightName = spotlightResponder && formatPlayerName(spotlightResponder.name);
+
+        // the game is waiting for this. everything else is still there afterwards
+        if (votedPlayer) {
+            return getVoteStatus(votedPlayer, openVoteID === context.ownPlayerID);
+        }
 
         // the card already says which one it is, so this is about what happens next. nobody should have to know the rules
         if (announcement === SessionAnnouncement.ClueBonusWager) {
@@ -336,7 +344,7 @@ export default function PlayerIdle({ player: initialPlayer, onEditSignature, pro
                     <PlayerStatus status={getStatus()} variant={"panel"}>
                         {/* this comes first, so that the other button knows to leave room for it */}
                         {isSolo && !isGameOver && <SkipButton />}
-                        <PlayerDecisions />
+                        {openVoteID ? <RulingVote playerID={openVoteID} showName showVotes isAsked /> : <PlayerDecisions />}
 
                         {isGameOver && (
                             <Box className={"game-over-actions"}>

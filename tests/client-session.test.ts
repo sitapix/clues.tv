@@ -179,6 +179,43 @@ describe("clue view", () => {
         assert.ok(getClueView(session).canStillBuzz("bob"));
     });
 
+    test("everyone who hasn't voted yet gets asked about the ruling that's the closest to being overturned", () => {
+        const { session, decide } = createSession(SessionState.PromptClueSelection);
+        const { sessionPlayers } = session;
+        sessionPlayers.cat = new Player("3", "cat");
+        const getOpenVote = (voterID: string, sessionState = session.sessionState) => getClueView({ ...session, sessionState }).getOpenVote(voterID);
+
+        const addVotes = (playerID: string, ...voterIDs: string[]) => {
+            const info = sessionPlayers[playerID].clueDecisionInfo!;
+            info.response = "moon";
+            info.reversalVoterIDs.push(...voterIDs);
+        };
+
+        decide("ann", TriviaClueDecision.Incorrect);
+        decide("bob", TriviaClueDecision.Incorrect);
+        addVotes("ann");
+        assert.equal(getOpenVote("cat"), undefined, "nobody's voted");
+
+        addVotes("ann", "ann");
+        assert.equal(getOpenVote("ann"), undefined, "ann already did");
+        assert.equal(getOpenVote("bob"), "ann");
+        assert.equal(getOpenVote("cat"), "ann");
+        assert.equal(getOpenVote("cat", SessionState.ReadingClueDecision), "ann");
+        assert.equal(getOpenVote("cat", SessionState.ClueTossup), undefined, "the buzzer goes first");
+
+        addVotes("bob", "ann");
+        assert.equal(getOpenVote("bob"), "bob", "it's the same vote, so it might as well be about bob");
+
+        sessionPlayers.ann.connected = false;
+        assert.equal(getOpenVote("cat"), undefined, "whoever voted is gone");
+        sessionPlayers.ann.connected = true;
+
+        decide("ann", TriviaClueDecision.Incorrect, 1);
+        addVotes("ann", "ann");
+        decide("bob", TriviaClueDecision.Incorrect, 1);
+        assert.equal(getOpenVote("cat"), undefined, "that was another clue");
+    });
+
     test("the buzzer stays for as long as there's a chance to use it", () => {
         for (const [state, canStillBuzz] of [
             [SessionState.Lobby, false],
