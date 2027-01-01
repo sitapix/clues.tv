@@ -20,7 +20,7 @@ import { isOffline } from "../misc/env";
 import { isQAMode, isQAPlayer, updateQASessionName } from "../misc/qa-dashboard";
 import { reloadWithMessage } from "../misc/reload-message";
 import { getSavedSignature, type SavedSignature, setSavedSignature } from "../misc/saved-signature";
-import { checkConnection, socket, syncClock } from "../misc/socket";
+import { restoreConnection, socket, syncClock } from "../misc/socket";
 import { LocalStorageKey } from "../misc/ui-constants";
 
 // keeps this client's snapshot up to date, for as long as it's connected to a session
@@ -265,9 +265,16 @@ async function handleVisibilityChange() {
     }
 
     // if we needed a new connection, all of this will happen as soon as we have one
-    if (await checkConnection()) {
+    if (await restoreConnection()) {
         syncClock();
         handleConnect();
+    }
+}
+
+// a browser knows that there's wifi again long before we'd find out by ourselves
+function handleOnline() {
+    if (!isOpenElsewhere) {
+        restoreConnection();
     }
 }
 
@@ -313,6 +320,7 @@ export function startSession() {
     });
 
     document.addEventListener(ReservedEvent.VisibilityChange, handleVisibilityChange);
+    window.addEventListener("online", handleOnline);
     socket.on(ReservedEvent.Connect, handleConnect);
     socket.on(ReservedEvent.Disconnect, handleDisconnect);
 
@@ -326,6 +334,7 @@ export function startSession() {
         removeHandlers();
 
         document.removeEventListener(ReservedEvent.VisibilityChange, handleVisibilityChange);
+        window.removeEventListener("online", handleOnline);
         socket.off(ReservedEvent.Connect, handleConnect);
         socket.off(ReservedEvent.Disconnect, handleDisconnect);
     };
