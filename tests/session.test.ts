@@ -745,6 +745,53 @@ describe("time", () => {
             assert.equal(session.state, SessionState.ReadingClueSelection);
         });
 
+        // ann and then bob miss the same clue
+        async function createTwoMisses() {
+            const created = createGame(TriviaClueBonus.None, ["ann", "bob", "cat"]);
+            const { session, selectClue, skipUntil, buzzAndRespond } = created;
+            selectClue(0);
+            await buzzAndRespond("ann", TriviaClueDecision.Incorrect);
+            await buzzAndRespond("bob", TriviaClueDecision.Incorrect);
+            await skipUntil(() => session.state === SessionState.PromptClueSelection);
+
+            const pass = async (durationMs: number) => {
+                for (let i = 0; i < durationMs; i += 100) {
+                    mock.timers.tick(100);
+                    await settle();
+                }
+            };
+
+            return { ...created, pass };
+        }
+
+        test("one vote going through doesn't cut off another one", async () => {
+            const { session, game, selectClue, pass } = await createTwoMisses();
+            game.voteToReverseDecision("ann", "ann");
+            selectClue(1);
+            await pass(5000);
+            game.voteToReverseDecision("bob", "bob");
+            game.voteToReverseDecision("cat", "ann");
+            assert.equal(session.players.ann.score, 200);
+
+            await pass(8000);
+            assert.equal(session.state, SessionState.PromptClueSelection, "bob gets as much time as ann did");
+
+            game.voteToReverseDecision("cat", "bob");
+            assert.equal(session.players.bob.score, 200);
+            await pass(3000);
+            assert.equal(session.state, SessionState.ReadingClueSelection);
+        });
+
+        test("one person can't get more time by voting on everything", async () => {
+            const { session, game, selectClue, pass } = await createTwoMisses();
+            game.voteToReverseDecision("cat", "ann");
+            selectClue(1);
+            await pass(9000);
+            game.voteToReverseDecision("cat", "bob");
+            await pass(1500);
+            assert.equal(session.state, SessionState.ReadingClueSelection);
+        });
+
         test("one person can't keep holding up the game by themselves", async () => {
             const { session, game, selectClue, skipUntil, buzzAndRespond, pass } = await createVote();
             game.voteToReverseDecision("cat", "ann");

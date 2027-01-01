@@ -1,9 +1,11 @@
 import {
     AttemptReconnectResult,
     AudioType,
+    canReverseDecision,
     getEnumName,
     HostServerSocket,
     PauseReason,
+    type Player,
     PlayerState,
     ServerSocket,
     SessionAnnouncement,
@@ -20,6 +22,7 @@ import type { Audience } from "./audience.js";
 import { Bots } from "./bots.js";
 import { Broadcast } from "./broadcast.js";
 import { ClueFlow, type JudgeResponse, type PendingRuling } from "./clue-flow.js";
+import { getTimerDurationMs } from "./pacing.js";
 import { getSameResponderIDs } from "./rulings.js";
 import { COMING_BACK_DURATION_MS, type Session } from "./session.js";
 import { Stage } from "./stage.js";
@@ -82,6 +85,8 @@ export class GameFlow {
     // the next clue waits for this. it's over once there are enough votes, or once there's been enough time to get them
     private vote: Promise<void> | undefined;
     private lastVoteClueID: number | undefined;
+    // everyone whose ruling it waited for during that clue, and the client ID of whoever started it
+    private heldVotes = new Map<Player, string>();
 
     // whoever started a vote that nobody else agreed with. from then on, they can still vote, but the game only waits if someone else does too. otherwise
     // one person could hold up every single clue
@@ -798,34 +803,71 @@ export class GameFlow {
         return this.stage.isTimerRunning(SessionTimeoutType.ReversalVote);
     }
 
-    // there's only ever one of these for each clue, no matter how many rulings they don't agree with
+    private getNumVotes(responder: Player) {
+        return responder.clueDecisionInfo?.reversalVoterIDs.filter(voterID => this.session.players[voterID]?.connected).length ?? 0;
+    }
+
+    // every ruling gets its own time, because more than one of them could be wrong. but that only happens once for each, and nobody can ask for more than
+    // one of them by themselves
     private attemptHoldVote(voterID: SocketID, responderID: SocketID) {
         const { session, stage } = this;
-        const appeal = session.getAppeal();
-        const clueID = session.players[responderID]?.clueDecisionInfo?.clue.id;
-        const voterClientID = session.players[voterID]?.clientID;
+        const responder = session.players[responderID];
+        const voter = session.players[voterID];
+        const clueID = responder?.clueDecisionInfo?.clue.id;
 
-        if (!appeal?.numVotes || !voterClientID || clueID === undefined || clueID === this.lastVoteClueID) {
+        if (!responder || !voter || clueID === undefined) {
             return;
         }
 
-        if (appeal.numVotes < 2 && this.loneVoterClientIDs.has(voterClientID)) {
+        if (clueID !== this.lastVoteClueID) {
+            this.lastVoteClueID = clueID;
+            this.heldVotes.clear();
+        }
+
+        const numVotes = this.getNumVotes(responder);
+        const isAlone = numVotes < 2 && (this.loneVoterClientIDs.has(voter.clientID) || [...this.heldVotes.values()].includes(voter.clientID));
+
+        if (!numVotes || isAlone || this.heldVotes.has(responder)) {
             return;
         }
 
-        this.lastVoteClueID = clueID;
+        for (const sameResponderID of getSameResponderIDs(session.players, responderID)) {
+            const sameResponder = session.players[sameResponderID];
+            if (sameResponder) {
+                this.heldVotes.set(sameResponder, voter.clientID);
+            }
+        }
+
+        if (this.isVoteOpen) {
+            stage.restartTimer(SessionTimeoutType.ReversalVote, getTimerDurationMs(session, SessionTimeoutType.ReversalVote));
+            return;
+        }
+
         this.vote = stage.wait(SessionTimeoutType.ReversalVote);
 
         stage.run(async () => {
             await this.vote;
-            const numVotes = session.getAppeal()?.numVotes ?? 0;
 
-            if (numVotes < 2 && !session.getAppeal()?.isOverturned) {
-                this.loneVoterClientIDs.add(voterClientID);
-            } else {
-                this.loneVoterClientIDs.delete(voterClientID);
+            for (const [responder, voterClientID] of this.heldVotes) {
+                if (responder.clueDecisionInfo?.isReversal || this.getNumVotes(responder) >= 2) {
+                    this.loneVoterClientIDs.delete(voterClientID);
+                } else {
+                    this.loneVoterClientIDs.add(voterClientID);
+                }
             }
         });
+    }
+
+    // there might be another ruling that they're still voting on
+    private attemptFinishVote() {
+        const isStillVoting = [...this.heldVotes.keys()].some(responder => {
+            const info = responder.clueDecisionInfo;
+            return !!info && canReverseDecision(info) && this.getNumVotes(responder) > 0;
+        });
+
+        if (!isStillVoting) {
+            this.stage.finishTimer(SessionTimeoutType.ReversalVote);
+        }
     }
 
     private async waitForVote() {
@@ -846,7 +888,7 @@ export class GameFlow {
         this.onProgress?.();
         stage.animatePositionChanges();
         this.clue.handleRulingReversed();
-        stage.finishTimer(SessionTimeoutType.ReversalVote);
+        this.attemptFinishVote();
 
         // don't interrupt a clue for this. everyone can already see what happened
         const responder = session.players[responderID];
@@ -864,7 +906,7 @@ export class GameFlow {
             this.broadcast.appeal();
             this.stage.animatePositionChanges();
             this.clue.handleRulingReversed();
-            this.stage.finishTimer(SessionTimeoutType.ReversalVote);
+            this.attemptFinishVote();
         }
     }
 
