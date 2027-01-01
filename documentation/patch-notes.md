@@ -16,10 +16,10 @@
 - While there's a vote going on, the button on your phone says so, like “Overturn it? 2 of 5 votes”. It used to only be on the TV
 
 ### On your phone
+- After your wifi drops, your phone gets back into the game a lot sooner
 - If your phone had a slow connection while it was joining, everything could open a few seconds late on it for the whole game, including the buzzer and the answer box. Now it catches up right away
 - You can tap the answer box and start typing as soon as you see it. It used to ignore taps until everyone's phone was ready, so the keyboard didn't always open
 - If your phone doesn't open the keyboard by itself, the box says “Tap here to type”, and every tap tries again
-- After your wifi drops, your phone gets back into the game a lot sooner
 - You can also tap the box to get the keyboard back after locking your phone, using another app or zooming in
 
 ### On a TV
