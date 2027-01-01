@@ -215,6 +215,8 @@ export default function PlayerResponse({ windowID, player, responseType }: Playe
                         {wagerOptions.map(option => (
                             <Button
                                 key={option.label}
+                                // this would put the keyboard away, and then "Lock it in" moves while they're reaching for it
+                                onMouseDown={e => e.preventDefault()}
                                 onClick={() => emitUpdateResponse(`${option.value}`)}
                                 isDisabled={!windowOpen || isSending}
                                 className={"secondary-button"}
