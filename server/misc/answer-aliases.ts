@@ -1,6 +1,6 @@
 // other names for the same thing, for the judge that doesn't need an AI. names only match when they're the entire answer.
 // almost everything in here is the answer to a real clue. only add things that the judge can't already figure out by itself:
-// it knows about first names, typos, initials with three letters or more, and "the Webbys"
+// it knows about first names, typos, initials with three letters or more, and "the Webbys". colleges have their own list in college-names.ts
 
 const toGroups = (text: string) =>
     text
@@ -83,8 +83,6 @@ export const ALIASES = toGroups(`
     guggenheim museum | guggenheim
     kennedy space center | cape canaveral | cape kennedy
     international space station | space station | iss
-    west point | us military academy | united states military academy
-    annapolis | us naval academy | naval academy
     pentagon | department of defense | defense department
 
     world war 1 | first world war | great war
@@ -431,14 +429,6 @@ export const ALIASES = toGroups(`
     marines | marine corps
     manchester united | man united | man u
     harlem globetrotters | globetrotters
-    university of pennsylvania | upenn
-    penn state | pennsylvania state university | penn state university
-    ole miss | university of mississippi
-    usc | university of southern california | southern cal
-    lsu | louisiana state | louisiana state university
-    university of california berkeley | uc berkeley | berkeley | cal berkeley
-    university of virginia | uva
-    university of north carolina | unc
 
     1 bill | dollar bill | one dollar bill
     100 | 100 dollars | 100 bill
@@ -769,7 +759,6 @@ export const SHORTCUTS = toDirections(`
     microphone > mike
     vice president > veep
     kangaroo > roo
-    university of pennsylvania > penn
     fahrenheit > f
     carbon monoxide > co
     petroleum > oil | crude oil
@@ -819,8 +808,6 @@ export const SHORTCUTS = toDirections(`
     tablespoon > tbsp
     kilometer > km
     centimeter > cm
-    university of texas > ut
-    university of california berkeley > cal
     super mario brothers > mario
     alaska > ak
     arizona > az | ariz

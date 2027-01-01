@@ -348,7 +348,7 @@ export class Bots {
         // someone else might've already tried it
         const previousResponses = Object.values(session.players).map(({ clueDecisionInfo }) => clueDecisionInfo?.response.toLowerCase());
         const isWrong = (answer: string) =>
-            checkAnswer(clue.question, clue.answer, answer) === TriviaClueDecision.Incorrect &&
+            checkAnswer(clue.question, clue.answer, answer, { category: category.name }) === TriviaClueDecision.Incorrect &&
             !previousResponses.includes(answer.toLowerCase()) &&
             !(session.triviaGame && isSpoiler(session.triviaGame, clue, answer));
 

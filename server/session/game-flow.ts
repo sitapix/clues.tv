@@ -116,7 +116,7 @@ export class GameFlow {
             session,
             this.broadcast,
             this.stage,
-            async (clue, response, responder) => this.bots.judge(responder) ?? judgeResponse(clue, response, responder)
+            async (clue, response, category, responder) => this.bots.judge(responder) ?? judgeResponse(clue, response, category, responder)
         );
 
         this.clue.onSettled = () => this.onProgress?.();

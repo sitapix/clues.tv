@@ -38,7 +38,7 @@ const CHECKING_RESPONSE_DELAY_MS = 3000;
 // how long to linger on a response window that nobody can actually respond to (i.e. nobody has any money to wager)
 const EMPTY_RESPONSE_WINDOW_DURATION_MS = 4000;
 
-export type JudgeResponse = (clue: TriviaClue, response: string, responder: Player) => Promise<TriviaClueDecision>;
+export type JudgeResponse = (clue: TriviaClue, response: string, category: string | undefined, responder: Player) => Promise<TriviaClueDecision>;
 
 // a decision that's been made, but that nobody's heard about yet
 export interface PendingRuling {
@@ -370,7 +370,7 @@ export class ClueFlow {
     private judge(responder: Player, handleDecided?: () => void) {
         const clue = this.session.getCurrentClue();
         const request = clue
-            ? this.judgeResponse(clue, responder.responses[PlayerResponseType.Clue], responder)
+            ? this.judgeResponse(clue, responder.responses[PlayerResponseType.Clue], this.session.getCurrentCategory()?.name, responder)
             : Promise.reject<TriviaClueDecision>(new Error("there's no clue to judge this response to"));
 
         return this.stage.until(request.finally(handleDecided));

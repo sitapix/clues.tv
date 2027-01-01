@@ -3,7 +3,7 @@ import { type TriviaClue, TriviaClueDecision } from "clues-shared";
 import OpenAI from "openai";
 
 import { getKnownAnswers } from "#trivia-db";
-import { checkAnswer, isObviouslyCorrect } from "../misc/answer-checker.js";
+import { checkAnswer, checkCollege, isObviouslyCorrect } from "../misc/answer-checker.js";
 import { debugLog, formatDebugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 
 const CLUE_DECISION_TIMEOUT_DURATION_MS = 10000;
@@ -65,9 +65,9 @@ async function findKnownAnswers(check: (isKnownAnswer: (key: string) => boolean)
     return knownAnswers;
 }
 
-async function checkAnswerOurselves(clue: TriviaClue, response: string) {
+async function checkAnswerOurselves(clue: TriviaClue, response: string, category: string | undefined) {
     const canAskAgain = !clue.isAllPlayClue();
-    const check = (isKnownAnswer?: (key: string) => boolean) => checkAnswer(clue.question, clue.answer, response, { isKnownAnswer, canAskAgain });
+    const check = (isKnownAnswer?: (key: string) => boolean) => checkAnswer(clue.question, clue.answer, response, { isKnownAnswer, canAskAgain, category });
 
     let timeout: NodeJS.Timeout | undefined;
 
@@ -84,7 +84,7 @@ async function checkAnswerOurselves(clue: TriviaClue, response: string) {
 }
 
 // whenever the AI can't give us a decision we make our own, and players can always vote to reverse it
-export async function getClueDecision(clue: TriviaClue, response: string) {
+export async function getClueDecision(clue: TriviaClue, response: string, category?: string) {
     if (!response) {
         return TriviaClueDecision.Incorrect;
     }
@@ -107,8 +107,13 @@ export async function getClueDecision(clue: TriviaClue, response: string) {
         return TriviaClueDecision.Correct;
     }
 
+    const collegeDecision = checkCollege(clue.question, clue.answer, response, { canAskAgain: !clue.isAllPlayClue(), category });
+    if (collegeDecision) {
+        return collegeDecision;
+    }
+
     if (!openai) {
-        return checkAnswerOurselves(clue, response);
+        return checkAnswerOurselves(clue, response, category);
     }
 
     const decisionRequest = `trivia question: "${clue.question}". correct answer: "${clue.answer}". response: "${response}".`;
@@ -130,7 +135,7 @@ export async function getClueDecision(clue: TriviaClue, response: string) {
     } catch (e) {
         // a failed or timed out request shouldn't interrupt the game, and it definitely shouldn't cost anyone money
         console.error(e);
-        return checkAnswerOurselves(clue, response);
+        return checkAnswerOurselves(clue, response, category);
     }
 
     let decision: TriviaClueDecision;
@@ -146,7 +151,7 @@ export async function getClueDecision(clue: TriviaClue, response: string) {
     } else {
         // that's not an answer, so it shouldn't cost anyone money either
         debugLog(LogCategory.ClueDecision, `didn't understand the decision: "${rawDecision}"`, LogVerbosity.Normal);
-        return checkAnswerOurselves(clue, response);
+        return checkAnswerOurselves(clue, response, category);
     }
 
     debugLog(LogCategory.ClueDecision, `request: ${decisionRequest}`, LogVerbosity.Verbose);

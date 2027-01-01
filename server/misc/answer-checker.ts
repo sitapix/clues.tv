@@ -30,7 +30,8 @@ import {
     WORD_ABBREVIATIONS,
     WORD_SPELLINGS
 } from "./answer-words.js";
-import { foldLetters } from "./text-utils.js";
+import { checkSchool } from "./college-names.js";
+import { cleanText, getEditDistance } from "./text-utils.js";
 
 // a simple judge that doesn't need to ask anyone for help. it runs before the AI to rule on anything obvious right away,
 // and it takes over completely whenever the AI isn't available.
@@ -55,30 +56,13 @@ export interface CheckAnswerOptions {
     isKnownAnswer?: IsKnownAnswer | undefined;
     // some clues don't give anyone a second try. if we would've asked them to spell it out, give them the benefit of the doubt
     canAskAgain?: boolean;
+    // the clue doesn't always say what it's about, i.e. "Tigers" in "COLLEGE NICKNAMES"
+    category?: string | undefined;
 }
 
 // ==================
 // turning text into words
 // ==================
-
-function cleanText(text: string) {
-    return (
-        foldLetters(text)
-            .toLowerCase()
-            .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "")
-            .replace(/&/g, " and ")
-            // i.e. "M-E-R-I-N-G-U-E"
-            .replace(/\b(?:[a-z]-){2,}[a-z]\b/g, letters => letters.replaceAll("-", ""))
-            // i.e. "M*A*S*H"
-            .replace(/\b(?:[a-z]\*){2,}[a-z]\b/g, letters => letters.replaceAll("*", ""))
-            // "1.5" isn't "15"
-            .replace(/(\d)\.(?=\d)/g, "$1point")
-            .replace(/['’‘`.]/g, "")
-            .replace(/[^a-z0-9]+/g, " ")
-            .trim()
-    );
-}
 
 // "colour" and "theatre" are spelled just fine, depending on where you're from
 function getAmericanSpelling(word: string) {
@@ -372,39 +356,6 @@ export function getKnownAnswerKeys(answer: string) {
 // ==================
 // comparing words
 // ==================
-
-// how many letters have to be added, removed, replaced or swapped to turn one word into another
-export function getEditDistance(a: string, b: string) {
-    // distances[i][j] is how far apart the first i letters of a are from the first j letters of b
-    const distances: number[][] = [];
-    const getDistance = (i: number, j: number) => distances[i]?.[j] ?? Infinity;
-
-    for (let i = 0; i <= a.length; i++) {
-        const row: number[] = [];
-        distances.push(row);
-
-        for (let j = 0; j <= b.length; j++) {
-            if (!i || !j) {
-                row.push(i + j);
-                continue;
-            }
-
-            const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-            const isSwapped = i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1];
-
-            row.push(
-                Math.min(
-                    getDistance(i - 1, j) + 1,
-                    getDistance(i, j - 1) + 1,
-                    getDistance(i - 1, j - 1) + cost,
-                    isSwapped ? getDistance(i - 2, j - 2) + 1 : Infinity
-                )
-            );
-        }
-    }
-
-    return getDistance(a.length, b.length);
-}
 
 // there's no telling what a word was before it was plural without a dictionary, so these are all of the possibilities
 function getSingulars(word: string) {
@@ -1161,6 +1112,14 @@ function isSameWithoutSpaces(answer: string, response: string) {
     return getLetters(answer).length > 1 && getLetters(answer) === getLetters(response);
 }
 
+// colleges have a lot of names, and a lot of them sound like a different one. we know those by heart, so this is the last word on them.
+// undefined if this isn't about a college, or if we've never heard of it
+export function checkCollege(question: string, answer: string, response: string, options: CheckAnswerOptions = {}) {
+    const text = cleanText(response);
+    const { canAskAgain = true, category = "" } = options;
+    return checkSchool({ question, category, answer, responses: [text, text.replace(LEAD_IN, "")], canAskAgain });
+}
+
 // only rules on a response if there's no doubt about it, otherwise it's worth asking for a second opinion
 export function isObviouslyCorrect(answer: string, response: string) {
     response = simplifyResponse(answer, response);
@@ -1176,6 +1135,11 @@ export function isObviouslyCorrect(answer: string, response: string) {
 export function checkAnswer(question: string, answer: string, response: string, options: CheckAnswerOptions = {}): TriviaClueDecision {
     const { isKnownAnswer, canAskAgain = true } = options;
     response = simplifyResponse(answer, response);
+
+    const collegeDecision = checkCollege(question, answer, response, options);
+    if (collegeDecision) {
+        return collegeDecision;
+    }
 
     // "the Hoover Dam" isn't a person, no matter who the clue is about
     const isThing = /^\W*(the|an?)\b/i.test(answer);

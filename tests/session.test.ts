@@ -36,6 +36,7 @@ import {
 } from "clues-shared";
 
 import "./no-services";
+import { getClueDecision } from "../server/api-requests/clue-decision";
 import { ActionWindow } from "../server/session/action-window";
 import type { Audience } from "../server/session/audience";
 import { BotBrain } from "../server/session/bot-brain";
@@ -573,6 +574,24 @@ describe("time", () => {
             assert.deepEqual(audience.last(HostServerSocket.RevealClueDecision), [true]);
             await skipUntil(() => session.state === SessionState.PromptClueSelection);
             assert.equal(session.clueSelectorID, "ann");
+        });
+
+        // "Tigers" could be asking for anyone, unless the category says that it's about colleges
+        test("the category counts when it's the only thing that says what the clue is about", async () => {
+            const decisions: TriviaClueDecision[] = [];
+            const { rounds, selectClue, buzzAndRespond } = createGame(undefined, ["ann"], async (clue, response, category) => {
+                const decision = await getClueDecision(clue, response, category);
+                decisions.push(decision);
+                return decision;
+            });
+
+            const [category] = rounds[0].categories;
+            category.name = "college nicknames";
+            Object.assign(category.clues[0], { question: "Gators", answer: "Florida" });
+
+            selectClue(0);
+            await buzzAndRespond("ann", "florida state");
+            assert.deepEqual(decisions, [TriviaClueDecision.Incorrect]);
         });
 
         test("the TV always has the answer by the time it hears that a clue is over", async () => {
