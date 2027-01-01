@@ -73,6 +73,7 @@ Environment variables are set by a .env file at the roots of the server and clie
 - Time-sensitive player actions (buzzing, responding) are governed by "action windows" scheduled in real-world clock time, rather than timers that start whenever each client happens to hear about them
 - Clients estimate their clock offset from the server, and each window opens slightly in the future so every player's screen unlocks at the same real-world instant regardless of latency
 - Each window is provisionally scheduled at a worst-case open time. Every potential responder confirms receipt of the window schedule, and once all of them have, the server pulls the open time forward and re-broadcasts. This way even a badly desynced player gets their full window, but a frozen client can only delay everyone up to the cap
+- When the host's voice line has a known length, nobody has to confirm anything. The server moves on to the buzzers a little before the host is done, and tells everyone exactly when they open. A phone with bad wifi still hears about it in time, and there's no second message that could get there too late
 - The client timer UI stays hidden until the window's open instant, so the countdown appears simultaneously on every screen already showing the full duration
 
 ## _[Logging](../server/misc/log.ts)_

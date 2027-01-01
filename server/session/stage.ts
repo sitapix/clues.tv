@@ -10,6 +10,7 @@ import {
     VoiceLineType
 } from "clues-shared";
 
+import { ActionWindow } from "./action-window.js";
 import type { Broadcast } from "./broadcast.js";
 import type { VoiceLineSubject } from "./host-reactions.js";
 import { getRemainingDurationMs, getTimerDurationMs, VOICE_TIMER_TYPES } from "./pacing.js";
@@ -39,6 +40,11 @@ export class Stage {
     // timers that don't have anything to do with the state of the game
     private delays = new Set<NodeJS.Timeout>();
     private closed = false;
+
+    // does whoever is waiting for this clue want to get going before the host is done with it?
+    private leavesClueEarly = false;
+    // undefined unless the host is still going to be talking by then
+    private clueEndTimeMs: number | undefined;
 
     // whatever finished waiting while the game was paused
     private resumeCallbacks: (() => void)[] = [];
@@ -72,6 +78,7 @@ export class Stage {
 
     private endScene() {
         this.scene++;
+        this.leavesClueEarly = false;
         this.timers.stopAll();
     }
 
@@ -130,7 +137,22 @@ export class Stage {
         await this.until(new Promise<void>(resolve => this.delay(durationMs, resolve)));
     }
 
+    // returns when the host will be done, if there's still some time left until then. otherwise, they already are
+    async waitForBuzzableClue() {
+        this.leavesClueEarly = true;
+        this.clueEndTimeMs = undefined;
+
+        await this.wait(SessionTimeoutType.ReadingClue);
+
+        this.leavesClueEarly = false;
+        return this.clueEndTimeMs;
+    }
+
     restartTimer(type: SessionTimeoutType, durationMs: number) {
+        if (type === SessionTimeoutType.ReadingClue) {
+            this.clueEndTimeMs = undefined;
+        }
+
         this.timers.restart(type, durationMs);
         this.broadcastWindow(type);
     }
@@ -225,6 +247,11 @@ export class Stage {
 
         const pauseDurationMs = timers.resume();
         session.actionWindow.postpone(pauseDurationMs);
+
+        if (this.clueEndTimeMs !== undefined) {
+            this.clueEndTimeMs += pauseDurationMs;
+        }
+
         timers.types.forEach(type => this.broadcastWindow(type));
 
         const didHostMissVoiceLine = session.currentVoiceLineHeld || reason === PauseReason.Manual || pauseDurationMs >= MIN_PAUSE_DURATION_TO_REPEAT_VOICE_MS;
@@ -313,7 +340,14 @@ export class Stage {
 
         for (const type of timers.types) {
             const remainingMs = getRemainingDurationMs(session, type, timers.getElapsedMs(type), durationMs);
-            if (remainingMs !== undefined) {
+            if (remainingMs === undefined) {
+                continue;
+            }
+
+            if (type === SessionTimeoutType.ReadingClue && this.leavesClueEarly && remainingMs > ActionWindow.KNOWN_OPEN_LEAD_MS) {
+                this.restartTimer(type, remainingMs - ActionWindow.KNOWN_OPEN_LEAD_MS);
+                this.clueEndTimeMs = Date.now() + remainingMs;
+            } else {
                 this.restartTimer(type, remainingMs);
             }
         }

@@ -877,7 +877,7 @@ export class Session {
         this.setPlayersIdle();
     }
 
-    displayTossupClue() {
+    displayTossupClue(openTimeMs?: number) {
         this.state = SessionState.ClueTossup;
         this.buzzPlayerIDs = [];
         this.buzzReactionTimesMs = {};
@@ -899,7 +899,8 @@ export class Session {
             }
         }
 
-        this.actionWindow.schedule(SessionTimeoutType.BuzzWindow, (this.triviaGame?.settings.buzzWindowDurationSec || 0) * 1000, potentialResponderIDs);
+        const durationMs = (this.triviaGame?.settings.buzzWindowDurationSec || 0) * 1000;
+        this.actionWindow.schedule(SessionTimeoutType.BuzzWindow, durationMs, potentialResponderIDs, openTimeMs);
     }
 
     canBuzz(playerID: SocketID) {

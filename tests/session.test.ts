@@ -408,6 +408,22 @@ describe("time", () => {
             assert.ok(window.isOpen);
         });
 
+        test("everyone hears the real time right away if it's already known", () => {
+            const window = new ActionWindow();
+            const openTimeMs = Date.now() + 1200;
+            window.schedule(SessionTimeoutType.BuzzWindow, 5000, ["ann", "slow"], openTimeMs);
+
+            mock.timers.tick(100);
+            window.confirm("ann", window.id);
+            window.confirm("slow", window.id);
+            assert.ok(!window.accelerate(everyoneIsHere), "there's no second message that could get lost");
+            assert.equal(window.times.openTimeMs, openTimeMs);
+
+            // it's too late to tell anyone about this one
+            window.schedule(SessionTimeoutType.BuzzWindow, 5000, ["ann"], Date.now() + 100);
+            assert.equal(window.times.openTimeMs, Date.now() + ActionWindow.MAX_OPEN_DELAY_MS);
+        });
+
         test("one phone that's asleep doesn't hold up the whole room", () => {
             const window = new ActionWindow();
             window.schedule(SessionTimeoutType.BuzzWindow, 5000, ["ann", "asleep"]);
@@ -1438,6 +1454,51 @@ describe("time", () => {
             mock.timers.tick(1);
             await settle();
             assert.equal(session.state, SessionState.ClueTossup);
+        });
+
+        test("phones know when the buzzers open before the host is done reading", async () => {
+            const { session, audience, game, selectClue, skipUntil } = createGame();
+            selectClue(0);
+            await skipUntil(() => session.state === SessionState.ReadingClue);
+
+            const endTimeMs = Date.now() + 4000;
+            game.updateVoiceDuration(session.currentVoiceLine, 4000);
+
+            mock.timers.tick(4000 - ActionWindow.KNOWN_OPEN_LEAD_MS - 1);
+            await settle();
+            assert.equal(session.state, SessionState.ReadingClue);
+
+            mock.timers.tick(1);
+            await settle();
+            assert.equal(session.state, SessionState.ClueTossup);
+            assert.equal(audience.last(ServerSocket.StartTimeout)![1], endTimeMs);
+            assert.ok(!session.canBuzz("ann"), "the host is still talking");
+
+            // nothing about that changes once the host is done
+            game.updateVoiceDuration(session.currentVoiceLine, 0);
+            game.clue.confirmWindow("ann", session.actionWindow.id);
+            game.clue.confirmWindow("bob", session.actionWindow.id);
+            assert.equal(session.actionWindow.times.openTimeMs, endTimeMs);
+
+            // time doesn't pass while it's paused
+            game.setPaused(PauseReason.Manual, true);
+            mock.timers.tick(5000);
+            assert.ok(!session.canBuzz("ann"));
+            game.setPaused(PauseReason.Manual, false);
+            assert.equal(session.actionWindow.times.openTimeMs, endTimeMs + 5000);
+
+            mock.timers.tick(ActionWindow.KNOWN_OPEN_LEAD_MS);
+            assert.ok(session.canBuzz("ann"));
+        });
+
+        test("nobody gets an answer box before the host is done reading an all play", async () => {
+            const { session, game, selectClue, skipUntil } = createGame(TriviaClueBonus.AllPlay);
+            selectClue(0);
+            await skipUntil(() => session.state === SessionState.ReadingClue);
+            game.updateVoiceDuration(session.currentVoiceLine, 4000);
+            mock.timers.tick(3999);
+            await settle();
+            assert.equal(session.state, SessionState.ReadingClue);
         });
 
         test("skipping ahead while a game is paused doesn't bring back the old clue", async () => {
