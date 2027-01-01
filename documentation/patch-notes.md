@@ -28,6 +28,9 @@
 - On a tablet, “Use this as the big screen” comes before the other ways to start a game
 - Skipping the category names doesn't leave the edge of another category on screen while the board comes back
 
+### In the lobby
+- Everyone's signature is always next to their name. The TV used to hide some of them once there were five players, and phones didn't have them. If you haven't drawn yours, it's the first letter of your name
+
 ### Buzzing in
 - There's a row of lights on your buzzer. They're dark while the host is reading, and then they come on from both sides. Your buzzer opens when the one in the middle does
 - Your buzzer gets a white outline and says “Get ready…” right before it opens

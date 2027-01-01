@@ -42,19 +42,24 @@ not only for its own half */
 
 .phone-lobby-players {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(11em, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(14em, 1fr));
     gap: var(--space-together);
     list-style: none;
 }
 
 .phone-lobby-player {
     align-items: center;
+    gap: var(--space-between);
     min-height: var(--control-height);
-    padding-inline-start: var(--space-edge);
+    padding-inline-start: var(--space-between);
     text-align: start;
     line-height: var(--line-tight);
     background-color: var(--phone-surface);
     border-radius: var(--radius);
+}
+
+.phone-lobby-signature {
+    --signature-size: var(--signature-small);
 }
 
 .phone-lobby-remove {

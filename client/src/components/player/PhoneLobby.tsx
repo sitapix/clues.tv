@@ -7,6 +7,7 @@ import PhoneInvite, { PhoneGameCode } from "./PhoneInvite";
 import PlayerSheet from "./PlayerSheet";
 import SignatureButton from "./SignatureButton";
 import FitScreen from "../common/FitScreen";
+import Signature from "../common/Signature";
 import { formatPlayerName } from "../../misc/client-utils";
 import { GAME_PRESETS } from "../../misc/game-presets";
 import { socket } from "../../misc/socket";
@@ -81,19 +82,22 @@ export default function PhoneLobby({ onEditSignature }: PhoneLobbyProps) {
                         Players ({players.length})
                     </Heading>
                     <Box as={"ul"} className={"phone-lobby-players"}>
-                        {players.map(([playerID, { name, clientID, connected, botLevel }]) => (
-                            <Flex as={"li"} key={playerID} className={"phone-lobby-player"} opacity={connected ? 1 : 0.5}>
+                        {players.map(([playerID, player]) => (
+                            <Flex as={"li"} key={playerID} className={"phone-lobby-player"} opacity={player.connected ? 1 : 0.5}>
+                                <Box className={"phone-lobby-signature signature-tile"}>
+                                    <Signature player={player} />
+                                </Box>
                                 <Text flex={1} minWidth={0} overflowWrap={"anywhere"}>
-                                    <b>{formatPlayerName(name)}</b>
-                                    {playerID === ownPlayerID ? " (you)" : botLevel ? " (bot)" : connected ? "" : " (away)"}
+                                    <b>{formatPlayerName(player.name)}</b>
+                                    {playerID === ownPlayerID ? " (you)" : player.botLevel ? " (bot)" : player.connected ? "" : " (away)"}
                                 </Text>
                                 {isPhoneHost && playerID !== ownPlayerID && (
                                     <button
                                         type={"button"}
                                         className={"phone-lobby-remove"}
-                                        aria-label={`Kick ${formatPlayerName(name)}`}
+                                        aria-label={`Kick ${formatPlayerName(player.name)}`}
                                         // a bot is easy to add again, but a friend couldn't come back
-                                        onClick={() => (botLevel ? emitRemovePlayer(playerID) : setRemovingClientID(clientID))}
+                                        onClick={() => (player.botLevel ? emitRemovePlayer(playerID) : setRemovingClientID(player.clientID))}
                                     >
                                         <FaTimes />
                                     </button>

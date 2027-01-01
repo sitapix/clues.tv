@@ -66,7 +66,7 @@ function JoinedPlayerBox(player: Player, numPracticeBuzzes = 0, onRemove?: () =>
         <Flex key={player.clientID} className={"lobby-player"} opacity={player.connected ? 1 : 0.5}>
             {/* a new key starts the animation over with every buzz */}
             {numPracticeBuzzes > 0 && <Box key={numPracticeBuzzes} ref={scrollToBuzz} className={"lobby-player-buzz"} />}
-            <Box className={`signature-tile ${player.signatureImageBase64 ? "" : "blank"}`}>
+            <Box className={"signature-tile"}>
                 <Signature player={player} />
             </Box>
             <Text className={"lobby-player-name"} noOfLines={2}>

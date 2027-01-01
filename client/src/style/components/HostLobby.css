@@ -238,11 +238,6 @@
     flex-shrink: 0;
 }
 
-/* a name is a lot more useful than its first letter */
-.crowded .signature-tile.blank {
-    display: none;
-}
-
 .crowded .lobby-player {
     gap: 0.6em;
     padding: 0.3em 0.4em 0.3em 0.8em;
@@ -251,6 +246,11 @@
 .crowded .lobby-player .signature-tile {
     height: 3.2em;
     width: 4.8em;
+}
+
+/* the first letter of their name still has to fit */
+.crowded .lobby-player .empty-signature {
+    font-size: 1.75em;
 }
 
 .crowded .lobby-player-name {
@@ -266,6 +266,10 @@
 .packed .lobby-player .signature-tile {
     height: 2em;
     width: 3em;
+}
+
+.packed .lobby-player .empty-signature {
+    font-size: 1.1em;
 }
 
 .packed .lobby-player-name {
