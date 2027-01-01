@@ -3,6 +3,9 @@
 
 ## _Unreleased_
 
+### Answers
+- A full name counts when the clue only has a last name for its answer. In an All Play, “Sylvia Plath” was ruled wrong because the answer was “Plath”
+
 ## _Version 2.1.5_
 
 ### Sharing

@@ -1057,6 +1057,33 @@ test("a last name is enough, but a first name isn't", () => {
     assert.equal(checkAnswer("He has one named after him", "the Hoover Dam", "dam"), TriviaClueDecision.NeedsMoreDetail);
 });
 
+test("a full name is fine when the answer is only a last name", () => {
+    const { Correct, Incorrect, NeedsMoreDetail } = TriviaClueDecision;
+    const poet = "One of her poems says, 'Dying is an art, like everything else. I do it exceptionally well'";
+    const knownAnswers = new Set(["sylviaplath", "freddiemercury", "abrahamlincoln", "samadams"]);
+    const isKnownAnswer = (key: string) => knownAnswers.has(key);
+
+    for (const canAskAgain of [true, false]) {
+        const check = (question: string, answer: string, response: string) => checkAnswer(question, answer, response, { isKnownAnswer, canAskAgain });
+
+        assert.equal(check(poet, "Plath", "sylvia plath"), Correct);
+        assert.equal(check(poet, "Plath", "who is sylvia plath"), Correct);
+        assert.equal(check(poet, "Plath", "emily dickinson"), Incorrect);
+        assert.equal(check(poet, "Plath", "plath or dickinson"), NeedsMoreDetail);
+
+        // the same last name, but not the same thing
+        assert.notEqual(check("It's the closest planet to the sun", "Mercury", "freddie mercury"), Correct);
+        assert.notEqual(check("He'd be proud of this capital of Nebraska", "Lincoln", "abraham lincoln"), Correct);
+
+        // nobody gets a second try in an all play, so they get the benefit of the doubt
+        const unclear = canAskAgain ? NeedsMoreDetail : Correct;
+        assert.equal(check(poet, "Plath", "silvia plath"), unclear);
+        assert.equal(check("He signed the Declaration of Independence", "Adams", "sam adams"), unclear);
+    }
+
+    assert.equal(checkAnswer(poet, "Plath", "sylvia plath"), Correct, "even if we can't look it up");
+});
+
 test("a first name can be off by one letter, as long as it isn't someone else", () => {
     assertDecisions(TriviaClueDecision.Correct, { "Eva Braun": ["ava braun", "braun"], "Michael Jackson": ["micheal jackson"] });
     assertDecisions(TriviaClueDecision.NeedsMoreDetail, { "John Adams": ["joan adams"], "Eva Braun": ["eva"] });
