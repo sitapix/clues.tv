@@ -105,13 +105,37 @@ function countReversalVotes(players: SessionPlayers, info: TriviaClueDecisionInf
     };
 }
 
+// what they said, without anything that nobody would argue about
+function getResponseKey({ response }: TriviaClueDecisionInfo) {
+    return response.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+}
+
+// everyone who gave the same answer to this all play and got the same ruling, starting with this player. it's the same argument for all of them, so nobody
+// should have to win it more than once. on any other clue only one of them could've been first, so they're on their own
+export function getSameResponderIDs(players: SessionPlayers, responderID: SocketID): SocketID[] {
+    const info = players[responderID]?.clueDecisionInfo;
+    if (info?.clue.bonus !== TriviaClueBonus.AllPlay || !getResponseKey(info)) {
+        return [responderID];
+    }
+
+    const otherIDs = Object.entries(players)
+        .filter(([playerID, { clueDecisionInfo: otherInfo }]) => {
+            const isSameRuling = otherInfo?.clue.id === info.clue.id && otherInfo.decision === info.decision && otherInfo.isReversal === info.isReversal;
+            return playerID !== responderID && isSameRuling && getResponseKey(otherInfo) === getResponseKey(info);
+        })
+        .map(([playerID]) => playerID);
+
+    return [responderID, ...otherIDs];
+}
+
 // spectators don't get a vote
 export function canVoteToReverseRuling(players: SessionPlayers, voterID: SocketID, responderID: SocketID) {
     const info = players[responderID]?.clueDecisionInfo;
     return !!players[voterID] && !!info && canReverseDecision(info);
 }
 
-// the voter wants to reverse the responder's latest ruling (they may be the same player). returns true if that was the deciding vote
+// the voter wants to reverse the responder's latest ruling (they may be the same player), along with everyone else's who said the same thing.
+// returns true if that was the deciding vote
 export function voteToReverseRuling(players: SessionPlayers, voterID: SocketID, responderID: SocketID) {
     const info = players[responderID]?.clueDecisionInfo;
 
@@ -119,8 +143,12 @@ export function voteToReverseRuling(players: SessionPlayers, voterID: SocketID, 
         return false;
     }
 
-    if (!info.reversalVoterIDs.includes(voterID)) {
-        info.reversalVoterIDs.push(voterID);
+    for (const sameResponderID of getSameResponderIDs(players, responderID)) {
+        const voterIDs = players[sameResponderID]?.clueDecisionInfo?.reversalVoterIDs;
+
+        if (voterIDs && !voterIDs.includes(voterID)) {
+            voterIDs.push(voterID);
+        }
     }
 
     return recountReversalVotes(players, responderID);
@@ -128,6 +156,13 @@ export function voteToReverseRuling(players: SessionPlayers, voterID: SocketID, 
 
 // it takes fewer votes once someone leaves. returns true if there are enough of them to reverse this ruling
 export function recountReversalVotes(players: SessionPlayers, responderID: SocketID) {
+    // reversing one of them makes it different from the rest, so this has to come first
+    return getSameResponderIDs(players, responderID)
+        .map(sameResponderID => recountPlayerVotes(players, sameResponderID))
+        .some(Boolean);
+}
+
+function recountPlayerVotes(players: SessionPlayers, responderID: SocketID) {
     const responder = players[responderID];
     const info = responder?.clueDecisionInfo;
 
@@ -161,7 +196,7 @@ export function overturnRuling(player: Player, clueID: number) {
 }
 
 // what the big screen should say about a ruling that players are voting on
-export function getAppeal(players: SessionPlayers, responder: Player, isAnswerSecret: boolean): ClueAppeal | undefined {
+export function getAppeal(players: SessionPlayers, responder: Player, numSameResponders: number, isAnswerSecret: boolean): ClueAppeal | undefined {
     const info = responder.clueDecisionInfo;
     if (!info) {
         return;
@@ -169,6 +204,7 @@ export function getAppeal(players: SessionPlayers, responder: Player, isAnswerSe
 
     return {
         playerName: responder.name,
+        numOthers: numSameResponders - 1,
         response: info.response,
         correctAnswer: isAnswerSecret ? undefined : info.clue.answer,
         wasRuledCorrect: (info.decision === TriviaClueDecision.Correct) !== info.isReversal,

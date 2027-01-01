@@ -47,7 +47,8 @@ export default function HostAppeal({ appeal }: { appeal: ClueAppeal | undefined 
                         </Text>
 
                         <Text fontSize={"1.25em"} noOfLines={1}>
-                            {formatPlayerName(shownAppeal.playerName)}{" "}
+                            {formatPlayerName(shownAppeal.playerName)}
+                            {shownAppeal.numOthers > 0 && ` and ${shownAppeal.numOthers} ${shownAppeal.numOthers === 1 ? "other" : "others"}`}{" "}
                             {shownAppeal.response ? (
                                 <>
                                     said <b>"{shownAppeal.response}"</b>

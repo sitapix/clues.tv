@@ -17,7 +17,7 @@ The words this codebase uses for its own concepts. Use these names in code, comm
 ## Rulings
 - **Decision**: what a response was judged to be: correct, incorrect, or needs more detail
 - **Ruling**: a decision once it's been applied: the score change, who got the clue right, and what's at stake if it's reversed
-- **Reversal**: undoing a ruling because a majority of the connected players voted for it. It leaves everything as if the other decision had been made to begin with
+- **Reversal**: undoing a ruling because a majority of the connected players voted for it. It leaves everything as if the other decision had been made to begin with. In an all play, everyone who gave the same answer shares one vote
 - **Appeal**: a ruling that players are voting on, shown on the big screen so that the whole room can argue about it
 
 ## Server

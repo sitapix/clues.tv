@@ -27,7 +27,7 @@ import {
 import { ActionWindow } from "./action-window.js";
 import { GamePreparation } from "./game-preparation.js";
 import { HostReactions } from "./host-reactions.js";
-import { canVoteToReverseRuling, getAppeal, overturnRuling, recountReversalVotes, rule, voteToReverseRuling } from "./rulings.js";
+import { canVoteToReverseRuling, getAppeal, getSameResponderIDs, overturnRuling, recountReversalVotes, rule, voteToReverseRuling } from "./rulings.js";
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 import { PhaseTimer } from "../misc/phase-timer.js";
 import { formatClueResponse } from "../misc/text-utils.js";
@@ -1232,6 +1232,10 @@ export class Session {
         // other players might still get to answer this clue, in which case the answer is a secret
         const isClueLive = this.state >= SessionState.ReadingClueSelection && this.state <= SessionState.ReadingClueDecision && !this.displayingCorrectAnswer;
 
-        return this.appealingResponder && getAppeal(this.players, this.appealingResponder, isClueLive);
+        const responderID = this.appealingResponder && this.getPlayerID(this.appealingResponder);
+
+        return (
+            this.appealingResponder && getAppeal(this.players, this.appealingResponder, getSameResponderIDs(this.players, responderID ?? "").length, isClueLive)
+        );
     }
 }

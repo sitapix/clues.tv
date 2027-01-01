@@ -20,12 +20,14 @@ import type { Audience } from "./audience.js";
 import { Bots } from "./bots.js";
 import { Broadcast } from "./broadcast.js";
 import { ClueFlow, type JudgeResponse, type PendingRuling } from "./clue-flow.js";
+import { getSameResponderIDs } from "./rulings.js";
 import { COMING_BACK_DURATION_MS, type Session } from "./session.js";
 import { Stage } from "./stage.js";
 import { didClueSelectorClearCategory } from "./voice-lines.js";
 import { getClueDecision } from "../api-requests/clue-decision.js";
 import { getGameGenerationErrorMessage } from "#trivia-db";
 import { formatDebugLog } from "../misc/log.js";
+import { joinWithAnd } from "../misc/text-utils.js";
 
 // gives the board time to fill up before the first category is read. the first round doesn't need this, because we welcome everyone to the game first
 const BOARD_FILL_VOICE_DELAY_MS = 1500;
@@ -752,7 +754,8 @@ export class GameFlow {
         // don't interrupt a clue for this. everyone can already see what happened
         const responder = session.players[responderID];
         if (responder && session.isWaitingForClueSelection && !session.isPaused) {
-            stage.playVoiceLine(VoiceLineType.RulingReversed, 0, { name: responder.name });
+            const names = getSameResponderIDs(session.players, responderID).flatMap(playerID => session.players[playerID]?.name ?? []);
+            stage.playVoiceLine(VoiceLineType.RulingReversed, 0, { name: joinWithAnd(names) });
             this.startClueSelectionNudges();
         }
     }
