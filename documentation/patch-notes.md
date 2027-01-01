@@ -23,6 +23,8 @@
 - You can tap the answer box and start typing as soon as you see it. It used to ignore taps until everyone's phone was ready, so the keyboard didn't always open
 - If your phone doesn't open the keyboard by itself, the box says “Tap here to type”, and every tap tries again
 - You can also tap the box to get the keyboard back after locking your phone, using another app or zooming in
+- There's only one button next to the answer box now. It says “I don't know” until you've typed something, and then it's “Lock it in”. They used to be right on top of each other, so a finger that slipped could give up instead of answering
+- Picking “Min”, “Half” or “All in!” doesn't close the keyboard anymore, so “Lock it in” stays where it is
 
 ### On a TV
 - Nothing moves or flickers anymore when the correct answer shows up. The answer and the ruling are there right away, instead of fading in

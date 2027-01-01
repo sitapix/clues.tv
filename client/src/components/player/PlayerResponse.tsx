@@ -1,4 +1,4 @@
-import { Button, Flex, Input, Stack, Text } from "@chakra-ui/react";
+import { Box, Button, Flex, Input, Stack, Text } from "@chakra-ui/react";
 import { MAX_CLUE_RESPONSE_LENGTH, type Player, PlayerResponseType, SessionTimeoutType, TriviaClueBonus } from "clues-shared";
 import { type FormEvent, useEffect, useEffectEvent, useRef, useState } from "react";
 
@@ -116,10 +116,15 @@ export default function PlayerResponse({ windowID, player, responseType }: Playe
         sender.lockIn(response);
     };
 
+    const canLockIn = !!response.trim();
+
+    // neither of these can be undone. they share a button, so that a finger that slips can't hit the wrong one
+    const isPassing = !isWager && !canLockIn;
+
     const emitSubmitResponse = (e: FormEvent) => {
         e.preventDefault();
 
-        if (response.trim()) {
+        if (canLockIn) {
             lockIn(response);
         }
     };
@@ -176,31 +181,42 @@ export default function PlayerResponse({ windowID, player, responseType }: Playe
                         spellCheck={false}
                     />
 
-                    <Button
-                        type={"submit"}
-                        isDisabled={!windowOpen || !response.trim()}
-                        isLoading={isSending}
-                        loadingText={"Sending"}
-                        className={"primary-button"}
-                    >
-                        Lock it in
-                    </Button>
+                    {/* both of them are always here, so that it's never any narrower than what it says next */}
+                    <Box className={"response-button"}>
+                        <Button
+                            type={"submit"}
+                            isDisabled={!windowOpen || !canLockIn}
+                            isLoading={isSending}
+                            loadingText={"Sending"}
+                            className={"primary-button"}
+                            visibility={isPassing ? "hidden" : "visible"}
+                        >
+                            Lock it in
+                        </Button>
+                        {!isWager && (
+                            <Button
+                                onClick={emitPass}
+                                isDisabled={!windowOpen}
+                                isLoading={isSending}
+                                loadingText={"Sending"}
+                                className={"secondary-button"}
+                                visibility={isPassing ? "visible" : "hidden"}
+                            >
+                                I don't know
+                            </Button>
+                        )}
+                    </Box>
                 </Flex>
 
-                {!isWager && (
-                    <Flex className={"response-options"}>
-                        <Text className={"muted-text"}>{detail}</Text>
-                        <Button onClick={emitPass} isDisabled={!windowOpen || isSending} className={"secondary-button"} flexShrink={0}>
-                            I don't know
-                        </Button>
-                    </Flex>
-                )}
+                {detail && !isWager && <Text className={"muted-text response-detail"}>{detail}</Text>}
 
                 {isWager && (
                     <Stack className={"response-options"} direction={"row"} justifyContent={"center"}>
                         {wagerOptions.map(option => (
                             <Button
                                 key={option.label}
+                                // this would put the keyboard away, and then "Lock it in" moves while they're reaching for it
+                                onMouseDown={e => e.preventDefault()}
                                 onClick={() => emitUpdateResponse(`${option.value}`)}
                                 isDisabled={!windowOpen || isSending}
                                 className={"secondary-button"}
