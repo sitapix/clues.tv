@@ -1,16 +1,14 @@
 import "./misc/fake-storage";
 import "./misc/qa-dashboard";
 
-import { ChakraProvider } from "@chakra-ui/react";
 import React from "react";
 import ReactDOM from "react-dom/client";
 
 import Background from "./components/common/Background";
 import ErrorBoundary from "./components/common/ErrorBoundary";
 import Layout from "./components/common/Layout";
+import StyleProvider from "./components/common/StyleProvider";
 import { applyUIScale } from "./misc/ui-scale";
-
-import { theme } from "./style/theme";
 
 import "@fontsource/anton/400.css";
 import "@fontsource/caprasimo/400.css";
@@ -34,11 +32,11 @@ const root = ReactDOM.createRoot(document.getElementById("root") as HTMLElement)
 
 root.render(
     <React.StrictMode>
-        <ChakraProvider theme={theme}>
+        <StyleProvider>
             <Background />
             <ErrorBoundary>
                 <Layout />
             </ErrorBoundary>
-        </ChakraProvider>
+        </StyleProvider>
     </React.StrictMode>
 );

@@ -134,10 +134,11 @@ Almost nothing should ever be in front of anything else. When it has to be, this
 | `--layer-bottom` | The top row on a phone, and the game on the TV |
 | `--layer-middle` | Anything that's always within reach, like the menu button |
 | `--layer-top` | Something that has to be seen right now, like the timer |
+| `--layer-menu` | Any menu, and the question before leaving a game |
 | `--layer-debug` | Tools for working on the game |
 | `--layer-message` | Something went wrong, or the server has something to say |
 
-Menus are between the last two. The parts of one thing can still go in front of each other, with a 1 or a 2.
+The parts of one thing can still go in front of each other, with a 1 or a 2.
 
 - **A notice never covers a button.** When the connection's lost, a phone says so where the score usually is, and a message goes right under the top row
 - **There's always a way out of a menu.** The button that closes it, the back button, escape and a tap outside of it all work

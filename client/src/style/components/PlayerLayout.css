@@ -1081,7 +1081,7 @@ the words are in the middle of whatever room there is, and anything there is to 
         visibility: hidden;
     }
 
-    .chakra-modal__content-container:has(.player-sheet) {
+    .menu-window-space:has(.player-sheet) {
         position: absolute;
     }
 

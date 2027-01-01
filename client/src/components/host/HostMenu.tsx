@@ -1,23 +1,26 @@
-import { Box, Button, Flex, Heading, Modal, ModalContent, ModalOverlay, Tab, TabList, TabPanel, TabPanels, Tabs, Text } from "@chakra-ui/react";
+import { Box, Button, Flex, Heading, Tab, TabList, TabPanel, TabPanels, Tabs, Text } from "@chakra-ui/react";
 import { HostSocket, isEnumValue, SessionState } from "clues-shared";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { GoGear, GoScreenFull, GoX } from "react-icons/go";
 
-import GameSettings from "./GameSettings";
-import HostDisplaySettings from "./HostDisplaySettings";
-import HostPlayers from "./HostPlayers";
-import HostSoundSettings from "./HostSoundSettings";
-import MenuPanel_Credits from "../common/MenuPanel_Credits";
-import MenuPanel_Debug from "../common/MenuPanel_Debug";
-import MenuPanel_Help from "../common/MenuPanel_Help";
+import MenuWindow from "../common/MenuWindow";
 import { useBackButton } from "../../misc/back-button";
 import { useFullscreen } from "../../misc/fullscreen";
+import { lazyPart } from "../../misc/lazy-part";
 import { emitLeaveSession } from "../../misc/leave-session";
 import { socket } from "../../misc/socket";
 import { Layer } from "../../misc/ui-constants";
 import { useSession } from "../../session/session-context";
 
 import "../../style/components/HostMenu.css";
+
+const GameSettings = lazyPart(() => import("./GameSettings"));
+const HostDisplaySettings = lazyPart(() => import("./HostDisplaySettings"));
+const HostPlayers = lazyPart(() => import("./HostPlayers"));
+const HostSoundSettings = lazyPart(() => import("./HostSoundSettings"));
+const MenuPanel_Credits = lazyPart(() => import("../common/MenuPanel_Credits"));
+const MenuPanel_Debug = lazyPart(() => import("../common/MenuPanel_Debug"), { preload: false });
+const MenuPanel_Help = lazyPart(() => import("../common/MenuPanel_Help"));
 
 // in the same order as they appear in the menu
 export const HostMenuSection = {
@@ -86,66 +89,65 @@ export default function HostMenu({ section, setSection }: HostMenuProps) {
                 </Button>
             </Flex>
 
-            <Modal motionPreset={"none"} isOpen={section !== undefined} onClose={handleClose} isCentered>
-                <ModalOverlay />
-                <ModalContent className={"host-panel host-menu"} aria-label={"Menu"}>
-                    <Tabs
-                        orientation={"vertical"}
-                        variant={"unstyled"}
-                        isLazy
-                        index={section ?? HostMenuSection.Sound}
-                        onChange={index => isEnumValue(HostMenuSection, index) && setSection(index)}
-                    >
-                        <Flex id={"host-menu-sidebar"}>
-                            <Heading className={"title-text"} fontSize={"1.6em"}>
-                                Menu
-                            </Heading>
+            <MenuWindow label={"Menu"} className={"host-panel host-menu"} isOpen={section !== undefined} onClose={handleClose}>
+                <Tabs
+                    orientation={"vertical"}
+                    variant={"unstyled"}
+                    isLazy
+                    index={section ?? HostMenuSection.Sound}
+                    onChange={index => isEnumValue(HostMenuSection, index) && setSection(index)}
+                >
+                    <Flex id={"host-menu-sidebar"}>
+                        <Heading className={"title-text"} fontSize={"1.6em"}>
+                            Menu
+                        </Heading>
 
-                            <TabList>
-                                <Tab {...needsGame}>Players</Tab>
-                                <Tab {...needsGame}>Sound</Tab>
-                                <Tab>Display</Tab>
-                                <Tab {...needsGame}>Custom game</Tab>
-                                <Tab>Help</Tab>
-                                <Tab>Credits</Tab>
-                                {context.debugMode && <Tab>Debug</Tab>}
-                            </TabList>
+                        <TabList>
+                            <Tab {...needsGame}>Players</Tab>
+                            <Tab {...needsGame}>Sound</Tab>
+                            <Tab>Display</Tab>
+                            <Tab {...needsGame}>Custom game</Tab>
+                            <Tab>Help</Tab>
+                            <Tab>Credits</Tab>
+                            {context.debugMode && <Tab>Debug</Tab>}
+                        </TabList>
 
-                            {/* as far away from everything else as possible */}
-                            {context.sessionName && (
-                                <Box id={"host-menu-leave"}>
-                                    {isInGame && !context.isSpectator && !isConfirmingLeave && (
-                                        <Button onClick={emitPause} className={"primary-button"} size={"sm"} width={"100%"} marginBottom={"1.25em"}>
-                                            Pause game
-                                        </Button>
-                                    )}
+                        {/* as far away from everything else as possible */}
+                        {context.sessionName && (
+                            <Box id={"host-menu-leave"}>
+                                {isInGame && !context.isSpectator && !isConfirmingLeave && (
+                                    <Button onClick={emitPause} className={"primary-button"} size={"sm"} width={"100%"} marginBottom={"1.25em"}>
+                                        Pause game
+                                    </Button>
+                                )}
 
-                                    {isConfirmingLeave ? (
-                                        <>
-                                            <Text marginBottom={"0.6em"}>{context.isSpectator ? "Stop watching?" : "End this game for everyone?"}</Text>
-                                            <Flex gap={"0.5em"}>
-                                                <Button onClick={() => setIsConfirmingLeave(false)} className={"secondary-button"} size={"sm"} flex={1}>
-                                                    Stay
-                                                </Button>
-                                                <Button onClick={() => emitLeaveSession(false)} className={"danger-button"} size={"sm"} flex={1}>
-                                                    Leave
-                                                </Button>
-                                            </Flex>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <Text className={"muted-text"} marginBottom={"0.6em"}>
-                                                Game <b>{context.sessionName.toUpperCase()}</b>
-                                            </Text>
-                                            <Button onClick={() => setIsConfirmingLeave(true)} className={"secondary-button"} size={"sm"} width={"100%"}>
-                                                Leave game
+                                {isConfirmingLeave ? (
+                                    <>
+                                        <Text marginBottom={"0.6em"}>{context.isSpectator ? "Stop watching?" : "End this game for everyone?"}</Text>
+                                        <Flex gap={"0.5em"}>
+                                            <Button onClick={() => setIsConfirmingLeave(false)} className={"secondary-button"} size={"sm"} flex={1}>
+                                                Stay
                                             </Button>
-                                        </>
-                                    )}
-                                </Box>
-                            )}
-                        </Flex>
+                                            <Button onClick={() => emitLeaveSession(false)} className={"danger-button"} size={"sm"} flex={1}>
+                                                Leave
+                                            </Button>
+                                        </Flex>
+                                    </>
+                                ) : (
+                                    <>
+                                        <Text className={"muted-text"} marginBottom={"0.6em"}>
+                                            Game <b>{context.sessionName.toUpperCase()}</b>
+                                        </Text>
+                                        <Button onClick={() => setIsConfirmingLeave(true)} className={"secondary-button"} size={"sm"} width={"100%"}>
+                                            Leave game
+                                        </Button>
+                                    </>
+                                )}
+                            </Box>
+                        )}
+                    </Flex>
 
+                    <Suspense>
                         <TabPanels>
                             <TabPanel>
                                 <HostPlayers />
@@ -175,13 +177,13 @@ export default function HostMenu({ section, setSection }: HostMenuProps) {
                                 </TabPanel>
                             )}
                         </TabPanels>
-                    </Tabs>
+                    </Suspense>
+                </Tabs>
 
-                    <button type={"button"} id={"host-menu-close"} aria-label={"Close menu"} onClick={handleClose}>
-                        <GoX size={"1.6em"} />
-                    </button>
-                </ModalContent>
-            </Modal>
+                <button type={"button"} id={"host-menu-close"} aria-label={"Close menu"} onClick={handleClose}>
+                    <GoX size={"1.6em"} />
+                </button>
+            </MenuWindow>
         </>
     );
 }

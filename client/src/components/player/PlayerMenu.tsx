@@ -1,19 +1,21 @@
 import { Box, Button, Flex, Heading, Select, Tabs, TabList, TabPanel, TabPanels, Tab, useDisclosure } from "@chakra-ui/react";
 import { getEnumName, getEnumValues, isEnumValue, PlayerState } from "clues-shared";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { PiListBold } from "react-icons/pi";
 
-import PlayerSettings from "./PlayerSettings";
 import PlayerSheet from "./PlayerSheet";
-import SoloSoundSettings from "./SoloSoundSettings";
 import FitScreen from "../common/FitScreen";
-import MenuPanel_Debug from "../common/MenuPanel_Debug";
-import MenuPanel_Help from "../common/MenuPanel_Help";
 import { useBackButton } from "../../misc/back-button";
 import { DebugCommand, handleDebugCommand } from "../../misc/debug-command";
+import { lazyPart } from "../../misc/lazy-part";
 import { emitLeaveSession } from "../../misc/leave-session";
 import { Layer } from "../../misc/ui-constants";
 import { useSession } from "../../session/session-context";
+
+const PlayerSettings = lazyPart(() => import("./PlayerSettings"));
+const SoloSoundSettings = lazyPart(() => import("./SoloSoundSettings"));
+const MenuPanel_Help = lazyPart(() => import("../common/MenuPanel_Help"));
+const MenuPanel_Debug = lazyPart(() => import("../common/MenuPanel_Debug"), { preload: false });
 
 interface PlayerMenuProps {
     onEditSignature: () => void;
@@ -81,35 +83,37 @@ export default function PlayerMenu({ onEditSignature, turnLabel }: PlayerMenuPro
                         </TabList>
                     }
                 >
-                    <TabPanels className={"player-sheet-body"}>
-                        <TabPanel>
-                            <FitScreen>
-                                <PlayerSettings onEditSignature={editSignature} />
-                            </FitScreen>
-                        </TabPanel>
-                        {hasSound && (
+                    <Suspense fallback={<Box className={"player-sheet-body"} />}>
+                        <TabPanels className={"player-sheet-body"}>
                             <TabPanel>
                                 <FitScreen>
-                                    <SoloSoundSettings />
+                                    <PlayerSettings onEditSignature={editSignature} />
                                 </FitScreen>
                             </TabPanel>
-                        )}
-                        {/* there's too much to read here to shrink it, so this one scrolls */}
-                        <TabPanel>
-                            <MenuPanel_Help hasCredits />
-                        </TabPanel>
-
-                        {/* no player will ever see this one, so it's allowed to scroll */}
-                        {context.debugMode && (
-                            <TabPanel className={"debug-panel"}>
-                                <Tabs>
-                                    <TabPanels>
-                                        <MenuPanel_Debug customDebugElement={debugPlayerStateSelect} />
-                                    </TabPanels>
-                                </Tabs>
+                            {hasSound && (
+                                <TabPanel>
+                                    <FitScreen>
+                                        <SoloSoundSettings />
+                                    </FitScreen>
+                                </TabPanel>
+                            )}
+                            {/* there's too much to read here to shrink it, so this one scrolls */}
+                            <TabPanel>
+                                <MenuPanel_Help hasCredits />
                             </TabPanel>
-                        )}
-                    </TabPanels>
+
+                            {/* no player will ever see this one, so it's allowed to scroll */}
+                            {context.debugMode && (
+                                <TabPanel className={"debug-panel"}>
+                                    <Tabs>
+                                        <TabPanels>
+                                            <MenuPanel_Debug customDebugElement={debugPlayerStateSelect} />
+                                        </TabPanels>
+                                    </Tabs>
+                                </TabPanel>
+                            )}
+                        </TabPanels>
+                    </Suspense>
 
                     {/* closing the menu by itself would interrupt them, but they can't see the game from here */}
                     <Box role={"status"} className={"player-sheet-turn"}>
