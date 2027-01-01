@@ -8,23 +8,26 @@ import type { Session } from "./session.js";
 const DEFAULT_DURATION_MS = 3000;
 
 // announcements animate in and out of frame. never let one end before it's had real time on screen, even if its voice line finished quickly
-const MIN_ANNOUNCEMENT_DURATION_MS = 3000;
+const MIN_ANNOUNCEMENT_DURATION_MS = 2500;
 
 const MIN_ANNOUNCEMENT_DURATION_MS_OVERRIDES: { [key in SessionAnnouncement]?: number } = {
-    [SessionAnnouncement.ClueBonusAllWager]: 6000,
+    [SessionAnnouncement.ClueBonusAllWager]: 5000,
     // there are rules to read
-    [SessionAnnouncement.ClueBonusAllPlay]: 5000
+    [SessionAnnouncement.ClueBonusAllPlay]: 4000
 };
 
 // an all play reveal puts everyone's decisions on screen at once. this warrants extra reading time
-const ALL_PLAY_DECISION_READING_PAD_MS = 2000;
+const ALL_PLAY_DECISION_READING_PAD_MS = 1000;
 
 // there's an answer from every player to read
-const ALL_PLAY_READING_DURATION_MS_PER_PLAYER = 1000;
-const MAX_ALL_PLAY_READING_DURATION_MS = 8000;
+const ALL_PLAY_READING_DURATION_MS_PER_PLAYER = 800;
+const MAX_ALL_PLAY_READING_DURATION_MS = 6000;
 
 // a phone only has room for one thing at a time, and the answer makes way for the board as soon as this is over
 const MIN_PHONE_ANSWER_DURATION_MS = 5000;
+
+// someone else is waiting to buzz in, and all there is to read is that this one was wrong
+const MAX_MISS_DURATION_MS = 1500;
 
 const FINAL_REVEAL_STEP_DURATION_MS = 2000;
 const FINAL_REVEAL_DECISION_DURATION_MS = 3000;
@@ -62,6 +65,11 @@ function getMinRevealDurationMs(session: Session) {
     if (session.getCurrentClue()?.bonus === TriviaClueBonus.AllPlay && session.displayingCorrectAnswer) {
         const readingDurationMs = session.currentResponderIDs.length * ALL_PLAY_READING_DURATION_MS_PER_PLAYER;
         durationMs = Math.max(durationMs, Math.min(readingDurationMs, MAX_ALL_PLAY_READING_DURATION_MS));
+    }
+
+    // the clue isn't over, so there's no answer to look at yet
+    if (session.state === SessionState.ReadingClueDecision && !session.displayingCorrectAnswer) {
+        return Math.min(durationMs, MAX_MISS_DURATION_MS);
     }
 
     return !session.hasBigScreen && session.displayingCorrectAnswer ? Math.max(durationMs, MIN_PHONE_ANSWER_DURATION_MS) : durationMs;

@@ -23,8 +23,9 @@ import { getClueDecision } from "../api-requests/clue-decision.js";
 import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 import { joinWithAnd } from "../misc/text-utils.js";
 
-// used any time we want to make sure a voice line waits for the end of a sound effect before starting
-const VOICE_DELAY_MS = 1000;
+// used any time we want to make sure a voice line waits for the end of a sound effect before starting.
+// the longest one that this has to wait for is what you hear when someone locks in their answer, which takes 0.63 seconds
+const VOICE_DELAY_MS = 650;
 const WAGER_BONUS_VOICE_DELAY_MS = 1250;
 const ALL_WAGER_VOICE_DELAY_MS = 1000;
 
