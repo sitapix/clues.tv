@@ -32,6 +32,9 @@ const DOUBLE_TAP_TIME_MS = 400;
 // it doesn't open until they've stopped tapping (see focusFieldAfterTaps), and then it takes a moment
 export const KEYBOARD_WAIT_TIME_MS = 1200;
 
+// an iphone's keyboard always takes up space, so we can always tell whether it's open. on anything else it could be floating
+const isIPhone = /iPhone|iPod/.test(navigator.userAgent);
+
 const viewport = window.visualViewport;
 
 let fullWidth = viewport?.width ?? window.innerWidth;
@@ -177,9 +180,9 @@ export function useStillPage() {
 
             // once they're already typing in it, a tap is how they move the cursor. but if we're the ones who focused it, then an iphone doesn't always
             // open the keyboard, and this tap is what does. not every keyboard takes up space, but as soon as they've typed something they must have one.
-            // until then, every tap gets to try again
+            // until then, every tap gets to try again. an iphone can also lose its keyboard later, because it was locked or they were in another app
             const isFocused = field === document.activeElement;
-            const hasTyped = field === tappedField && field instanceof HTMLInputElement && !!field.value;
+            const hasTyped = !isIPhone && field === tappedField && field instanceof HTMLInputElement && !!field.value;
             if (isFocused && (isKeyboardOpen() || hasTyped)) {
                 return;
             }
@@ -187,14 +190,18 @@ export function useStillPage() {
             // a computer doesn't have this problem, and its mouse can do a lot more with text than a tap can
             const isTouch = window.matchMedia("(pointer: coarse)").matches;
 
-            if (isTouch && !isZoomedIn() && !field.matches(":disabled") && willStayVisible(field)) {
+            if (!isTouch || field.matches(":disabled")) {
+                return;
+            }
+
+            // focusing something that's already focused doesn't do anything, no matter who does it
+            if (isFocused) {
+                field.blur();
+            }
+
+            // otherwise, this is a normal tap
+            if (!isZoomedIn() && willStayVisible(field)) {
                 e.preventDefault();
-
-                // focusing something that's already focused doesn't do anything
-                if (isFocused) {
-                    field.blur();
-                }
-
                 focusField(field);
                 tappedField = field;
             }
