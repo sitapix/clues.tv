@@ -1,12 +1,12 @@
 import { Box, Button, Flex, FormControl, FormErrorMessage, FormLabel, Heading, Input, Stack, Text } from "@chakra-ui/react";
 import { clampVoiceSpeed, HostSocket, isSessionNameComplete, PlayerSocket, SESSION_NAME_LENGTH } from "clues-shared";
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { isMobile, isTablet } from "react-device-detect";
 
 import PlayerBackButton from "./PlayerBackButton";
 import SessionNameInput from "../common/SessionNameInput";
 import { useBackButton } from "../../misc/back-button";
 import { getClientID } from "../../misc/client-utils";
+import { isMobile, isTablet } from "../../misc/device";
 import { isQAPlayer, qaPlayerName, qaSessionName } from "../../misc/qa-dashboard";
 import { NO_AUTOFILL } from "../../misc/no-autofill";
 import { socket } from "../../misc/socket";
@@ -305,16 +305,8 @@ export default function PlayerLobby() {
 
             {showChoices && (
                 <Box>
-                    <Button onClick={() => updateIsCreating(true)} isDisabled={isHosting} className={"secondary-button"} width={"100%"}>
-                        Start a game with friends
-                    </Button>
-                    <Text className={"or-line"}>or</Text>
-                    <Button onClick={() => setSettingUpSolo(true)} isDisabled={isHosting} className={"secondary-button"} width={"100%"}>
-                        Play solo
-                    </Button>
                     {isTablet && (
                         <>
-                            <Text className={"or-line"}>or</Text>
                             <Button onClick={host} isLoading={isHosting} loadingText={"Getting a code"} className={"secondary-button"} width={"100%"}>
                                 Use this as the big screen
                             </Button>
@@ -323,8 +315,16 @@ export default function PlayerLobby() {
                                     Couldn't reach the server. Try again in a moment
                                 </Text>
                             )}
+                            <Text className={"or-line"}>or</Text>
                         </>
                     )}
+                    <Button onClick={() => updateIsCreating(true)} isDisabled={isHosting} className={"secondary-button"} width={"100%"}>
+                        Start a game with friends
+                    </Button>
+                    <Text className={"or-line"}>or</Text>
+                    <Button onClick={() => setSettingUpSolo(true)} isDisabled={isHosting} className={"secondary-button"} width={"100%"}>
+                        Play solo
+                    </Button>
                     {isMobile && !isTablet && (
                         <Text className={"muted-text join-tv-hint"}>
                             Have a TV? Open <b>{window.location.host}</b> on it to play on the big screen

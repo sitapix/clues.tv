@@ -10,12 +10,12 @@ import {
     type TriviaGameSettingsPreset
 } from "clues-shared";
 import { useSyncExternalStore } from "react";
-import { isMobile, isTablet } from "react-device-detect";
 
 import { clearResponseDraft } from "./response-draft";
 import { onServerEvents } from "./server-events";
 import { type SessionSnapshot, SessionSnapshotBuilder } from "./session-snapshot";
 import { getClientID, joinSessionName } from "../misc/client-utils";
+import { isMobile, isTablet } from "../misc/device";
 import { isOffline } from "../misc/env";
 import { isQAMode, isQAPlayer, updateQASessionName } from "../misc/qa-dashboard";
 import { reloadWithMessage } from "../misc/reload-message";
