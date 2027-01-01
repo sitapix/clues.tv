@@ -37,7 +37,13 @@ export default function HostRound({ triviaRound, readingCategoryIndex, card, hid
     const showCard = !!card;
     const showCategoryCards = isReadingCategoryNames && isBoardFilled && !showCard;
     const numCategories = triviaRound.settings.numCategories;
-    const visibleCategoryIndex = isReadingCategoryNames ? Math.min(Math.max(readingCategoryIndex, 0), numCategories - 1) : numCategories - 1;
+
+    // whichever one is on screen is the one that goes back to the board. skipping ahead shouldn't make it slide to the last one on its way there
+    const lastCategoryIndexRef = useRef(numCategories - 1);
+    if (isReadingCategoryNames) {
+        lastCategoryIndexRef.current = Math.min(Math.max(readingCategoryIndex, 0), numCategories - 1);
+    }
+    const visibleCategoryIndex = lastCategoryIndexRef.current;
 
     // hold on to the last card so that there's still something to show as it leaves
     if (showCard) {
@@ -74,7 +80,7 @@ export default function HostRound({ triviaRound, readingCategoryIndex, card, hid
 
     // biome-ignore lint/correctness/useExhaustiveDependencies: only measure when the cards arrive or leave. anything else would move the animation while it's running
     useLayoutEffect(() => {
-        focusBoardPanel(showCategoryCards ? visibleCategoryIndex : numCategories - 1, -1);
+        focusBoardPanel(visibleCategoryIndex, -1);
     }, [showCategoryCards]);
 
     // biome-ignore lint/correctness/useExhaustiveDependencies: same as above

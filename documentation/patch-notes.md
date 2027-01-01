@@ -18,6 +18,7 @@
 - You can also tap the box to get the keyboard back after locking your phone, using another app or zooming in
 
 ### On a TV
+- Skipping the category names doesn't leave the edge of another category on screen while the board comes back
 - The screen doesn't flicker anymore when the correct answer shows up
 - A TV that runs Android, like Google TV or a Chromecast, goes right to “Host a game”. It used to get the page for phones, which asked for your name
 - On a tablet, “Use this as the big screen” comes before the other ways to start a game
