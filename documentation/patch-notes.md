@@ -15,6 +15,7 @@
 ### On your phone
 - You can tap the answer box and start typing as soon as you see it. It used to ignore taps until everyone's phone was ready, so the keyboard didn't always open
 - If your phone doesn't open the keyboard by itself, the box says “Tap here to type”, and every tap tries again
+- You can also tap the box to get the keyboard back after locking your phone, using another app or zooming in
 
 ### On a TV
 - The screen doesn't flicker anymore when the correct answer shows up
