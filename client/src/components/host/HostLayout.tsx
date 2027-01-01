@@ -1,6 +1,6 @@
 import { Box, Center, Flex, Spinner } from "@chakra-ui/react";
 import { getEnumName, SessionAnnouncement, SessionState, SessionTimeoutType, TriviaClueBonus } from "clues-shared";
-import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { GoMute } from "react-icons/go";
 import { CSSTransition, SwitchTransition } from "react-transition-group";
 
@@ -17,7 +17,7 @@ import ServerMessageAlert from "../common/ServerMessage";
 import Timer from "../common/Timer";
 import { useHostAudio } from "../../audio/host-audio";
 import { Layer } from "../../misc/ui-constants";
-import { setCanScroll, watchScreenSize } from "../../misc/ui-scale";
+import { setCanScroll } from "../../misc/ui-scale";
 import { useIsActionWindowOpen } from "../../session/action-window";
 import { useClueView, useSession } from "../../session/session-context";
 
@@ -53,7 +53,6 @@ export default function HostLayout() {
     const canScroll = context.sessionState === SessionState.Lobby || menuSection !== undefined;
 
     useLayoutEffect(() => setCanScroll(canScroll), [canScroll]);
-    useEffect(watchScreenSize, []);
 
     // everyone's buzzer opens at the same time, and so does ours
     const buzzersOpen = useIsActionWindowOpen(SessionTimeoutType.BuzzWindow) && context.sessionState === SessionState.ClueTossup;

@@ -1,3 +1,4 @@
+import { isTV } from "./device";
 import { LocalStorageKey } from "./ui-constants";
 
 export const DEFAULT_UI_SCALE = 100;
@@ -9,8 +10,11 @@ const BIG_SCREEN_WIDTH_REM = 80;
 const BIG_SCREEN_HEIGHT_REM = 45;
 
 // a window this small is on a phone or off to the side of a desktop. scaling down to fit would make everything unreadable, so anything that's able
-// to scroll does that instead. the stylesheets for the lobby and the menu use the same query
+// to scroll does that instead
 const COMPACT_SCREEN_QUERY = "(max-width: 1100px), (max-height: 480px)";
+
+// nobody can scroll from the couch, so a TV always has to fit everything. the stylesheets for the lobby and the menu know about this from a class
+const isCompactScreen = () => !isTV && window.matchMedia(COMPACT_SCREEN_QUERY).matches;
 
 let isBigScreen = false;
 let canScroll = false;
@@ -51,9 +55,11 @@ export function updateUIScale(scale: number) {
 
 export function applyUIScale() {
     const scale = getUIScale();
+    const isCompact = isCompactScreen();
+    document.documentElement.classList.toggle("compact-screen", isCompact);
 
     // nobody is close enough to a TV to notice that its text is too small until it's too late. so it grows along with the screen
-    if (isBigScreen && !(canScroll && window.matchMedia(COMPACT_SCREEN_QUERY).matches)) {
+    if (isBigScreen && !(canScroll && isCompact)) {
         document.documentElement.style.fontSize = `calc(min(100vw / ${BIG_SCREEN_WIDTH_REM}, 100vh / ${BIG_SCREEN_HEIGHT_REM}) * ${scale / 100})`;
         return;
     }

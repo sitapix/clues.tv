@@ -58,8 +58,8 @@
     color: white;
 }
 
-/* see COMPACT_SCREEN_QUERY */
-@media (max-width: 1100px), (max-height: 480px) {
+/* see isCompactScreen */
+:where(.compact-screen) {
     #host-home {
         height: 100dvh;
         padding: 4.5em 1em 1.5em;

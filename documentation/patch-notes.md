@@ -25,6 +25,7 @@
 - Nothing moves or flickers anymore when the correct answer shows up. The answer and the ruling are there right away, instead of fading in
 - When someone votes to overturn a ruling, the clue doesn't shrink or move down to make room. The vote goes where the category was
 - A TV that runs Android, like Google TV or a Chromecast, goes right to “Host a game”. It used to get the page for phones, which asked for your name
+- The whole lobby fits on any TV, so the QR code and the game code are always there and nobody has to scroll. On some TVs, the code was cut off at the bottom, and getting to the buttons pushed the QR code off the screen
 - On a tablet, “Use this as the big screen” comes before the other ways to start a game
 - Skipping the category names doesn't leave the edge of another category on screen while the board comes back
 
