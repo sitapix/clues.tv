@@ -5,6 +5,7 @@
 
 ### Answers
 - A full name counts when the clue only has a last name for its answer. In an All Play, “Sylvia Plath” was ruled wrong because the answer was “Plath”
+- When an answer has more than one part, each word can be in a different form. “Contradiction and contraception” counts for “contradict & contraception”
 
 ## _Version 2.1.5_
 

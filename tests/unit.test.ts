@@ -1084,6 +1084,31 @@ test("a full name is fine when the answer is only a last name", () => {
     assert.equal(checkAnswer(poet, "Plath", "sylvia plath"), Correct, "even if we can't look it up");
 });
 
+test("the right words can be in the wrong form", () => {
+    const { Correct, Incorrect, NeedsMoreDetail } = TriviaClueDecision;
+    const question = "A statement that implies the opposite of an earlier one & a method to prevent pregnancy";
+    const answer = "contradict & contraception";
+    const isKnownAnswer = (key: string) => ["contradiction", "contraption", "contraceptive", "contraction", "invention", "inventor"].includes(key);
+
+    // with and without knowing which of these are words of their own
+    for (const options of [{ isKnownAnswer }, {}, { isKnownAnswer, canAskAgain: false }]) {
+        const check = (response: string) => checkAnswer(question, answer, response, options);
+
+        assert.equal(check("contradictive and contraceptive"), Correct);
+        assert.equal(check("contradiction and contraception"), Correct);
+        assert.equal(check("contradict contracept"), Correct);
+        assert.equal(check("contradictory and contraption"), Correct);
+
+        assert.equal(check("contradict"), NeedsMoreDetail, "that's only half of it");
+        assert.equal(check("contrast and condom"), Incorrect);
+        assert.notEqual(check("contradict and abstinence"), Correct);
+    }
+
+    // there's nothing else to go on here, so it has to be the right word
+    assert.equal(checkAnswer("Edison was one", "inventor", "invention", { isKnownAnswer }), Incorrect);
+    assert.equal(checkAnswer("It's how a muscle moves", "contraction", "contraption", { isKnownAnswer }), Incorrect);
+});
+
 test("a first name can be off by one letter, as long as it isn't someone else", () => {
     assertDecisions(TriviaClueDecision.Correct, { "Eva Braun": ["ava braun", "braun"], "Michael Jackson": ["micheal jackson"] });
     assertDecisions(TriviaClueDecision.NeedsMoreDetail, { "John Adams": ["joan adams"], "Eva Braun": ["eva"] });

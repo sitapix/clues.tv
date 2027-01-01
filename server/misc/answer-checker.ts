@@ -544,6 +544,24 @@ function matchWord(answerWord: string, responseWord: string, isKnownAnswer: IsKn
     return match === Match.Unclear && isKnownAnswer && Math.min(answerWord.length, responseWord.length) >= 5 ? Match.Yes : match;
 }
 
+// "contradict", "contradiction", "contradictory" and "contradictive" all become "contradict". people are left out, because an inventor isn't an invention
+function getWordFamily(word: string) {
+    return word.replace(/(?:ions?|ives?|ively|ory|ing|ed|s)$/, "");
+}
+
+const MIN_WORD_FAMILY_LENGTH = 6;
+
+// the right word, but not the right form of it
+function isSameFamily(answerWord: string, responseWord: string) {
+    const family = getWordFamily(answerWord);
+    return family.length >= MIN_WORD_FAMILY_LENGTH && family === getWordFamily(responseWord);
+}
+
+// so close to a long word that they had to be thinking of it, even if they ended up with a different one (i.e. "contraption" for "contraception")
+function isNearMiss(answerWord: string, responseWord: string) {
+    return Math.min(answerWord.length, responseWord.length) >= 9 && answerWord[0] === responseWord[0] && getEditDistance(answerWord, responseWord) <= 2;
+}
+
 // a tiny word like this could be anything on its own, i.e. "Nwe" in "Nwe Zealand"
 function isTinyTypo(answerWord: string, responseWord: string) {
     const length = Math.min(answerWord.length, responseWord.length);
@@ -610,7 +628,16 @@ function matchInOrder(answerWords: string[], responseWords: string[], isKnownAns
         return Match.No;
     }
 
-    const matches = typos.map(({ answerWord, responseWord }) => matchWord(answerWord, responseWord, isKnownAnswer));
+    // once there's more than one word, they add up to the right idea even if none of them are perfect
+    const isRightIdea = ({ answerWord, responseWord }: (typeof pairs)[number]) => answerWords.length > 1 && isSameFamily(answerWord, responseWord);
+    const hasOtherRightWord = (typo: (typeof pairs)[number]) =>
+        pairs.some(pair => pair !== typo && pair.answerWord.length >= MIN_WORD_FAMILY_LENGTH && (!typos.includes(pair) || isRightIdea(pair)));
+
+    const matches = typos.map(typo => {
+        const { answerWord, responseWord } = typo;
+        const isCloseEnough = isRightIdea(typo) || (isNearMiss(answerWord, responseWord) && hasOtherRightWord(typo));
+        return isCloseEnough ? Match.Yes : matchWord(answerWord, responseWord, isKnownAnswer);
+    });
 
     // a small typo isn't confusing anymore when the rest of the answer is right next to it
     const isCertain = pairs.some(pair => pair.answerWord.length >= 4 && (!typos.includes(pair) || matches[typos.indexOf(pair)] === Match.Yes));
