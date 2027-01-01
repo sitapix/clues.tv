@@ -358,8 +358,13 @@ those either */
 }
 
 /* the box to type in gives up its space first. the words on a button need room on both sides */
-.player-screen .response-row .primary-button {
+.response-button {
     flex-shrink: 0;
+    display: grid;
+}
+
+.player-screen .response-button > .chakra-button {
+    grid-area: 1 / 1;
     padding-inline: var(--space-between);
 }
 
@@ -368,12 +373,12 @@ those either */
     align-items: center;
     gap: var(--space-together);
     margin-block-start: var(--space-together);
-    text-align: start;
 }
 
-/* the last thing in the row, even when there's nothing else to say */
-.response-options > .muted-text {
-    flex: 1;
+/* it's about the text box, so it starts where that does */
+.response-detail {
+    margin-block-start: var(--space-together);
+    text-align: start;
     line-height: var(--line-tight);
 }
 
@@ -1413,7 +1418,7 @@ it really is */
             display: none;
         }
 
-        .player-screen.cramped .response-row :is(input, .primary-button) {
+        .player-screen.cramped .response-row :is(input, .chakra-button) {
             /* one-off: there's only about 150px above the keyboard, and all of it has to fit */
             height: 2.25rem;
             min-height: 0;

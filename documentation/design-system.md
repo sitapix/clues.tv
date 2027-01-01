@@ -40,7 +40,7 @@ What a button looks like says how much it matters:
 | Filled in with red | You're about to leave or lose something | One, as far from everything else as it can be |
 | Faded, with no fill | You can't yet | |
 
-**Width.** A button fills its row. Two buttons in a row are the same width. The only button that's as wide as its own words is one that shares its row with something else, like "Lock it in" next to the text box.
+**Width.** A button fills its row. Two buttons in a row are the same width. The only button that's as wide as its own words is one that shares its row with something else, like "Lock it in" next to the text box. That one says "I don't know" while the box is empty, and it's always wide enough for both, so nothing moves while someone's typing.
 
 **Place.** A button is always under the words that it's about. If there's a gold one and an outlined one, gold is on top.
 
