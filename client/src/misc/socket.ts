@@ -1,6 +1,7 @@
 import { ClientSocket, type ClientToServerEvents, ReservedEvent, type ServerToClientEvents, SOCKET_PROTOCOL_VERSION } from "clues-shared";
 import { io, type Socket } from "socket.io-client";
 
+import { ClockSync } from "./clock-sync";
 import { isOffline, isWorker } from "./env";
 import { RoomSocket } from "./room-socket";
 
@@ -12,30 +13,13 @@ export const socket: ClientSocketType = isWorker
     ? (new RoomSocket(window.location.origin.replace(/^http/, "ws")) as unknown as ClientSocketType)
     : io({ transports: ["websocket", "polling"], autoConnect: !isOffline, query: { version: SOCKET_PROTOCOL_VERSION } });
 
-// estimate the offset between the server's clock and this client's clock
-const CLOCK_SYNC_SAMPLES = 3;
-let serverClockOffsetMs = 0;
-let bestClockSyncRttMs = Infinity;
-
-export function syncClock() {
-    bestClockSyncRttMs = Infinity;
-
-    for (let i = 0; i < CLOCK_SYNC_SAMPLES; i++) {
-        const sentTimeMs = Date.now();
-        socket.emit(ClientSocket.SyncClock, (serverTimeMs: number) => {
-            const rttMs = Date.now() - sentTimeMs;
-
-            // the sample with the lowest round trip time gives the most accurate offset estimate
-            if (rttMs < bestClockSyncRttMs) {
-                bestClockSyncRttMs = rttMs;
-                serverClockOffsetMs = serverTimeMs - (sentTimeMs + rttMs / 2);
-            }
-        });
-    }
-}
+const clockSync = new ClockSync(callback => socket.emit(ClientSocket.SyncClock, callback));
 
 // a room has a clock of its own, so there's nothing to ask before we're in one
-(socket as unknown as RoomSocket).on(isWorker ? ReservedEvent.JoinRoom : ReservedEvent.Connect, syncClock);
+(socket as unknown as RoomSocket).on(isWorker ? ReservedEvent.JoinRoom : ReservedEvent.Connect, () => clockSync.start());
+
+// whoever was just asleep could have a different clock by now. what we already know is still good until we're sure about the new one
+export const syncClock = () => clockSync.check();
 
 const CONNECTION_CHECK_TIMEOUT_MS = 1500;
 
@@ -60,5 +44,5 @@ export function checkConnection(): Promise<boolean> {
 
 // convert a timestamp on the server's clock to this client's clock
 export function estimateClientTimeMs(serverTimeMs: number) {
-    return serverTimeMs - serverClockOffsetMs;
+    return serverTimeMs - clockSync.offsetMs;
 }
