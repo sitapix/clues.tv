@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, test } from "node:test";
+import { describe, type TestContext, test } from "node:test";
 
 import {
     getEnumName,
@@ -25,6 +25,7 @@ import {
     TriviaRound
 } from "clues-shared";
 
+import { ClockSync } from "../client/src/misc/clock-sync";
 import { getCurrentHelpTopicID, getHelpSections, type HelpAudience, HelpTopicID } from "../client/src/misc/help-topics";
 import { getClueView } from "../client/src/session/clue-view";
 import { clearResponseDraft, getResponseDraft, ResponseSender } from "../client/src/session/response-draft";
@@ -420,4 +421,60 @@ test("a browser that blocks storage gets a replacement that works the same way",
             original && Object.defineProperty(globalThis, name, original);
         });
     }
+});
+
+describe("the server's clock", () => {
+    const SERVER_OFFSET_MS = 60000;
+
+    // the server always answers right away, and then it takes this long for each answer to get here
+    const syncWithDelays = (t: TestContext, delaysMs: number[]) => {
+        t.mock.timers.enable({ apis: ["Date", "setTimeout"], now: 1000 });
+        const remainingMs = [...delaysMs];
+
+        const clockSync = new ClockSync(callback => {
+            const serverTimeMs = Date.now() + SERVER_OFFSET_MS;
+            setTimeout(() => callback(serverTimeMs), remainingMs.shift() ?? 20);
+        });
+
+        const getErrorMs = () => Math.abs(clockSync.offsetMs - SERVER_OFFSET_MS);
+
+        const run = (durationMs: number) => {
+            for (let i = 0; i < durationMs; i += 10) {
+                t.mock.timers.tick(10);
+            }
+        };
+
+        return { clockSync, remainingMs, getErrorMs, run };
+    };
+
+    test("a slow answer while the page is loading doesn't make it late for the rest of the game", t => {
+        const { clockSync, getErrorMs, run } = syncWithDelays(t, [1800, 1500, 1900]);
+        clockSync.start();
+        run(1800);
+        assert.equal(getErrorMs(), 900);
+        run(6000);
+        assert.ok(getErrorMs() <= 10);
+    });
+
+    test("an answer that never gets here doesn't stop it from asking again", t => {
+        const { clockSync, getErrorMs, run } = syncWithDelays(t, [60000]);
+        clockSync.start();
+        run(4000);
+        assert.ok(getErrorMs() <= 10);
+    });
+
+    test("a slow connection right after waking up doesn't replace a good guess", t => {
+        const { clockSync, remainingMs, getErrorMs, run } = syncWithDelays(t, []);
+        clockSync.start();
+        run(1000);
+        assert.ok(getErrorMs() <= 10);
+
+        remainingMs.push(1800, 1500);
+        clockSync.check();
+
+        for (let i = 0; i < 6; i++) {
+            run(1000);
+            assert.ok(getErrorMs() <= 10);
+        }
+    });
 });
