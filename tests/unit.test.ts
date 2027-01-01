@@ -21,6 +21,7 @@ import {
 } from "clues-shared";
 
 import "./no-services";
+import { estimateRemainingVoiceMs } from "../client/src/audio/voice-progress";
 import { formatLocalVoiceText } from "../client/src/misc/local-voice-text";
 import { generateTriviaGame, getNormalizedAnswer } from "../server/api-requests/generate-trivia-game";
 import { checkAnswer, getKnownAnswerKeys, isObviouslyCorrect } from "../server/misc/answer-checker";
@@ -1289,4 +1290,27 @@ test("a game that nobody finished is kept for much longer than anything else", (
     assert.equal(getPeriodMin(SessionState.Lobby), 10);
     assert.equal(getPeriodMin(SessionState.PromptClueSelection), 12 * 60);
     assert.equal(getPeriodMin(SessionState.GameOver), 10);
+});
+
+test("how long a built-in voice still needs comes from how fast it says each word", () => {
+    const text = "one two six ten, all in a row.";
+    const getWords = (msPerCharacter: number) => [0, 4, 8, 12, 17, 21].map(charIndex => ({ charIndex, timeMs: 500 + charIndex * msPerCharacter }));
+
+    assert.equal(estimateRemainingVoiceMs(text, getWords(50).slice(0, 3)), undefined, "it's too early to tell");
+
+    const remainingMs = estimateRemainingVoiceMs(text, getWords(50))!;
+    const slowRemainingMs = estimateRemainingVoiceMs(text, getWords(100))!;
+    assert.ok(remainingMs > 500 && remainingMs < 800, `${remainingMs}`);
+    assert.ok(slowRemainingMs > remainingMs);
+
+    // "1999" has a lot more to say than "then"
+    const words = getWords(50).slice(0, 4);
+    assert.ok(estimateRemainingVoiceMs("one two six in 1999", words)! > estimateRemainingVoiceMs("one two six in then", words)!);
+    assert.equal(
+        estimateRemainingVoiceMs(
+            text,
+            [0, 0, 0, 0].map(() => ({ charIndex: 0, timeMs: 5 }))
+        ),
+        undefined
+    );
 });

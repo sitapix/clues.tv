@@ -95,12 +95,17 @@ export class ClueFlow {
     // anyone can buzz in. if they're wrong, everyone else gets another chance
     private async playNormalClue() {
         await this.readClueSelection();
-        await this.readClue();
+
+        // phones hear about the buzzers while the host finishes the last few words, so that even a slow one is ready by the time that they open
+        this.showClue();
+        this.stage.playVoiceLine(VoiceLineType.ReadClue);
+        let openTimeMs = await this.stage.waitForBuzzableClue();
 
         let isAnswered = false;
 
         while (!isAnswered) {
-            const responderID = await this.waitForBuzz();
+            const responderID = await this.waitForBuzz(openTimeMs);
+            openTimeMs = undefined;
 
             const winner = this.getOverturnedWinner();
             if (winner) {
@@ -207,6 +212,10 @@ export class ClueFlow {
             }
         }
 
+        if (winner) {
+            stage.withdrawBuzzers();
+        }
+
         if (winner === responder) {
             // everyone just saw it happen, so all that's missing is the answer
             this.revealCorrectAnswer();
@@ -307,9 +316,9 @@ export class ClueFlow {
     // ==================
 
     // returns whoever gets to respond, or undefined if time ran out
-    private async waitForBuzz() {
+    private async waitForBuzz(openTimeMs?: number) {
         this.tossup = undefined;
-        this.session.displayTossupClue();
+        this.session.displayTossupClue(openTimeMs, this.stage.takeAnnouncedBuzzers());
 
         const buzzWindow = this.stage.wait(SessionTimeoutType.BuzzWindow);
         this.broadcast.state();
@@ -432,7 +441,11 @@ export class ClueFlow {
             stage.playAudio(AudioType.Applause);
         }
 
-        await stage.wait(SessionTimeoutType.ReadingClueDecision);
+        if (isIncorrect && !session.displayingCorrectAnswer && session.getCurrentClue()?.bonus === TriviaClueBonus.None) {
+            await stage.waitForMiss();
+        } else {
+            await stage.wait(SessionTimeoutType.ReadingClueDecision);
+        }
     }
 
     // this always goes out before the state that it belongs to. a TV doesn't show an answer until then, but the other way around, it would spend a moment
