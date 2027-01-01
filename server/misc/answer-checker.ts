@@ -681,6 +681,38 @@ function checkPartialName(question: string, isThing: boolean, answerWords: strin
     return isShared && canAskAgain ? NeedsMoreDetail : Correct;
 }
 
+// a lot of answers are only a last name, i.e. "Plath". anyone who types "sylvia plath" isn't hedging, they're just being thorough
+function matchFullName(question: string, answer: string, answerWords: string[], responseWords: string[], isKnownAnswer: IsKnownAnswer | undefined): Match {
+    const [surname = ""] = answerWords;
+    const [firstName = ""] = responseWords;
+    const cleanQuestion = cleanText(question);
+
+    // "Freddie Mercury" isn't the closest planet to the sun, and "Abraham Lincoln" isn't the capital of Nebraska
+    const isPerson = /^[A-Z]/.test(answer) && PERSON_CLUE.test(cleanQuestion) && !PLACE_CLUE.test(cleanQuestion) && !GENERIC_NOUNS.has(surname);
+
+    if (
+        !isPerson ||
+        answerWords.length !== 1 ||
+        responseWords.length < 2 ||
+        responseWords.length > 4 ||
+        !isSameWord(surname, responseWords.at(-1) ?? "", undefined)
+    ) {
+        return Match.No;
+    }
+
+    const isKnownName = isKnownAnswer?.(responseWords.join(""));
+    const isFirstName = FIRST_NAMES.has(firstName);
+
+    // i.e. "silvia"
+    const isMisspelled = !isFirstName && firstName.length >= 4 && [...FIRST_NAMES].some(name => isSimilarFirstName(name, firstName));
+    if (!isKnownName && !isFirstName && !isMisspelled) {
+        return Match.No;
+    }
+
+    // it could still be someone else with the same last name, and the answer doesn't say which one it is
+    return SHARED_SURNAMES.has(surname) || (!isKnownName && (isKnownAnswer || isMisspelled)) ? Match.Unclear : Match.Yes;
+}
+
 // i.e. "kiwifruit" is "kiwi fruit" if the clue already told us that it's a fruit
 function splitCompoundWord(word: string, answerWords: string[], questionWords: Set<string>) {
     const start = answerWords.find(
@@ -692,6 +724,7 @@ function splitCompoundWord(word: string, answerWords: string[], questionWords: S
 
 function checkResponse(
     question: string,
+    answer: string,
     answerWords: string[],
     responseWords: string[],
     options: { isThing: boolean; isKnownAnswer: IsKnownAnswer | undefined; canAskAgain: boolean }
@@ -706,6 +739,11 @@ function checkResponse(
         return decide(match);
     }
 
+    const fullNameMatch = matchFullName(question, answer, answerWords, responseWords, isKnownAnswer);
+    if (fullNameMatch !== Match.No) {
+        return decide(fullNameMatch);
+    }
+
     const answerInitials = answerWords.filter(isInitial);
     const responseInitials = responseWords.filter(isInitial);
 
@@ -718,7 +756,7 @@ function checkResponse(
 
     const splitWords = responseWords.flatMap(word => splitCompoundWord(word, answerWords, questionWords));
     if (splitWords.length > responseWords.length) {
-        return checkResponse(question, answerWords, splitWords, options);
+        return checkResponse(question, answer, answerWords, splitWords, options);
     }
 
     // the best match for this word out of any of the others
@@ -1117,7 +1155,7 @@ export function checkAnswer(question: string, answer: string, response: string, 
 
     // go with whichever interpretation is best for the player
     const decisions = getAcceptedAnswers(answer).flatMap(answerWords =>
-        getResponseVariants(response).map(responseWords => checkResponse(question, answerWords, responseWords, { isThing, isKnownAnswer, canAskAgain }))
+        getResponseVariants(response).map(responseWords => checkResponse(question, answer, answerWords, responseWords, { isThing, isKnownAnswer, canAskAgain }))
     );
 
     const isShortForm = getShortForms(question, answer).some(answerWords =>
