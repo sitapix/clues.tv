@@ -2,15 +2,16 @@ import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 import { HostServerSocket, HostSocket, SessionState } from "clues-shared";
 
-import { buildEdition, getGames } from "./clue-fixtures";
+import { buildEdition, DIFFICULTIES, getGames } from "./clue-fixtures";
 
 process.env.TEST_SERVER = "worker";
 const { answer, Client, createGame, getRoomServer, openTossup, skipUntil, startGame, startServer, stopServer, until } = await import("./game-client");
 
 type Client = InstanceType<typeof Client>;
 
-const YEAR = 2015;
-const GAMES = getGames(40, YEAR);
+// party games are the default. they only have newer clues, and more than one that's just as easy
+const YEAR = 2021;
+const GAMES = getGames(40, YEAR, [...DIFFICULTIES, ...DIFFICULTIES, ...DIFFICULTIES]);
 
 // a big screen doesn't know these ahead of time either
 const answers = new Map(GAMES.flatMap(({ categories }) => categories.flatMap(({ clues }) => clues.map(({ question, answer }) => [question, answer]))));

@@ -1,4 +1,4 @@
-import { getPresetGameSettings, type TriviaGame, TriviaGameSettings, TriviaGameSettingsPreset } from "clues-shared";
+import { DEFAULT_GAME_SETTINGS_PRESET, getPresetGameSettings, type TriviaGame, TriviaGameSettings, TriviaGameSettingsPreset } from "clues-shared";
 
 import { generateTriviaGame } from "../api-requests/generate-trivia-game.js";
 
@@ -8,8 +8,8 @@ type GenerateGame = (settings: TriviaGameSettings, playedCategoryIDs: Iterable<n
 // generating a game takes a moment, and anything could change in the meantime. whatever finishes too late to matter is thrown out here,
 // so nobody else ever has to worry about it
 export class GamePreparation {
-    settings = getPresetGameSettings(TriviaGameSettingsPreset.Normal);
-    preset: TriviaGameSettingsPreset = TriviaGameSettingsPreset.Normal;
+    settings = getPresetGameSettings(DEFAULT_GAME_SETTINGS_PRESET);
+    preset: TriviaGameSettingsPreset = DEFAULT_GAME_SETTINGS_PRESET;
 
     private game: TriviaGame | undefined;
     private rollFailed = false;

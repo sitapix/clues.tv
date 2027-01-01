@@ -260,6 +260,9 @@ export const TriviaGameSettingsPreset = {
 
 export type TriviaGameSettingsPreset = (typeof TriviaGameSettingsPreset)[keyof typeof TriviaGameSettingsPreset];
 
+// what a new room starts with. it's shorter and easier, so it's a better first game
+export const DEFAULT_GAME_SETTINGS_PRESET = TriviaGameSettingsPreset.Party;
+
 // normal game settings
 export const NORMAL_SINGLE_ROUND_SETTINGS = new TriviaRoundSettings(TriviaRoundType.Standard, 6, 5, 200, { [TriviaClueBonus.Wager]: 1 });
 export const NORMAL_DOUBLE_ROUND_SETTINGS = new TriviaRoundSettings(TriviaRoundType.Standard, 6, 5, 400, { [TriviaClueBonus.Wager]: 2 });

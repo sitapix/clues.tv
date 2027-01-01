@@ -3,7 +3,8 @@ import {
     cloneSessionPlayers,
     DEFAULT_VOICE_SPEED,
     HostServerSocket,
-    NORMAL_GAME_SETTINGS,
+    DEFAULT_GAME_SETTINGS_PRESET,
+    getPresetGameSettings,
     type PauseReason,
     Player,
     type PlayerSignatures,
@@ -15,7 +16,7 @@ import {
     type SocketID,
     TriviaClue,
     TriviaGameSettings,
-    TriviaGameSettingsPreset,
+    type TriviaGameSettingsPreset,
     TriviaRound,
     VoiceType
 } from "clues-shared";
@@ -62,6 +63,8 @@ export interface SessionSnapshot {
     modernVoicesDisabled: boolean;
 }
 
+const DEFAULT_GAME_SETTINGS = getPresetGameSettings(DEFAULT_GAME_SETTINGS_PRESET);
+
 export const INITIAL_SESSION_SNAPSHOT: SessionSnapshot = {
     sessionName: "",
     sessionState: SessionState.Lobby,
@@ -82,10 +85,10 @@ export const INITIAL_SESSION_SNAPSHOT: SessionSnapshot = {
     readingCategoryIndex: -1,
     numSubmittedResponders: 0,
     numResponders: 0,
-    gameSettingsPreset: TriviaGameSettingsPreset.Normal,
+    gameSettingsPreset: DEFAULT_GAME_SETTINGS_PRESET,
     customGameSettings: undefined,
-    minClueYear: NORMAL_GAME_SETTINGS.minClueYear,
-    maxClueYear: NORMAL_GAME_SETTINGS.maxClueYear,
+    minClueYear: DEFAULT_GAME_SETTINGS.minClueYear,
+    maxClueYear: DEFAULT_GAME_SETTINGS.maxClueYear,
     gamePreviewCategoryNames: undefined,
     isUsingTestClues: false,
     voiceType: VoiceType.ModernMasculine,

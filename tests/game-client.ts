@@ -14,7 +14,8 @@ import {
     ServerSocket,
     SessionState,
     type SessionTimeoutType,
-    SOCKET_PROTOCOL_VERSION
+    SOCKET_PROTOCOL_VERSION,
+    TriviaGameSettingsPreset
 } from "clues-shared";
 import { io as connect, type Socket } from "socket.io-client";
 
@@ -151,7 +152,11 @@ export const wait = (durationMs: number) => new Promise(resolve => setTimeout(re
 export async function createGame(...playerNames: string[]) {
     const host = new Client();
     host.socket.emit(HostSocket.Connect, host.clientID);
-    await until(() => host.sessionName && host.preview?.length, "host has a session with a preview");
+    await until(() => host.sessionName, "host has a session");
+
+    // a party game has a lot more bonuses, and their announcements wait for a TV that can actually talk
+    host.socket.emit(HostSocket.UpdateGameSettingsPreset, TriviaGameSettingsPreset.Normal);
+    await until(() => host.preview?.length, "host has a preview");
 
     const players: Client[] = [];
     for (const name of playerNames) {

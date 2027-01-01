@@ -2,6 +2,7 @@ import { Box, Button, Flex, FormControl, Heading, Input, Text } from "@chakra-ui
 import {
     BotLevel,
     clampVoiceSpeed,
+    DEFAULT_GAME_SETTINGS_PRESET,
     getPresetGameSettings,
     HostSocket,
     isClueYearRangeValid,
@@ -9,7 +10,7 @@ import {
     MAX_BOTS,
     type SoloSetup as SoloSetupOptions,
     TriviaGameSettings,
-    TriviaGameSettingsPreset,
+    type TriviaGameSettingsPreset,
     VoiceType
 } from "clues-shared";
 import { type FormEvent, useEffect, useRef, useState } from "react";
@@ -50,8 +51,8 @@ function getPresetClueYears(preset: TriviaGameSettingsPreset) {
 const DEFAULT_SETUP: Setup = {
     numBots: 2,
     botLevel: BotLevel.Easy,
-    preset: TriviaGameSettingsPreset.Normal,
-    ...getPresetClueYears(TriviaGameSettingsPreset.Normal)
+    preset: DEFAULT_GAME_SETTINGS_PRESET,
+    ...getPresetClueYears(DEFAULT_GAME_SETTINGS_PRESET)
 };
 
 // most people want the same thing as last time
