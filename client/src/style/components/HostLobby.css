@@ -136,9 +136,8 @@
 /* names fill up most of the screen, and get smaller as more of them show up */
 #joined-players-list-box {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-auto-rows: minmax(min-content, 8em);
-    align-content: start;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 1fr;
     flex-grow: 1;
     gap: 0.75em;
     min-height: 0;
@@ -154,7 +153,6 @@
 
 #joined-players-list-box.crowded {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-auto-rows: 1fr;
     gap: 0.6em;
 }
 
@@ -177,19 +175,34 @@
     font-size: 1.5em;
 }
 
+/* the whole thing is their signature, with their name written on it */
 .lobby-player {
     position: relative;
-    align-items: center;
-    gap: 1em;
+    flex-direction: column;
     min-width: 0;
-    padding: 0.4em 1em;
-    background-color: var(--phone-surface);
+    padding: 0.5em 0.75em;
+    background: var(--signature-screen);
     border-radius: var(--radius);
+    color: var(--signature-ink);
     animation: status-pop var(--time-show) var(--ease-out) both;
 }
 
-.lobby-player > * {
+.lobby-player-signature {
     position: relative;
+    flex: 1 1 0;
+    width: 100%;
+    min-height: 3em;
+}
+
+/* it's as large as it can be, and it never makes anything else larger */
+.lobby-player-signature > .signature-screen {
+    position: absolute;
+    inset: 0;
+    background: none;
+}
+
+.lobby-player-signature .empty-signature {
+    font-size: 3.5em;
 }
 
 .lobby-player > .lobby-player-buzz {
@@ -199,6 +212,19 @@
     border-radius: var(--radius);
     /* one-off: long enough to look up from your phone and see it */
     animation: practice-buzz 0.8s ease-out both;
+}
+
+/* white would be impossible to read on yellow */
+.lobby-player-name.buzzed {
+    /* one-off: as long as the buzz */
+    animation: practice-buzz-name 0.8s ease-out;
+}
+
+@keyframes practice-buzz-name {
+    0%,
+    40% {
+        color: var(--panel-text);
+    }
 }
 
 @keyframes practice-buzz {
@@ -212,68 +238,83 @@
     }
 }
 
-.lobby-player .signature-tile {
-    flex-shrink: 0;
-    height: 5em;
-    width: 7.5em;
-}
-
 .lobby-player-name {
-    font-size: 2em;
+    position: relative;
+    max-width: 100%;
+    font-size: 1.75em;
     font-weight: bold;
     line-height: 1.15;
-    text-align: start;
-    min-width: 0;
+    text-align: center;
     overflow-wrap: break-word;
 }
 
 .lobby-bot-level {
-    display: block;
-    color: var(--phone-muted);
-    font-size: max(0.5em, 11px);
+    margin-inline-start: 0.5em;
+    font-size: max(0.6em, 11px);
     font-weight: normal;
 }
 
+/* in the corner, where it isn't on top of their signature */
 .lobby-player .remove-bot-button {
-    flex-shrink: 0;
+    position: absolute;
+    inset-block-start: 0.25em;
+    inset-inline-end: 0.25em;
+}
+
+/* it's on a signature instead of a white panel. quiet buttons are usually dark */
+.host-panel .lobby-player .remove-bot-button.quiet-button {
+    color: var(--signature-ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .host-panel .lobby-player .remove-bot-button.quiet-button:hover {
+        color: var(--panel-text);
+    }
 }
 
 .crowded .lobby-player {
-    gap: 0.6em;
-    padding: 0.3em 0.4em 0.3em 0.8em;
+    padding: 0.3em 0.5em;
 }
 
-.crowded .lobby-player .signature-tile {
-    height: 3.2em;
-    width: 4.8em;
+.crowded .lobby-player-signature {
+    min-height: 2.25em;
 }
 
-/* the first letter of their name still has to fit */
-.crowded .lobby-player .empty-signature {
-    font-size: 1.75em;
+.crowded .lobby-player-signature .empty-signature {
+    font-size: 2.25em;
 }
 
 .crowded .lobby-player-name {
-    font-size: 1.5em;
+    font-size: 1.35em;
 }
 
-/* one more letter of a long name fits on its first line */
+/* these aren't tall enough for a name below it */
 .packed .lobby-player {
+    flex-direction: row;
+    align-items: center;
     gap: 0.4em;
-    padding: 0.15em 0.3em 0.15em 0.5em;
+    padding: 0.15em 0.3em;
 }
 
-.packed .lobby-player .signature-tile {
-    height: 2em;
-    width: 3em;
+.packed .lobby-player-signature {
+    flex: none;
+    align-self: stretch;
+    width: 3.25em;
 }
 
-.packed .lobby-player .empty-signature {
-    font-size: 1.1em;
+.packed .lobby-player-signature .empty-signature {
+    font-size: 1.75em;
 }
 
 .packed .lobby-player-name {
+    min-width: 0;
     font-size: 1.15em;
+    text-align: start;
+}
+
+.packed .lobby-bot-level {
+    display: block;
+    margin: 0;
 }
 
 /* otherwise, bots would be taller than everyone else */
@@ -404,6 +445,10 @@
     #joined-players-list-box.packed {
         flex-grow: 0;
         grid-template-columns: repeat(auto-fill, minmax(min(100%, 13em), 1fr));
+        grid-auto-rows: minmax(7em, auto);
+    }
+
+    #joined-players-list-box.packed {
         grid-auto-rows: minmax(3.4em, auto);
     }
 
@@ -413,11 +458,6 @@
 
     #no-players {
         height: 9em;
-    }
-
-    .lobby-player .signature-tile {
-        height: 2.8em;
-        width: 4.2em;
     }
 
     .lobby-player-name {
