@@ -30,7 +30,10 @@ app.use(compression());
 
 // serve react files from the client build folder
 const clientDirname = path.join(path.dirname(fileURLToPath(import.meta.url)), "../client");
-app.use(express.static(path.join(clientDirname, "build")));
+const buildDirname = path.join(clientDirname, "build");
+// the same as client/public/_headers, which is only for cloudflare
+app.use("/assets", express.static(path.join(buildDirname, "assets"), { immutable: true, maxAge: "1y" }));
+app.use(express.static(buildDirname));
 
 // serve the QA dashboard
 if (process.env.DEBUG_MODE) {

@@ -50,4 +50,6 @@ jobs:
               with:
                   node-version: 24
             - run: npm ci
+            # some tests are about the site itself
+            - run: npm --prefix client run build:worker
             - run: npm test

@@ -83,6 +83,12 @@ export default {
             return Response.json({ exists: isSessionName(name) && (await env.ROOMS.getByName(name).exists()) });
         }
 
+        // there's only one page, so whoever's looking for another one probably wants that. a missing file is really missing though
+        const isPage = url.pathname !== "/" && !url.pathname.startsWith("/api/") && !url.pathname.startsWith("/assets/") && !url.pathname.includes(".");
+        if (isPage && (request.method === "GET" || request.method === "HEAD")) {
+            return new Response(null, { status: 302, headers: { Location: `/${url.search}` } });
+        }
+
         return new Response("Not found", { status: 404 });
     }
 } satisfies ExportedHandler<Env>;
