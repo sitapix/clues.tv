@@ -710,10 +710,13 @@ describe("time", () => {
         }
 
         test("the next clue waits for a vote, and then it's whatever they picked last", async () => {
-            const { session, game, selectClue, pass } = await createVote();
+            const { session, audience, game, selectClue, pass } = await createVote();
             game.voteToReverseDecision("ann", "ann");
+            assert.equal(audience.last(ServerSocket.UpdateWaitingPicker)?.[0], undefined, "they're still picking");
+
             selectClue(1);
             await pass(1000);
+            assert.deepEqual(audience.last(ServerSocket.UpdateWaitingPicker), [session.clueSelectorID]);
             selectClue(2);
             await pass(8000);
             assert.equal(session.state, SessionState.PromptClueSelection);
@@ -722,6 +725,7 @@ describe("time", () => {
             assert.equal(session.state, SessionState.ReadingClueSelection);
             assert.equal(session.categoryIndex, 2);
             assert.equal(session.players.ann.score, -200);
+            assert.deepEqual(audience.last(ServerSocket.UpdateWaitingPicker), [undefined]);
         });
 
         test("the next clue doesn't wait any longer once there are enough votes", async () => {

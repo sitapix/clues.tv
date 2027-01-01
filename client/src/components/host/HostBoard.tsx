@@ -38,7 +38,8 @@ export default function HostBoard({ triviaRound, fill }: HostBoardProps) {
     });
 
     const readingCategoryNames = context.sessionState === SessionState.ReadingCategoryNames;
-    const clueSelector = Object.values(context.sessionPlayers).find(player => player.state === PlayerState.PromptClueSelection);
+    const [clueSelectorID, clueSelector] = Object.entries(context.sessionPlayers).find(([_, player]) => player.state === PlayerState.PromptClueSelection) ?? [];
+    const isWaitingForVote = !!clueSelector && clueSelectorID === context.waitingPickerID;
 
     const numCategories = triviaRound.settings.numCategories;
     const numClues = triviaRound.settings.numClues;
@@ -111,7 +112,12 @@ export default function HostBoard({ triviaRound, fill }: HostBoardProps) {
 
             <Center id={"board-footer"} height={BOARD_FOOTER_HEIGHT}>
                 <Text role={"status"} className={"title-text"} fontSize={"1.75em"} lineHeight={1.2}>
-                    {!readingCategoryNames && clueSelector && <>{formatPlayerName(clueSelector.name)}, pick a clue</>}
+                    {!readingCategoryNames && clueSelector && (
+                        <>
+                            {formatPlayerName(clueSelector.name)}
+                            {isWaitingForVote ? " picked! Next clue after the vote" : ", pick a clue"}
+                        </>
+                    )}
                 </Text>
 
                 <HostScoreStrip />

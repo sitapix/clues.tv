@@ -107,6 +107,9 @@ export class Session {
     // whoever got the decision that players are currently voting on
     private appealingResponder: Player | undefined;
 
+    // they already picked the next clue, but it's waiting for a vote
+    waitingPicker: Player | undefined;
+
     reactions = new HostReactions();
     phaseTimer = new PhaseTimer();
 
@@ -150,6 +153,7 @@ export class Session {
         this.spotlightResponderID = "";
 
         this.appealingResponder = undefined;
+        this.waitingPicker = undefined;
         this.reactions = new HostReactions();
 
         this.promptGameStarter();
@@ -735,6 +739,7 @@ export class Session {
 
     promptClueSelection(promptLowestScorePlayer: boolean = false) {
         this.state = SessionState.PromptClueSelection;
+        this.waitingPicker = undefined;
         this.updateClueSelector(promptLowestScorePlayer);
 
         // make sure we actually have a clue selector. if we don't: that probably means there are no connected players right now

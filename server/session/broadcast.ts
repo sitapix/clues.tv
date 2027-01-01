@@ -60,6 +60,11 @@ export class Broadcast {
             this.appeal();
         }
 
+        // their ID is different if they just reconnected
+        if (this.session.waitingPicker) {
+            this.waitingPicker();
+        }
+
         if (!shouldHideResponses(this.session)) {
             this.toEveryone(ServerSocket.UpdateSession, ...this.sessionUpdate());
             return;
@@ -78,6 +83,16 @@ export class Broadcast {
     // the decision that players are voting on. there might not be one anymore
     appeal() {
         this.toHosts(HostServerSocket.UpdateAppeal, this.session.getAppeal());
+    }
+
+    private get waitingPickerID() {
+        const { waitingPicker } = this.session;
+        return (waitingPicker && this.session.getPlayerID(waitingPicker)) || undefined;
+    }
+
+    // otherwise it'd look like everyone's still waiting for them to pick
+    waitingPicker() {
+        this.toEveryone(ServerSocket.UpdateWaitingPicker, this.waitingPickerID);
     }
 
     // call this whenever the correct answer to the current clue goes up, or comes down
@@ -179,6 +194,7 @@ export class Broadcast {
         this.toClient(clientID, ServerSocket.UpdateSoloStatus, session.isSolo);
         this.toClient(clientID, ServerSocket.UpdateBigScreenStatus, session.hasBigScreen);
         this.toClient(clientID, ServerSocket.UpdatePaused, session.pauseReason);
+        this.toClient(clientID, ServerSocket.UpdateWaitingPicker, this.waitingPickerID);
 
         if (session.getCurrentRound() && session.state !== SessionState.Lobby) {
             this.toClient(clientID, ServerSocket.UpdateTriviaRound, getPublicRound(session));

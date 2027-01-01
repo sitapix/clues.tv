@@ -705,6 +705,8 @@ export class GameFlow {
             // they can still change their mind until then
             const pick = {};
             this.heldPick = pick;
+            session.waitingPicker = clueSelector;
+            this.broadcast.waitingPicker();
             await this.waitForVote();
 
             if (this.heldPick !== pick) {
@@ -712,6 +714,8 @@ export class GameFlow {
             }
 
             this.heldPick = undefined;
+            session.waitingPicker = undefined;
+            this.broadcast.waitingPicker();
 
             // it might not be their turn anymore, or maybe they have a new socket ID
             if (!clueSelector || !session.canSelectClue(session.getPlayerID(clueSelector), categoryIndex, clueIndex)) {

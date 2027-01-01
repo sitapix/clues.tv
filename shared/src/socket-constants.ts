@@ -33,7 +33,8 @@ export const ServerSocket = {
     UpdatePaused: "server_update_paused",
     RemovedFromGame: "server_removed_from_game",
     OpenedElsewhere: "server_opened_elsewhere",
-    NudgeClueSelector: "server_nudge_clue_selector"
+    NudgeClueSelector: "server_nudge_clue_selector",
+    UpdateWaitingPicker: "server_update_waiting_picker"
 } as const;
 
 export type ServerSocket = (typeof ServerSocket)[keyof typeof ServerSocket];

@@ -31,6 +31,8 @@ export interface SessionSnapshot {
     categoryIndex: number;
     clueIndex: number;
     announcement: SessionAnnouncement | undefined;
+    // whoever already picked the next clue, while it waits for a vote
+    waitingPickerID: SocketID | undefined;
     // the game isn't paused when there isn't one
     pauseReason: PauseReason | undefined;
     // this client is the big screen and the only person playing, all at once. it gets everything that a host does
@@ -70,6 +72,7 @@ export const INITIAL_SESSION_SNAPSHOT: SessionSnapshot = {
     categoryIndex: -1,
     clueIndex: -1,
     announcement: undefined,
+    waitingPickerID: undefined,
     pauseReason: undefined,
     isSolo: false,
     hasBigScreen: true,
@@ -122,12 +125,16 @@ export class SessionSnapshotBuilder {
         [ServerSocket.UpdateSpectatorStatus]: isSpectator => this.update({ isSpectator }),
         [ServerSocket.UpdateSoloStatus]: isSolo => this.update({ isSolo }),
         [ServerSocket.UpdateBigScreenStatus]: hasBigScreen => this.update({ hasBigScreen }),
+        [ServerSocket.UpdateWaitingPicker]: waitingPickerID => this.update({ waitingPickerID: waitingPickerID ?? undefined }),
         [ServerSocket.UpdatePaused]: pauseReason => this.update({ pauseReason: pauseReason ?? undefined }),
 
         [ServerSocket.UpdateSession]: (players, sessionState, spotlightResponderID, responseWindowID) => {
             const announcement = this.hideAnnouncementOnUpdate ? undefined : this.snapshot.announcement;
             this.hideAnnouncementOnUpdate = false;
-            this.update({ sessionPlayers: this.addSignatures(players), sessionState, spotlightResponderID, responseWindowID, announcement });
+
+            // nobody's waiting once there's a clue
+            const waitingPickerID = sessionState === SessionState.PromptClueSelection ? this.snapshot.waitingPickerID : undefined;
+            this.update({ sessionPlayers: this.addSignatures(players), sessionState, spotlightResponderID, responseWindowID, announcement, waitingPickerID });
         },
         [HostServerSocket.UpdatePlayerResponses]: (playerID, responses) => {
             const { sessionPlayers } = this.snapshot;
