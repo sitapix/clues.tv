@@ -779,6 +779,22 @@ describe("time", () => {
             assert.equal(session.currentAnnouncement, SessionAnnouncement.FinalClue);
         });
 
+        test("a vote that starts while the last clue is being announced still counts", async () => {
+            const { session, game, selectClue, skipUntil, buzzAndRespond, pass } = await createVote();
+            selectClue(1);
+            await buzzAndRespond("ann", TriviaClueDecision.Incorrect);
+            await skipUntil(() => session.currentAnnouncement === SessionAnnouncement.FinalClue);
+            game.voteToReverseDecision("ann", "ann");
+            await pass(9000);
+            assert.equal(session.currentAnnouncement, undefined);
+            assert.equal(session.categoryIndex, 1, "the last clue hasn't started yet");
+
+            game.voteToReverseDecision("bob", "ann");
+            assert.equal(session.players.ann.score, 0);
+            await pass(3000);
+            assert.equal(session.categoryIndex, 2);
+        });
+
         test("the host can still overturn a ruling after the next clue starts", async () => {
             const { session, game, rounds, selectClue, skipUntil, buzzAndRespond } = createGame();
             selectClue(0);

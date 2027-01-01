@@ -766,6 +766,9 @@ export class GameFlow {
             await this.stage.announce(SessionAnnouncement.FinalClue);
         }
 
+        // someone might've only just started one during the announcement
+        await this.waitForVote();
+
         // because this isn't a "real" clue selection, we may not have chosen a clue selector or reset clue selection yet
         session.updateClueSelector();
         session.resetClueSelection();
