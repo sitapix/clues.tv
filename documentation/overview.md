@@ -118,7 +118,7 @@ Environment variables are set by a .env file at the roots of the server and clie
 ## _[Clue Decisions](../server/api-requests/clue-decision.ts)_
 - It's ChatGPT. In other words, it's an OpenAI model whose job is to evaluate player clue responses
 - Its reply must be: "correct", "incorrect", or "needs more detail"
-- A [local checker](../server/misc/answer-checker.ts) goes first. If it's an obvious match, there's no API request. It also takes over if the request fails or times out, or if there's no API key. It allows for small typos, number formats, surnames, and alternatives in parentheses
+- A [local checker](../server/misc/answer-checker.ts) goes first. If it's an obvious match, there's no API request. It also takes over if the request fails or times out, or if there's no API key. It allows for small typos, number formats, surnames, and alternatives in parentheses. Colleges go through [their own list](../server/misc/college-names.ts) first, which has the last word on them, so they never get sent to the API
 - Reversal votes are the safety net for any bad ruling, and they're shown on the host's screen
 - The next clue waits for a vote, but only for 10 seconds, and only once for each ruling. If nobody agrees with whoever started it, the game doesn't wait for them again unless someone else votes too
 

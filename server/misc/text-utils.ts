@@ -47,6 +47,59 @@ export function foldLetters(text: string) {
     });
 }
 
+// only the letters and numbers, for when we only care about what something says
+export function cleanText(text: string) {
+    return (
+        foldLetters(text)
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/&/g, " and ")
+            // i.e. "M-E-R-I-N-G-U-E"
+            .replace(/\b(?:[a-z]-){2,}[a-z]\b/g, letters => letters.replaceAll("-", ""))
+            // i.e. "M*A*S*H"
+            .replace(/\b(?:[a-z]\*){2,}[a-z]\b/g, letters => letters.replaceAll("*", ""))
+            // "1.5" isn't "15"
+            .replace(/(\d)\.(?=\d)/g, "$1point")
+            .replace(/['’‘`.]/g, "")
+            .replace(/[^a-z0-9]+/g, " ")
+            .trim()
+    );
+}
+
+// how many letters have to be added, removed, replaced or swapped to turn one word into another
+export function getEditDistance(a: string, b: string) {
+    // distances[i][j] is how far apart the first i letters of a are from the first j letters of b
+    const distances: number[][] = [];
+    const getDistance = (i: number, j: number) => distances[i]?.[j] ?? Infinity;
+
+    for (let i = 0; i <= a.length; i++) {
+        const row: number[] = [];
+        distances.push(row);
+
+        for (let j = 0; j <= b.length; j++) {
+            if (!i || !j) {
+                row.push(i + j);
+                continue;
+            }
+
+            const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+            const isSwapped = i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1];
+
+            row.push(
+                Math.min(
+                    getDistance(i - 1, j) + 1,
+                    getDistance(i, j - 1) + 1,
+                    getDistance(i - 1, j - 1) + cost,
+                    isSwapped ? getDistance(i - 2, j - 2) + 1 : Infinity
+                )
+            );
+        }
+    }
+
+    return getDistance(a.length, b.length);
+}
+
 function stripMarkup(text: string) {
     // strip HTML tags
     text = text.replace(/<[^>]*>?/gm, "");

@@ -1028,6 +1028,99 @@ test("things go by more than one name", () => {
     assert.equal(checkAnswer(school, "Yale", "yale university"), TriviaClueDecision.Correct);
 });
 
+test("a college goes by a lot of names, but never by another college's", () => {
+    const { Correct, Incorrect, NeedsMoreDetail } = TriviaClueDecision;
+    const question = "This university's marching band is older than its football team";
+
+    const assertColleges = (decision: TriviaClueDecision, cases: Record<string, string[]>, options?: Parameters<typeof checkAnswer>[3]) => {
+        for (const [answer, responses] of Object.entries(cases)) {
+            for (const response of responses) {
+                assert.equal(checkAnswer(question, answer, response, options), decision, `"${response}" for "${answer}"`);
+            }
+        }
+    };
+
+    assertColleges(Correct, {
+        "Texas A&M": ["texas a&m", "texas a and m", "Texas AM", "TexasAM", "texas a & m university", "tx a&m", "a&m", "tamu", "texas a&m aggies"],
+        Missouri: ["mizzou", "Mizou", "university of missouri", "missouri tigers"],
+        "the University of Missouri": ["mizzou", "missouri", "u of missouri"],
+        USC: ["university of southern california", "southern cal", "usc trojans"],
+        "USC (University of Southern California)": ["usc", "southern california"],
+        // both of them really go by that
+        "the University of South Carolina": ["usc", "south carolina", "carolina"],
+        Florida: ["university of florida", "uf", "florida gators", "the university of florida"],
+        "Florida State": ["fsu", "florida st.", "fla state", "florida state university"],
+        "(University of) Michigan": ["michigan", "u of m", "UofM", "umich", "michagan", "university of michigan ann arbor"],
+        "Ohio State": ["the ohio state university", "osu", "ohio st"],
+        "the University of Connecticut": ["uconn", "u conn", "connecticut"],
+        "Ole Miss": ["mississippi", "university of mississippi"],
+        "Georgia Tech": ["georgia institute of technology", "ga tech"],
+        Caltech: ["cal tech", "california institute of technology"],
+        "University of California, Los Angeles": ["ucla"],
+        "the University of California, Berkeley": ["cal", "berkeley", "uc berkeley"],
+        "William & Mary": ["college of william and mary", "william and mary", "w&m"],
+        "University of North Carolina": ["unc", "chapel hill", "carolina"],
+        "North Carolina State": ["nc state", "n.c. state"],
+        "U.S. Naval Academy": ["navy", "annapolis", "naval academy"],
+        "West Point": ["army", "us military academy"],
+        "Miami of Ohio": ["miami university", "miami ohio"],
+        "Washington University in St. Louis": ["wash u", "washington university"],
+        Dartmouth: ["dartmouth college", "dartmouth university"],
+        "Penn (the University of Pennsylvania)": ["penn", "upenn", "pennsylvania"]
+    });
+
+    assertColleges(Incorrect, {
+        Florida: ["florida state", "fsu", "florida a&m"],
+        "the University of Florida": ["florida state"],
+        "Florida State": ["university of florida", "uf"],
+        Texas: ["texas a&m", "texas tech", "texas state"],
+        "the University of Texas": ["texas a&m", "a&m"],
+        Michigan: ["michigan state"],
+        Washington: ["washington state", "george washington university"],
+        "the University of Mississippi": ["mississippi state"],
+        "the University of Pennsylvania": ["penn state"],
+        "Penn State": ["university of pennsylvania"],
+        "the University of Miami": ["miami of ohio"],
+        "Boston College": ["boston university"],
+        USC: ["ucla"],
+        MIT: ["caltech"]
+    });
+
+    // that could be as far as they got
+    const unfinishedNames = { "Florida State": ["florida"], "Texas A&M": ["texas"], "Georgia Tech": ["georgia"], "Penn State": ["penn"] };
+    assertColleges(NeedsMoreDetail, unfinishedNames);
+    assertColleges(Incorrect, unfinishedNames, { canAskAgain: false });
+
+    // it does go by that, but so does a school that's better known
+    const sharedNames = { "Miami of Ohio": ["miami"], UCLA: ["university of california"], "Boston College": ["boston"] };
+    assertColleges(NeedsMoreDetail, sharedNames);
+    assertColleges(Correct, sharedNames, { canAskAgain: false });
+
+    // either one is fine
+    assertColleges(Correct, { "Michigan (or Ohio State)": ["osu", "university of michigan"] });
+});
+
+test("a name is only a college if that's what the clue is about", () => {
+    const { Correct, Incorrect } = TriviaClueDecision;
+    const check = (category: string, question: string, answer: string, response: string) => checkAnswer(question, answer, response, { category });
+
+    // the category might be the only thing that says so
+    assert.equal(check("COLLEGE NICKNAMES", "Gators", "Florida", "uf"), Correct);
+    assert.equal(check("COLLEGE NICKNAMES", "Gators", "Florida", "florida state"), Incorrect);
+
+    // the state, not the school in it
+    assert.equal(check("STATE CAPITALS", "This state's capital is Olympia", "Washington", "washington state"), Correct);
+    assert.equal(check("STATE THE COLLEGE", "Gonzaga, Whitman", "Washington", "washington state"), Correct);
+    assert.equal(check("COLLEGE TOWNS", "Pullman is in this state", "Washington", "washington state"), Correct);
+
+    assert.equal(check("PRESIDENTS", "He was the first one", "Washington", "george washington"), Correct);
+    assert.equal(check("THE MILITARY", "This branch has the most ships", "the Navy", "annapolis"), Incorrect);
+    assert.equal(check("COLONIAL AMERICA", "A colony was named for this Quaker", "Penn", "university of pennsylvania"), Incorrect);
+
+    // the clue already said it
+    assert.equal(check("COLLEGES", "Its name is short for the University of Mississippi", "Ole Miss", "university of mississippi"), Incorrect);
+});
+
 test("a last name is enough, but a first name isn't", () => {
     assertDecisions(TriviaClueDecision.Correct, {
         "Albert Einstein": ["einstein"],

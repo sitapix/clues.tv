@@ -36,6 +36,9 @@
 
 ### Answers
 - A full name counts when the clue only has a last name for its answer. In an All Play, “Sylvia Plath” was ruled wrong because the answer was “Plath”
+- You can call a college whatever people really call it. “Mizzou”, “Texas AM”, “UConn”, “U of M” and “Ole Miss” all count, and so do initials like “FSU”. It knows more than 400 schools
+- A college that only sounds like the right one is wrong, like “Florida State” for “Florida”. “Texas A&M” used to count for “Texas”
+- If you only said part of it, like “Florida” for “Florida State”, you still get to try again. In an All Play there's no second try, so it's wrong
 - When an answer has more than one part, each word can be in a different form. “Contradiction and contraception” counts for “contradict & contraception”
 
 ## _Version 2.1.5_
