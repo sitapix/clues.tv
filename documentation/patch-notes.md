@@ -11,6 +11,7 @@
 ### Overturning a ruling
 - In an All Play, everyone who gave the same answer shares one vote. If three people said “Sylvia Plath”, you only have to vote once, and all three get their money
 - Picking the next clue doesn't cut off a vote anymore. The game waits up to 10 seconds for everyone to vote, and moves on sooner if it's overturned. If someone starts a vote and nobody else agrees, the game won't wait for just them again
+- If more than one answer was ruled wrong, each one gets its own 10 seconds
 - While there's a vote going on, the button on your phone says so, like “Overturn it? 2 of 5 votes”. It used to only be on the TV
 
 ### On your phone
