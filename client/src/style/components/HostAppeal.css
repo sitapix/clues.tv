@@ -1,10 +1,16 @@
-/* the round gets out of the way, so that this never covers up a clue or its category */
+/* the board gets out of the way, so that this never covers up a category that someone could pick. a clue stays where it is (see below) */
 :root {
     --appeal-height: 0rem;
 }
 
 :root:has(#host-appeal) {
     --appeal-height: 6.5rem;
+}
+
+/* this fits right on top of a clue's category. everyone's reading the answer by now, so nothing else on that screen can move. it's hidden instead of
+   only covered, because a long category is taller than this */
+:root:has(#host-appeal) #clue-header {
+    visibility: hidden;
 }
 
 #host-appeal {

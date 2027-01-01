@@ -18,7 +18,8 @@
 - You can also tap the box to get the keyboard back after locking your phone, using another app or zooming in
 
 ### On a TV
-- The screen doesn't flicker anymore when the correct answer shows up
+- Nothing moves or flickers anymore when the correct answer shows up. The answer and the ruling are there right away, instead of fading in
+- When someone votes to overturn a ruling, the clue doesn't shrink or move down to make room. The vote goes where the category was
 - A TV that runs Android, like Google TV or a Chromecast, goes right to “Host a game”. It used to get the page for phones, which asked for your name
 - On a tablet, “Use this as the big screen” comes before the other ways to start a game
 
