@@ -29,7 +29,7 @@
 - Skipping the category names doesn't leave the edge of another category on screen while the board comes back
 
 ### Buzzing in
-- There are lights on both sides of the clue on the TV. They're dark while the host is reading, and they all turn on as soon as you can buzz in
+- There's a row of lights on your buzzer. They're dark while the host is reading, and then they come on from both sides. Your buzzer opens when the one in the middle does
 - Your buzzer gets a white outline and says “Get ready…” right before it opens
 - The buzzers open sooner after the host finishes reading a clue, especially with the built-in voice
 - Someone's phone being asleep doesn't hold up everyone else's buzzer for five seconds anymore

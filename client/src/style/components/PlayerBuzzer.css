@@ -57,7 +57,7 @@ the size doesn't depend on the font size, so that the buzzer doesn't move when i
         box-shadow var(--time-press) var(--ease-out);
 }
 
-/* it's about to open, at the same time as the lights on the TV */
+/* it's about to open */
 .buzzer.ready {
     border: var(--outline-box) solid white;
 }
@@ -81,6 +81,65 @@ the size doesn't depend on the font size, so that the buzzer doesn't move when i
     border-color: transparent;
     transform: translateY(calc(var(--buzzer-depth) * 0.75));
     box-shadow: none;
+}
+
+/* above the words, where a thumb doesn't cover them up. these aren't in ems, so that they don't move once it's armed */
+.buzzer-lights {
+    position: absolute;
+    /* one-off: inside of the corners, which are a lot rounder than anything else */
+    inset: 1.25rem 2.5rem auto;
+    display: flex;
+    justify-content: space-between;
+    pointer-events: none;
+}
+
+.buzzer-light {
+    position: relative;
+    /* one-off: large enough to notice without looking right at it */
+    width: 1rem;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background-color: var(--phone-sheet);
+}
+
+/* this is a separate layer that's always there, because a browser can show one of those on time even while the page is busy */
+.buzzer-light::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-color: white;
+    /* one-off: it's a light, so it has to glow */
+    box-shadow: 0 0 0.75rem 0.125rem white;
+    opacity: 0;
+}
+
+/* they turn on without fading in, because it's a race */
+.buzzer-lights.counting .buzzer-light::after {
+    /* one-off: it's a light bulb */
+    animation: buzzer-light-on 1ms linear var(--on-in) both;
+}
+
+/* without any animations there's no countdown either, and turning on early would be worse than not having one. so they all wait until it's open */
+@media (prefers-reduced-motion: reduce) {
+    .buzzer-lights.counting .buzzer-light::after {
+        animation: none;
+    }
+}
+
+.buzzer-lights.open .buzzer-light::after {
+    animation: none;
+    opacity: 1;
+}
+
+@keyframes buzzer-light-on {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
 }
 
 /* this one has a lot more to say */
