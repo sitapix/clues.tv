@@ -58,6 +58,7 @@ export type PauseReason = (typeof PauseReason)[keyof typeof PauseReason];
 // a decision that players are voting to overturn, as it's shown on the big screen
 export interface ClueAppeal {
     playerName: string;
+    numOthers: number; // everyone else who said the same thing, and is part of the same vote
     response: string;
     correctAnswer?: string | undefined; // left out if someone else might still get to answer
     wasRuledCorrect: boolean;

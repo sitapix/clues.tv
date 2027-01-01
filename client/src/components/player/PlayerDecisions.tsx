@@ -1,5 +1,14 @@
 import { Box, Button, Heading, useDisclosure } from "@chakra-ui/react";
-import { getSortedSessionPlayers, HostSocket, PlayerState, SessionState, TriviaClueDecision } from "clues-shared";
+import {
+    canReverseDecision,
+    getNumRequiredReversalVotes,
+    getNumReversalVoters,
+    getSortedSessionPlayers,
+    HostSocket,
+    PlayerState,
+    SessionState,
+    TriviaClueDecision
+} from "clues-shared";
 import { useEffect } from "react";
 
 import ClueDecisionInfo from "./ClueDecisionInfo";
@@ -73,9 +82,12 @@ export default function PlayerDecisions({ collapsed }: PlayerDecisionsProps) {
 
     const decisions = decidedPlayers.map(([playerID, player]) => <ClueDecisionInfo key={player.clientID} playerID={playerID} alwaysShowChange={!!collapsed} />);
 
-    // nobody would know that there's a vote going on if it was only behind the button
-    const { appeal } = context;
-    const vote = collapsed && !context.hasBigScreen && appeal && !appeal.isOverturned && appeal.numVotes > 0;
+    // nobody would know that there's a vote going on if it was only behind the button. once they've voted, there's nothing left for them to do
+    const [topVote] = decidedPlayers
+        .filter(([_, { clueDecisionInfo: info }]) => info && canReverseDecision(info) && !info.reversalVoterIDs.includes(context.ownPlayerID))
+        .map(([_, { clueDecisionInfo: info }]) => info?.reversalVoterIDs.filter(voterID => context.sessionPlayers[voterID]?.connected).length ?? 0)
+        .sort((a, b) => b - a);
+    const numVotesNeeded = getNumRequiredReversalVotes(getNumReversalVoters(context.sessionPlayers));
 
     // what they said was just on screen, so all that's left is whether everyone agrees with the ruling
     const [onlyDecision] = decidedPlayers;
@@ -87,11 +99,7 @@ export default function PlayerDecisions({ collapsed }: PlayerDecisionsProps) {
     return (
         <>
             <Button onClick={onOpen} className={"secondary-button"} flexShrink={0}>
-                {vote
-                    ? `Overturn it? ${appeal.numVotes} of ${appeal.numVotesNeeded} votes`
-                    : isPlaying
-                      ? `See all ${decidedPlayers.length} answers`
-                      : "Last answer"}
+                {topVote ? `Overturn it? ${topVote} of ${numVotesNeeded} votes` : isPlaying ? `See all ${decidedPlayers.length} answers` : "Last answer"}
             </Button>
 
             <PlayerSheet

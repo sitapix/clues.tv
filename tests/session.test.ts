@@ -194,6 +194,37 @@ describe("rulings", () => {
         assert.ok(!voteToReverseRuling(players, "ann", "ann"));
         assert.ok(voteToReverseRuling(players, "bob", "ann"));
     });
+
+    test("everyone who said the same thing in an all play shares one vote", () => {
+        const { Correct, Incorrect } = TriviaClueDecision;
+        const answers = { ann: "sylvia plath", bob: "Sylvia Plath!", cat: "plath", dan: "angelou", eve: "" };
+
+        const play = (bonus: TriviaClueBonus) => {
+            const players = createPlayers(...Object.keys(answers));
+            const clue = createClue(bonus);
+
+            for (const [name, answer] of Object.entries(answers)) {
+                players[name].responses[PlayerResponseType.Clue] = answer;
+                rule(players[name], createCategory(clue), clue, answer === "plath" ? Correct : Incorrect);
+            }
+
+            return { players, getScores: () => Object.values(players).map(player => player.score) };
+        };
+
+        const { players, getScores } = play(TriviaClueBonus.AllPlay);
+        assert.ok(!voteToReverseRuling(players, "ann", "ann"));
+        assert.ok(!voteToReverseRuling(players, "ann", "bob"), "nobody gets to vote twice by voting for someone else who said it");
+        assert.ok(!voteToReverseRuling(players, "cat", "bob"));
+        assert.ok(voteToReverseRuling(players, "dan", "ann"));
+        assert.deepEqual(getScores(), [200, 200, 200, 0, 0]);
+
+        // only one player can get a normal clue right
+        const normal = play(TriviaClueBonus.None);
+        for (const voterID of ["ann", "bob", "cat"]) {
+            voteToReverseRuling(normal.players, voterID, "ann");
+        }
+        assert.deepEqual(normal.getScores(), [200, -200, 200, -200, -200]);
+    });
 });
 
 // ==================
