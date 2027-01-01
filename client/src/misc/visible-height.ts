@@ -1,7 +1,7 @@
 import { useLayoutEffect, useState } from "react";
 
 import { getPageZoom } from "./page-zoom";
-import { getHeightAboveKeyboard, isKeyboardOpen, isTypingOnShrinkingScreen, KEYBOARD_WAIT_TIME_MS } from "./still-page";
+import { getHeightAboveKeyboard, isKeyboardOpen, isOnShrinkingScreen, isTypingOnShrinkingScreen, KEYBOARD_WAIT_TIME_MS } from "./still-page";
 
 // an iphone's keyboard covers up the page without telling it to get any smaller. this is how much of it can still be seen.
 // we only hear about the keyboard once it's already on its way up, and moving everything at that point looks like a glitch. so there's room for it
@@ -57,16 +57,23 @@ export function useVisibleHeight(isEnabled: boolean) {
             }
         };
 
+        // the keyboard is still on its way when it's only the spare field that they left (see still-page)
+        const handleBlur = (e: FocusEvent) => {
+            if (isOnShrinkingScreen(e.target)) {
+                giveUp();
+            }
+        };
+
         waitForKeyboard();
         viewport.addEventListener("resize", update);
         document.addEventListener("focusin", handleFocus);
-        document.addEventListener("focusout", giveUp);
+        document.addEventListener("focusout", handleBlur);
 
         return () => {
             stopWaiting();
             viewport.removeEventListener("resize", update);
             document.removeEventListener("focusin", handleFocus);
-            document.removeEventListener("focusout", giveUp);
+            document.removeEventListener("focusout", handleBlur);
             setHeightPx(undefined);
         };
     }, [isEnabled]);

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 
+import { NO_AUTOFILL } from "./no-autofill";
 import { getPageZoom, isZoomedIn } from "./page-zoom";
 import { LocalStorageKey } from "./ui-constants";
 
@@ -45,6 +46,11 @@ let keyboardHeight: number | undefined;
 let tappedField: HTMLElement | undefined;
 let lastTouchTimeMs = 0;
 
+// an iphone only promises to open the keyboard for a field that's focused right when they tap, and nobody knows who gets to answer until a moment after
+// that. from then on it's up to safari, and it often doesn't. but when they're already in another field, it always opens, no matter how long it's been.
+// so their taps go to this one, which can't be seen and doesn't want a keyboard, and the answer box takes over from it
+let spareField: HTMLInputElement | undefined;
+
 export function isKeyboardOpen() {
     return !!viewport && fullHeight - viewport.height > MIN_KEYBOARD_HEIGHT_PX;
 }
@@ -71,11 +77,15 @@ export function getHeightAboveKeyboard() {
 }
 
 function isTyping() {
-    return !!document.activeElement?.matches(TEXT_FIELD_SELECTOR);
+    return document.activeElement !== spareField && !!document.activeElement?.matches(TEXT_FIELD_SELECTOR);
+}
+
+export function isOnShrinkingScreen(target: EventTarget | null) {
+    return target instanceof Element && !!target.closest(SHRINKING_SCREEN_SELECTOR);
 }
 
 export function isTypingOnShrinkingScreen() {
-    return isTyping() && !!document.activeElement?.closest(SHRINKING_SCREEN_SELECTOR);
+    return isTyping() && isOnShrinkingScreen(document.activeElement);
 }
 
 function willStayVisible(field: HTMLElement) {
@@ -92,6 +102,45 @@ function willStayVisible(field: HTMLElement) {
 // if the keyboard really is going to cover it, then safari can move the page like it always does
 export function focusField(field: HTMLElement | null) {
     field?.focus({ preventScroll: willStayVisible(field) });
+}
+
+function addSpareField() {
+    const field = document.createElement("input");
+
+    for (const [name, value] of Object.entries({
+        ...NO_AUTOFILL,
+        autocomplete: NO_AUTOFILL.autoComplete,
+        inputmode: "none",
+        tabindex: "-1",
+        "aria-hidden": "true"
+    })) {
+        field.setAttribute(name, value);
+    }
+
+    field.className = "spare-field";
+    document.body.append(field);
+    spareField = field;
+
+    return () => {
+        field.remove();
+        spareField = undefined;
+    };
+}
+
+function focusSpareField() {
+    // menus keep the focus to themselves, and everything else that can be focused like this has its own use for a tap
+    const isBusy = !!document.activeElement?.matches("input, select, textarea") || !!document.querySelector("[role=dialog]");
+
+    if (!isBusy) {
+        spareField?.focus({ preventScroll: true });
+    }
+}
+
+// for a field that's about to go away. they can send an answer with the keyboard itself, and there might not be another tap before the next one
+export function releaseField(field: HTMLElement | null) {
+    if (field && field === document.activeElement) {
+        spareField?.focus({ preventScroll: true });
+    }
 }
 
 // whoever taps the buzzer twice would hit the keyboard on its way up. iphones close it because of that, and nothing except for another tap can open it
@@ -167,6 +216,17 @@ export function useStillPage() {
         const handlePointerDown = (e: PointerEvent) => {
             if (e.pointerType === "touch") {
                 lastTouchTimeMs = Date.now();
+
+                // the buzzer might be gone before they lift their finger, and then there won't be a click
+                focusSpareField();
+            }
+        };
+
+        // every tap on something else takes the focus away again, right before this. a click without any detail came from a screen reader, which would
+        // start to talk about a field that isn't there
+        const handleClick = (e: MouseEvent) => {
+            if (e.detail > 0) {
+                focusSpareField();
             }
         };
 
@@ -274,7 +334,10 @@ export function useStillPage() {
             }, SETTLE_TIME_MS);
         };
 
+        const removeSpareField = isIPhone ? addSpareField() : undefined;
+
         document.addEventListener("pointerdown", handlePointerDown);
+        document.addEventListener("click", handleClick);
         document.addEventListener("mousedown", handleTap);
         document.addEventListener("focusin", handleFocus);
         document.addEventListener("focusout", handleBlur);
@@ -284,12 +347,14 @@ export function useStillPage() {
         return () => {
             window.clearTimeout(settleTimer);
             document.removeEventListener("pointerdown", handlePointerDown);
+            document.removeEventListener("click", handleClick);
             document.removeEventListener("mousedown", handleTap);
             document.removeEventListener("focusin", handleFocus);
             document.removeEventListener("focusout", handleBlur);
             document.removeEventListener("touchmove", handleTouchMove);
             viewport?.removeEventListener("resize", handleResize);
             viewport?.removeEventListener("scroll", undoScroll);
+            removeSpareField?.();
         };
     }, []);
 }
