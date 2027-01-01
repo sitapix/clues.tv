@@ -423,6 +423,11 @@
 }
 
 /* always the same size, so that nothing moves while someone's looking through the tabs */
+/* the game is still going on behind it */
+.menu-window-space:has(> .host-menu) {
+    background-color: var(--menu-backdrop);
+}
+
 .host-panel.host-menu {
     /* one-off: as much as anyone needs to see at once */
     height: min(90vh, 46em);

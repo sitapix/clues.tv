@@ -34,7 +34,10 @@
     z-index: 1;
 }
 
-#lobby-leave .chakra-popover__content {
+#lobby-leave .leave-question {
+    position: absolute;
+    inset-block-start: calc(100% + var(--space-together));
+    inset-inline-start: 0;
     width: 17em;
     padding: var(--panel-space);
     background-color: var(--phone-sheet);

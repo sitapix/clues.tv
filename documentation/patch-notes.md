@@ -26,6 +26,7 @@
 - If your phone still doesn't open the keyboard, the box says “Tap here to type”, and every tap tries again
 - You can also tap the box to get the keyboard back after locking your phone, using another app or zooming in
 - There's only one button next to the answer box now. It says “I don't know” until you've typed something, and then it's “Lock it in”. They used to be right on top of each other, so a finger that slipped could give up instead of answering
+- Clues! opens faster the first time, because there's less to download
 - Picking “Min”, “Half” or “All in!” doesn't close the keyboard anymore, so “Lock it in” stays where it is
 
 ### On a TV

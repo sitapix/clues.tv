@@ -1,0 +1,23 @@
+/* everything that's behind a menu. a tap on it closes the menu */
+.menu-window-space {
+    position: fixed;
+    inset: 0;
+    z-index: var(--layer-menu);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: auto;
+    overscroll-behavior: none;
+}
+
+.menu-window {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    outline: none;
+}
+
+body:has(> .menu-window-space) {
+    overflow: hidden;
+}

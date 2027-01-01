@@ -16,6 +16,8 @@ are for is in documentation/design-system.md */
     --podium-screen: linear-gradient(oklch(48.8% 0.251 277), oklch(41.6% 0.237 272.5));
     --podium-signature: linear-gradient(oklch(49.7% 0.256 271.7), oklch(42.1% 0.245 270.7));
 
+    /* the game, while there's a menu in front of it */
+    --menu-backdrop: rgb(0 0 0 / 48%);
     /* everyone signs their name with the same pen (see PlayerSignature) */
     --signature-ink: #f2f6ff;
     --signature-screen: linear-gradient(oklch(44.2% 0.209 265.6), oklch(32.6% 0.168 265.8));
@@ -50,13 +52,14 @@ are for is in documentation/design-system.md */
     /* it goes a little too far. that's only for good news, because anything else would look like it's celebrating */
     --ease-pop: cubic-bezier(0.2, 1.4, 0.4, 1);
 
-    /* what's in front of what, starting from the back. chakra's menus are at 1400, so only a message is in front of those */
+    /* what's in front of what, starting from the back. only a message is in front of a menu */
     /* a paused game on a phone. how they're doing and the menu are still in front of it */
     --layer-cover: 8;
     --layer-bottom: 9;
     /* anything that should always be within reach */
     --layer-middle: 99;
     --layer-top: 999;
+    --layer-menu: 1400;
     --layer-debug: 9999;
     --layer-message: 99999;
 }

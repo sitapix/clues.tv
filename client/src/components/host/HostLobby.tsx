@@ -1,5 +1,5 @@
 import { CloseIcon } from "@chakra-ui/icons";
-import { Box, Button, Center, Flex, Heading, IconButton, Popover, PopoverContent, PopoverTrigger, Text } from "@chakra-ui/react";
+import { Box, Button, Center, Flex, Heading, IconButton, Text } from "@chakra-ui/react";
 import {
     BotLevel,
     getEnumName,
@@ -14,9 +14,10 @@ import {
     TriviaGameSettingsPreset
 } from "clues-shared";
 import { QRCodeSVG } from "qrcode.react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { GoArrowLeft } from "react-icons/go";
 
+import LeaveQuestion from "./LeaveQuestion";
 import { ChoiceButton, ClueYearSlider } from "./HostControls";
 import Signature from "../common/Signature";
 import { formatPlayerName } from "../../misc/client-utils";
@@ -125,7 +126,6 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
     }, []);
 
     const joinOrigin = useJoinOrigin();
-    const stayButtonRef = useRef<HTMLButtonElement>(null);
 
     const emitStartGame = () => {
         setIsStarting(true);
@@ -144,7 +144,8 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
 
     const leave = () => {
         if (endsGameForOthers) {
-            setIsConfirmingLeave(true);
+            // pressing it again means that they changed their mind
+            setIsConfirmingLeave(!isConfirmingLeave);
         } else {
             emitLeaveSession(false);
         }
@@ -166,28 +167,10 @@ export default function HostLobby({ openCustomGameMenu }: HostLobbyProps) {
         <>
             {/* across from the menu. it's as far away from the start button as possible */}
             <Box id={"lobby-leave"}>
-                <Popover
-                    isOpen={isConfirmingLeave}
-                    onOpen={leave}
-                    onClose={() => setIsConfirmingLeave(false)}
-                    initialFocusRef={stayButtonRef}
-                    placement={"bottom-start"}
-                >
-                    <PopoverTrigger>
-                        <Button leftIcon={<GoArrowLeft size={"1.2em"} />}>{context.isSpectator ? "Stop watching" : "Leave"}</Button>
-                    </PopoverTrigger>
-                    <PopoverContent className={"host-panel"} aria-label={"Leave this game?"}>
-                        <Text marginBottom={"0.75em"}>End this game for everyone who joined?</Text>
-                        <Flex gap={"0.5em"}>
-                            <Button ref={stayButtonRef} onClick={() => setIsConfirmingLeave(false)} className={"secondary-button"} flex={1}>
-                                Stay
-                            </Button>
-                            <Button onClick={() => emitLeaveSession(false)} className={"danger-button"} flex={1}>
-                                Leave
-                            </Button>
-                        </Flex>
-                    </PopoverContent>
-                </Popover>
+                <Button onClick={leave} leftIcon={<GoArrowLeft size={"1.2em"} />} aria-haspopup={"dialog"} aria-expanded={isConfirmingLeave}>
+                    {context.isSpectator ? "Stop watching" : "Leave"}
+                </Button>
+                {isConfirmingLeave && <LeaveQuestion onStay={() => setIsConfirmingLeave(false)} onLeave={() => emitLeaveSession(false)} />}
             </Box>
 
             <Box id={"host-lobby"} className={"host-panel"}>
