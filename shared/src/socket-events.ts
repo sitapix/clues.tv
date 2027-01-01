@@ -48,6 +48,8 @@ export interface ServerToClientEvents {
     // the same browser has this game open in another tab, and that one's playing now
     [ServerSocket.OpenedElsewhere]: () => void;
     [ServerSocket.NudgeClueSelector]: () => void;
+    // whoever already picked the next clue, while it waits for a vote
+    [ServerSocket.UpdateWaitingPicker]: (playerID: Nullable<SocketID>) => void;
 
     [HostServerSocket.UpdateGameSettingsPreset]: (preset: TriviaGameSettingsPreset) => void;
     // only if the preset is custom. every client already knows what the other ones are

@@ -17,7 +17,15 @@ const MAX_CLUES_PER_ROW = 6;
 
 // the entire board fits on a phone, so any clue is only one tap away. without a big screen, it's also here while someone else is picking
 export default function PlayerClueSelection() {
-    const { sessionPlayers, sessionState, ownPlayerID, triviaRound, categoryIndex: pickedCategoryIndex, clueIndex: pickedClueIndex } = useSession();
+    const {
+        sessionPlayers,
+        sessionState,
+        ownPlayerID,
+        triviaRound,
+        categoryIndex: pickedCategoryIndex,
+        clueIndex: pickedClueIndex,
+        waitingPickerID
+    } = useSession();
     const { isShowingPick: isPickOnScreen, isBoardOpen } = useClueView();
 
     // the clue is already up by the time this is on its way out. don't let go of the pick for that last moment
@@ -56,10 +64,21 @@ export default function PlayerClueSelection() {
     const picker = pickerID ? sessionPlayers[pickerID] : undefined;
     const pickerName = pickerID === ownPlayerID ? "You" : picker && formatPlayerName(picker.name);
 
+    // the next clue waits for it, and otherwise it'd look like their tap didn't do anything
+    const isVoteOpen = Object.values(sessionPlayers).some(({ clueDecisionInfo: info }) => info && !info.isReversal && info.reversalVoterIDs.length > 0);
+
     const getStatus = (): PlayerStatusInfo => {
         // we hear about everyone's state right before our own prompt
         if (isPicking || (!isShowingPick && currentPickerID === ownPlayerID)) {
+            if (tappedTile && isVoteOpen) {
+                return { title: "Good pick!", detail: "It's up next, after the vote", tone: "yours" };
+            }
+
             return { title: "Your pick!", detail: wasNudged ? "Everyone's waiting for you" : "Tap an amount", tone: "yours" };
+        }
+
+        if (!isShowingPick && currentPickerID && currentPickerID === waitingPickerID) {
+            return { title: `${pickerName} picked`, detail: "Next clue after the vote" };
         }
 
         if (!isShowingPick) {

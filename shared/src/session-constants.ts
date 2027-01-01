@@ -27,7 +27,8 @@ export const SessionTimeoutType = {
     TossupWindow: 5,
     ResponseWindow: 6,
     ReadingClueDecision: 7,
-    ClueSelectionNudge: 8
+    ClueSelectionNudge: 8,
+    ReversalVote: 9
 } as const;
 
 export type SessionTimeoutType = (typeof SessionTimeoutType)[keyof typeof SessionTimeoutType];

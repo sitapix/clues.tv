@@ -132,6 +132,11 @@ export default function PlayerIdle({ player: initialPlayer, onEditSignature, pro
             }
             case SessionState.PromptClueSelection: {
                 const clueSelector = players.find(player => player.state === PlayerState.PromptClueSelection);
+
+                if (clueSelector && clueSelector === context.sessionPlayers[context.waitingPickerID ?? ""]) {
+                    return { title: `${formatPlayerName(clueSelector.name)} picked`, detail: "Next clue after the vote", player: clueSelector };
+                }
+
                 return clueSelector ? { title: `${formatPlayerName(clueSelector.name)} is picking`, player: clueSelector } : { title: "Picking the next clue" };
             }
             case SessionState.ReadingClueSelection:
