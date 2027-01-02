@@ -93,7 +93,11 @@
     align-items: center;
     gap: var(--space-between);
     margin-block: var(--space-between);
-    color: var(--phone-muted);
+    color: var(--clues-yellow);
+    font-size: var(--text-large);
+    font-weight: 800;
+    line-height: var(--line-tight);
+    text-transform: uppercase;
 }
 
 .or-line::before,
