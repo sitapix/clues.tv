@@ -106,7 +106,7 @@ To release what's on `main`:
 3. Tag it: `git switch main && git pull && git tag v1.2.0 && git push origin v1.2.0`
 4. Approve it on the Actions page. Once the real site is updated, the patch notes get published as a GitHub release
 
-To go back to an earlier version, run the Release workflow again and choose that version's tag. Games that are being played should keep going, but they might skip back to the last clue. If the two versions have a different `CHECKPOINT_VERSION`, those games end.
+To go back to an earlier version, run **Restore a release** from a recent release tag. Enter the Cloudflare version ID you want to restore and check that it can read current games before approving.
 
 ## Credits
 

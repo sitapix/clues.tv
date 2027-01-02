@@ -1,10 +1,11 @@
 name: Restore a release
+run-name: Restore a release from ${{ github.ref_name }} (${{ inputs.update }})
 
 on:
     workflow_dispatch:
         inputs:
             version:
-                description: Previously deployed version ID verified against current games
+                description: Run from a recent release tag. Enter the compatible Cloudflare version ID to restore
                 type: string
                 required: true
             update:
@@ -17,15 +18,22 @@ permissions: {}
 
 concurrency:
     group: production
-    cancel-in-progress: false
+    queue: max
 
 env:
     CF_SEND_TELEMETRY: "false"
 
 jobs:
+    version:
+        permissions:
+            contents: read
+        uses: ./.github/workflows/check-release.yml
+        with:
+            restore-version: ${{ inputs.version }}
+
     restore:
         name: Restore a compatible version
-        if: github.ref == 'refs/heads/main'
+        needs: version
         runs-on: ubuntu-latest
         timeout-minutes: 10
         # this waits for someone to approve it
@@ -40,7 +48,8 @@ jobs:
               with:
                   node-version: 24
                   package-manager-cache: false
-            - run: npm ci
+            # restoring only needs the pinned cli, so skip the client install and all build scripts
+            - run: npm ci --ignore-scripts
             - run: tools/deploy-version.sh clues --restore "$VERSION" "$UPDATE"
               env:
                   VERSION: ${{ inputs.version }}
