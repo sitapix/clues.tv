@@ -278,10 +278,8 @@ export class Session {
         return true;
     }
 
-    // can everyone see the correct answer to the current clue? for an all play clue, it goes up before the decisions do
     get isAnswerRevealed() {
-        const isWaitingForAllPlayDecisions = this.state === SessionState.WaitingForClueDecision && this.getCurrentClue()?.bonus === TriviaClueBonus.AllPlay;
-        return this.displayingCorrectAnswer || isWaitingForAllPlayDecisions;
+        return this.displayingCorrectAnswer;
     }
 
     // =================
@@ -751,13 +749,14 @@ export class Session {
     promptClueSelection(promptLowestScorePlayer: boolean = false) {
         this.state = SessionState.PromptClueSelection;
         this.waitingPicker = undefined;
-        this.updateClueSelector(promptLowestScorePlayer);
+        const needsSave = this.updateClueSelector(promptLowestScorePlayer);
 
         // make sure we actually have a clue selector. if we don't: that probably means there are no connected players right now
         const clueSelector = this.players[this.clueSelectorID];
         if (clueSelector) {
             clueSelector.state = PlayerState.PromptClueSelection;
         }
+        return needsSave;
     }
 
     // a phone might be back in a moment. if nobody else is here, even the bots can wait
@@ -826,7 +825,11 @@ export class Session {
         if (!selector || this.isGone(selector)) {
             const connected = this.getConnectedPlayerIDs();
             this.clueSelectorID = connected.length ? getRandomChoice(connected) : "";
+            return true;
         }
+
+        // a single winner can be found again from the settled clue. a random choice can't
+        return promptLowestScorePlayer || previousCorrectResponderIDs.length > 1;
     }
 
     get isWaitingForClueSelection() {

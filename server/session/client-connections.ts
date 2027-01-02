@@ -1,24 +1,9 @@
-import {
-    AttemptReconnectResult,
-    type ClientSocket,
-    getEnumName,
-    ServerSocket,
-    ServerSocketMessage,
-    SOCKET_PROTOCOL_VERSION,
-    type UntrustedEventArgs
-} from "clues-shared";
+import { AttemptReconnectResult, type ClientSocket, getEnumName, ServerSocket, ServerSocketMessage, type UntrustedEventArgs } from "clues-shared";
 
 import type { GameFlow } from "./game-flow.js";
 import { deleteSession, getGame } from "./sessions.js";
 import type { GameSocket } from "./sockets.js";
-import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
-
-// a game can survive a deploy, but a tab that's already open still speaks the old protocol
-export function checkClientVersion(socket: GameSocket, version: unknown) {
-    if (version !== SOCKET_PROTOCOL_VERSION) {
-        socket.emit(ServerSocket.Message, new ServerSocketMessage("Clues! has been updated. Refresh this page to keep playing", true));
-    }
-}
+import { logError, debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 
 // which game each socket belongs to. a socket is never in more than one game at a time
 export function getSocketGame(socket: GameSocket) {
@@ -45,7 +30,7 @@ export function runSafely(socket: GameSocket, callback: () => unknown) {
     }
 
     const handleError = (e: unknown) => {
-        console.error(e);
+        logError("joining a room", e);
         socket.emit(ServerSocket.Message, new ServerSocketMessage("Something went wrong. Please try again", true));
     };
 
@@ -100,15 +85,11 @@ export function handleDisconnect(socket: GameSocket) {
     });
 }
 
-export function handleAttemptReconnect(socket: GameSocket, ...[sessionName, clientID, callback]: UntrustedEventArgs<typeof ClientSocket.AttemptReconnect>) {
-    debugLog(
-        LogCategory.ClientConnection,
-        `socket ID (${socket.id}), client ID (${clientID}), attempting to reconnect to session: ${sessionName}`,
-        LogVerbosity.VeryVerbose
-    );
+export function handleAttemptReconnect(socket: GameSocket, ...[sessionName, identity, callback]: UntrustedEventArgs<typeof ClientSocket.AttemptReconnect>) {
+    debugLog(LogCategory.ClientConnection, `socket ID (${socket.id}) attempting to reconnect to session: ${sessionName}`, LogVerbosity.VeryVerbose);
 
     runSafely(socket, () => {
-        const result = attemptReconnect(socket, sessionName, clientID);
+        const result = attemptReconnect(socket, sessionName, identity);
         debugLog(
             LogCategory.ClientConnection,
             `finished reconnection attempt with result: ${getEnumName(AttemptReconnectResult, result)}`,
@@ -122,7 +103,7 @@ export function handleAttemptReconnect(socket: GameSocket, ...[sessionName, clie
 }
 
 // nobody wants to go back to a game that ended a while ago, even if it's still up on someone's TV. they can always join it again with its code
-export function handleAttemptReturn(socket: GameSocket, ...[sessionName, clientID, callback]: UntrustedEventArgs<typeof ClientSocket.AttemptReturn>) {
+export function handleAttemptReturn(socket: GameSocket, ...[sessionName, identity, callback]: UntrustedEventArgs<typeof ClientSocket.AttemptReturn>) {
     const game = typeof sessionName === "string" ? getGame(sessionName) : undefined;
 
     if (game?.session.isLongOver) {
@@ -133,7 +114,7 @@ export function handleAttemptReturn(socket: GameSocket, ...[sessionName, clientI
         return;
     }
 
-    handleAttemptReconnect(socket, sessionName, clientID, callback);
+    handleAttemptReconnect(socket, sessionName, identity, callback);
 }
 
 // the newest connection always wins. the last one is usually dead already, but it could also be another tab, and nothing that happens there counts anymore
@@ -151,13 +132,17 @@ export function takeOver<T>(socket: GameSocket, { session, broadcast }: GameFlow
     return result;
 }
 
-function attemptReconnect(socket: GameSocket, sessionName: unknown, clientID: unknown) {
+function attemptReconnect(socket: GameSocket, sessionName: unknown, identity: unknown) {
     const game = typeof sessionName === "string" ? getGame(sessionName) : undefined;
     if (!game) {
         return AttemptReconnectResult.StaleSession;
     }
 
-    if (typeof clientID !== "string" || !clientID) {
+    if (!identity || typeof identity !== "object" || !("clientID" in identity) || !("role" in identity)) {
+        return AttemptReconnectResult.InvalidClientID;
+    }
+    const { clientID, role } = identity;
+    if (typeof clientID !== "string" || !clientID || (role !== "host" && role !== "player")) {
         return AttemptReconnectResult.InvalidClientID;
     }
 
@@ -173,14 +158,14 @@ function attemptReconnect(socket: GameSocket, sessionName: unknown, clientID: un
         return AttemptReconnectResult.AlreadyConnected;
     }
 
-    return takeOver(socket, game, clientID, () => reconnect(socket, game, clientID));
+    return takeOver(socket, game, clientID, () => reconnect(socket, game, clientID, role === "player"));
 }
 
-function reconnect(socket: GameSocket, game: GameFlow, clientID: string) {
+function reconnect(socket: GameSocket, game: GameFlow, clientID: string, asPlayer: boolean) {
     const { session } = game;
 
-    // we don't know whether this client was a host or player, so try both starting with host
-    const hostResult = session.attemptReconnectHost(socket.id, clientID);
+    // on a big screen a player's other tab can be the host. only take over the seat this tab asked for
+    const hostResult = asPlayer && session.hasBigScreen ? AttemptReconnectResult.InvalidClientID : session.attemptReconnectHost(socket.id, clientID);
 
     if (hostResult !== AttemptReconnectResult.InvalidClientID) {
         // without a big screen, everyone who's playing is both of these
@@ -195,7 +180,9 @@ function reconnect(socket: GameSocket, game: GameFlow, clientID: string) {
         return hostResult;
     }
 
-    // this client wasn't a host... maybe they're a player
+    if (!asPlayer) {
+        return AttemptReconnectResult.InvalidClientID;
+    }
     const playerResult = session.attemptReconnectPlayer(socket.id, clientID);
 
     if (playerResult !== AttemptReconnectResult.InvalidClientID) {

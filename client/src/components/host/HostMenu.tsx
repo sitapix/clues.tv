@@ -1,8 +1,9 @@
 import { Box, Button, Flex, Heading, Tab, TabList, TabPanel, TabPanels, Tabs, Text } from "@chakra-ui/react";
 import { HostSocket, isEnumValue, SessionState } from "clues-shared";
-import { Suspense, useState } from "react";
+import { useState } from "react";
 import { GoGear, GoScreenFull, GoX } from "react-icons/go";
 
+import { OptionalPanel } from "../common/ErrorBoundary";
 import MenuWindow from "../common/MenuWindow";
 import { useBackButton } from "../../misc/back-button";
 import { useFullscreen } from "../../misc/fullscreen";
@@ -147,7 +148,7 @@ export default function HostMenu({ section, setSection }: HostMenuProps) {
                         )}
                     </Flex>
 
-                    <Suspense>
+                    <OptionalPanel key={section}>
                         <TabPanels>
                             <TabPanel>
                                 <HostPlayers />
@@ -177,7 +178,7 @@ export default function HostMenu({ section, setSection }: HostMenuProps) {
                                 </TabPanel>
                             )}
                         </TabPanels>
-                    </Suspense>
+                    </OptionalPanel>
                 </Tabs>
 
                 <button type={"button"} id={"host-menu-close"} aria-label={"Close menu"} onClick={handleClose}>

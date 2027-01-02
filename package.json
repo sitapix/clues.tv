@@ -28,7 +28,7 @@
         "dev:worker": "npm --prefix client run build:worker && cf dev --mode debug",
         "prepare-release": "node tools/release.ts prepare",
         "predeploy:test": "git diff --quiet HEAD || (echo Commit your changes first, so that we always know what is on the test site && exit 1)",
-        "deploy:test": "npm run typecheck && npm --prefix client run build:worker && cf deploy --mode test"
+        "deploy:test": "npm run typecheck && npm --prefix client run build:worker && cf build --mode test && tools/deploy-version.sh clues-test \"$(git rev-parse --short=7 HEAD)\""
     },
     "dependencies": {
         "@types/compression": "^1.8.1",
@@ -51,6 +51,7 @@
         "node": ">=22.18"
     },
     "devDependencies": {
+        "@actions/workflow-parser": "0.3.62",
         "@biomejs/biome": "2.6.11",
         "@cloudflare/test-server": "0.3.2",
         "@cloudflare/workers-types": "5.20261217.1",

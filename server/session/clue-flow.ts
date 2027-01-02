@@ -20,7 +20,7 @@ import type { Broadcast } from "./broadcast.js";
 import type { Session } from "./session.js";
 import type { Stage } from "./stage.js";
 import { getClueDecision } from "../api-requests/clue-decision.js";
-import { debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
+import { logError, debugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 import { joinWithAnd } from "../misc/text-utils.js";
 
 // used any time we want to make sure a voice line waits for the end of a sound effect before starting.
@@ -451,8 +451,8 @@ export class ClueFlow {
     // this always goes out before the state that it belongs to. a TV doesn't show an answer until then, but the other way around, it would spend a moment
     // on a clue that's over without an answer, and everything would flicker
     private revealCorrectAnswer() {
-        this.session.displayingCorrectAnswer = true;
         this.settle();
+        this.session.displayingCorrectAnswer = true;
         this.broadcast.answer();
     }
 
@@ -493,21 +493,22 @@ export class ClueFlow {
         await stage.wait(SessionTimeoutType.ReadingClueDecision);
     }
 
-    // nobody can respond to an all play anymore, so we can safely announce the correct answer before finding out any of the decisions
+    // once we've shown or spoken the answer, even a restart mustn't let anyone play this clue again
     private async revealAllPlayDecisions() {
-        const { session, broadcast, stage } = this;
+        const { session, stage } = this;
 
         const responders = this.getResponders();
-        const rulings = responders.map(async responder => this.ruleOnResponse(responder, await this.judge(responder)));
+        const rulings = await Promise.all(responders.map(async responder => ({ responder, decision: await this.judge(responder) })));
+        for (const { responder, decision } of rulings) {
+            this.ruleOnResponse(responder, decision);
+        }
 
-        broadcast.answer();
+        this.revealCorrectAnswer();
         stage.playVoiceLine(VoiceLineType.ShowCorrectAnswer, VOICE_DELAY_MS);
-
-        await Promise.all([Promise.all(rulings).then(() => this.settle()), stage.wait(SessionTimeoutType.ReadingClueDecision)]);
+        await stage.wait(SessionTimeoutType.ReadingClueDecision);
 
         // no spotlight responder on an all play clue. we just show a list of all the correct responder names
         session.spotlightResponderID = "";
-        session.displayingCorrectAnswer = true;
         session.state = SessionState.ReadingClueDecision;
 
         // this emits a state update, revealing every decision and score change at once
@@ -553,7 +554,7 @@ export class ClueFlow {
     private judgeFinalResponse(responder: Player): FinalResponse {
         // one bad request shouldn't keep everyone from finding out who won
         const decision = this.judge(responder).catch(e => {
-            console.error(e);
+            logError("judging the final response", e);
             return TriviaClueDecision.Incorrect;
         });
 

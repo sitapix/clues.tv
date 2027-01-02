@@ -2,7 +2,7 @@ import compression from "compression";
 import dotenv from "dotenv";
 import express from "express";
 import { createServer } from "node:http";
-import { ReservedEvent, ServerSocket } from "clues-shared";
+import { ReservedEvent, ServerSocket, SOCKET_PROTOCOL_VERSION, UPDATE_MESSAGE } from "clues-shared";
 import { networkInterfaces } from "node:os";
 import path from "node:path";
 import { Server } from "socket.io";
@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 import { streamVoiceAudio } from "./api-requests/tts.js";
 import { getLANAddress } from "./misc/lan-address.js";
 import { debugLog, LogCategory, LogVerbosity } from "./misc/log.js";
-import { checkClientVersion, handleDisconnect } from "./session/client-connections.js";
+import { handleDisconnect } from "./session/client-connections.js";
 import { handleEvent } from "./session/handle-event.js";
 import { startExpiringSessions } from "./session/sessions.js";
 import type { GameServer } from "./session/sockets.js";
@@ -49,8 +49,11 @@ app.get("/api/lan-address", (req, res) => {
     res.json({ address: isLocalRequest ? getLANAddress(networkInterfaces()) : undefined });
 });
 
+io.use((socket, next) => {
+    next(socket.handshake.query.version === SOCKET_PROTOCOL_VERSION ? undefined : new Error(UPDATE_MESSAGE));
+});
+
 io.on(ReservedEvent.Connection, socket => {
-    checkClientVersion(socket, socket.handshake.query.version);
     if (process.env.DEBUG_MODE) {
         socket.emit(ServerSocket.EnableDebugMode);
     }

@@ -19,6 +19,7 @@ import {
 import { BotBrain } from "./bot-brain.js";
 import type { GameFlow } from "./game-flow.js";
 import { getSimilarAnswers, prepareSimilarAnswers } from "#trivia-db";
+import { logError } from "../misc/log.js";
 import { checkAnswer } from "../misc/answer-checker.js";
 import { formatClueResponse } from "../misc/text-utils.js";
 
@@ -147,7 +148,7 @@ export class Bots {
 
         if (category && clue && clue !== this.preparedClue && this.entries.length) {
             this.preparedClue = clue;
-            prepareSimilarAnswers(category.id, clue).catch(e => console.error(e));
+            prepareSimilarAnswers(category.id, clue).catch(e => logError("preparing bot answers", e));
         }
     }
 

@@ -26,7 +26,7 @@ import { Session } from "./session.js";
 // a clue that's still being played doesn't count: it's as if nobody ever picked it, so whoever did gets to pick again. that way we never have to save
 // what everyone's in the middle of doing. socket IDs don't survive a restart either, so everyone goes by their client ID
 
-export const CHECKPOINT_VERSION = 2;
+export const CHECKPOINT_VERSION = 3;
 
 interface SavedCell {
     roundIndex: number;
@@ -80,6 +80,7 @@ export interface Checkpoint {
     previousClueSelectorClientID: string;
     // did we already decide whose turn it is?
     isSelecting: boolean;
+    isQuiet: boolean;
     roundIndex: number;
     categoryIndex: number;
     clueIndex: number;
@@ -167,7 +168,8 @@ export function createCheckpoint(game: GameFlow): Checkpoint {
         gameStarterClientID: getClientID(session.gameStarterID),
         clueSelectorClientID: getClientID(session.clueSelectorID),
         previousClueSelectorClientID: session.previousClueSelectorClientID,
-        isSelecting: !!liveClue || session.isWaitingForClueSelection,
+        isSelecting: game.isSelecting,
+        isQuiet: game.isWaitingQuietly,
         roundIndex: session.roundIndex,
         categoryIndex: session.categoryIndex,
         clueIndex: session.clueIndex,
@@ -197,10 +199,16 @@ function restorePlayedCells(game: TriviaGame, playedCells: PlayedCell[]) {
         game.rounds[cell.roundIndex]?.setClueCompleted(cell.categoryIndex, cell.clueIndex);
 
         const clue = getClue(game, cell);
-        if (clue) {
-            clue.correctClientIDs = [...cell.correctClientIDs];
+        if (!clue || !Array.isArray(cell.correctClientIDs)) {
+            throw new Error("invalid played cell");
         }
+        clue.correctClientIDs = [...cell.correctClientIDs];
     }
+}
+
+// a browser can be the big screen in one tab and a player in another
+export function seatKey(clientID: string, isHost: boolean) {
+    return (isHost ? "host:" : "player:") + clientID;
 }
 
 // connectedClients is everyone whose connection outlived the game: the server is allowed to forget about a game while nothing's happening in it
@@ -208,7 +216,8 @@ export function restoreGame(
     checkpoint: Checkpoint,
     savedBoard: Serialized<TriviaGame> | undefined,
     connectedClients: ReadonlyMap<string, SocketID>,
-    audience: Audience
+    audience: Audience,
+    beforeResume?: (game: GameFlow) => void
 ) {
     if (checkpoint.version !== CHECKPOINT_VERSION) {
         throw new Error(`can't read a checkpoint with version ${checkpoint.version}`);
@@ -216,9 +225,11 @@ export function restoreGame(
 
     // anyone who isn't here still needs an ID of their own until they are
     const socketIDs = new Map<string, SocketID>();
-    const getSocketID = (clientID: string) => {
-        const socketID = socketIDs.get(clientID) ?? connectedClients.get(clientID) ?? `disconnected-${socketIDs.size}`;
-        socketIDs.set(clientID, socketID);
+    const getSocketID = (clientID: string, isHost = false) => {
+        // solo and phones-only players deliberately share a connection with their host
+        const key = seatKey(clientID, isHost && !checkpoint.isSolo && !checkpoint.isPhonesOnly);
+        const socketID = socketIDs.get(key) ?? connectedClients.get(key) ?? `disconnected-${socketIDs.size}`;
+        socketIDs.set(key, socketID);
         return socketID;
     };
 
@@ -227,29 +238,36 @@ export function restoreGame(
         restorePlayedCells(board, checkpoint.playedCells);
     }
 
-    const session = new Session(checkpoint.name, getSocketID(checkpoint.creatorClientID), checkpoint.creatorClientID);
+    const session = new Session(checkpoint.name, getSocketID(checkpoint.creatorClientID, true), checkpoint.creatorClientID);
 
+    // the creator can leave a phones-only game while everyone else is offline. the first one back takes over
+    if (!checkpoint.creatorClientID) {
+        delete session.hosts[session.creatorSocketID];
+    }
     for (const clientID of checkpoint.hostClientIDs) {
         const host = new Host(clientID);
-        host.connected = connectedClients.has(clientID);
-        session.hosts[getSocketID(clientID)] = host;
+        host.connected = connectedClients.has(seatKey(clientID, !checkpoint.isSolo && !checkpoint.isPhonesOnly));
+        session.hosts[getSocketID(clientID, true)] = host;
     }
 
     const restoreInfo = (saved: SavedRuling | undefined) => {
         const clue = saved && getClue(board, saved.cell);
-        if (!saved || !clue) {
+        if (!saved) {
             return undefined;
+        }
+        if (!clue || !Number.isFinite(saved.scoreChange) || !Number.isFinite(saved.stake)) {
+            throw new Error("invalid saved ruling");
         }
 
         const info = TriviaClueDecisionInfo.clone(saved.info);
-        info.reversalVoterIDs = info.reversalVoterIDs.map(getSocketID);
+        info.reversalVoterIDs = info.reversalVoterIDs.map(id => getSocketID(id));
         restoreRuling(info, { clue, stake: saved.stake, scoreChange: saved.scoreChange });
         return info;
     };
 
     for (const { ruling, previousRuling, responses, ...saved } of checkpoint.players) {
         const player = Object.assign(new Player(saved.clientID, saved.name, saved.botLevel), saved, responses && { responses: { ...responses } });
-        player.connected = !player.removed && (!!player.botLevel || connectedClients.has(player.clientID));
+        player.connected = !player.removed && (!!player.botLevel || connectedClients.has(seatKey(player.clientID, false)));
         player.clueDecisionInfo = restoreInfo(ruling);
         player.previousClueDecisionInfo = restoreInfo(previousRuling);
         session.players[getSocketID(player.clientID)] = player;
@@ -278,19 +296,26 @@ export function restoreGame(
 
     const game = new GameFlow(session, audience);
 
+    // a roster change can save again before the big screen comes back
+    game.clue.pendingRulings = checkpoint.pendingRulings.map(({ clientID, decision }) => {
+        const responder = session.players[getSocketID(clientID)];
+        if (!responder) {
+            throw new Error("missing responder");
+        }
+        return { responder, decision };
+    });
+
+    beforeResume?.(game);
     if (session.isGameInProgress) {
         game.restart({
             clueSelectorID: checkpoint.isSelecting ? session.clueSelectorID : undefined,
-            pendingRulings: checkpoint.pendingRulings.flatMap(({ clientID, decision }) => {
-                const responder = session.players[getSocketID(clientID)];
-                return responder ? [{ responder, decision }] : [];
-            }),
+            isQuiet: checkpoint.isQuiet,
             isPaused: checkpoint.isPaused
         });
     }
 
     // everyone lost their connection at once. whoever's quickest to get it back shouldn't become the host because of that
-    if (session.isPhonesOnly && !session.isCreatorConnected) {
+    if (session.isPhonesOnly && checkpoint.creatorClientID && !session.isCreatorConnected) {
         game.startHandOver();
     }
 

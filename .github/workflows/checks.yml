@@ -30,11 +30,18 @@ jobs:
                   node-version: 24
             - run: npm ci
             - run: npm run lint
+            - run: shellcheck tools/deploy-version.sh
             - run: npm run typecheck
             - name: Build the site
               run: npm --prefix client run build:worker
-            - name: Check that it could be deployed
-              run: npx cf deploy --dry-run
+            - name: Check the staging upload
+              run: |
+                  npx cf build --mode test
+                  npx cf workers versions create --prebuilt --worker clues-test --dry-run
+            - name: Check the production upload
+              run: |
+                  npx cf build
+                  npx cf workers versions create --prebuilt --worker clues --dry-run
 
     test:
         name: Tests

@@ -6,11 +6,44 @@
 set -euo pipefail
 
 worker=$1
-tag=$2
+target=$2
+if [[ "$target" == --restore ]]; then
+    version=$3
+    mode=${4:-deferred}
+else
+    mode=${3:-deferred}
+fi
 
-npx cf workers versions create --prebuilt --tag "$tag"
+# leave busy rooms alone for up to two hours. a repair can ask them to reconnect right away
+case "$mode" in
+    deferred) strategy=(--durable-objects-code-update-mode deferred --durable-objects-code-update-max-delay 7200) ;;
+    immediate) strategy=(--durable-objects-code-update-mode immediate) ;;
+    *) echo "Unknown update strategy" >&2; exit 1 ;;
+esac
 
-# the newest one is first. going back to an earlier release uploads it again, so there could be more than one with this tag
-version=$(npx cf workers versions list --worker "$worker" | jq -er --arg tag "$tag" 'map(select(.annotations["workers/tag"] == $tag)) | max_by(.number) | .id')
+if [[ "$target" != --restore ]]; then
+    # the build itself names its worker. a leftover build for the other site has to fail before upload
+    npx cf workers versions create --prebuilt --worker "$worker" --tag "$target"
+fi
 
-npx cf workers deployments create --worker "$worker" --strategy percentage --versions "[{\"version_id\":\"$version\",\"percentage\":100}]"
+versions=$(npx cf workers versions list --worker "$worker" --per-page 100)
+if [[ "$target" != --restore ]]; then
+    # a tag may have been built more than once
+    version=$(jq -er --arg tag "$target" 'map(select(.annotations["workers/tag"] == $tag)) | max_by(.number) | .id' <<<"$versions")
+fi
+
+deployments=$(npx cf workers deployments list --worker "$worker" --per-page 100 | jq -ce 'if type == "array" then . else .deployments end')
+if [[ "$target" == --restore ]]; then
+    # an upload alone doesn't tell us that this version ever served a game
+    if ! jq -e --arg id "$version" 'any(.[]; .id == $id)' <<<"$versions" >/dev/null ||
+        ! jq -e --arg id "$version" 'any(.[].versions[]; .version_id == $id and .percentage > 0)' <<<"$deployments" >/dev/null; then
+        echo "Choose a retained version from this worker's recent deployments" >&2
+        exit 1
+    fi
+fi
+
+previous=$(jq -ce '.[0].versions // []' <<<"$deployments")
+echo "Previous versions $previous" >&2
+echo "Deploying $version to $worker with ${strategy[*]}" >&2
+selection=$(jq -cn --arg id "$version" '[{version_id: $id, percentage: 100}]')
+npx cf workers deployments create --worker "$worker" --strategy percentage --versions "$selection" "${strategy[@]}"

@@ -40,5 +40,5 @@ export function handleEvent(socket: GameSocket, event: string, ...args: any[]) {
         return;
     }
 
-    debugLog(LogCategory.Server, `couldn't find an event handler for event: ${event}`, LogVerbosity.Normal);
+    debugLog(LogCategory.Server, `couldn't find an event handler for event: ${event}`, LogVerbosity.Verbose);
 }

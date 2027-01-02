@@ -61,6 +61,10 @@ function connectToRooms(url: string) {
     return Object.assign(socket, { emitWithAck }) as unknown as Socket;
 }
 
+export function connectToNode(version?: string) {
+    return connect(`http://localhost:${PORT}`, { forceNew: true, transports: ["websocket"], query: version ? { version } : {} });
+}
+
 export class Client {
     socket!: Socket;
     clientID = Math.random().toString(16).slice(2);
@@ -82,9 +86,7 @@ export class Client {
     }
 
     connect() {
-        this.socket = roomServer
-            ? connectToRooms(roomServer.url)
-            : connect(`http://localhost:${PORT}`, { forceNew: true, transports: ["websocket"], query: { version: SOCKET_PROTOCOL_VERSION } });
+        this.socket = roomServer ? connectToRooms(roomServer.url) : connectToNode(SOCKET_PROTOCOL_VERSION);
         sockets.push(this.socket);
 
         this.socket.on(ServerSocket.UpdateSessionName, name => (this.sessionName = name));

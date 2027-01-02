@@ -24,6 +24,8 @@ import {
     answer,
     Client,
     connectAndGetError,
+    connectToNode,
+    isWorker,
     createGame,
     getSelector,
     joinGame,
@@ -41,6 +43,25 @@ after(stopServer);
 
 // every test plays in its own session, so they can all run at once (just like they would on a real server)
 describe("game", { concurrency: true }, () => {
+    if (!isWorker) {
+        test("node refuses a missing or incompatible protocol before accepting any events", async () => {
+            for (const version of [undefined, "unknown"]) {
+                const socket = connectToNode(version);
+                try {
+                    const failure = new Promise<Error>((resolve, reject) => {
+                        socket.once("connect_error", resolve);
+                        socket.once("connect", () => reject(new Error("accepted an unsupported tab")));
+                    });
+                    socket.emit(HostSocket.Connect, "screen");
+                    assert.match((await failure).message, /refresh/i);
+                    assert.equal(socket.connected, false);
+                } finally {
+                    socket.disconnect();
+                }
+            }
+        });
+    }
+
     test("joining", async () => {
         const {
             host,
@@ -98,7 +119,7 @@ describe("game", { concurrency: true }, () => {
         player.socket.disconnect();
 
         const samePlayer = refresh();
-        const result = await samePlayer.socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, clientID);
+        const result = await samePlayer.socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, { clientID, role: "player" });
         assert.equal(result, AttemptReconnectResult.PlayerSuccess);
         await until(() => samePlayer.me?.name === "ann", "they're still playing");
     });
@@ -275,7 +296,7 @@ describe("game", { concurrency: true }, () => {
         assert.equal(host.players[oldID].state, PlayerState.PromptClueSelection);
 
         selector.connect();
-        await selector.socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, selector.clientID);
+        await selector.socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, { clientID: selector.clientID, role: "player" });
         await until(() => selector.me?.state === PlayerState.PromptClueSelection, "the new connection kept the turn");
         selector.socket.emit(PlayerSocket.SelectClue, 0, 0);
         await until(() => host.round?.categories[0].clues[0].completed, "their pick counted");
@@ -380,7 +401,7 @@ describe("game", { concurrency: true }, () => {
         await until(() => ann.pauseReason === PauseReason.Manual, "the game is paused");
         ann.socket.disconnect();
         const back = new Client();
-        await back.socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, ann.clientID);
+        await back.socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, { clientID: ann.clientID, role: "player" });
         assert.equal(back.me.responses[0], "cor");
         assert.equal(back.responseWindowID, second);
         back.submitResponse("incorrect");
@@ -390,7 +411,7 @@ describe("game", { concurrency: true }, () => {
 
         back.socket.emit(PlayerSocket.UpdateResponse, "stale", first);
         back.socket.emit(PlayerSocket.SubmitResponse, "incorrect", first);
-        await back.socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, ann.clientID);
+        await back.socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, { clientID: ann.clientID, role: "player" });
         assert.equal(back.me.responses[0], "cor");
         assert.equal(back.me.state, PlayerState.PromptClueResponse);
         back.submitResponse("correct");
@@ -452,7 +473,7 @@ describe("game", { concurrency: true }, () => {
 
         const windowOpenTimeMs = ann.windowOpenTimeMs;
         host.connect();
-        await host.socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, host.clientID);
+        await host.socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, { clientID: host.clientID, role: "host" });
         await until(() => !ann.pauseReason, "the game is back");
         await until(() => ann.windowOpenTimeMs >= windowOpenTimeMs + 6000, "the window moved too");
 
@@ -509,7 +530,10 @@ describe("game", { concurrency: true }, () => {
 
         // they can't come back
         assert.match(await connectAndGetError(ann, host.sessionName, "ann"), /kicked/);
-        assert.equal(await ann.socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, ann.clientID), AttemptReconnectResult.InvalidClientID);
+        assert.equal(
+            await ann.socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, { clientID: ann.clientID, role: "player" }),
+            AttemptReconnectResult.InvalidClientID
+        );
 
         await skipUntil(host, () => bob.me.state === PlayerState.PromptClueSelection || bob.me.state === PlayerState.PromptBuzz, "bob keeps playing");
     });
@@ -582,7 +606,7 @@ describe("game", { concurrency: true }, () => {
 
         const oldSocket = ann.socket;
         ann.connect();
-        const result = await ann.socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, ann.clientID);
+        const result = await ann.socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, { clientID: ann.clientID, role: "player" });
         assert.equal(result, AttemptReconnectResult.PlayerSuccess);
         await until(() => ann.me?.name === "ann", "ann is back");
         assert.equal(Object.keys(host.players).length, 2);
@@ -600,7 +624,10 @@ describe("game", { concurrency: true }, () => {
 
         const openAnotherTab = async (client: Client) => {
             const tab = Object.assign(new Client(), { clientID: client.clientID });
-            await tab.socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, client.clientID);
+            await tab.socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, {
+                clientID: client.clientID,
+                role: client === host ? "host" : "player"
+            });
             await until(() => client.wasReplaced, "the last tab knows that it was replaced");
             assert.equal(tab.wasReplaced, false);
             return tab;
@@ -618,7 +645,7 @@ describe("game", { concurrency: true }, () => {
         assert.equal(bob.wasReplaced, false);
 
         // asking for a refresh isn't the same as opening another tab
-        await newHost.socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, host.clientID);
+        await newHost.socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, { clientID: host.clientID, role: "host" });
         await wait(100);
         assert.equal(newHost.wasReplaced, false);
     });
@@ -684,7 +711,7 @@ describe("game", { concurrency: true }, () => {
         await until(() => host.numResponders === 1, "one responder");
         await until(() => Date.now() > players[0].windowOpenTimeMs + 20, "wager window is open");
         players[0].updateResponse("30");
-        await players[0].socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, players[0].clientID);
+        await players[0].socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, { clientID: players[0].clientID, role: "player" });
         assert.equal(players[0].me.responses[1], 30, "ann gets their own wager on a refresh");
         assert.equal(host.players[players[0].socket.id!].responses[1], 0, "but the host doesn't");
         players[0].submitResponse("300");

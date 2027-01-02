@@ -3,6 +3,10 @@
 
 ## _Unreleased_
 
+### Getting back in the game
+- If your connection drops, it’s easier to get back to your turn, even if the TV and a player share a browser
+- If everyone steps away, the host stops calling on players after a turn around the room
+
 ### Picking a game
 - New games start out as Party, which is shorter and easier. You can still switch to Normal, and playing again keeps whatever you picked
 

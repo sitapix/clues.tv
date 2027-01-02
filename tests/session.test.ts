@@ -44,11 +44,12 @@ import { BotBrain } from "../server/session/bot-brain";
 import { chooseStrategicBonusWager, chooseStrategicFinalWager } from "../server/session/bot-wagers";
 import { isSpoiler } from "../server/session/bots";
 import { Broadcast } from "../server/session/broadcast";
+import { createCheckpoint, getBoard, restoreGame, seatKey } from "../server/session/checkpoint";
 import { ClueFlow, type JudgeResponse } from "../server/session/clue-flow";
 import { GameFlow } from "../server/session/game-flow";
 import { GamePreparation } from "../server/session/game-preparation";
 import { HostReactions } from "../server/session/host-reactions";
-import { getPublicPlayers } from "../server/session/public-state";
+import { getPublicPlayers, getPublicRound } from "../server/session/public-state";
 import { overturnRuling, rule, voteToReverseRuling } from "../server/session/rulings";
 import { COMING_BACK_DURATION_MS, Session } from "../server/session/session";
 import { SessionTimers } from "../server/session/session-timers";
@@ -1070,6 +1071,50 @@ describe("time", () => {
             assert.deepEqual(Object.keys(session.players).sort(), ["ann", "cat"]);
         });
 
+        test("an all play stays secret until every score can be saved", async () => {
+            let finish!: (decision: TriviaClueDecision) => void;
+            const lastRuling = new Promise<TriviaClueDecision>(resolve => {
+                finish = resolve;
+            });
+            const { game, session, selectClue, respond, audience, skipUntil } = createGame(TriviaClueBonus.AllPlay, ["ann", "bob"], async (_, response) =>
+                response === "second" ? lastRuling : TriviaClueDecision.Correct
+            );
+            selectClue(0);
+            await respond("ann", "first");
+            await respond("bob", "second");
+            await settle();
+
+            const answer = session.getCurrentClue()!.answer;
+            const visible = () => JSON.stringify([audience.events, getPublicRound(session), getPublicPlayers(session)]).includes(answer);
+            game.sync("host");
+            game.sync("ann");
+            assert.ok(!visible());
+            assert.equal(createCheckpoint(game).playedCells.length, 0);
+            assert.equal(session.players.ann.score, 0);
+
+            const saves: ReturnType<typeof createCheckpoint>[] = [];
+            game.onProgress = () => {
+                assert.ok(!visible());
+                saves.push(createCheckpoint(game));
+            };
+            finish(TriviaClueDecision.Correct);
+            await skipUntil(() => session.displayingCorrectAnswer);
+            assert.ok(visible());
+            assert.equal(saves.length, 1);
+            assert.equal(saves[0].playedCells.length, 1);
+            assert.deepEqual(
+                saves[0].players.map(player => player.score),
+                [200, 200]
+            );
+
+            game.onProgress = () => {
+                saves.push(createCheckpoint(game));
+            };
+            await skipUntil(() => session.isWaitingForClueSelection);
+            assert.equal(saves.at(-1)?.clueSelectorClientID, session.players[session.clueSelectorID].clientID);
+            assert.equal(saves.at(-1)?.isSelecting, true);
+        });
+
         test("an all play is scored all at once", async () => {
             const { session, selectClue, skipUntil, openWindow, respond } = createGame(TriviaClueBonus.AllPlay);
             selectClue(0);
@@ -1636,8 +1681,25 @@ describe("time", () => {
             };
 
             // two for each of them, and one more every time that it's someone else's turn. after that, there's clearly nobody here
+            const turns: ReturnType<typeof createCheckpoint>[] = [];
+            game.onProgress = () => turns.push(createCheckpoint(game));
             assert.equal(await waitForNudges(), 6);
             assert.equal(await waitForNudges(), 0);
+            assert.deepEqual(
+                turns.map(turn => [turn.clueSelectorClientID, turn.isQuiet]),
+                [
+                    ["client-bob", false],
+                    ["client-ann", true]
+                ]
+            );
+
+            const online = new Map(["host", "ann", "bob"].map(id => [seatKey(`client-${id}`, id === "host"), id]));
+            const restored = restoreGame(turns[1], getBoard(game), online, audience);
+            restored.onProgress = () => turns.push(createCheckpoint(restored));
+            assert.equal(restored.session.clueSelectorID, "ann");
+            assert.equal(await waitForNudges(), 0, "waking the room doesn't wake the host");
+            assert.equal(turns.length, 2);
+            restored.close();
 
             game.disconnectPlayer("ann");
             mock.timers.tick(COMING_BACK_DURATION_MS + 100);

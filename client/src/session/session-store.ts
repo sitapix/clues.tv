@@ -80,12 +80,18 @@ let wasAwayForLong = !joinSessionName && getAwayDurationMs() > LONG_AWAY_DURATIO
 let isNewVisit = !joinSessionName;
 
 // a phone can only be a player. a tablet usually is, but it's also large enough to be the big screen
-const wasTabletHost = isTablet && !!localStorage[LocalStorageKey.SessionName] && !localStorage[LocalStorageKey.IsPlayer];
+// a big screen and a player can share a browser, but each tab should go back to its own seat
+const lastRoom = localStorage[LocalStorageKey.SessionName];
+const wasPlayer =
+    lastRoom && sessionStorage[LocalStorageKey.SessionName] === lastRoom
+        ? sessionStorage[LocalStorageKey.IsPlayer] === "true"
+        : !!localStorage[LocalStorageKey.IsPlayer];
+const wasTabletHost = isTablet && !!lastRoom && !wasPlayer;
 
 let debugMode = import.meta.env.DEV;
 let isAtHome = !isOffline && !isQAMode && !isMobile && !joinSessionName && !localStorage[LocalStorageKey.SessionName];
 let joinCode = joinSessionName;
-let isPlayer: boolean = isQAPlayer || (isMobile && !wasTabletHost) || !!joinSessionName || (!isAtHome && !!localStorage[LocalStorageKey.IsPlayer]);
+let isPlayer: boolean = isQAPlayer || (isMobile && !wasTabletHost) || !!joinSessionName || (!isAtHome && wasPlayer);
 // a room is only worth creating once somebody asks for it
 let wantsToHost = !isAtHome;
 let didRequestHostSession = false;
@@ -251,17 +257,22 @@ function handleConnect() {
     const sessionName = localStorage.getItem(LocalStorageKey.SessionName);
 
     if (sessionName) {
-        socket.emit(isNewVisit ? ClientSocket.AttemptReturn : ClientSocket.AttemptReconnect, sessionName, getClientID(), result => {
-            isNewVisit = false;
+        socket.emit(
+            isNewVisit ? ClientSocket.AttemptReturn : ClientSocket.AttemptReconnect,
+            sessionName,
+            { clientID: getClientID(), role: isPlayer ? "player" : "host" },
+            result => {
+                isNewVisit = false;
 
-            switch (result) {
-                case AttemptReconnectResult.StaleSession:
-                case AttemptReconnectResult.InvalidClientID: {
-                    localStorage.removeItem(LocalStorageKey.SessionName);
-                    reloadWithMessage("Your last game has ended");
+                switch (result) {
+                    case AttemptReconnectResult.StaleSession:
+                    case AttemptReconnectResult.InvalidClientID: {
+                        localStorage.removeItem(LocalStorageKey.SessionName);
+                        reloadWithMessage("Your last game has ended");
+                    }
                 }
             }
-        });
+        );
     } else if (!isPlayer && wantsToHost && !didRequestHostSession) {
         didRequestHostSession = true;
         socket.emit(HostSocket.Connect, getClientID());
@@ -374,6 +385,8 @@ export function startSession() {
 
             isNewVisit = false;
             localStorage.setItem(LocalStorageKey.SessionName, sessionName);
+            sessionStorage.setItem(LocalStorageKey.SessionName, sessionName);
+            sessionStorage.setItem(LocalStorageKey.IsPlayer, String(isPlayer));
             updateQASessionName(sessionName);
         },
         [ServerSocket.UpdateSession]: ({ players }) => {

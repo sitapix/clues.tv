@@ -28,7 +28,7 @@ function create() {
 
 function comeBack(handle: typeof handleAttemptReconnect, sessionName: string, id = "bob-2") {
     let result: AttemptReconnectResult | undefined;
-    handle(connect(id), sessionName, "client-bob", newResult => (result = newResult));
+    handle(connect(id), sessionName, { clientID: "client-bob", role: "player" }, newResult => (result = newResult));
     return result;
 }
 

@@ -1,10 +1,13 @@
 // an older tab won't know how to update its board or lock in an answer
-export const SOCKET_PROTOCOL_VERSION = "3";
+export const SOCKET_PROTOCOL_VERSION = "4";
+export const RETRY_MESSAGE = "We couldn’t reach the game. Please try again";
+export const UPDATE_MESSAGE = "Clues! has been updated. Refresh this page to keep playing";
 
 // events whose names are specifically reserved by socket.io or built-in JS
 // (this isn't an enum, because whoever reserved these is expecting the exact strings)
 export const ReservedEvent = {
     Connect: "connect",
+    ConnectError: "connect_error",
     Connection: "connection",
     Disconnect: "disconnect",
     JoinRoom: "join_room",

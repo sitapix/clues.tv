@@ -20,6 +20,7 @@ import {
 
 import "./no-services";
 import { connect, getLast, reset, sent } from "./fake-sockets";
+import { readRoom } from "../worker/room-storage";
 import { getSocketGame, handleAttemptReconnect, handleDisconnect } from "../server/session/client-connections";
 import handleHostEvent from "../server/session/handle-host-event";
 import handlePlayerEvent from "../server/session/handle-player-event";
@@ -49,7 +50,7 @@ function join(id: string, sessionName: string) {
 
 function reconnect(socket: GameSocket, sessionName: string, clientID: string) {
     let result: AttemptReconnectResult | undefined;
-    handleAttemptReconnect(socket, sessionName, clientID, newResult => (result = newResult));
+    handleAttemptReconnect(socket, sessionName, { clientID, role: "player" }, newResult => (result = newResult));
     return result;
 }
 
@@ -198,6 +199,22 @@ describe("phones only", () => {
                 reset();
             }
         }
+    });
+
+    test("a phone can come back after the creator left while everyone else was offline", async () => {
+        const { game, socket, session } = create();
+        const { name } = session;
+        const bob = join("bob", name);
+        handleDisconnect(bob);
+        handlePlayerEvent(socket, PlayerSocket.LeaveSession, () => {});
+        const text = JSON.stringify(createCheckpoint(game));
+        reset();
+        const saved = readRoom({ get: key => (key === "checkpoint" ? text : undefined), list: () => [] }, name)!;
+        const back = connect("bob-2");
+        const restored = openGame(restoreGame(saved.checkpoint, saved.board, new Map(), new SocketAudience(back.nsp, name)));
+        assert.equal(reconnect(back, name, "client-bob"), AttemptReconnectResult.HostSuccess);
+        assert.equal(restored.session.creatorSocketID, "bob-2");
+        assert.equal(await start(back), true);
     });
 
     test("a host who leaves in the lobby passes everything on right away", async () => {

@@ -66,9 +66,12 @@ export interface ServerToClientEvents {
     [HostServerSocket.UpdateAppeal]: (appeal: Nullable<ClueAppeal>) => void;
 }
 
+// the same browser can have a player tab and a big screen in the same session
+export type ReturningClient = { clientID: string; role: "host" | "player" };
+
 export interface ClientToServerEvents extends Record<CheatSocket, () => void> {
-    [ClientSocket.AttemptReconnect]: (sessionName: string, clientID: string, callback: (result: AttemptReconnectResult) => void) => void;
-    [ClientSocket.AttemptReturn]: (sessionName: string, clientID: string, callback: (result: AttemptReconnectResult) => void) => void;
+    [ClientSocket.AttemptReconnect]: (sessionName: string, identity: ReturningClient, callback: (result: AttemptReconnectResult) => void) => void;
+    [ClientSocket.AttemptReturn]: (sessionName: string, identity: ReturningClient, callback: (result: AttemptReconnectResult) => void) => void;
     [ClientSocket.SyncClock]: (callback: (serverTimeMs: number) => void) => void;
 
     [HostSocket.Connect]: (clientID: string) => void;
