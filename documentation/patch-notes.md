@@ -8,6 +8,8 @@
 - If everyone steps away, the host stops calling on players after a turn around the room
 
 ### Picking a game
+- The home page has bigger buttons where there’s room, and the game code is easier to read. The menu takes up less space on a computer
+- If you use a keyboard with your phone or tablet, the arrow keys now change the text size when you adjust UI scale
 - New games start out as Party, which is shorter and easier. You can still switch to Normal, and playing again keeps whatever you picked
 
 ### Speed

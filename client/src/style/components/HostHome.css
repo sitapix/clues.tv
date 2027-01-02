@@ -4,9 +4,11 @@
     align-items: center;
     /* otherwise, the top would be out of reach whenever this doesn't fit */
     justify-content: safe center;
-    gap: 2.5em;
+    /* one-off: in a short window the space under the logo can shrink with it */
+    gap: min(2.5em, 100vh / 18);
     height: 100vh;
     width: 100vw;
+    container-type: inline-size;
     padding: 1em 2em;
     overflow: auto;
     overscroll-behavior: none;
@@ -19,12 +21,14 @@
 
 #home-header .logo-text {
     color: var(--clues-gold);
-    font-size: 6em;
+    /* one-off: the logo takes up at most six of the big screen's 45 lines */
+    font-size: min(6em, 100vh * 6 / 45);
     text-shadow: 3px 3px black;
 }
 
 #home-choices {
     flex-wrap: wrap;
+    max-width: 100%;
     justify-content: center;
     align-items: stretch;
     gap: 1.75em;
@@ -49,6 +53,35 @@
     gap: var(--space-together);
     margin-block-start: auto;
     padding-block-start: var(--space-edge);
+}
+
+.home-actions input::placeholder {
+    color: var(--phone-muted);
+    opacity: 1;
+}
+
+/* even at the largest text setting on a TV, both ways to play have to fit side by side */
+@container (width >= 48em) {
+    #home-choices {
+        flex-wrap: nowrap;
+    }
+}
+
+/* a laptop can be narrower still. start the stack below fullscreen and menu */
+@container (width < 48em) {
+    :where(.desktop-home:not(.compact-screen)) #home-header {
+        margin-block-start: calc(var(--header-height) + var(--space-together));
+    }
+}
+
+:where(.desktop-home) {
+    .home-actions {
+        gap: var(--space-between);
+    }
+
+    .home-actions :is(button, input) {
+        min-height: var(--home-control-height);
+    }
 }
 
 .home-error {

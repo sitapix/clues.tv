@@ -17,7 +17,7 @@ import ServerMessageAlert from "../common/ServerMessage";
 import Timer from "../common/Timer";
 import { useHostAudio } from "../../audio/host-audio";
 import { Layer } from "../../misc/ui-constants";
-import { setCanScroll } from "../../misc/ui-scale";
+import { setHostView } from "../../misc/ui-scale";
 import { useIsActionWindowOpen } from "../../session/action-window";
 import { useClueView, useSession } from "../../session/session-context";
 
@@ -51,8 +51,9 @@ export default function HostLayout() {
 
     // on a small screen, the menu covers everything that would otherwise be too large
     const canScroll = context.sessionState === SessionState.Lobby || menuSection !== undefined;
+    const view = context.isAtHome ? "home" : canScroll ? "scrollable" : "board";
 
-    useLayoutEffect(() => setCanScroll(canScroll), [canScroll]);
+    useLayoutEffect(() => setHostView(view), [view]);
 
     // everyone's buzzer opens at the same time, and so does ours
     const buzzersOpen = useIsActionWindowOpen(SessionTimeoutType.BuzzWindow) && context.sessionState === SessionState.ClueTossup;

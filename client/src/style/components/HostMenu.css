@@ -510,6 +510,69 @@
     border-radius: var(--radius);
 }
 
+:where(.desktop-home) {
+    #host-buttons button,
+    #host-menu-sidebar [role="tab"],
+    .host-menu .secondary-button {
+        min-height: var(--header-height);
+    }
+
+    #host-buttons svg {
+        height: var(--home-icon-size);
+        width: var(--home-icon-size);
+    }
+
+    #host-menu-close {
+        display: grid;
+        place-items: center;
+        padding: 0;
+        height: var(--header-height);
+        width: var(--header-height);
+    }
+
+    #host-menu-close svg {
+        height: var(--text-message);
+        width: var(--text-message);
+    }
+}
+
+/* only display, help and credits are available before there's a game. keep the same window as they go between them */
+:where(.desktop-home:not(.compact-screen)) {
+    .menu-window-space:has(> .host-menu) {
+        container-type: inline-size;
+        background-color: var(--home-menu-backdrop);
+        /* one-off: soften the words just outside the menu so they don't look like more choices */
+        backdrop-filter: blur(5px);
+    }
+
+    .host-panel.host-menu {
+        font-size: 1em;
+        /* one-off: the three tabs and the two columns in display */
+        width: min(94vw, 63em);
+    }
+
+    /* at this width there's room for the sidebar and both columns. when they stack, leave the window tall */
+    @container (width >= 53em) {
+        .host-panel.host-menu {
+            /* one-off: enough for all of display without the space for the game settings */
+            height: min(90vh, 23em);
+        }
+
+        #host-menu-sidebar {
+            padding-block-start: calc(3 * var(--space-edge));
+        }
+
+        .host-menu .setting-columns {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            margin-block-start: var(--space-edge);
+        }
+    }
+
+    .host-menu .theme-swatch {
+        font-size: 1em;
+    }
+}
+
 /* what you're about to play, and the button to do it, should always be on screen */
 #game-settings {
     flex-direction: column;

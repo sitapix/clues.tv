@@ -16,8 +16,10 @@ const COMPACT_SCREEN_QUERY = "(max-width: 1100px), (max-height: 480px)";
 // nobody can scroll from the couch, so a TV always has to fit everything. the stylesheets for the lobby and the menu know about this from a class
 const isCompactScreen = () => !isTV && window.matchMedia(COMPACT_SCREEN_QUERY).matches;
 
+type HostView = "home" | "scrollable" | "board";
+
 let isBigScreen = false;
-let canScroll = false;
+let hostView: HostView = "board";
 
 export function setIsBigScreen(isBig: boolean) {
     isBigScreen = isBig;
@@ -25,8 +27,8 @@ export function setIsBigScreen(isBig: boolean) {
 }
 
 // the lobby and the menu can scroll. the board can't, so it always has to fit
-export function setCanScroll(canScrollNow: boolean) {
-    canScroll = canScrollNow;
+export function setHostView(view: HostView) {
+    hostView = view;
     applyUIScale();
 }
 
@@ -56,11 +58,16 @@ export function updateUIScale(scale: number) {
 export function applyUIScale() {
     const scale = getUIScale();
     const isCompact = isCompactScreen();
+    const desktopHome = isBigScreen && hostView === "home" && !isTV;
     document.documentElement.classList.toggle("compact-screen", isCompact);
+    document.documentElement.classList.toggle("desktop-home", desktopHome);
 
     // nobody is close enough to a TV to notice that its text is too small until it's too late. so it grows along with the screen
-    if (isBigScreen && !(canScroll && isCompact)) {
-        document.documentElement.style.fontSize = `calc(min(100vw / ${BIG_SCREEN_WIDTH_REM}, 100vh / ${BIG_SCREEN_HEIGHT_REM}) * ${scale / 100})`;
+    if (isBigScreen && (hostView === "board" || !isCompact)) {
+        const fitted = `min(100vw / ${BIG_SCREEN_WIDTH_REM}, 100vh / ${BIG_SCREEN_HEIGHT_REM})`;
+        // on a laptop the browser's bars can take a lot of height. keep the home page at least as large as the browser's text before applying their scale
+        const size = desktopHome ? `max(100%, ${fitted})` : fitted;
+        document.documentElement.style.fontSize = `calc(${size} * ${scale / 100})`;
         return;
     }
 
