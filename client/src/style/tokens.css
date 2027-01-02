@@ -18,6 +18,8 @@ are for is in documentation/design-system.md */
 
     /* the game, while there's a menu in front of it */
     --menu-backdrop: rgb(0 0 0 / 48%);
+    /* the shorter menu on the home page leaves some of the words behind it in sight */
+    --home-menu-backdrop: rgb(2 3 39 / 72%);
     /* everyone signs their name with the same pen (see PlayerSignature) */
     --signature-ink: #f2f6ff;
     --signature-screen: linear-gradient(oklch(44.2% 0.209 265.6), oklch(32.6% 0.168 265.8));
@@ -82,6 +84,7 @@ one dark surface, one accent color, and nothing that's only there for decoration
     /* the only text sizes on a phone, other than the logo and the clue. anything in between looks like a mistake */
     /* anything smaller than 12px might as well not be there */
     --text-small: max(0.875em, 12px);
+    --text-action: 1.125em;
     --text-large: 1.2em;
     --text-title: 1.5em;
     /* whatever the box at the bottom says. it should be readable at arm's length */
@@ -192,6 +195,9 @@ to it is. older browsers go by the text instead, which is only a few pixels off 
     --text-top-row: min(1rem, 5vw);
     /* the top row. it's only as tall as a thumb needs, because the clue gets everything that's left */
     --header-height: max(2.75 * var(--text-top-row), 44px);
+    /* the home page has room for taller buttons and fields than the game does */
+    --home-control-height: 52px;
+    --home-icon-size: max(22px, var(--text-large));
     /* how far everything stays from the edges of the screen, the notch and the home bar */
     --screen-top: max(0.5rem, env(safe-area-inset-top));
     --screen-bottom: max(1rem, env(safe-area-inset-bottom));

@@ -29,7 +29,11 @@ A space is the same size no matter how large the text next to it is. When there 
 
 ## Buttons
 
-Every button and every text box is 48px tall (`--control-height`), so any two of them line up. It's easy to hit without looking, and it's never less than 44px, no matter how small the phone is. The top row is 44px (`--header-height`), because the clue needs everything that's left.
+Buttons and text boxes are 48px tall (`--control-height`), so any two of them line up. It's easy to hit without looking, and it's never less than 44px, no matter how small the phone is. The top row is 44px (`--header-height`), because the clue needs everything that's left.
+
+The home page has more room. At the usual text size, the buttons and text boxes start at 52px (`--home-control-height`) on a computer or a tall enough phone or tablet. The button labels start at 18px (`--text-action`). Shorter phones keep the usual sizes so every way to play fits. On a computer the logo gives up space first.
+
+On a TV the two cards take up about 90% of the width at the usual setting. At 1080p that gives the home page 32px text and 96px buttons. The slider still goes up to 150%, in smaller steps above 100% so both cards stay side by side. The board keeps its own scale.
 
 What a button looks like says how much it matters:
 

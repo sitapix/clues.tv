@@ -93,7 +93,11 @@
     align-items: center;
     gap: var(--space-between);
     margin-block: var(--space-between);
-    color: var(--phone-muted);
+    color: var(--clues-yellow);
+    font-size: var(--text-large);
+    font-weight: 800;
+    line-height: var(--line-tight);
+    text-transform: uppercase;
 }
 
 .or-line::before,
@@ -106,6 +110,17 @@
 .join-tv-hint {
     margin-block-start: var(--space-apart);
     font-size: var(--text-small);
+}
+
+/* going by the device keeps the buttons from changing size when the keyboard opens */
+@media (min-device-height: 740px) {
+    .join-screen :is(.chakra-button, input) {
+        min-height: var(--home-control-height);
+    }
+
+    .player-screen .join-screen .chakra-button {
+        font-size: var(--text-action);
+    }
 }
 
 /* a short phone would rather have words it can read than a big logo. this goes by the whole phone, because some browsers get shorter when the
@@ -1145,6 +1160,7 @@ body:has(.player-sheet) main {
     width: var(--header-height);
     min-width: 0;
     padding: 0;
+    font-size: var(--text-large);
 }
 
 .player-screen .chakra-button.back-button {

@@ -1,8 +1,9 @@
-import { Box, Button, Flex, Slider, SliderFilledTrack, SliderThumb, SliderTrack, Text } from "@chakra-ui/react";
+import { Box, Button, Flex, Text } from "@chakra-ui/react";
 import { useState } from "react";
 
 import SignatureButton from "./SignatureButton";
 import BackgroundSettings from "../common/BackgroundSettings";
+import { SettingSlider } from "../host/HostControls";
 import { emitLeaveSession } from "../../misc/leave-session";
 import { getUIScale, MAX_UI_SCALE, MIN_UI_SCALE, updateUIScale } from "../../misc/ui-scale";
 import { useSession } from "../../session/session-context";
@@ -19,27 +20,16 @@ export default function PlayerSettings({ onEditSignature }: PlayerSettingsProps)
 
     return (
         <>
-            <Box className={"setting"}>
-                <Flex className={"setting-row"}>
-                    <Text className={"setting-name"}>UI scale</Text>
-                    <Text className={"muted-text"}>{uiScale}%</Text>
-                </Flex>
-
-                <Slider
-                    aria-label={"UI scale"}
-                    value={uiScale}
-                    min={MIN_UI_SCALE}
-                    max={MAX_UI_SCALE}
-                    step={5}
-                    onChange={setUIScale}
-                    onChangeEnd={updateUIScale}
-                >
-                    <SliderTrack>
-                        <SliderFilledTrack />
-                    </SliderTrack>
-                    <SliderThumb />
-                </Slider>
-            </Box>
+            <SettingSlider
+                label={"UI scale"}
+                value={uiScale}
+                displayValue={`${uiScale}%`}
+                min={MIN_UI_SCALE}
+                max={MAX_UI_SCALE}
+                step={5}
+                onChange={setUIScale}
+                onChangeEnd={updateUIScale}
+            />
 
             <Text className={"setting-name"} marginTop={"var(--space-apart)"}>
                 Background
