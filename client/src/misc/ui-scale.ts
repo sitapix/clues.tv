@@ -55,19 +55,35 @@ export function updateUIScale(scale: number) {
     applyUIScale();
 }
 
+function tvHomeScale(scale: number) {
+    // one-off: at 1080p, 32px instead of the board's 24px leaves 5% on either side of the two cards
+    const home = (DEFAULT_UI_SCALE * 4) / 3;
+    if (scale <= DEFAULT_UI_SCALE) {
+        return (scale / DEFAULT_UI_SCALE) * home;
+    }
+
+    // both cards just fit at 150%. spread the remaining room over every step up to it
+    const progress = (scale - DEFAULT_UI_SCALE) / (MAX_UI_SCALE - DEFAULT_UI_SCALE);
+    return home + progress * (MAX_UI_SCALE - home);
+}
+
 export function applyUIScale() {
+    const atHome = isBigScreen && hostView === "home";
+    const tvHome = atHome && isTV;
+    const desktopHome = atHome && !isTV;
     const scale = getUIScale();
     const isCompact = isCompactScreen();
-    const desktopHome = isBigScreen && hostView === "home" && !isTV;
     document.documentElement.classList.toggle("compact-screen", isCompact);
     document.documentElement.classList.toggle("desktop-home", desktopHome);
+    document.documentElement.classList.toggle("tv-home", tvHome);
 
     // nobody is close enough to a TV to notice that its text is too small until it's too late. so it grows along with the screen
     if (isBigScreen && (hostView === "board" || !isCompact)) {
         const fitted = `min(100vw / ${BIG_SCREEN_WIDTH_REM}, 100vh / ${BIG_SCREEN_HEIGHT_REM})`;
         // on a laptop the browser's bars can take a lot of height. keep the home page at least as large as the browser's text before applying their scale
         const size = desktopHome ? `max(100%, ${fitted})` : fitted;
-        document.documentElement.style.fontSize = `calc(${size} * ${scale / 100})`;
+        const fittedScale = tvHome ? tvHomeScale(scale) : scale;
+        document.documentElement.style.fontSize = `calc(${size} * ${fittedScale / 100})`;
         return;
     }
 

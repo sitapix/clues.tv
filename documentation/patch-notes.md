@@ -8,6 +8,7 @@
 - If everyone steps away, the host stops calling on players after a turn around the room
 
 ### Picking a game
+- On a TV the home page has bigger text and buttons so it’s easier to read from the couch
 - A bold “OR” separates the ways to play on phones and tablets
 - The home page has bigger buttons where there’s room, and the game code is easier to read. The menu takes up less space on a computer
 - If you use a keyboard with your phone or tablet, the arrow keys now change the text size when you adjust UI scale

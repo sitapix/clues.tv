@@ -60,7 +60,29 @@
     opacity: 1;
 }
 
-/* even at the largest text setting on a TV, both ways to play have to fit side by side */
+/* on a TV there's no scrolling down to find the other way to play */
+:where(.tv-home) {
+    #home-choices {
+        flex-wrap: nowrap;
+    }
+
+    #home-header .logo-text {
+        /* one-off: seven lines on the 80 by 45 TV grid leave room for fullscreen even on a narrower screen */
+        font-size: min(6em, 100vw * 7 / 80, 100vh * 7 / 45);
+    }
+
+    /* put the error where the hint was so the buttons still line up at the largest text size */
+    .home-box:has(.home-error) {
+        .muted-text {
+            display: none;
+        }
+
+        .home-actions {
+            order: 1;
+        }
+    }
+}
+
 @container (width >= 48em) {
     #home-choices {
         flex-wrap: nowrap;
