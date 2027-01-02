@@ -1,8 +1,8 @@
 import { Box, Button, Center, Heading, Text } from "@chakra-ui/react";
-import { Component, type ReactNode } from "react";
+import { Component, type ReactNode, Suspense } from "react";
 
 // without this, an unexpected error in any component would leave the user staring at a blank screen. reloading puts them right back in their game
-export default class ErrorBoundary extends Component<{ children: ReactNode }, { hasError: boolean }> {
+export default class ErrorBoundary extends Component<{ children: ReactNode; fallback?: ReactNode }, { hasError: boolean }> {
     override state = { hasError: false };
 
     static getDerivedStateFromError() {
@@ -12,6 +12,10 @@ export default class ErrorBoundary extends Component<{ children: ReactNode }, { 
     override render() {
         if (!this.state.hasError) {
             return this.props.children;
+        }
+
+        if (this.props.fallback) {
+            return this.props.fallback;
         }
 
         return (
@@ -28,4 +32,13 @@ export default class ErrorBoundary extends Component<{ children: ReactNode }, { 
             </Center>
         );
     }
+}
+
+// menus can still be dismissed if an update replaced a file this tab hasn't loaded yet
+export function OptionalPanel({ children, fallback }: { children: ReactNode; fallback?: ReactNode }) {
+    return (
+        <ErrorBoundary fallback={<Text role={"status"}>This part couldn’t load. You can close it and keep playing</Text>}>
+            <Suspense fallback={fallback}>{children}</Suspense>
+        </ErrorBoundary>
+    );
 }

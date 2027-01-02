@@ -21,7 +21,7 @@ import {
 import type { Audience } from "./audience.js";
 import { Bots } from "./bots.js";
 import { Broadcast } from "./broadcast.js";
-import { ClueFlow, type JudgeResponse, type PendingRuling } from "./clue-flow.js";
+import { ClueFlow, type JudgeResponse } from "./clue-flow.js";
 import { getTimerDurationMs } from "./pacing.js";
 import { getSameResponderIDs } from "./rulings.js";
 import { COMING_BACK_DURATION_MS, type Session } from "./session.js";
@@ -29,7 +29,7 @@ import { Stage } from "./stage.js";
 import { didClueSelectorClearCategory } from "./voice-lines.js";
 import { getClueDecision } from "../api-requests/clue-decision.js";
 import { getGameGenerationErrorMessage } from "#trivia-db";
-import { formatDebugLog } from "../misc/log.js";
+import { logError } from "../misc/log.js";
 import { joinWithAnd } from "../misc/text-utils.js";
 
 // gives the board time to fill up before the first category is read. the first round doesn't need this, because we welcome everyone to the game first
@@ -63,7 +63,7 @@ const GAME_IN_PROGRESS_ERROR_MESSAGE = "Something went wrong with that clue. Let
 export interface RestartPoint {
     // whose turn it was to pick a clue, if we'd already decided that
     clueSelectorID: SocketID | undefined;
-    pendingRulings: PendingRuling[];
+    isQuiet: boolean;
     isPaused: boolean;
 }
 
@@ -81,6 +81,11 @@ export class GameFlow {
 
     // how many times in a row someone else got to pick because nobody was picking
     private numSelectionsPassed = 0;
+    isWaitingQuietly = false;
+
+    get isSelecting() {
+        return this.restartPoint ? !!this.restartPoint.clueSelectorID : this.session.isClueLive || this.session.isWaitingForClueSelection;
+    }
 
     // the next clue waits for this. it's over once there are enough votes, or once there's been enough time to get them
     private vote: Promise<void> | undefined;
@@ -192,6 +197,7 @@ export class GameFlow {
     // pick up a game that's already in progress. nothing happens until everyone's had a chance to come back
     restart(restartPoint: RestartPoint) {
         this.restartPoint = restartPoint;
+        this.isWaitingQuietly = restartPoint.isQuiet;
         this.stage.pause(PauseReason.Restarting);
 
         if (restartPoint.isPaused) {
@@ -235,12 +241,16 @@ export class GameFlow {
         this.setPaused(PauseReason.Restarting, false);
     }
 
-    private async continueFrom({ clueSelectorID, pendingRulings }: RestartPoint) {
+    private async continueFrom({ clueSelectorID }: RestartPoint) {
         const { session } = this;
 
         // everyone had already answered the final clue, so all that's left is to find out who won
-        for (const { responder, decision } of pendingRulings) {
-            session.ruleOnResponse(session.getPlayerID(responder), decision);
+        if (this.clue.pendingRulings.length) {
+            for (const { responder, decision } of this.clue.pendingRulings) {
+                session.ruleOnResponse(session.getPlayerID(responder), decision);
+            }
+            this.clue.pendingRulings = [];
+            this.onProgress?.();
         }
 
         const round = session.getCurrentRound();
@@ -267,7 +277,9 @@ export class GameFlow {
         session.clueSelectorID = session.getPlayerID(clueSelector);
         clueSelector.state = PlayerState.PromptClueSelection;
 
-        this.startClueSelectionNudges();
+        if (!this.isWaitingQuietly) {
+            this.startClueSelectionNudges();
+        }
         this.broadcast.state();
     }
 
@@ -282,7 +294,7 @@ export class GameFlow {
     handleError(error: unknown, clientID?: SocketID, userMessage?: string) {
         const { session } = this;
 
-        console.error(error);
+        logError(`game error during ${getEnumName(SessionState, session.state)}`, error);
 
         if (this.stage.isClosed) {
             return;
@@ -294,10 +306,6 @@ export class GameFlow {
         let message = userMessage || (isGameInProgress ? GAME_IN_PROGRESS_ERROR_MESSAGE : DEFAULT_ERROR_MESSAGE);
         if (process.env.DEBUG_MODE && error instanceof Error) {
             message = error.message;
-        }
-
-        if (process.env.NODE_ENV === "production") {
-            console.log(formatDebugLog(`error was caught in session: ${session.name} (state: ${getEnumName(SessionState, session.state)})`));
         }
 
         new Set([...Object.keys(session.hosts), ...(clientID ? [clientID] : [])]).forEach(id => this.broadcast.message(id, message, true));
@@ -346,6 +354,10 @@ export class GameFlow {
         this.bots.update();
 
         if (reason === PauseReason.Manual) {
+            if (!shouldPause && this.isWaitingQuietly && !this.restartPoint) {
+                this.numSelectionsPassed = 0;
+                this.startClueSelectionNudges();
+            }
             this.onProgress?.();
         }
     }
@@ -372,6 +384,7 @@ export class GameFlow {
             return;
         }
 
+        this.onProgress?.();
         broadcast.spectatorStatus();
         broadcast.message(session.creatorSocketID, "You're the host now, so the sound comes from your phone");
         broadcast.state();
@@ -573,9 +586,6 @@ export class GameFlow {
 
         session.resetClueSelection();
         this.promptClueSelection(true);
-
-        // nobody wants to hear all of those names again
-        this.onProgress?.();
     }
 
     // announce whichever round we're on now, and get it going
@@ -635,7 +645,9 @@ export class GameFlow {
     private promptClueSelection(promptLowestScorePlayer: boolean = false) {
         const { session } = this;
 
-        session.promptClueSelection(promptLowestScorePlayer);
+        if (session.promptClueSelection(promptLowestScorePlayer)) {
+            this.onProgress?.();
+        }
 
         if (!session.getCurrentRound()?.getFinalCluePosition() && didClueSelectorClearCategory(session)) {
             this.stage.playAudio(AudioType.Applause);
@@ -651,9 +663,7 @@ export class GameFlow {
     private startClueSelectionNudges() {
         const { session, stage, broadcast } = this;
 
-        // everyone's had a turn, so there's probably nobody in the room. there's no need to keep talking to them
-        const isQuiet = this.numSelectionsPassed >= session.getConnectedPeopleIDs().length;
-
+        this.isWaitingQuietly = false;
         stage.run(async () => {
             for (let i = 0; i < MAX_CLUE_SELECTION_NUDGES; i++) {
                 await stage.wait(SessionTimeoutType.ClueSelectionNudge);
@@ -661,33 +671,32 @@ export class GameFlow {
                 const clueSelector = session.players[session.clueSelectorID];
 
                 // a bot is only waiting for everyone else to finish voting
-                if (clueSelector?.connected && !clueSelector.botLevel && !isQuiet) {
+                if (clueSelector?.connected && !clueSelector.botLevel) {
                     stage.playVoiceLine(VoiceLineType.ClueSelectionNudge);
                     broadcast.toClient(session.clueSelectorID, ServerSocket.NudgeClueSelector);
                 }
             }
 
             await stage.wait(SessionTimeoutType.ClueSelectionNudge);
-            this.passClueSelection(isQuiet);
+            this.passClueSelection();
         });
     }
 
     // whoever is supposed to be picking isn't here, and everyone else shouldn't have to wait for them
-    private passClueSelection(isQuiet: boolean) {
-        if (!this.session.passClueSelection()) {
-            // nothing's going to happen until someone does something, so this could be a while
-            this.onProgress?.();
-            return;
-        }
-
+    private passClueSelection() {
+        const passed = this.session.passClueSelection();
         this.numSelectionsPassed++;
 
-        if (!isQuiet) {
+        // after a full rotation, let the room sleep with the next player's turn intact
+        this.isWaitingQuietly = !passed || this.numSelectionsPassed >= this.session.getConnectedPeopleIDs().length;
+        this.onProgress?.();
+        if (passed) {
             this.stage.playVoiceLine(VoiceLineType.PromptClueSelection);
+            if (!this.isWaitingQuietly) {
+                this.startClueSelectionNudges();
+            }
+            this.broadcast.state();
         }
-
-        this.startClueSelectionNudges();
-        this.broadcast.state();
     }
 
     selectClue(playerID: SocketID, categoryIndex: number, clueIndex: number) {
@@ -731,6 +740,7 @@ export class GameFlow {
 
         stage.cancelTimer(SessionTimeoutType.ClueSelectionNudge);
         this.numSelectionsPassed = 0;
+        this.isWaitingQuietly = false;
 
         await this.clue.play(categoryIndex, clueIndex);
 

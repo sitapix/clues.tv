@@ -1,0 +1,140 @@
+{
+    "checkpoint": {
+        "version": 3,
+        "name": "bcdf",
+        "state": 2,
+        "gameOverTimeMs": 0,
+        "isSolo": false,
+        "isPhonesOnly": false,
+        "isPaused": false,
+        "creatorClientID": "client-screen",
+        "hostClientIDs": ["client-screen"],
+        "removedClientIDs": [],
+        "players": [
+            {
+                "clientID": "client-ann",
+                "name": "ann",
+                "score": 200,
+                "tossupWeight": 1,
+                "removed": false,
+                "queuedForDeletion": false
+            }
+        ],
+        "voiceType": "modern_masculine",
+        "voiceSpeed": 1,
+        "preset": 1,
+        "settings": {
+            "minClueYear": 2020,
+            "maxClueYear": 2027,
+            "difficulty": 0,
+            "buzzWindowDurationSec": 5,
+            "responseDurationSec": 15,
+            "revealDecisionDurationSec": 3,
+            "roundSettings": [
+                {
+                    "type": 0,
+                    "numCategories": 3,
+                    "numClues": 1,
+                    "clueValueStep": 200,
+                    "clueBonusCounts": {}
+                }
+            ]
+        },
+        "playedCategoryIDs": [],
+        "gameStarterClientID": "client-ann",
+        "clueSelectorClientID": "client-ann",
+        "previousClueSelectorClientID": "",
+        "isSelecting": true,
+        "isQuiet": true,
+        "roundIndex": 0,
+        "categoryIndex": 0,
+        "clueIndex": 0,
+        "wagerBonusCount": 0,
+        "playedCells": [
+            {
+                "roundIndex": 0,
+                "categoryIndex": 0,
+                "clueIndex": 0,
+                "correctClientIDs": []
+            }
+        ],
+        "pendingRulings": []
+    },
+    "board": {
+        "settings": {
+            "minClueYear": 2020,
+            "maxClueYear": 2027,
+            "difficulty": 0,
+            "buzzWindowDurationSec": 5,
+            "responseDurationSec": 15,
+            "revealDecisionDurationSec": 3,
+            "roundSettings": [
+                {
+                    "type": 0,
+                    "numCategories": 3,
+                    "numClues": 1,
+                    "clueValueStep": 200,
+                    "clueBonusCounts": {}
+                }
+            ]
+        },
+        "rounds": [
+            {
+                "settings": {
+                    "type": 0,
+                    "numCategories": 3,
+                    "numClues": 1,
+                    "clueValueStep": 200,
+                    "clueBonusCounts": {}
+                },
+                "categories": [
+                    {
+                        "id": 1,
+                        "name": "category 1",
+                        "clues": [
+                            {
+                                "id": 1,
+                                "question": "question 1",
+                                "answer": "answer 1",
+                                "value": 200,
+                                "difficulty": 1,
+                                "year": 2020,
+                                "bonus": 0
+                            }
+                        ]
+                    },
+                    {
+                        "id": 2,
+                        "name": "category 2",
+                        "clues": [
+                            {
+                                "id": 2,
+                                "question": "question 2",
+                                "answer": "answer 2",
+                                "value": 200,
+                                "difficulty": 1,
+                                "year": 2020,
+                                "bonus": 0
+                            }
+                        ]
+                    },
+                    {
+                        "id": 3,
+                        "name": "category 3",
+                        "clues": [
+                            {
+                                "id": 3,
+                                "question": "question 3",
+                                "answer": "answer 3",
+                                "value": 200,
+                                "difficulty": 1,
+                                "year": 2020,
+                                "bonus": 0
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    }
+}

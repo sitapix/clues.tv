@@ -48,3 +48,8 @@ export function formatDebugLog(message: string) {
 
     return `${timestamp}: ${message}`;
 }
+
+// an exception can contain a request, a clue or someone's answer. only log the details locally
+export function logError(context: string, error: unknown) {
+    console.error(process.env.DEBUG_MODE ? error : context);
+}

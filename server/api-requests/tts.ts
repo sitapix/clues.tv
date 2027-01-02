@@ -3,7 +3,7 @@ import type { Request, Response } from "express";
 import { isEnumValue, VoiceType } from "clues-shared";
 import { pipeline, Readable } from "node:stream";
 
-import { debugLog, formatDebugLog, LogCategory, LogVerbosity } from "../misc/log.js";
+import { logError, debugLog, formatDebugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 import { shouldStreamVoiceAudio } from "../misc/voice-streaming.js";
 import { getSession } from "../session/sessions.js";
 
@@ -60,11 +60,11 @@ export async function streamVoiceAudio(req: Request, res: Response) {
 
         pipeline(audioStream, res, e => {
             if (e) {
-                debugLog(LogCategory.Voice, `TTS audio stream ended early: ${e.message}`, LogVerbosity.Normal);
+                debugLog(LogCategory.Voice, `TTS audio stream ended early: ${e.message}`, LogVerbosity.Verbose);
             }
         });
     } catch (e) {
-        console.error(e);
+        logError("loading voice", e);
         res.sendStatus(502);
     }
 }

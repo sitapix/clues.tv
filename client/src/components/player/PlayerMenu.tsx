@@ -1,9 +1,10 @@
 import { Box, Button, Flex, Heading, Select, Tabs, TabList, TabPanel, TabPanels, Tab, useDisclosure } from "@chakra-ui/react";
 import { getEnumName, getEnumValues, isEnumValue, PlayerState } from "clues-shared";
-import { Suspense, useState } from "react";
+import { useState } from "react";
 import { PiListBold } from "react-icons/pi";
 
 import PlayerSheet from "./PlayerSheet";
+import { OptionalPanel } from "../common/ErrorBoundary";
 import FitScreen from "../common/FitScreen";
 import { useBackButton } from "../../misc/back-button";
 import { DebugCommand, handleDebugCommand } from "../../misc/debug-command";
@@ -83,7 +84,7 @@ export default function PlayerMenu({ onEditSignature, turnLabel }: PlayerMenuPro
                         </TabList>
                     }
                 >
-                    <Suspense fallback={<Box className={"player-sheet-body"} />}>
+                    <OptionalPanel key={tabIndex} fallback={<Box className={"player-sheet-body"} />}>
                         <TabPanels className={"player-sheet-body"}>
                             <TabPanel>
                                 <FitScreen>
@@ -113,7 +114,7 @@ export default function PlayerMenu({ onEditSignature, turnLabel }: PlayerMenuPro
                                 </TabPanel>
                             )}
                         </TabPanels>
-                    </Suspense>
+                    </OptionalPanel>
 
                     {/* closing the menu by itself would interrupt them, but they can't see the game from here */}
                     <Box role={"status"} className={"player-sheet-turn"}>

@@ -1,8 +1,9 @@
 import { Box, Heading } from "@chakra-ui/react";
 import type { SignaturePath } from "clues-shared";
-import { Suspense, useRef } from "react";
+import { useRef } from "react";
 
 import PlayerSheet from "./PlayerSheet";
+import { OptionalPanel } from "../common/ErrorBoundary";
 import FitScreen from "../common/FitScreen";
 import { lazyPart } from "../../misc/lazy-part";
 import { useSavedSignature } from "../../misc/saved-signature";
@@ -43,7 +44,7 @@ export default function PlayerSignature({ isOpen, onClose }: PlayerSignatureProp
             }
         >
             <Box className={"player-sheet-body"}>
-                <Suspense>
+                <OptionalPanel>
                     <FitScreen>
                         <SignatureEditor
                             initialPaths={draftRef.current ?? (player?.signatureImageBase64 ? player.signatureCanvasPath : savedSignature.canvasPath)}
@@ -54,7 +55,7 @@ export default function PlayerSignature({ isOpen, onClose }: PlayerSignatureProp
                             onSave={handleClose}
                         />
                     </FitScreen>
-                </Suspense>
+                </OptionalPanel>
             </Box>
         </PlayerSheet>
     );

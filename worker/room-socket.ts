@@ -5,7 +5,8 @@ import type { GameNamespace, GameSocket, SocketData } from "../server/session/so
 // what we remember about a connection while its room is asleep
 export interface SocketAttachment {
     id: SocketID;
-    version?: string | undefined;
+    version: string;
+    isScreen?: boolean;
     newSessionName?: string | undefined;
     // whoever this is in the current game, if they're in it
     clientID?: string | undefined;
@@ -53,9 +54,9 @@ export class RoomSocket implements GameSocket {
         }
     }
 
-    remember(clientID: string | undefined) {
-        if (clientID !== this.attachment.clientID) {
-            this.attachment = { ...this.attachment, clientID };
+    remember(clientID: string | undefined, isScreen: boolean) {
+        if (clientID !== this.attachment.clientID || isScreen !== this.attachment.isScreen) {
+            this.attachment = { ...this.attachment, clientID, isScreen };
             this.ws.serializeAttachment(this.attachment);
         }
     }

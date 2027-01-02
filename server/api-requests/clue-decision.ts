@@ -4,7 +4,7 @@ import OpenAI from "openai";
 
 import { getKnownAnswers } from "#trivia-db";
 import { checkAnswer, checkCollege, isObviouslyCorrect } from "../misc/answer-checker.js";
-import { debugLog, formatDebugLog, LogCategory, LogVerbosity } from "../misc/log.js";
+import { logError, debugLog, formatDebugLog, LogCategory, LogVerbosity } from "../misc/log.js";
 
 const CLUE_DECISION_TIMEOUT_DURATION_MS = 10000;
 const CLUE_DECISION_MODEL = "gpt-5.4-nano";
@@ -134,7 +134,7 @@ export async function getClueDecision(clue: TriviaClue, response: string, catego
         rawDecision = decisionResponse.output_text.toLowerCase();
     } catch (e) {
         // a failed or timed out request shouldn't interrupt the game, and it definitely shouldn't cost anyone money
-        console.error(e);
+        logError("judging a response", e);
         return checkAnswerOurselves(clue, response, category);
     }
 
@@ -150,7 +150,7 @@ export async function getClueDecision(clue: TriviaClue, response: string, catego
         decision = TriviaClueDecision.Correct;
     } else {
         // that's not an answer, so it shouldn't cost anyone money either
-        debugLog(LogCategory.ClueDecision, `didn't understand the decision: "${rawDecision}"`, LogVerbosity.Normal);
+        debugLog(LogCategory.ClueDecision, `didn't understand the decision: "${rawDecision}"`, LogVerbosity.Verbose);
         return checkAnswerOurselves(clue, response, category);
     }
 

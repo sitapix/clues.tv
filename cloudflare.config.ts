@@ -19,7 +19,10 @@ export default defineConfig(({ mode }) => ({
         // everything besides the api is only a file, and those are free. wrangler.config.ts knows where they are.
         // the worker only hears about the ones that don't exist. if they turned into the home page, a browser could keep that instead of our code
         assets: { notFoundHandling: "none", runWorkerFirst: ["/api/*"] },
+        // room codes are in the lookup path too, so don't record automatic request logs
+        observability: { enabled: true, redactQueryString: true, logs: { invocationLogs: false }, traces: { enabled: false } },
         env: {
+            CF_VERSION_METADATA: bindings.versionMetadata(),
             ROOMS: bindings.durableObject({ worker: getName(mode), exportName: "Room" }),
             // every clue, built from the database in /data (see server/api-requests/clue-edition.ts). without them, games are made of test clues
             CLUES: bindings.d1({ name: "clues", id: CLUES_DATABASE_ID }),

@@ -6,6 +6,7 @@ import type { Room } from "./room.js";
 export { Room } from "./room.js";
 
 export interface Env {
+    CF_VERSION_METADATA: WorkerVersionMetadata;
     ROOMS: DurableObjectNamespace<Room>;
     CLUES: D1Database;
 }
@@ -80,7 +81,13 @@ export default {
 
         if (roomName !== undefined) {
             const name = roomName.toLowerCase();
-            return Response.json({ exists: isSessionName(name) && (await env.ROOMS.getByName(name).exists()) });
+            try {
+                const exists = isSessionName(name) && (await env.ROOMS.getByName(name).exists());
+                return Response.json({ exists }, { headers: { "Cache-Control": "no-store" } });
+            } catch {
+                // an unreadable room may still have a game. let the player try again
+                return new Response(null, { status: 503, headers: { "Cache-Control": "no-store" } });
+            }
         }
 
         // there's only one page, so whoever's looking for another one probably wants that. a missing file is really missing though
@@ -89,6 +96,9 @@ export default {
             return new Response(null, { status: 302, headers: { Location: `/${url.search}` } });
         }
 
+        if (url.pathname.startsWith("/assets/") && url.pathname.endsWith(".js")) {
+            console.log({ event: "missing script", version: env.CF_VERSION_METADATA?.id });
+        }
         return new Response("Not found", { status: 404 });
     }
 } satisfies ExportedHandler<Env>;

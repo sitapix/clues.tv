@@ -3,8 +3,11 @@ import {
     ClientSocket,
     type ClientToServerEvents,
     HostSocket,
+    isSessionNameComplete,
     PlayerSocket,
     ReservedEvent,
+    RETRY_MESSAGE,
+    UPDATE_MESSAGE,
     ServerSocket,
     type ServerToClientEvents,
     SOCKET_PROTOCOL_VERSION,
@@ -15,7 +18,8 @@ import {
 // other than that, this works the same way as socket.io: events go both ways, and any event can have a callback
 
 // whoever lost their wifi is usually back within seconds, and everyone else is still playing
-const RECONNECT_DELAY_MS = { min: 500, max: 1000 };
+const RECONNECT_DELAY_MS = { min: 500, max: 8000 };
+const MAX_RETRIES = 6;
 const CONNECT_TIMEOUT_MS = 5000;
 
 // it takes up to two of these to find out that nobody can hear us
@@ -23,6 +27,7 @@ const PING_INTERVAL_MS = 5000;
 
 interface ReservedEvents {
     [ReservedEvent.Connect]: () => void;
+    [ReservedEvent.ConnectError]: (error: Error) => void;
     [ReservedEvent.Disconnect]: () => void;
     [ReservedEvent.JoinRoom]: () => void;
 }
@@ -38,21 +43,38 @@ type WithTimeout<Args extends unknown[]> = {
 };
 
 interface Frame {
+    refusal?: "version" | "unavailable";
+    version?: string;
     id?: SocketID;
     e?: string;
     a?: unknown[];
     k?: number;
 }
 
-const didReconnect = (result: unknown) => result !== AttemptReconnectResult.StaleSession && result !== AttemptReconnectResult.InvalidClientID;
+// an unfamiliar reply shouldn't take us out of our current game or erase a saved seat
+function didReconnect(result: unknown) {
+    switch (result) {
+        case AttemptReconnectResult.AlreadyConnected:
+        case AttemptReconnectResult.HostSuccess:
+        case AttemptReconnectResult.PlayerSuccess:
+            return true;
+        case AttemptReconnectResult.StaleSession:
+        case AttemptReconnectResult.InvalidClientID:
+            return false;
+        default:
+            return undefined;
+    }
+}
 
-// these create a room, or go to one by name. all of them say whether that worked, except for the first one (it always does)
-const roomEvents: Record<string, { isNamed: boolean; didJoin?: (...results: unknown[]) => boolean }> = {
+const didCreate = (success: unknown) => (typeof success === "boolean" ? success : undefined);
+
+// these create a room, or go to one by name. all of them say whether that worked, except for the big screen, which gets its room code instead
+const roomEvents: Record<string, { isNamed: boolean; didJoin?: (...results: unknown[]) => boolean | undefined }> = {
     [HostSocket.Connect]: { isNamed: false },
-    [HostSocket.StartSolo]: { isNamed: false, didJoin: success => !!success },
-    [HostSocket.CreatePhoneGame]: { isNamed: false, didJoin: success => !!success },
-    [HostSocket.AttemptSpectate]: { isNamed: true, didJoin: success => !!success },
-    [PlayerSocket.Connect]: { isNamed: true, didJoin: (_sessionName, _playerName, errorMessage) => !errorMessage },
+    [HostSocket.StartSolo]: { isNamed: false, didJoin: didCreate },
+    [HostSocket.CreatePhoneGame]: { isNamed: false, didJoin: didCreate },
+    [HostSocket.AttemptSpectate]: { isNamed: true, didJoin: didCreate },
+    [PlayerSocket.Connect]: { isNamed: true, didJoin: (room, player, error) => (error ? false : room === true && player === true ? true : undefined) },
     [ClientSocket.AttemptReconnect]: { isNamed: true, didJoin: didReconnect },
     [ClientSocket.AttemptReturn]: { isNamed: true, didJoin: didReconnect }
 };
@@ -78,7 +100,7 @@ class Connection {
     constructor(
         url: string,
         onOpen: () => void,
-        private onClose: () => void
+        private onClose: (reason?: string) => void
     ) {
         this.ws = new WebSocket(url);
         this.pingInterval = setInterval(() => this.ping(), PING_INTERVAL_MS);
@@ -97,9 +119,27 @@ class Connection {
                 return;
             }
 
-            const { id, e: event, a: args = [], k: callbackID } = JSON.parse(data) as Frame;
+            let frame: Frame;
+            try {
+                frame = JSON.parse(data);
+            } catch {
+                this.handleClose();
+                return;
+            }
+            if (!frame || (frame.a !== undefined && !Array.isArray(frame.a))) {
+                this.handleClose();
+                return;
+            }
+            const { id, e: event, a: args = [], k: callbackID, refusal, version } = frame;
 
-            if (id) {
+            if (refusal) {
+                // if the room is older than us, refreshing the page can't help
+                const message = Number(version) < Number(SOCKET_PROTOCOL_VERSION) ? RETRY_MESSAGE : UPDATE_MESSAGE;
+                this.handleClose(refusal === "version" ? message : undefined);
+                return;
+            }
+
+            if (typeof id === "string" && id && !this.id) {
                 this.id = id;
                 clearTimeout(this.connectTimeout);
                 onOpen();
@@ -108,12 +148,26 @@ class Connection {
                 this.callbacks.delete(callbackID);
             } else if (event) {
                 if (event === ServerSocket.UpdateSessionName) {
-                    this.roomName = `${args[0]}`;
+                    if (typeof args[0] !== "string" || !isSessionNameComplete(args[0])) {
+                        this.handleClose();
+                        return;
+                    }
+                    this.roomName = args[0];
                 }
 
                 this.onEvent?.(event, args);
             }
         });
+    }
+
+    // getting a socket ID doesn't mean that we've been admitted to the room
+    waitForAdmission() {
+        clearTimeout(this.connectTimeout);
+        this.connectTimeout = setTimeout(() => this.handleClose(), CONNECT_TIMEOUT_MS);
+    }
+
+    admitted() {
+        clearTimeout(this.connectTimeout);
     }
 
     send(event: string, args: unknown[]) {
@@ -138,13 +192,14 @@ class Connection {
         this.isClosed = true;
         clearInterval(this.pingInterval);
         clearTimeout(this.connectTimeout);
+        this.callbacks.clear();
         this.ws.close();
     }
 
-    private handleClose() {
+    handleClose(reason?: string) {
         if (!this.isClosed) {
             this.close();
-            this.onClose();
+            this.onClose(reason);
         }
     }
 
@@ -217,8 +272,12 @@ export class RoomSocket {
                     }
                 };
 
-                const timeout = setTimeout(() => finish(new Error("operation has timed out")), durationMs);
-                this.emitUntyped(event, [...args.slice(0, -1), (...results: unknown[]) => finish(null, ...results)]);
+                const attempt = new AbortController();
+                const timeout = setTimeout(() => {
+                    attempt.abort();
+                    finish(new Error("operation has timed out"));
+                }, durationMs);
+                this.emitUntyped(event, [...args.slice(0, -1), (...results: unknown[]) => finish(null, ...results)], attempt.signal, finish);
             }
         };
     }
@@ -255,11 +314,11 @@ export class RoomSocket {
         }
     }
 
-    private emitUntyped(event: string, args: unknown[]) {
+    private emitUntyped(event: string, args: unknown[], signal?: AbortSignal, fail?: (error: Error) => void) {
         const callback = args.at(-1) as AnyCallback;
 
         if (event === HostSocket.CheckSessionName) {
-            this.checkRoom(`${args[0]}`).then(callback, () => {});
+            this.checkRoom(`${args[0]}`, signal).then(callback, () => fail?.(new Error(RETRY_MESSAGE)));
             return;
         }
 
@@ -271,7 +330,25 @@ export class RoomSocket {
             (event === HostSocket.Connect ? this.connection.isHosting : this.connection.roomName === roomName && !!roomName);
 
         if (roomEvent && !isAlreadyThere) {
-            this.move(event, args, roomName);
+            this.move(event, args, roomName, signal);
+        } else if (this.connection && roomEvent?.didJoin === didReconnect) {
+            const connection = this.connection;
+            connection.waitForAdmission();
+            connection.send(event, [
+                ...args.slice(0, -1),
+                (result: unknown) => {
+                    const joined = didReconnect(result);
+                    if (joined === undefined) {
+                        connection.handleClose();
+                        return;
+                    }
+                    connection.admitted();
+                    if (joined) {
+                        this.numRetries = 0;
+                    }
+                    callback(result);
+                }
+            ]);
         } else if (this.connection) {
             this.connection.send(event, args);
         } else if (event === ClientSocket.SyncClock) {
@@ -291,13 +368,20 @@ export class RoomSocket {
         return `${this.url}/api/socket?${params}`;
     }
 
-    private async checkRoom(roomName: string) {
-        const response = await fetch(`${this.url.replace(/^ws/, "http")}/api/rooms/${encodeURIComponent(roomName.trim())}`);
-        return ((await response.json()) as { exists: boolean }).exists;
+    private async checkRoom(roomName: string, signal?: AbortSignal) {
+        const response = await fetch(`${this.url.replace(/^ws/, "http")}/api/rooms/${encodeURIComponent(roomName.trim())}`, { signal: signal ?? null });
+        if (!response.ok) {
+            throw new Error(RETRY_MESSAGE);
+        }
+        const result: unknown = await response.json();
+        if (!result || typeof result !== "object" || !("exists" in result) || typeof result.exists !== "boolean") {
+            throw new Error(RETRY_MESSAGE);
+        }
+        return result.exists;
     }
 
     // goes to another room, but only leaves this one if that works out
-    private move(event: string, args: unknown[], roomName: string | undefined) {
+    private move(event: string, args: unknown[], roomName: string | undefined, signal?: AbortSignal) {
         const didJoin = roomEvents[event]?.didJoin;
 
         this.cancelRetry();
@@ -307,6 +391,8 @@ export class RoomSocket {
         const heldEvents: [string, unknown[]][] = [];
 
         const join = () => {
+            connection.admitted();
+            this.numRetries = 0;
             this.connection?.send(PlayerSocket.LeaveSession, []);
             this.connection?.close();
 
@@ -320,24 +406,32 @@ export class RoomSocket {
         const connection = new Connection(
             this.getSocketURL(roomName),
             () => {
-                this.numRetries = 0;
+                connection.waitForAdmission();
 
                 if (!didJoin) {
                     connection.isHosting = true;
                     connection.send(event, args);
-                    join();
                     return;
                 }
 
                 const callback = args.at(-1);
 
                 const handleResults = (...results: unknown[]) => {
-                    if (didJoin(...results)) {
+                    const joined = didJoin(...results);
+                    if (joined === undefined) {
+                        connection.handleClose();
+                        return;
+                    }
+                    if (joined) {
                         join();
                     } else {
                         connection.close();
                         this.nextConnection = undefined;
-                        this.setConnected();
+                        if (this.connection && !this.connected) {
+                            this.connect();
+                        } else if (!this.connection && didJoin !== didReconnect) {
+                            this.setConnected();
+                        }
                     }
 
                     if (typeof callback === "function") {
@@ -347,10 +441,32 @@ export class RoomSocket {
 
                 connection.send(event, [...(typeof callback === "function" ? args.slice(0, -1) : args), handleResults]);
             },
-            () => this.handleLost(connection, () => this.move(event, args, roomName))
+            reason => this.handleLost(connection, retry, reason)
         );
 
-        connection.onEvent = (event, args) => heldEvents.push([event, args]);
+        const retry = () => this.move(event, args, roomName, signal);
+        signal?.addEventListener(
+            "abort",
+            () => {
+                if (this.nextConnection !== connection && this.nextRetry !== retry) {
+                    return;
+                }
+                connection.close();
+                this.nextConnection = undefined;
+                this.cancelRetry();
+                // the first room might have gone offline while we were trying to reach the second one
+                if (this.connection && !this.connected) {
+                    this.connect();
+                }
+            },
+            { once: true }
+        );
+        connection.onEvent = (event, args) => {
+            heldEvents.push([event, args]);
+            if (connection.isHosting && event === ServerSocket.UpdateSessionName && connection.roomName) {
+                join();
+            }
+        };
         this.nextConnection = connection;
     }
 
@@ -361,13 +477,12 @@ export class RoomSocket {
         const connection = new Connection(
             this.getSocketURL(roomName),
             () => {
-                this.numRetries = 0;
                 this.nextConnection = undefined;
                 this.switchTo(connection);
                 this.notify(ReservedEvent.JoinRoom);
                 this.setConnected();
             },
-            () => this.handleLost(connection, () => this.reconnect(roomName))
+            reason => this.handleLost(connection, () => this.reconnect(roomName), reason)
         );
 
         connection.roomName = roomName;
@@ -379,23 +494,30 @@ export class RoomSocket {
         connection.onEvent = (event, args) => this.notify(event, ...args);
     }
 
-    private handleLost(connection: Connection, tryAgain: () => void) {
-        this.setDisconnected();
-
-        if (connection !== this.connection) {
+    private handleLost(connection: Connection, tryAgain: () => void, reason?: string) {
+        if (connection === this.connection) {
+            this.setDisconnected();
+            if (this.nextConnection) {
+                return;
+            }
+            tryAgain = () => this.connect();
+        } else {
             this.nextConnection = undefined;
-            this.retry(tryAgain);
-        } else if (!this.nextConnection) {
-            // the room might not have told us its name yet. in that case, whoever wanted it has to ask for another one
-            this.retry(() => this.connect());
+            if (!this.connection) {
+                this.setDisconnected();
+            }
         }
-    }
-
-    private retry(callback: () => void) {
-        const delayMs = Math.min(RECONNECT_DELAY_MS.min * 2 ** this.numRetries++, RECONNECT_DELAY_MS.max);
 
         this.cancelRetry();
-        this.nextRetry = callback;
+        if (reason !== UPDATE_MESSAGE) {
+            this.nextRetry = tryAgain;
+        }
+        if (reason || this.numRetries >= MAX_RETRIES) {
+            this.notify(ReservedEvent.ConnectError, new Error(reason ?? RETRY_MESSAGE));
+            this.numRetries = 0;
+            return;
+        }
+        const delayMs = Math.min(RECONNECT_DELAY_MS.min * 2 ** this.numRetries++, RECONNECT_DELAY_MS.max);
         this.retryTimeout = setTimeout(() => this.retryNow(), delayMs * (0.5 + Math.random() / 2));
     }
 

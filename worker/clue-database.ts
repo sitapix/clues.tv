@@ -10,7 +10,7 @@ import {
 import { decodeCategoryYears, FINAL_CLUE_ID_OFFSET, findCategoryIDs, getAnswerShard, type PackedClue } from "../server/api-requests/clue-edition-format.js";
 import { getMinRequiredCluesPerDifficulty } from "../server/api-requests/clue-selection.js";
 import { getTestCategorySchema, getTestFinalClueSchema } from "../server/api-requests/test-trivia-data.js";
-import { debugLog, formatDebugLog, LogCategory, LogVerbosity } from "../server/misc/log.js";
+import { logError, debugLog, formatDebugLog, LogCategory, LogVerbosity } from "../server/misc/log.js";
 
 // nobody should have to wait for this in order to join a game
 const PREPARE_TIMEOUT_MS = 1000;
@@ -104,7 +104,7 @@ export function createClueDatabase(db: ClueDatabaseBinding) {
             timeout = setTimeout(resolve, PREPARE_TIMEOUT_MS);
         });
 
-        await Promise.race([loadEdition().catch(e => console.error(e)), timeLimit]);
+        await Promise.race([loadEdition().catch(e => logError("loading clues", e)), timeLimit]);
         clearTimeout(timeout);
     }
 

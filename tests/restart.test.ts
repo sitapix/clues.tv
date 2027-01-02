@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 import {
     AttemptReconnectResult,
+    BotLevel,
     CheatSocket,
     ClientSocket,
     HostSocket,
@@ -10,7 +11,8 @@ import {
     PlayerState,
     ServerSocket,
     SessionState,
-    SOCKET_PROTOCOL_VERSION
+    SOCKET_PROTOCOL_VERSION,
+    TriviaGameSettingsPreset
 } from "clues-shared";
 
 process.env.TEST_SERVER = "worker";
@@ -30,9 +32,9 @@ const getServer = () => getRoomServer()!;
 
 // this is all that a real client does once it has a connection again
 function stayConnected(...clients: Client[]) {
-    for (const { socket, clientID, ...rest } of clients) {
-        const sessionName = rest.sessionName || clients[0].sessionName;
-        socket.on("connect", () => socket.emit(ClientSocket.AttemptReconnect, sessionName, clientID, () => {}));
+    for (const [index, { socket, clientID, sessionName }] of clients.entries()) {
+        const role = index === 0 ? "host" : "player";
+        socket.on("connect", () => socket.emit(ClientSocket.AttemptReconnect, sessionName || clients[0].sessionName, { clientID, role }, () => {}));
     }
 }
 
@@ -202,7 +204,22 @@ describe("restarting a room", { concurrency: true }, () => {
         await skipUntil(host, () => getScores(host).bob === 400, "bob is right");
         assert.equal(getScores(host).ann, 300);
 
-        await restart(host, players);
+        // only one phone makes it back before another restart. saving a change to the roster can't lose ann's ruling
+        const [ann, bob] = players;
+        host.socket.disconnect();
+        bob.socket.disconnect();
+        const oldID = ann.socket.id;
+        await getServer().crash(host.sessionName);
+        await until(() => ann.socket.id !== oldID && ann.me?.connected, "ann is back on her own");
+        const viewer = new Client();
+        const saves = getServer().getSaves(host.sessionName).length;
+        assert.equal(await viewer.socket.emitWithAck(HostSocket.AttemptSpectate, host.sessionName, viewer.clientID), true);
+        await until(() => getServer().getSaves(host.sessionName).length > saves, "the new spectator was saved");
+        viewer.socket.disconnect();
+        await getServer().crash(host.sessionName);
+        host.socket.connect();
+        bob.socket.connect();
+        await until(() => players.every(player => player.me && host.players[player.socket.id!]?.connected), "everyone is back");
         await skipUntil(host, () => host.sessionState === SessionState.GameOver, "game is over");
         assert.deepEqual(getScores(host), { ann: 400, bob: 400 }, "every wager counts exactly once");
     });
@@ -255,7 +272,7 @@ describe("restarting a room", { concurrency: true }, () => {
 
         // cat finds out about everything as soon as they're back
         cat.socket.connect();
-        const result = await cat.socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, cat.clientID);
+        const result = await cat.socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, { clientID: cat.clientID, role: "player" });
         assert.equal(result, AttemptReconnectResult.PlayerSuccess);
         await until(() => cat.me?.connected && cat.round, "cat is back");
     });
@@ -275,21 +292,69 @@ describe("restarting a room", { concurrency: true }, () => {
         await until(() => getScores(host).bob > 0, "bob is right");
     });
 
-    test("a tab from before the update gets told to refresh", async () => {
-        const { host } = await createGame("ann");
-        const ws = new WebSocket(`${getServer().url}/api/socket?room=${host.sessionName}`);
-        const messages: string[] = [];
-        ws.addEventListener("message", ({ data }) => {
-            const frame = JSON.parse(data);
-            if (frame.e === ServerSocket.Message) {
-                messages.push(frame.a[0].message);
+    for (const solo of [true, false]) {
+        test(`a ${solo ? "solo" : "phones-only"} host keeps both roles through hibernation and a crash`, async () => {
+            const phone = new Client();
+            const { socket, clientID } = phone;
+            if (solo) {
+                const setup = { numBots: 1, botLevel: BotLevel.Hard, preset: TriviaGameSettingsPreset.Party };
+                assert.ok(await socket.emitWithAck(HostSocket.StartSolo, clientID, "ann", setup));
+            } else {
+                assert.ok(await socket.emitWithAck(HostSocket.CreatePhoneGame, clientID, "ann", 1));
+                assert.ok(await socket.emitWithAck(PlayerSocket.StartGame));
             }
+            await until(() => phone.me?.name === "ann" && phone.round, "ann is playing");
+            const { sessionName } = phone;
+            socket.emit(HostSocket.UpdatePaused, true);
+            await until(() => phone.pauseReason === PauseReason.Manual, "the host paused the game");
+            await getServer().sleep(sessionName);
+            socket.emit(HostSocket.UpdatePaused, false);
+            await until(() => !phone.pauseReason && phone.me?.connected, "the host can still resume");
+            await getServer().crash(sessionName);
+            socket.disconnect();
+            const back = new Client();
+            const result = await back.socket.emitWithAck(ClientSocket.AttemptReconnect, sessionName, { clientID, role: "player" });
+            assert.equal(result, AttemptReconnectResult.HostSuccess);
+            assert.equal(back.me?.name, "ann");
+            back.socket.emit(HostSocket.UpdatePaused, true);
+            await until(() => back.pauseReason === PauseReason.Manual, "ann still has both roles");
         });
-        try {
-            await until(() => messages.length, "a refresh message arrives");
-            assert.match(messages[0], /refresh/i);
-        } finally {
-            ws.close();
+    }
+
+    test("a player and big screen sharing a browser keep separate seats through sleep and reconnect", async () => {
+        const { host } = await createGame("ann");
+        const player = new Client();
+        await player.socket.emitWithAck(PlayerSocket.Connect, host.sessionName, host.clientID, "bob");
+        await until(() => !!host.players[player.socket.id!]?.connected, "bob is here");
+        await getServer().sleep(host.sessionName);
+
+        const resume = (tab: Client, role: string) =>
+            tab.socket.emitWithAck(ClientSocket.AttemptReconnect, host.sessionName, { clientID: host.clientID, role });
+        assert.equal(await resume(player, "player"), AttemptReconnectResult.AlreadyConnected);
+        assert.equal(await resume(host, "host"), AttemptReconnectResult.AlreadyConnected);
+        const other = new Client();
+        assert.equal(await resume(other, "player"), AttemptReconnectResult.PlayerSuccess);
+        await until(() => player.wasReplaced && other.me?.name === "bob", "bob changed tabs");
+        assert.equal(host.wasReplaced, false);
+        assert.equal(host.me, undefined);
+        assert.equal(await resume(new Client(), "host"), AttemptReconnectResult.AlreadyConnected);
+        await until(() => host.wasReplaced, "the big screen changed tabs");
+        assert.equal(other.wasReplaced, false);
+    });
+
+    test("an incompatible tab gets a refusal before it can send anything or see the game", async () => {
+        const { host } = await createGame("ann");
+        for (const version of ["", "&version=unknown"]) {
+            const ws = new WebSocket(`${getServer().url}/api/socket?room=${host.sessionName}${version}`);
+            const messages: string[] = [];
+            ws.addEventListener("message", ({ data }) => messages.push(data));
+            await until(() => ws.readyState === WebSocket.CLOSED, "the incompatible socket was closed");
+            assert.equal(messages.length, 1);
+            const frame = JSON.parse(messages[0]);
+            assert.equal(frame.refusal, "version");
+            assert.equal(frame.id, undefined);
+            assert.equal(frame.e, ServerSocket.Message);
+            assert.match(frame.a[0].message, /refresh/i);
         }
     });
 

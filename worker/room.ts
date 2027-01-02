@@ -3,7 +3,7 @@ import {
     ClientSocket,
     HostSocket,
     PlayerSocket,
-    type Serialized,
+    UPDATE_MESSAGE,
     ServerSocket,
     SessionState,
     SOCKET_PROTOCOL_VERSION,
@@ -11,16 +11,17 @@ import {
     type TriviaGame
 } from "clues-shared";
 
-import { type Checkpoint, createCheckpoint, getBoard, restoreGame } from "../server/session/checkpoint.js";
 import { SocketAudience } from "../server/session/audience.js";
-import { checkClientVersion, handleDisconnect } from "../server/session/client-connections.js";
+import { type Checkpoint, CHECKPOINT_VERSION, createCheckpoint, getBoard, restoreGame, seatKey } from "../server/session/checkpoint.js";
+import { handleDisconnect } from "../server/session/client-connections.js";
 import type { GameFlow } from "../server/session/game-flow.js";
 import { handleEvent } from "../server/session/handle-event.js";
 import { deleteSession, forgetGame, getExpirationPeriodMs, getGame, openGame } from "../server/session/sessions.js";
 import { debugLog, LogCategory, LogVerbosity } from "../server/misc/log.js";
 import { type Env, isSessionName } from "./index.js";
-import { prepareClues } from "./trivia-db.js";
 import { createNamespace, type Frame, RoomSocket, type SocketAttachment } from "./room-socket.js";
+import { InvalidSave, readRoom, StorageKey } from "./room-storage.js";
+import { prepareClues } from "./trivia-db.js";
 
 const MAX_CONNECTIONS = 100;
 const MAX_MESSAGE_LENGTH = 1000 * 1000;
@@ -37,11 +38,18 @@ const CHECK_SILENT_INTERVAL_MS = 15 * 1000;
 
 const SIGNATURE_SAVE_DELAY_MS = 2000;
 
-const StorageKey = {
-    Checkpoint: "checkpoint",
-    Board: "board",
-    Signature: "signature:"
-} as const;
+const RESTORE_RETRY_MS = 5000;
+
+function refuse(ws: WebSocket, reason: "version" | "unavailable") {
+    const message = reason === "version" ? UPDATE_MESSAGE : "Please wait a moment and try again";
+    try {
+        // this frame has to work before the client knows its socket ID or can send a join request
+        ws.send(JSON.stringify({ refusal: reason, version: SOCKET_PROTOCOL_VERSION, e: ServerSocket.Message, a: [{ message, isError: true }] }));
+        ws.close(1008, reason);
+    } catch {
+        // a phone that already disconnected will check again on its next attempt
+    }
+}
 
 const createEvents = new Set<string>([HostSocket.Connect, HostSocket.StartSolo, HostSocket.CreatePhoneGame]);
 const namedEvents = new Set<string>([
@@ -65,6 +73,9 @@ export class Room extends DurableObject<Env> {
     private readonly namespace = createNamespace(this.sockets);
 
     private game: GameFlow | undefined;
+    private unavailable: "storage" | "save" | undefined;
+    private retryAt = 0;
+    private expiresAt: number | undefined;
 
     // what's in storage right now
     private savedCheckpoint = "";
@@ -85,12 +96,16 @@ export class Room extends DurableObject<Env> {
         ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
 
         for (const ws of ctx.getWebSockets()) {
-            const attachment = ws.deserializeAttachment() as SocketAttachment | null;
-            if (attachment && ws.readyState === WebSocket.OPEN) {
-                const socket = new RoomSocket(ws, attachment, this.namespace);
-                this.sockets.set(attachment.id, socket);
-                checkClientVersion(socket, attachment.version);
+            if (ws.readyState !== WebSocket.OPEN) {
+                continue;
             }
+            const attachment = ws.deserializeAttachment() as SocketAttachment | null;
+            if (!attachment?.id || attachment.version !== SOCKET_PROTOCOL_VERSION) {
+                this.report("unsupported attachment");
+                refuse(ws, "version");
+                continue;
+            }
+            this.sockets.set(attachment.id, new RoomSocket(ws, attachment, this.namespace));
         }
 
         // an earlier version of this room could've been running in the same place
@@ -104,10 +119,26 @@ export class Room extends DurableObject<Env> {
     override async fetch(request: Request) {
         const isNew = request.headers.has("X-New-Room");
 
-        // a host gets told right away if these aren't real clues
+        await this.checkExpiry();
+        if (isNew && this.unavailable === "storage") {
+            return new Response(null, { status: 503 });
+        }
+
+        const version = new URL(request.url).searchParams.get("version");
+        if (version !== SOCKET_PROTOCOL_VERSION || (!isNew && this.unavailable)) {
+            const { 0: client, 1: server } = new WebSocketPair();
+            // this socket will never be a member and has nothing to hibernate
+            server.accept();
+            const reason = version !== SOCKET_PROTOCOL_VERSION ? "version" : "unavailable";
+            this.report(reason === "version" ? "unsupported client" : "unavailable");
+            refuse(server, reason);
+            return new Response(null, { status: 101, webSocket: client });
+        }
+
+        // check again after the await in case another host claimed this code in the meantime
         await prepareClues();
 
-        if (isNew && (this.game || this.sockets.size)) {
+        if (isNew && (this.game || this.sockets.size || this.unavailable)) {
             return new Response("This room is taken", { status: 409 });
         }
 
@@ -116,7 +147,6 @@ export class Room extends DurableObject<Env> {
         }
 
         const { 0: client, 1: server } = new WebSocketPair();
-        const version = new URL(request.url).searchParams.get("version") === SOCKET_PROTOCOL_VERSION ? SOCKET_PROTOCOL_VERSION : undefined;
         const attachment: SocketAttachment = { id: crypto.randomUUID(), version, connectTimeMs: Date.now(), newSessionName: isNew ? this.name : undefined };
 
         this.ctx.acceptWebSocket(server);
@@ -125,7 +155,6 @@ export class Room extends DurableObject<Env> {
         const socket = new RoomSocket(server, attachment, this.namespace);
         this.sockets.set(socket.id, socket);
         socket.send(JSON.stringify({ id: socket.id }));
-        checkClientVersion(socket, version);
 
         if (process.env.DEBUG_MODE) {
             socket.emit(ServerSocket.EnableDebugMode);
@@ -134,7 +163,11 @@ export class Room extends DurableObject<Env> {
         return new Response(null, { status: 101, webSocket: client });
     }
 
-    exists() {
+    async exists() {
+        await this.checkExpiry();
+        if (this.unavailable) {
+            throw new Error("room temporarily unavailable");
+        }
         return !!this.game && !this.game.session.isSolo;
     }
 
@@ -154,7 +187,7 @@ export class Room extends DurableObject<Env> {
         const socket = this.getSocket(ws);
         const frame = typeof message === "string" && message.length <= MAX_MESSAGE_LENGTH ? parseFrame(message) : undefined;
 
-        if (!socket || !frame?.e) {
+        if (this.unavailable || !socket || !frame?.e) {
             return;
         }
 
@@ -170,6 +203,10 @@ export class Room extends DurableObject<Env> {
 
         handleEvent(socket, event, ...args);
         this.handleChange();
+
+        if (event === ClientSocket.AttemptReconnect || event === ClientSocket.AttemptReturn) {
+            this.report(socket.data.sessionName ? "rejoined" : "rejoin refused");
+        }
     }
 
     override webSocketClose(ws: WebSocket) {
@@ -205,10 +242,6 @@ export class Room extends DurableObject<Env> {
 
         handleDisconnect(socket);
         this.handleChange();
-
-        if (!this.sockets.size && this.game) {
-            this.ctx.storage.setAlarm(Date.now() + getExpirationPeriodMs(this.game.session));
-        }
     }
 
     private disconnectSilentSockets() {
@@ -247,6 +280,7 @@ export class Room extends DurableObject<Env> {
 
         if (game && game !== this.game) {
             this.openGame(game);
+            this.report("created");
             this.ctx.storage.setAlarm(Date.now() + CHECK_ABANDONED_INTERVAL_MS);
         }
 
@@ -257,8 +291,21 @@ export class Room extends DurableObject<Env> {
         const { session } = this.game;
 
         for (const socket of this.sockets.values()) {
-            const isInGame = socket.data.sessionName !== undefined;
-            socket.remember(isInGame ? (session.hosts[socket.id]?.clientID ?? session.players[socket.id]?.clientID) : undefined);
+            const member = session.hosts[socket.id] ?? session.players[socket.id];
+            if (!member) {
+                socket.data.sessionName = undefined;
+            }
+            socket.remember(socket.data.sessionName ? member?.clientID : undefined, session.hasBigScreen && !!session.hosts[socket.id]);
+        }
+
+        if (this.hasParticipants()) {
+            if (this.expiresAt !== undefined) {
+                this.ctx.storage.kv.delete(StorageKey.ExpiresAt);
+                this.expiresAt = undefined;
+                this.ctx.storage.setAlarm(Date.now() + CHECK_ABANDONED_INTERVAL_MS);
+            }
+        } else if (this.expiresAt === undefined) {
+            this.ctx.storage.setAlarm(this.startExpiry(this.game));
         }
 
         this.updatePausedClueTimeout();
@@ -280,23 +327,45 @@ export class Room extends DurableObject<Env> {
         this.pausedClueTimeout ??= setTimeout(() => {}, MAX_PAUSED_CLUE_DURATION_MS);
     }
 
-    override async alarm() {
-        // some of them could've been gone for hours, and a quiet room never gets to find out any other way
-        const wasEmpty = !this.sockets.size;
-        this.disconnectIfSilent();
+    private hasParticipants() {
+        return Array.from(this.sockets.values()).some(socket => socket.data.sessionName === this.name);
+    }
 
-        // the last one of them only just left, as far as anyone knows. so this game gets as much time as any other (see disconnect)
-        if (!wasEmpty && !this.sockets.size) {
-            return;
+    private startExpiry(game: GameFlow) {
+        const deadline = Date.now() + getExpirationPeriodMs(game.session);
+        this.ctx.storage.kv.put(StorageKey.ExpiresAt, deadline);
+        this.expiresAt = deadline;
+        return deadline;
+    }
+
+    private async checkExpiry() {
+        this.retryRestore();
+        // a broken save can become readable again long after its alarm came and went
+        if (this.game && this.expiresAt !== undefined && Date.now() >= this.expiresAt && !this.hasParticipants()) {
+            deleteSession(this.name);
+            await this.end();
         }
+    }
 
-        if (this.sockets.size) {
+    override async alarm() {
+        await this.checkExpiry();
+        if (this.unavailable) {
+            // returning consumes the alarm. keep the original deadline and check slowly until we can read it
             await this.ctx.storage.setAlarm(Date.now() + CHECK_ABANDONED_INTERVAL_MS);
             return;
         }
 
-        deleteSession(this.name);
-        await this.end();
+        this.disconnectIfSilent();
+        if (!this.game) {
+            return;
+        }
+        if (this.hasParticipants()) {
+            await this.ctx.storage.setAlarm(Date.now() + CHECK_ABANDONED_INTERVAL_MS);
+            return;
+        }
+
+        // a reset can drop every connection without a single close event. an hourly check isn't an expiry
+        await this.ctx.storage.setAlarm(this.expiresAt ?? this.startExpiry(this.game));
     }
 
     private end() {
@@ -306,6 +375,7 @@ export class Room extends DurableObject<Env> {
         this.pausedClueTimeout = undefined;
 
         this.game = undefined;
+        this.expiresAt = undefined;
         this.savedCheckpoint = "";
         this.savedRoster = "";
         this.savedBoard = undefined;
@@ -319,7 +389,11 @@ export class Room extends DurableObject<Env> {
     // ==================
     private openGame(game: GameFlow) {
         this.game = game;
-        game.onProgress = () => this.save();
+        game.onProgress = () => {
+            if (this.game === game) {
+                this.save();
+            }
+        };
     }
 
     private saveRoster() {
@@ -339,23 +413,34 @@ export class Room extends DurableObject<Env> {
 
         const board = getBoard(this.game);
 
-        if (board !== this.savedBoard) {
-            this.savedBoard = board;
-
-            if (board) {
-                this.write(StorageKey.Board, JSON.stringify(board));
-            } else {
-                this.ctx.storage.kv.delete(StorageKey.Board);
-            }
-        }
-
+        const boardChanged = board !== this.savedBoard;
         const serialized = JSON.stringify(checkpoint);
-
-        if (serialized !== this.savedCheckpoint) {
-            this.savedCheckpoint = serialized;
-            this.savedRoster = getRoster(checkpoint);
-            this.write(StorageKey.Checkpoint, serialized);
+        if (!boardChanged && serialized === this.savedCheckpoint) {
+            return;
         }
+
+        const savedBoard = boardChanged && board ? JSON.stringify(board) : undefined;
+        try {
+            // a failed second write can't leave last game's scores on the next board
+            this.ctx.storage.transactionSync(() => {
+                if (boardChanged) {
+                    if (savedBoard) {
+                        this.write(StorageKey.Board, savedBoard);
+                    } else {
+                        this.ctx.storage.kv.delete(StorageKey.Board);
+                    }
+                }
+                if (serialized !== this.savedCheckpoint) {
+                    this.write(StorageKey.Checkpoint, serialized);
+                }
+            });
+        } catch {
+            this.report("save failed");
+            this.ctx.abort("could not save progress");
+        }
+        this.savedBoard = board;
+        this.savedCheckpoint = serialized;
+        this.savedRoster = getRoster(checkpoint);
     }
 
     // each of these counts towards a daily limit
@@ -383,57 +468,78 @@ export class Room extends DurableObject<Env> {
         }, SIGNATURE_SAVE_DELAY_MS);
     }
 
+    private report(outcome: string) {
+        const success = outcome === "restored" || outcome === "rejoined" || outcome === "created";
+        // a phone asks for another snapshot each time someone looks at it
+        const sampleRate = success ? 0.05 : 1;
+        if (Math.random() < sampleRate) {
+            console.log({
+                event: "room",
+                outcome,
+                version: this.env.CF_VERSION_METADATA?.id,
+                format: CHECKPOINT_VERSION,
+                protocol: SOCKET_PROTOCOL_VERSION,
+                sampleRate
+            });
+        }
+    }
+
+    private retryRestore() {
+        if (this.unavailable && Date.now() >= this.retryAt) {
+            this.restore();
+        }
+    }
+
     private restore() {
-        const { kv } = this.ctx.storage;
-
-        const checkpoint = kv.get<string>(StorageKey.Checkpoint);
-        if (!checkpoint) {
-            return;
-        }
-
-        const connectedClients = new Map<string, SocketID>();
-
-        for (const { id, attachment } of this.sockets.values()) {
-            if (attachment.clientID) {
-                connectedClients.set(attachment.clientID, id);
-            }
-        }
-
+        let reading = true;
         try {
-            const board = kv.get<string>(StorageKey.Board);
-            const parsedCheckpoint = JSON.parse(checkpoint) as Checkpoint;
-            const parsedBoard = board ? (JSON.parse(board) as Serialized<TriviaGame>) : undefined;
-            const audience = new SocketAudience(this.namespace, this.name);
-
-            for (const socket of this.sockets.values()) {
-                socket.data.sessionName = socket.attachment.clientID ? this.name : undefined;
+            const saved = readRoom(this.ctx.storage.kv, this.name);
+            reading = false;
+            this.unavailable = undefined;
+            if (!saved) {
+                return;
             }
 
-            const game = restoreGame(parsedCheckpoint, parsedBoard, connectedClients, audience);
-
-            for (const player of Object.values(game.session.players)) {
-                const signature = kv.get<string>(StorageKey.Signature + player.clientID);
-
-                if (signature) {
-                    Object.assign(player, JSON.parse(signature));
-                    this.savedSignatures.set(player.clientID, player.signatureImageBase64);
+            const connected = new Map<string, SocketID>();
+            for (const { id, attachment } of this.sockets.values()) {
+                if (attachment.clientID) {
+                    connected.set(seatKey(attachment.clientID, !!attachment.isScreen), id);
                 }
             }
 
-            this.savedCheckpoint = checkpoint;
-            this.savedRoster = getRoster(parsedCheckpoint);
-            this.savedBoard = getBoard(game);
-            this.openGame(openGame(game));
-        } catch (e) {
-            // there's no way to continue this one, so let everyone start over instead of getting stuck here
-            console.error(e);
-
-            for (const socket of this.sockets.values()) {
-                socket.emit(ServerSocket.CancelGame, true);
-            }
-
+            const audience = new SocketAudience(this.namespace, this.name);
+            restoreGame(saved.checkpoint, saved.board, connected, audience, game => {
+                for (const player of Object.values(game.session.players)) {
+                    const signature = saved.signatures.get(player.clientID);
+                    if (signature) {
+                        Object.assign(player, signature);
+                        this.savedSignatures.set(player.clientID, signature.signatureImageBase64);
+                    }
+                }
+                for (const socket of this.sockets.values()) {
+                    if (game.session.hosts[socket.id]?.connected || game.session.players[socket.id]?.connected) {
+                        socket.data.sessionName = this.name;
+                    }
+                }
+                // restarting can settle the final reveal synchronously
+                this.expiresAt = saved.expiresAt;
+                this.savedCheckpoint = saved.text;
+                this.savedRoster = getRoster(saved.checkpoint);
+                this.savedBoard = getBoard(game);
+                this.openGame(openGame(game));
+            });
+            this.report("restored");
+        } catch (error) {
+            this.unavailable = reading && !(error instanceof InvalidSave) ? "storage" : "save";
+            this.retryAt = Date.now() + RESTORE_RETRY_MS;
+            this.report(error instanceof InvalidSave ? error.message : "restore failed");
+            this.game?.close();
+            this.game = undefined;
             forgetGame(this.name);
-            this.ctx.waitUntil(this.end());
+            for (const socket of this.sockets.values()) {
+                refuse(socket.ws, "unavailable");
+            }
+            this.sockets.clear();
         }
     }
 }

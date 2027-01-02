@@ -43,7 +43,7 @@ const startSolo = (socket: GameSocket, setup: Partial<SoloSetup> = {}, name = "S
     );
 
 const reconnect = (socket: GameSocket, sessionName: string, clientID = "client-sam") =>
-    new Promise<AttemptReconnectResult>(resolve => handleAttemptReconnect(socket, sessionName, clientID, resolve));
+    new Promise<AttemptReconnectResult>(resolve => handleAttemptReconnect(socket, sessionName, { clientID, role: "player" }, resolve));
 
 describe("solo", () => {
     afterEach(() => {
