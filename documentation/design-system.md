@@ -51,7 +51,7 @@ What a button looks like says how much it matters:
 The box at the bottom is the buzzer, or whatever there is to say instead. It's the same size and in the same place either way, about a third of the screen (`--box-height`).
 
 - **The words** are in the middle of whatever room there is: who it's about, then the one big thing, then a detail if it needs one
-- **The lights** along the top of the buzzer are dark while the host is reading. Then they come on from both sides, and the last one is in the middle, right when the buzzer turns red. They're on the phone and not on the TV, because that's what everyone is looking at when it's time to buzz
+- **The lights** along the top of the buzzer are dark while the host is reading. Then they come on from both sides, and the last one is in the middle, right when the buzzer turns red. There's always 0.3 seconds between them, so that everyone can learn the rhythm. They're on the phone and not on the TV, because that's what everyone is looking at when it's time to buzz
 - **The button** is always along the bottom, with 12px (`--space-corner`) below it and on both sides. It never moves, no matter what the words are, and it never gets any closer to the edge
 - **The skip button** is always in the bottom right corner. Its spot stays free even when there's nothing to skip, so the button next to it doesn't move either
 - **There's only ever one button** besides skip, except for when the game is over. Then there's a way to play again and a way out, next to each other. Leaving is always last, just like on the TV, and it's only an outline, because there's nothing left to lose

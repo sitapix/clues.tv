@@ -12,12 +12,20 @@ export interface ActionWindow {
     openTimeMs: number;
     closeTimeMs: number;
     isOpen: boolean;
+    // is it time for the lights on the buzzer?
+    isOpeningSoon: boolean;
     // the clock is stopped, but this window isn't over. we'll hear about it again once the game continues
     isOnHold: boolean;
 }
 
 let currentWindow: ActionWindow | undefined;
 let openTimeout: ReturnType<typeof setTimeout> | undefined;
+let openingSoonTimeout: ReturnType<typeof setTimeout> | undefined;
+
+// how long the lights on the buzzer take. slow enough to follow along with and get ready, but everyone usually only hears about the buzzers a bit more than
+// a second ahead of time, and a slow connection needs some of that (see ActionWindow.KNOWN_OPEN_LEAD_MS)
+export const BUZZER_COUNTDOWN_MS = 900;
+
 const listeners = new Set<() => void>();
 
 let isPaused = false;
@@ -42,8 +50,13 @@ function handleStart(type: SessionTimeoutType, openServerTimeMs: number, closeSe
     }
 
     clearTimeout(openTimeout);
+    clearTimeout(openingSoonTimeout);
     lastOpenTimesMs[type] = openTimeMs;
-    setCurrentWindow({ type, openTimeMs, closeTimeMs, isOpen: remainingMs <= 0, isOnHold: false });
+    setCurrentWindow({ type, openTimeMs, closeTimeMs, isOpen: remainingMs <= 0, isOpeningSoon: remainingMs <= BUZZER_COUNTDOWN_MS, isOnHold: false });
+
+    if (remainingMs > BUZZER_COUNTDOWN_MS) {
+        openingSoonTimeout = setTimeout(() => currentWindow && setCurrentWindow({ ...currentWindow, isOpeningSoon: true }), remainingMs - BUZZER_COUNTDOWN_MS);
+    }
 
     if (remainingMs > 0) {
         openTimeout = setTimeout(() => currentWindow && setCurrentWindow({ ...currentWindow, isOpen: true }), remainingMs);
@@ -52,6 +65,7 @@ function handleStart(type: SessionTimeoutType, openServerTimeMs: number, closeSe
 
 function handleStop() {
     clearTimeout(openTimeout);
+    clearTimeout(openingSoonTimeout);
     setCurrentWindow(isPaused && currentWindow ? { ...currentWindow, isOnHold: true } : undefined);
 }
 

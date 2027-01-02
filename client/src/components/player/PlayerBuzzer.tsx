@@ -32,11 +32,12 @@ export default function PlayerBuzzer() {
 
     const actionWindow = useActionWindow();
 
-    // after a miss, we know when the buzzers open again before we hear that it's time to. bad wifi shouldn't make anyone late
+    // after a miss, we know when the buzzers open again before we hear that it's time to. the buzzer comes back early enough for all of its
+    // lights, and bad wifi shouldn't make anyone late
     const isReopened =
         context.sessionState === SessionState.ReadingClueDecision &&
         actionWindow?.type === SessionTimeoutType.BuzzWindow &&
-        actionWindow.isOpen &&
+        actionWindow.isOpeningSoon &&
         !actionWindow.isOnHold;
     const locked = context.sessionState !== SessionState.ClueTossup && !isReopened;
 
