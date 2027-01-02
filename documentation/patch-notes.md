@@ -13,7 +13,7 @@
 
 ### Old games
 - Opening Clues! doesn't take you back to a game that ended more than 10 minutes ago, even if it's still on the TV
-- If it's been more than 30 minutes since you played and nobody finished that game, it asks if you want to go back to it
+- If it's been more than 30 minutes since you played and nobody finished that game, it asks if you want to go back to it. After 4 hours, it doesn't ask and goes right to the home page
 - When the TV disconnects, there's a button to leave the game on your phone, so you don't have to look for it in the menu
 
 ### Overturning a ruling
