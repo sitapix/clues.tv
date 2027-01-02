@@ -58,9 +58,23 @@ if (joinSessionName && localStorage[LocalStorageKey.SessionName]?.toUpperCase() 
 
 // any longer than this, and they probably didn't open the site just to get back to where they were
 const LONG_AWAY_DURATION_MS = 30 * 60 * 1000;
+// dinner doesn't take this long, but a night's sleep does. by then, even asking about it would be annoying
+const GONE_DURATION_MS = 4 * 60 * 60 * 1000;
 
-const lastPlayedTimeMs = Number(localStorage[LocalStorageKey.LastPlayedTime]);
-let wasAwayForLong = !joinSessionName && !!lastPlayedTimeMs && Date.now() - lastPlayedTimeMs > LONG_AWAY_DURATION_MS;
+function getAwayDurationMs() {
+    const lastPlayedTimeMs = Number(localStorage[LocalStorageKey.LastPlayedTime]);
+    return lastPlayedTimeMs ? Date.now() - lastPlayedTimeMs : 0;
+}
+
+// the game itself is still there for a while, so its code works if they do want to go back
+if (!joinSessionName && getAwayDurationMs() > GONE_DURATION_MS) {
+    localStorage.removeItem(LocalStorageKey.SessionName);
+}
+
+// when they last stopped looking at this tab
+let hiddenTimeMs = Date.now();
+
+let wasAwayForLong = !joinSessionName && getAwayDurationMs() > LONG_AWAY_DURATION_MS;
 
 // whoever scanned a code knows exactly which game they want
 let isNewVisit = !joinSessionName;
@@ -286,12 +300,20 @@ function handleDisconnect() {
 async function handleVisibilityChange() {
     if (document.visibilityState !== "visible") {
         rememberLastPlayedTime();
+        hiddenTimeMs = Date.now();
 
         // nobody else is waiting, so there's no reason to miss anything
         if (builder.snapshot.isSolo && socket.connected) {
             socket.emit(HostSocket.UpdatePaused, true);
         }
 
+        return;
+    }
+
+    // this tab was open the whole time, but it's a new day
+    if (localStorage[LocalStorageKey.SessionName] && Date.now() - hiddenTimeMs > GONE_DURATION_MS) {
+        localStorage.removeItem(LocalStorageKey.SessionName);
+        location.reload();
         return;
     }
 
