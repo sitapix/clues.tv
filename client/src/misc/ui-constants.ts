@@ -33,8 +33,13 @@ export type Layer = (typeof Layer)[keyof typeof Layer];
 export const SOURCE_CODE_LINK = "https://github.com/sitapix/clues.tv";
 export const PATCH_NOTES_LINK = "https://github.com/sitapix/clues.tv/blob/main/documentation/patch-notes.md";
 
-// one-off: the lights have to fit between the end of the host's voice and the moment a tap counts
-export const BUZZER_COUNTDOWN_MS = 200;
+// one-off: how long the lights on the buzzer take. slow enough to follow along with and get ready, but everyone usually only hears about the buzzers a bit more than
+// a second ahead of time, and a slow connection needs some of that (see ActionWindow.KNOWN_OPEN_LEAD_MS).
+// the first ones come on while the host is still finishing the clue
+export const BUZZER_COUNTDOWN_MS = 900;
+
+// how long after the host's last word the buzzers open, when we know exactly when that is
+export const BUZZER_OPEN_DELAY_MS = 200;
 
 export const TRIVIA_ROUND_TYPE_DISPLAY_NAMES: Record<TriviaRoundType, string> = {
     [TriviaRoundType.Standard]: "Standard"
