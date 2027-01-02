@@ -55,6 +55,11 @@
 - There's only one button next to the answer box now. It says “I don't know” until you've typed something, and then it's “Lock it in”. They used to be right on top of each other, so a finger that slipped could give up instead of answering
 - Clues! opens faster the first time, because there's less to download
 - Picking “Min”, “Half” or “All in!” doesn't close the keyboard anymore, so “Lock it in” stays where it is
+- Pulling down on the screen doesn't reload the page in the middle of a game anymore
+- If you add Clues! to your home screen from a link to someone's game, it opens the first page instead of that same old game
+- The icon on your home screen fits its shape on Android, and the app opens in the same dark blue as the game
+- Help topics, links and checkboxes don't flash gray when you tap them. They fade a little instead, like everything else
+- Holding down a signature doesn't offer to save it as a picture
 
 ### On a TV
 - Nothing moves or flickers anymore when the correct answer shows up. The answer and the ruling are there right away, instead of fading in

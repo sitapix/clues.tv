@@ -166,6 +166,11 @@ test("the page is already the right color while it's loading", () => {
     assert.equal(getThemeColors("PHONE_BACKGROUND_THEME_COLORS").length, 4);
     assert.deepEqual(getPageColors("PHONE_COLORS"), getThemeColors("PHONE_BACKGROUND_THEME_COLORS"));
     assert.deepEqual(getPageColors("BIG_SCREEN_COLORS"), getThemeColors("BACKGROUND_THEME_COLORS"));
+
+    // an installed app shows this before it has even opened the page
+    const manifest = JSON.parse(readFileSync("client/public/site.webmanifest", "utf8"));
+    const phoneBlue = Object.fromEntries(getThemeColors("PHONE_BACKGROUND_THEME_COLORS")).blue;
+    assert.deepEqual([manifest.background_color, manifest.theme_color], [phoneBlue, phoneBlue]);
 });
 
 test("anything that's in front of the whole screen has a layer", () => {

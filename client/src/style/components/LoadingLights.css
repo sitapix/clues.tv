@@ -3,9 +3,10 @@
     /* exactly where the loading page has them: half of its logo, and the space under that, below the middle of the screen */
     /* one-off: the same size as in index.html */
     --loading-logo-height: calc(clamp(200px, 30vw, 1200px) * 0.1875);
+    --screen-middle: 50vh;
     position: fixed;
     /* one-off: see above. half of a light is above that line */
-    inset: calc(50vh + var(--loading-logo-height) / 2 + 0.375em) 0 auto;
+    inset: calc(var(--screen-middle) + var(--loading-logo-height) / 2 + 0.375em) 0 auto;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -13,6 +14,13 @@
     color: white;
     /* one-off: most of the time it's done before anyone would see this, so it waits a moment */
     animation: fade-in var(--time-show) var(--ease-out) 500ms both;
+}
+
+/* a phone's own bars cover up some of the other one */
+@supports (height: 1dvh) {
+    .loading-lights {
+        --screen-middle: 50dvh;
+    }
 }
 
 .loading-lights-row {
