@@ -8,6 +8,7 @@
 - If everyone steps away, the host stops calling on players after a turn around the room
 
 ### Playing on different screens
+- The gold Back to game button closes the menu. Leave game asks you to confirm before you leave
 - You can tap + or − in Text and menus to change the size. A check mark shows which background you picked
 - The lobby keeps the game code together, and the board and buttons are easier to read when you play on a tablet or computer
 - Wager buttons show the exact amounts before you pick one

@@ -1,7 +1,7 @@
-import { Box, Button, Flex, Heading, Select, Tabs, TabList, TabPanel, TabPanels, Tab, useDisclosure } from "@chakra-ui/react";
+import { Box, Button, Flex, Heading, Select, Tabs, TabList, TabPanel, TabPanels, Tab, Text, useDisclosure } from "@chakra-ui/react";
 import { getEnumName, getEnumValues, isEnumValue, PlayerState } from "clues-shared";
 import { useState } from "react";
-import { PiListBold } from "react-icons/pi";
+import { PiListBold, PiSignOutBold } from "react-icons/pi";
 
 import PlayerSheet from "./PlayerSheet";
 import { OptionalPanel } from "../common/ErrorBoundary";
@@ -32,9 +32,17 @@ export default function PlayerMenu({ onEditSignature, turnLabel }: PlayerMenuPro
 
     // whichever phone makes the noise. there's already music while they're setting up a solo game
     const hasSound = context.isPhoneHost || context.isSettingUpSolo;
+    const gameCode = (
+        <>
+            You're in game <b>{context.sessionName.toUpperCase()}</b>
+        </>
+    );
+    const gameInfo = context.isSolo ? "You're playing solo" : gameCode;
 
     // a game is easy to leave by accident, and everyone else would have to wait. so make sure that they meant it
-    useBackButton(context.isPlayer && !!context.sessionName, () => setIsAskingToLeave(true), true);
+    const askToLeave = () => setIsAskingToLeave(true);
+    const stay = () => setIsAskingToLeave(false);
+    useBackButton(context.isPlayer && !!context.sessionName, askToLeave, true);
 
     // whatever interrupts them needs to be right there when they're done, instead of behind a menu
     const editSignature = () => {
@@ -73,7 +81,7 @@ export default function PlayerMenu({ onEditSignature, turnLabel }: PlayerMenuPro
             <Tabs index={tabIndex} onChange={setTabIndex} variant={"unstyled"} isLazy position={"absolute"}>
                 <PlayerSheet
                     label={"Menu"}
-                    isOpen={isOpen}
+                    isOpen={isOpen && !isAskingToLeave}
                     onClose={onClose}
                     header={
                         <TabList className={"player-sheet-tabs"}>
@@ -116,34 +124,43 @@ export default function PlayerMenu({ onEditSignature, turnLabel }: PlayerMenuPro
                         </TabPanels>
                     </OptionalPanel>
 
-                    {/* closing the menu by itself would interrupt them, but they can't see the game from here */}
-                    <Box role={"status"} className={"player-sheet-turn"}>
-                        {turnLabel && (
-                            <Button onClick={onClose} className={"primary-button"} width={"100%"}>
-                                {turnLabel}
+                    {/* keep the way back in reach even when the settings have to scroll */}
+                    {context.sessionName && (
+                        <Flex className={"player-menu-actions"}>
+                            <Text role={"status"} className={turnLabel ? "gold-text" : "muted-text"}>
+                                {turnLabel ?? (tabIndex === 0 && gameInfo)}
+                            </Text>
+                            <Button onClick={onClose} className={"primary-button"}>
+                                Back to game
                             </Button>
-                        )}
-                    </Box>
+                            {tabIndex === 0 && (
+                                <Button onClick={askToLeave} aria-haspopup={"dialog"} className={"secondary-button leave-game"}>
+                                    <PiSignOutBold aria-hidden />
+                                    Leave game
+                                </Button>
+                            )}
+                        </Flex>
+                    )}
                 </PlayerSheet>
             </Tabs>
 
-            <PlayerSheet
-                label={"Leave this game?"}
-                isOpen={isAskingToLeave}
-                onClose={() => setIsAskingToLeave(false)}
-                header={
-                    <Heading as={"h2"} className={"title-text"} fontSize={"var(--text-title)"}>
-                        Leave this game?
-                    </Heading>
-                }
-            >
-                <Flex className={"player-sheet-body"} direction={"column"} gap={"var(--space-together)"}>
-                    <Button onClick={() => setIsAskingToLeave(false)} className={"primary-button"} flexShrink={0}>
-                        Keep playing
-                    </Button>
-                    <Button onClick={() => emitLeaveSession(!context.isSolo)} className={"danger-button"} flexShrink={0}>
-                        Leave game
-                    </Button>
+            {/* the final tap is away from the first one, so a double tap can't leave the game */}
+            <PlayerSheet label={"Leave this game?"} isOpen={isAskingToLeave} onClose={stay} header={null}>
+                <Flex className={"player-sheet-body"} alignItems={"center"}>
+                    <Box className={"leave-confirmation"}>
+                        <Heading as={"h2"} className={"title-text"} fontSize={"var(--text-title)"}>
+                            Leave this game?
+                        </Heading>
+                        <Text className={"muted-text"}>{context.isSolo ? "This ends your solo game" : gameCode}</Text>
+                        <Flex gap={"var(--space-together)"}>
+                            <Button onClick={stay} className={"primary-button"} flex={1}>
+                                Stay
+                            </Button>
+                            <Button onClick={() => emitLeaveSession(!context.isSolo)} className={"danger-button"} flex={1}>
+                                Leave game
+                            </Button>
+                        </Flex>
+                    </Box>
                 </Flex>
             </PlayerSheet>
         </>

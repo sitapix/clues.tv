@@ -932,13 +932,6 @@ those either */
         grid-column: 2;
         grid-row: 1 / span 2;
     }
-
-    .player-settings + *,
-    .player-sheet .player-sheet-turn {
-        width: 100%;
-        max-width: var(--column-width);
-        align-self: center;
-    }
 }
 
 .player-screen .setting-value {
@@ -1358,16 +1351,49 @@ body:has(.player-sheet) main {
     width: 100%;
 }
 
-/* along the bottom, just like everything else there is to do */
-.player-sheet-turn {
+.player-menu-actions {
+    flex-direction: column;
     flex-shrink: 0;
+    gap: var(--space-together);
+    padding-block-start: var(--space-between);
     width: 100%;
     max-width: var(--column-width);
 }
 
-.player-sheet-turn > .chakra-button {
-    margin-block-start: var(--space-between);
+/* a phone on its side needs the space for the two buttons below the settings */
+@media (max-height: 500px) {
+    .player-sheet-header:has(.player-sheet-tabs) {
+        margin-block-end: var(--space-together);
+    }
+}
+
+.player-menu-actions [role="status"]:empty {
+    display: none;
+}
+
+.player-menu-actions .gold-text {
+    font-weight: bold;
     animation: fade-in var(--time-show) var(--ease-out);
+}
+
+.player-screen .player-menu-actions .primary-button {
+    min-height: var(--home-control-height);
+    font-size: var(--text-action);
+}
+
+.leave-confirmation {
+    display: grid;
+    gap: var(--space-between);
+    width: 100%;
+    max-width: var(--column-width);
+    padding: var(--space-apart) var(--space-edge);
+    background: var(--phone-surface);
+    border-radius: var(--radius-panel);
+}
+
+.player-screen .leave-confirmation .chakra-button {
+    padding-inline: var(--space-inside);
+    white-space: normal;
 }
 
 .player-sheet-body > .chakra-tabs__tab-panel:not([hidden]) {
