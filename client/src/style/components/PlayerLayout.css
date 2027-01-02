@@ -520,6 +520,8 @@ those either */
 
 .only-tile .signature-button-tile {
     --signature-size: calc(var(--control-height) - 2 * var(--outline-tap));
+    /* with just an aspect ratio, safari can make the button as wide as the saved drawing */
+    width: calc(var(--signature-size) * 3 / 2);
     border-radius: 0;
 }
 
