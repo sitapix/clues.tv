@@ -38,6 +38,9 @@ const BUZZ_TIE_MARGIN_MS = 40;
 // phones lose their connection for a moment all the time. we keep waiting for anyone who was here this recently
 export const COMING_BACK_DURATION_MS = 5000;
 
+// enough time to look at the final scores, and to refresh the page while they're still up
+const LONG_OVER_PERIOD_MS = 10 * 60 * 1000;
+
 // everything there is to know about one session. it only reads and writes its own state: GameFlow and ClueFlow decide what happens next, and when
 export class Session {
     // keep this in memory so we can clear out sessions that have been idle for too long
@@ -54,6 +57,9 @@ export class Session {
     isPhonesOnly = false;
 
     state: SessionState = SessionState.Lobby;
+
+    // when the last game ended. this only means something until they play again
+    gameOverTimeMs = 0;
 
     // the next game is prepared while we're still in the lobby. there's only a trivia game once it's being played
     preparation = new GamePreparation();
@@ -162,6 +168,10 @@ export class Session {
     // the game itself, as opposed to waiting for one in the lobby
     get isGameInProgress() {
         return this.state !== SessionState.Lobby && this.state !== SessionState.GameOver;
+    }
+
+    get isLongOver() {
+        return this.state === SessionState.GameOver && Date.now() - this.gameOverTimeMs > LONG_OVER_PERIOD_MS;
     }
 
     get isPaused() {
@@ -686,6 +696,7 @@ export class Session {
 
     endGame() {
         this.state = SessionState.GameOver;
+        this.gameOverTimeMs = Date.now();
         this.setPlayersIdle();
 
         // someone who was removed can't win

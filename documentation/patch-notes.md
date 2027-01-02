@@ -11,6 +11,11 @@
 - It takes less time to find out if you were right
 - Announcements, and everyone's answers to an All Play, don't stay up for as long
 
+### Old games
+- Opening Clues! doesn't take you back to a game that ended more than 10 minutes ago, even if it's still on the TV
+- If it's been more than 30 minutes since you played and nobody finished that game, it asks if you want to go back to it
+- When the TV disconnects, there's a button to leave the game on your phone, so you don't have to look for it in the menu
+
 ### Overturning a ruling
 - In an All Play, everyone who gave the same answer shares one vote. If three people said “Sylvia Plath”, you only have to vote once, and all three get their money
 - Picking the next clue doesn't cut off a vote anymore. The game waits up to 10 seconds for everyone to vote, and moves on sooner if it's overturned. If someone starts a vote and nobody else agrees, the game won't wait for just them again

@@ -26,7 +26,7 @@ import { Session } from "./session.js";
 // a clue that's still being played doesn't count: it's as if nobody ever picked it, so whoever did gets to pick again. that way we never have to save
 // what everyone's in the middle of doing. socket IDs don't survive a restart either, so everyone goes by their client ID
 
-export const CHECKPOINT_VERSION = 1;
+export const CHECKPOINT_VERSION = 2;
 
 interface SavedCell {
     roundIndex: number;
@@ -62,6 +62,7 @@ export interface Checkpoint {
     version: number;
     name: string;
     state: typeof SessionState.Lobby | typeof SessionState.PromptClueSelection | typeof SessionState.GameOver;
+    gameOverTimeMs: number;
     isSolo: boolean;
     isPhonesOnly: boolean;
     isPaused: boolean;
@@ -150,6 +151,7 @@ export function createCheckpoint(game: GameFlow): Checkpoint {
             : session.state === SessionState.GameOver
               ? SessionState.GameOver
               : SessionState.Lobby,
+        gameOverTimeMs: session.gameOverTimeMs,
         isSolo: session.isSolo,
         isPhonesOnly: session.isPhonesOnly,
         isPaused: session.pauseReasons.has(PauseReason.Manual),
@@ -256,6 +258,7 @@ export function restoreGame(
     checkpoint.removedClientIDs.forEach(clientID => session.removedClientIDs.add(clientID));
 
     session.state = checkpoint.state;
+    session.gameOverTimeMs = checkpoint.gameOverTimeMs;
     session.isSolo = checkpoint.isSolo;
     session.isPhonesOnly = checkpoint.isPhonesOnly;
     session.voiceType = checkpoint.voiceType;

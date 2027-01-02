@@ -44,6 +44,8 @@ export interface ClientSession extends SessionSnapshot {
     isPhoneHost: boolean;
     // is there another tab that took over from this one?
     isOpenElsewhere: boolean;
+    // has it been so long since this game that they might be here for something else?
+    isAskingToReturn: boolean;
 }
 
 const builder = new SessionSnapshotBuilder();
@@ -53,6 +55,15 @@ const listeners = new Set<() => void>();
 if (joinSessionName && localStorage[LocalStorageKey.SessionName]?.toUpperCase() !== joinSessionName) {
     localStorage.removeItem(LocalStorageKey.SessionName);
 }
+
+// any longer than this, and they probably didn't open the site just to get back to where they were
+const LONG_AWAY_DURATION_MS = 30 * 60 * 1000;
+
+const lastPlayedTimeMs = Number(localStorage[LocalStorageKey.LastPlayedTime]);
+let wasAwayForLong = !joinSessionName && !!lastPlayedTimeMs && Date.now() - lastPlayedTimeMs > LONG_AWAY_DURATION_MS;
+
+// whoever scanned a code knows exactly which game they want
+let isNewVisit = !joinSessionName;
 
 // a phone can only be a player. a tablet usually is, but it's also large enough to be the big screen
 const wasTabletHost = isTablet && !!localStorage[LocalStorageKey.SessionName] && !localStorage[LocalStorageKey.IsPlayer];
@@ -87,12 +98,27 @@ function createClientSession(): ClientSession {
         ownPlayerID: getOwnPlayerID(),
         isSettingUpSolo,
         isPhoneHost,
-        isOpenElsewhere
+        isOpenElsewhere,
+        // everyone who's playing shows up at the same time as what's going on, so until then we don't know if there's anything to ask
+        isAskingToReturn: wasAwayForLong && Object.keys(builder.snapshot.sessionPlayers).length > 0
     };
 }
 
 let session = createClientSession();
 let lastSnapshot = builder.snapshot;
+
+// until they decide, it's still the last time that counts
+function rememberLastPlayedTime() {
+    if (builder.snapshot.sessionName && !wasAwayForLong) {
+        localStorage.setItem(LocalStorageKey.LastPlayedTime, `${Date.now()}`);
+    }
+}
+
+export function returnToLastGame() {
+    wasAwayForLong = false;
+    rememberLastPlayedTime();
+    notify();
+}
 
 function notify() {
     session = createClientSession();
@@ -103,6 +129,13 @@ function notify() {
 function notifyIfChanged() {
     if (builder.snapshot !== lastSnapshot) {
         lastSnapshot = builder.snapshot;
+
+        // there's nothing to decide about a game that's over, and it already has a button for leaving
+        if (lastSnapshot.sessionState === SessionState.GameOver) {
+            wasAwayForLong = false;
+        }
+
+        rememberLastPlayedTime();
 
         // never hide a game that's already going. we might not have heard that ours started, or maybe a friend started the one we were hosting
         if (lastSnapshot.sessionState !== SessionState.Lobby && lastSnapshot.sessionState !== SessionState.GameOver) {
@@ -204,7 +237,9 @@ function handleConnect() {
     const sessionName = localStorage.getItem(LocalStorageKey.SessionName);
 
     if (sessionName) {
-        socket.emit(ClientSocket.AttemptReconnect, sessionName, getClientID(), result => {
+        socket.emit(isNewVisit ? ClientSocket.AttemptReturn : ClientSocket.AttemptReconnect, sessionName, getClientID(), result => {
+            isNewVisit = false;
+
             switch (result) {
                 case AttemptReconnectResult.StaleSession:
                 case AttemptReconnectResult.InvalidClientID: {
@@ -250,6 +285,8 @@ function handleDisconnect() {
 
 async function handleVisibilityChange() {
     if (document.visibilityState !== "visible") {
+        rememberLastPlayedTime();
+
         // nobody else is waiting, so there's no reason to miss anything
         if (builder.snapshot.isSolo && socket.connected) {
             socket.emit(HostSocket.UpdatePaused, true);
@@ -308,6 +345,12 @@ export function startSession() {
             notify();
         },
         [ServerSocket.UpdateSessionName]: sessionName => {
+            // this isn't the game that they'd be going back to
+            if (localStorage[LocalStorageKey.SessionName] !== sessionName) {
+                wasAwayForLong = false;
+            }
+
+            isNewVisit = false;
             localStorage.setItem(LocalStorageKey.SessionName, sessionName);
             updateQASessionName(sessionName);
         },

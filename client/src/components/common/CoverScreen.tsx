@@ -7,22 +7,39 @@ import PlayerStatus from "../player/PlayerStatus";
 
 import "../../style/components/CoverScreen.css";
 
+interface CoverScreenAction {
+    label: string;
+    onClick: () => void;
+    isSecondary?: boolean;
+}
+
 interface CoverScreenProps {
     isPlayer: boolean;
     title: string;
     detail: string;
-    // the only thing there is to do about it, if there's anything
-    action?: { label: string; onClick: () => void } | undefined;
+    // what there is to do about it, if there's anything
+    actions?: CoverScreenAction[];
     // whatever else a phone has room for
     children?: ReactNode;
 }
 
 // takes the place of the whole game, and says why it's not there
-export default function CoverScreen({ isPlayer, title, detail, action, children }: CoverScreenProps) {
-    const button = action && (
-        <Button onClick={action.onClick} className={isPlayer ? "primary-button" : "cover-screen-button"} {...(!isPlayer && { size: "lg" })} autoFocus>
-            {action.label}
-        </Button>
+export default function CoverScreen({ isPlayer, title, detail, actions = [], children }: CoverScreenProps) {
+    // someone who's still trying to buzz with their keyboard shouldn't end up leaving
+    const buttons = actions.length > 0 && (
+        <Box className={"button-row"}>
+            {actions.map(({ label, onClick, isSecondary = false }) => (
+                <Button
+                    key={label}
+                    onClick={onClick}
+                    className={`${isSecondary ? "secondary-button" : "primary-button"} ${isPlayer ? "" : "cover-screen-button"}`}
+                    {...(!isPlayer && { size: "lg" })}
+                    autoFocus={!isSecondary}
+                >
+                    {label}
+                </Button>
+            ))}
+        </Box>
     );
 
     // it's in the same places as the rest of the game
@@ -35,7 +52,7 @@ export default function CoverScreen({ isPlayer, title, detail, action, children 
 
                         <Box className={"buzzer-space message-space"}>
                             <PlayerStatus status={{ title, detail }} variant={"panel"}>
-                                {button}
+                                {buttons}
                             </PlayerStatus>
                         </Box>
                     </Flex>
@@ -51,7 +68,7 @@ export default function CoverScreen({ isPlayer, title, detail, action, children 
             </Text>
             <Text fontSize={"1.5em"}>{detail}</Text>
 
-            {button}
+            {buttons}
         </Flex>
     );
 }

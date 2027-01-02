@@ -1,6 +1,6 @@
 import { CheatSocket, ClientSocket, HostSocket, isEnumValue, PlayerSocket } from "clues-shared";
 
-import { handleAttemptReconnect } from "./client-connections.js";
+import { handleAttemptReconnect, handleAttemptReturn } from "./client-connections.js";
 import handleCheatEvent from "./handle-cheat-event.js";
 import handleHostEvent from "./handle-host-event.js";
 import handlePlayerEvent from "./handle-player-event.js";
@@ -13,6 +13,8 @@ export function handleEvent(socket: GameSocket, event: string, ...args: any[]) {
     if (isEnumValue(ClientSocket, event)) {
         if (event === ClientSocket.AttemptReconnect) {
             handleAttemptReconnect(socket, ...args);
+        } else if (event === ClientSocket.AttemptReturn) {
+            handleAttemptReturn(socket, ...args);
         } else if (typeof args[0] === "function") {
             args[0](Date.now());
         }

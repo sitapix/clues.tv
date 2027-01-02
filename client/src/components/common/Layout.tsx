@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect } from "react";
 import ConnectionNotice from "./ConnectionNotice";
 import OpenElsewhereScreen from "./OpenElsewhereScreen";
 import PauseScreen from "./PauseScreen";
+import ReturnScreen from "./ReturnScreen";
 import HostLayout from "../host/HostLayout";
 import PlayerLayout from "../player/PlayerLayout";
 import { setIsBigScreen, watchScreenSize } from "../../misc/ui-scale";
@@ -40,6 +41,8 @@ export default function Layout() {
             <main>
                 {session.isOpenElsewhere ? (
                     <OpenElsewhereScreen />
+                ) : session.isAskingToReturn ? (
+                    <ReturnScreen />
                 ) : (
                     <>
                         {isPlayer ? <PlayerLayout /> : <HostLayout />}
