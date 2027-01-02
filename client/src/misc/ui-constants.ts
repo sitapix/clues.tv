@@ -7,8 +7,11 @@ export const LocalStorageKey = {
     LastPlayedTime: "lastPlayedTime",
     BackgroundTheme: "backgroundTheme",
     BackgroundParticles: "backgroundParticles",
-    UIScale: "uiScale",
-    BigScreenUIScale: "bigScreenUIScale",
+    UIScale: "textSize",
+    BigScreenUIScale: "bigScreenTextSize",
+    // from when 100% was smaller (see saved-ui-scale.ts)
+    OldUIScale: "uiScale",
+    OldBigScreenUIScale: "bigScreenUIScale",
     ClassicVoiceURI: "classicVoiceURI",
     PlayerName: "playerName",
     KeyboardHeight: "keyboardHeight",

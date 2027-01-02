@@ -104,17 +104,17 @@
             padding: 16px;
             color: white;
             font-family: system-ui, sans-serif;
-            /* a TV is a lot farther away, so everything grows along with it */
-            font-size: 16px;
-            font-size: clamp(16px, 1.25vw, 50px);
+            /* a TV is a lot farther away, so everything grows along with it. it's the same size as in ui-scale.ts */
+            font-size: 18.4px;
+            font-size: clamp(18.4px, 1.4375vw, 57.5px);
             text-align: center;
         }
 
         /* about as large as it is on the first screen, on a phone and on a TV */
         #loading svg {
-            width: 156px;
+            width: 179px;
             /* biome-ignore lint/suspicious/noDuplicateProperties: older browsers don't know clamp */
-            width: clamp(156px, 28vw, 1120px);
+            width: clamp(179px, 28vw, 1120px);
             height: auto;
             fill: #ffcc00;
             overflow: visible;

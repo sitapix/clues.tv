@@ -1,9 +1,10 @@
 import { isTV } from "./device";
-import { LocalStorageKey } from "./ui-constants";
+import { getSavedUIScale, getUIScaleKey, USUAL_SIZE_PERCENT } from "./saved-ui-scale";
 
-export const DEFAULT_UI_SCALE = 100;
-export const MIN_UI_SCALE = 50;
-export const MAX_UI_SCALE = 150;
+// everything was designed at 100% of these sizes, and has to fit at up to 150% of them. it's easier to read a little larger than that, so that's what
+// it usually is. nobody else has to know about it
+const DESIGN_SCALE = 100;
+const MAX_DESIGN_SCALE = 150;
 
 // the big screen is always designed to look like this, no matter how large it really is. at 1080p, that's 24px
 const BIG_SCREEN_WIDTH_REM = 80;
@@ -38,48 +39,38 @@ export function watchScreenSize() {
     return () => compactScreen.removeEventListener("change", applyUIScale);
 }
 
-const getStorageKey = () => (isBigScreen ? LocalStorageKey.BigScreenUIScale : LocalStorageKey.UIScale);
-
-export function getUIScale(): number {
-    const storedScale = parseInt(localStorage[getStorageKey()], 10);
-
-    if (!Number.isNaN(storedScale) && storedScale >= MIN_UI_SCALE && storedScale <= MAX_UI_SCALE) {
-        return storedScale;
-    }
-
-    return DEFAULT_UI_SCALE;
-}
+export const getUIScale = () => getSavedUIScale(localStorage, isBigScreen);
 
 export function updateUIScale(scale: number) {
-    localStorage[getStorageKey()] = scale;
+    localStorage[getUIScaleKey(isBigScreen)] = scale;
     applyUIScale();
 }
 
 // the TV home page has room for bigger controls, and a tall tablet has extra height for the board
 function expandedScale(scale: number) {
     // one-off: at 1080p, 32px instead of the board's 24px leaves 5% on either side of the two cards
-    const expanded = (DEFAULT_UI_SCALE * 4) / 3;
-    if (scale <= DEFAULT_UI_SCALE) {
-        return (scale / DEFAULT_UI_SCALE) * expanded;
+    const expanded = (DESIGN_SCALE * 4) / 3;
+    if (scale <= DESIGN_SCALE) {
+        return (scale / DESIGN_SCALE) * expanded;
     }
 
     // both cards just fit at 150%. spread the remaining room over every step up to it
-    const progress = (scale - DEFAULT_UI_SCALE) / (MAX_UI_SCALE - DEFAULT_UI_SCALE);
-    return expanded + progress * (MAX_UI_SCALE - expanded);
+    const progress = (scale - DESIGN_SCALE) / (MAX_DESIGN_SCALE - DESIGN_SCALE);
+    return expanded + progress * (MAX_DESIGN_SCALE - expanded);
 }
 
 export function applyUIScale() {
     const atHome = isBigScreen && hostView === "home";
     const tvHome = atHome && isTV;
     const desktopHome = atHome && !isTV;
-    const scale = getUIScale();
+    const scale = (getUIScale() * USUAL_SIZE_PERCENT) / 100;
     const isCompact = isCompactScreen();
     document.documentElement.classList.toggle("compact-screen", isCompact);
     document.documentElement.classList.toggle("desktop-home", desktopHome);
     document.documentElement.classList.toggle("tv-home", tvHome);
 
     if (!isBigScreen) {
-        // one-off: keep a phone at its usual size, but let a tablet or computer fill a column about 34 characters wide and 40 lines tall
+        // one-off: a phone starts from the browser's own text size, but let a tablet or computer fill a column about 34 characters wide and 40 lines tall
         document.documentElement.style.fontSize = `calc(max(100%, min(100vw / 34, 100vh / 40)) * ${scale / 100})`;
         return;
     }
@@ -95,5 +86,5 @@ export function applyUIScale() {
         return;
     }
 
-    document.documentElement.style.fontSize = scale === DEFAULT_UI_SCALE ? "" : `${scale}%`;
+    document.documentElement.style.fontSize = `${scale}%`;
 }

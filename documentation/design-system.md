@@ -2,6 +2,8 @@
 
 How Clues! looks on a phone and in every menu, and the reason behind each size. All of these are in [tokens.css](../client/src/style/tokens.css). Use them by name, and never type in a size of your own.
 
+The sizes in here are what everything was designed at, when 1em is 16px. It's easier to read a little larger than that, so at the usual setting everything that's made of text, including the spaces, buttons and corners, is 15% larger on screen. That's what 100% means under "Text and menus" (see [ui-scale.ts](../client/src/misc/ui-scale.ts)).
+
 ## What makes it Clues!
 
 - **One big thing at a time.** Each screen has one thing to read or one thing to do, and it's the largest thing there
@@ -31,9 +33,9 @@ A space is the same size no matter how large the text next to it is. When there 
 
 Buttons and text boxes are 48px tall (`--control-height`), so any two of them line up. It's easy to hit without looking, and it's never less than 44px, no matter how small the phone is. The top row is 44px (`--header-height`), because the clue needs everything that's left.
 
-The home page has more room. At the usual text size, the buttons and text boxes start at 52px (`--home-control-height`) on a computer or a tall enough phone or tablet. The button labels start at 18px (`--text-action`). Shorter phones keep the usual sizes so every way to play fits. On a computer the logo gives up space first.
+The home page has more room. The buttons and text boxes are never less than 52px (`--home-control-height`) on a computer or a tall enough phone or tablet, even with smaller text. The button labels start at 18px (`--text-action`). Shorter phones keep the usual sizes so every way to play fits. On a computer the logo gives up space first.
 
-On a TV the two cards take up about 90% of the width at the usual setting. At 1080p that gives the home page 32px text and 96px buttons. The slider still goes up to 150%, in smaller steps above 100% so both cards stay side by side. The board keeps its own scale.
+On a TV the two cards take up a little more than 90% of the width at the usual setting. At 1080p that gives the home page 33px text and 100px buttons. The slider goes up to 130%, in smaller steps than everywhere else so both cards stay side by side. The board keeps its own scale.
 
 What a button looks like says how much it matters:
 
