@@ -5,8 +5,7 @@
     flex-shrink: 0;
     gap: var(--space-together);
     width: 100%;
-    max-width: var(--column-width);
-    margin: var(--space-between) 0 0;
+    margin: 0;
     padding: 0;
     list-style: none;
 }
@@ -67,6 +66,22 @@
 
 #player-score-tiles.small {
     gap: var(--space-inside);
+}
+
+/* from first to last, so the second row is everyone who's in 7th place or worse */
+#player-score-tiles.two-rows {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+/* the one that they're looking for */
+.score-tile.own {
+    background-color: var(--phone-surface-bright);
+}
+
+.own .score-tile-name {
+    color: white;
+    font-weight: 700;
 }
 
 /* a large score needs the whole width, so this sits on top of it instead */

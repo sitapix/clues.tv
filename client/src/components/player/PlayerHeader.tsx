@@ -11,10 +11,12 @@ import { useClueView, useSession } from "../../session/session-context";
 interface PlayerHeaderProps {
     player: Player;
     isConnectionLost: boolean;
+    // something about the timer that matters more than what place they're in
+    timerNote?: string | undefined;
 }
 
 // a player should never have to go looking for how they're doing. this is the only place that shows their own score
-export default function PlayerHeader({ player, isConnectionLost }: PlayerHeaderProps) {
+export default function PlayerHeader({ player, isConnectionLost, timerNote }: PlayerHeaderProps) {
     const context = useSession();
     const { triviaClue, getScoreChange } = useClueView();
 
@@ -45,21 +47,25 @@ export default function PlayerHeader({ player, isConnectionLost }: PlayerHeaderP
                     <Text className={`score-text ${player.score < 0 ? "in-debt" : ""}`} fontSize={getScoreFontSize(player.score, 1.5)}>
                         {formatDollarValueString(player.score)}
                     </Text>
-                    {(change !== 0 || scores.length > 1) && (
-                        <Flex className={"player-header-place"}>
-                            {change !== 0 && <ScoreChange change={change} />}
-                            {scores.length > 1 && (
-                                <>
-                                    {place === 1 && player.score > 0 && <PiCrownSimpleFill className={"crown"} aria-hidden />}
-                                    <span>
-                                        {/* there isn't enough room for all of it */}
-                                        {isTied && !change ? "Tied for " : ""}
-                                        {formatOrdinal(place)}
-                                        {isTied && !change ? "" : ` of ${scores.length}`}
-                                    </span>
-                                </>
-                            )}
-                        </Flex>
+                    {timerNote ? (
+                        <Text className={"player-header-place"}>{timerNote}</Text>
+                    ) : (
+                        (change !== 0 || scores.length > 1) && (
+                            <Flex className={"player-header-place"}>
+                                {change !== 0 && <ScoreChange change={change} />}
+                                {scores.length > 1 && (
+                                    <>
+                                        {place === 1 && player.score > 0 && <PiCrownSimpleFill className={"crown"} aria-hidden />}
+                                        <span>
+                                            {/* there isn't enough room for all of it */}
+                                            {isTied && !change ? "Tied for " : ""}
+                                            {formatOrdinal(place)}
+                                            {isTied && !change ? "" : ` of ${scores.length}`}
+                                        </span>
+                                    </>
+                                )}
+                            </Flex>
+                        )
                     )}
                 </Box>
             )}

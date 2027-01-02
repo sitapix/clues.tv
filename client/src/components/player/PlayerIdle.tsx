@@ -167,15 +167,16 @@ export default function PlayerIdle({ player: initialPlayer, onEditSignature, pro
             case SessionState.ClueResponse: {
                 const isWager = context.sessionState === SessionState.WagerResponse;
 
+                // a wager has its own screen for this (see PlayerWager)
                 if (player.submitted) {
-                    const promptState = isWager ? PlayerState.PromptWager : PlayerState.PromptClueResponse;
-                    const numWaiting = players.filter(player => player.connected && !player.submitted && player.state === promptState).length;
+                    const numWaiting = players.filter(
+                        player => player.connected && !player.submitted && player.state === PlayerState.PromptClueResponse
+                    ).length;
 
                     return {
                         title: "Locked in",
                         detail: numWaiting ? `Waiting on ${numWaiting} more` : undefined,
-                        amount: isWager ? player.responses[PlayerResponseType.Wager] : undefined,
-                        answer: (!isWager && player.responses[PlayerResponseType.Clue]) || undefined
+                        answer: player.responses[PlayerResponseType.Clue] || undefined
                     };
                 }
 

@@ -6,7 +6,7 @@ How Clues! looks on a phone and in every menu, and the reason behind each size. 
 
 - **One big thing at a time.** Each screen has one thing to read or one thing to do, and it's the largest thing there
 - **Everything has a place.** You're at the top, the clue is under that, then the scores, and then the box. None of them move from one step of the game to the next
-- **The bottom is for your thumb.** Anything you do during a game happens in the bottom third of the screen
+- **The bottom is for your thumb.** Anything you do during a game happens in the bottom third of the screen. A wager needs more room than that, because it's the only thing that takes some thought
 - **Round holds round.** The box at the bottom is very round, so everything inside it follows its curve
 - **Color means something.** If it doesn't mean anything, it's blue
 - **People are their signatures.** They're faster to recognize than names are to read
@@ -64,6 +64,19 @@ The box at the bottom is the buzzer, or whatever there is to say instead. It's t
 - **Your turn follows you.** The player menu always has a gold Back to game button during a game. When it's your turn, the prompt appears just above it. Settings also has a red outlined Leave game button that opens a separate confirmation
 - **Never a list.** Its size would depend on how many people are playing, and it would push the clue off the screen. Say how it went in a few words, like "7 of 12 got it", and put the rest behind the button
 
+## Wagers
+
+It's the one decision in the game that's about everyone else, so the scores are right above it, and there's nothing to open or close.
+
+- **Sliding and typing are the same thing.** Both of them change the one big number, and both of them are always there. A slider is fast and only stops at round amounts, and a number pad is for anyone who wants exactly $4,201
+- **It's our own number pad.** The phone's keyboard would cover up the scores, and it closes as soon as someone touches the slider. A laptop has real keys, so it doesn't get one
+- **The cursor does what any other cursor would.** A tap moves it, two taps select everything, and it's right up against the digit that it's about
+- **What they'd have is what matters,** and not how much they'd win or lose. It's green and red, and it always says "if right" and "if wrong" too
+- **It never gives advice.** It doesn't say who they'd pass, because that isn't how everyone wants to play
+- **The gold button** is an arrow next to the number, so it's far away from every key. It's 16px from the edge, because 40px minus half of a button is 16px, and that's how it follows the corner. It doesn't do anything for a moment after the last key or the end of a slide, so a finger that slips can't lock it in
+- **The scores** are in order here, and they include whoever's holding the phone. When there isn't room for all of them, the closest ones stay
+- **Locking it in** is the one time that this screen gets to show off. The gold comes from the button that they just pressed, and the number lands in the middle of all the space that's left. The game doesn't wait for any of it
+
 ## Corners
 
 | Name | Size | Use it for |
@@ -119,6 +132,7 @@ They're always three wide and two tall, like the space they're drawn in.
 | Red | The buzzers are open, or you're about to leave |
 | Green | You were right |
 | Pink | Somebody was wrong. It's only ever an outline and the amount, on the phones and on the TV, because red is the buzzer |
+| Light red | What they'd have left if they lose a wager (`--phone-at-risk`). It hasn't happened yet, and there's no buzzer on that screen |
 | Dark blue | Everything else. It changes with the background they picked |
 
 Color is never the only way to tell. There's always a word, an icon or an outline as well.
@@ -189,7 +203,7 @@ The top row is the only thing that doesn't grow with the rest of the text. It st
 ## Scrolling
 
 - **The page never scrolls.** Only what's in it does, and never sideways
-- **There's room for the keyboard before it opens.** The answer screen starts out as tall as it's going to be with a keyboard, so nothing jumps while it slides in. It only gets taller if there turns out to be no keyboard
+- **There's room for the keyboard before it opens.** A wager has its own number pad, but the answer screen starts out as tall as it's going to be with a keyboard, so nothing jumps while it slides in. It only gets taller if there turns out to be no keyboard
 - **The background doesn't care about any of that.** It keeps going behind the keyboard and the browser's bar, no matter how tall the screen is
 - **Every screen starts at the top.** They all scroll in the same place, so it goes back up whenever there's a new screen or a new clue
 - **It stops where it ends.** Scrolling to the end of a list doesn't move whatever's behind it (`overscroll-behavior`)
