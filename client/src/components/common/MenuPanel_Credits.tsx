@@ -8,10 +8,10 @@ interface Credit {
 }
 
 const CREDITS: Credit[] = [
-    { label: "Programming and UI", names: ["Isaac Redlon"] },
-    { label: "Additional programming", names: ["Theodore Redlon"] },
+    { label: "Programming and UI", names: ["Steven Coll"] },
     { label: "Host voice", names: ["mesm-tts Heart v3 (mesmer.tools)"] },
     { label: "Game music", names: ["Music by Alex Morgan from Pixabay"] },
+    { label: "Lobby and Final Clue music", names: ["Steven Coll"] },
     {
         label: "Fonts",
         names: [
