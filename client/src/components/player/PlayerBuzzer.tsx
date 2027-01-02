@@ -235,9 +235,7 @@ export default function PlayerBuzzer() {
                         // a click without any detail came from a keyboard or a screen reader. everything else was already handled as soon as it was touched
                         onClick={e => e.detail === 0 && attemptBuzz()}
                     >
-                        {(!locked || context.sessionState === SessionState.ReadingClue) && (
-                            <BuzzerLights key={openTimeMs} openTimeMs={openTimeMs} isOpen={armed} />
-                        )}
+                        <BuzzerLights key={openTimeMs} openTimeMs={openTimeMs} isOpen={armed} />
                         <span role={"status"}>{getLabel()}</span>
                     </button>
                 )}

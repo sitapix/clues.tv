@@ -85,7 +85,7 @@
 - If you haven't drawn yours, it's the first letter of your name
 
 ### Buzzing in
-- There's a row of lights on your buzzer. They come on from both sides in about a second, so there's time to get ready, and you can buzz when the middle one lights up. If you tap too soon, the lights stay dark until you can try again
+- There's a row of lights in a notch at the top of your buzzer. They come on from both sides in about a second, so there's time to get ready, and you can buzz when the middle one lights up. If you tap too soon, the lights stay dark until you can try again
 - Your buzzer gets a white outline and says “Get ready…” right before it opens
 - With Heart, the buzzer turns red about a fifth of a second after the host finishes reading
 - If your phone takes a moment to show the red buzzer, up to a tenth of a second of that wait comes off your reaction time

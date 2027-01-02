@@ -30,15 +30,19 @@
 /* it's a race, and a thumb rests near a corner instead of in the middle. so it goes all the way across, for either hand.
 the size doesn't depend on the font size, so that the buzzer doesn't move when it's armed */
 .buzzer {
+    --buzzer-outline: var(--outline-tap);
+    /* one-off: the lights, with as much space above and below them as there is between them */
+    --notch-height: 2.375rem;
     width: 100%;
-    border: var(--outline-tap) solid var(--phone-outline);
+    border: var(--buzzer-outline) solid var(--phone-outline);
     border-radius: var(--radius-box);
     background-color: var(--buzzer-waiting);
     color: white;
     font-size: var(--text-message);
     font-weight: 700;
     line-height: var(--line-tight);
-    padding: 0 var(--space-edge);
+    /* the words are in the middle of what's left under the notch */
+    padding: var(--notch-height) var(--space-edge) 0;
     overflow-wrap: anywhere;
     touch-action: manipulation;
     transition:
@@ -48,18 +52,20 @@ the size doesn't depend on the font size, so that the buzzer doesn't move when i
 
 /* it's about to open */
 .buzzer.ready {
-    border: var(--outline-box) solid white;
+    --buzzer-outline: var(--outline-box);
+    border-color: white;
 }
 
 .buzzer.armed {
     background-color: var(--live);
     /* not everyone can see that it turned red */
-    border: var(--outline-box) solid white;
+    --buzzer-outline: var(--outline-box);
+    border-color: white;
     box-shadow: 0 var(--buzzer-depth) 0 var(--live-deep);
     color: white;
     cursor: pointer;
     font-size: var(--text-huge);
-    padding: 0;
+    padding-inline: 0;
     text-transform: uppercase;
     white-space: nowrap;
 }
@@ -72,23 +78,34 @@ the size doesn't depend on the font size, so that the buzzer doesn't move when i
     box-shadow: none;
 }
 
-/* above the words, where a thumb doesn't cover them up. these aren't in ems, so that they don't move once it's armed */
+/* a notch that's cut out of the top edge, above the words, where a thumb doesn't cover it up. nothing in here is in ems or depends on how thick the
+buzzer's outline is, so that the lights don't move once it's armed */
 .buzzer-lights {
     position: absolute;
-    /* one-off: inside of the corners, which are a lot rounder than anything else */
-    inset: 1.25rem 2.5rem auto;
+    inset-block-start: 0;
+    inset-inline: 0;
+    margin-inline: auto;
+    width: fit-content;
+    height: calc(var(--notch-height) - var(--buzzer-outline));
     display: flex;
-    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-corner);
+    padding-inline: var(--space-corner);
+    border: inherit;
+    border-block-start: none;
+    border-radius: 0 0 var(--radius) var(--radius);
+    background-color: var(--phone-sheet);
     pointer-events: none;
 }
 
 .buzzer-light {
     position: relative;
     /* one-off: large enough to notice without looking right at it */
-    width: 1rem;
+    width: 0.875rem;
     aspect-ratio: 1;
     border-radius: 50%;
-    background-color: var(--phone-sheet);
+    /* one-off: it's off, but it should still be clear how many there are to go. a red or a green one would look like it means something */
+    background-color: rgb(255 255 255 / 22%);
 }
 
 /* this is a separate layer that's always there, because a browser can show one of those on time even while the page is busy */
@@ -98,8 +115,6 @@ the size doesn't depend on the font size, so that the buzzer doesn't move when i
     inset: 0;
     border-radius: inherit;
     background-color: white;
-    /* one-off: it's a light, so it has to glow */
-    box-shadow: 0 0 0.75rem 0.125rem white;
     opacity: 0;
 }
 
@@ -133,7 +148,7 @@ the size doesn't depend on the font size, so that the buzzer doesn't move when i
 
 /* this one has a lot more to say */
 .buzzer.armed.failed {
-    padding: 0 var(--space-edge);
+    padding-inline: var(--space-edge);
     font-size: var(--text-title);
     text-transform: none;
     white-space: normal;
