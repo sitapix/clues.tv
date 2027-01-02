@@ -33,6 +33,9 @@ export type Layer = (typeof Layer)[keyof typeof Layer];
 export const SOURCE_CODE_LINK = "https://github.com/sitapix/clues.tv";
 export const PATCH_NOTES_LINK = "https://github.com/sitapix/clues.tv/blob/main/documentation/patch-notes.md";
 
+// one-off: the lights have to fit between the end of the host's voice and the moment a tap counts
+export const BUZZER_COUNTDOWN_MS = 200;
+
 export const TRIVIA_ROUND_TYPE_DISPLAY_NAMES: Record<TriviaRoundType, string> = {
     [TriviaRoundType.Standard]: "Standard"
 };

@@ -1,6 +1,7 @@
-import { PlayerSocket, ServerSocket, type SessionTimeoutType } from "clues-shared";
+import { PlayerSocket, ServerSocket, SessionTimeoutType } from "clues-shared";
 import { useSyncExternalStore } from "react";
 
+import { BuzzTimer } from "./buzz-timer";
 import { onServerEvents } from "./server-events";
 import { isOffline } from "../misc/env";
 import { estimateClientTimeMs, socket } from "../misc/socket";
@@ -23,7 +24,7 @@ const listeners = new Set<() => void>();
 let isPaused = false;
 
 // a window is gone as soon as someone buzzes in, but anyone who's just as fast still needs to know when it opened
-const lastOpenTimesMs: { [type in SessionTimeoutType]?: number } = {};
+export const buzzTimer = new BuzzTimer();
 
 function setCurrentWindow(newWindow: ActionWindow | undefined) {
     currentWindow = newWindow;
@@ -42,7 +43,9 @@ function handleStart(type: SessionTimeoutType, openServerTimeMs: number, closeSe
     }
 
     clearTimeout(openTimeout);
-    lastOpenTimesMs[type] = openTimeMs;
+    if (type === SessionTimeoutType.BuzzWindow) {
+        buzzTimer.schedule(windowID, openTimeMs);
+    }
     setCurrentWindow({ type, openTimeMs, closeTimeMs, isOpen: remainingMs <= 0, isOnHold: false });
 
     if (remainingMs > 0) {
@@ -80,12 +83,6 @@ export function useActionWindow() {
 // the server always tells us about a window before it prompts anyone. if we haven't heard of one, there's nothing to wait for
 export function isActionWindowOpen(type: SessionTimeoutType) {
     return currentWindow?.type !== type || currentWindow.isOpen || (!currentWindow.isOnHold && Date.now() >= currentWindow.openTimeMs);
-}
-
-// how long it's been since the latest window of this type opened. undefined if there hasn't been one since we got here
-export function getActionWindowElapsedMs(type: SessionTimeoutType) {
-    const openTimeMs = lastOpenTimesMs[type];
-    return openTimeMs === undefined ? undefined : Math.round(Date.now() - openTimeMs);
 }
 
 export function useIsActionWindowOpen(type: SessionTimeoutType) {

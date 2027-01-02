@@ -5,7 +5,7 @@ import { getSpeechSynthesisVoice } from "./classic-voices";
 import { estimateRemainingVoiceMs, type SpokenWord } from "./voice-progress";
 import { getEffectiveVolume, onVolumeChange } from "./volume";
 import { socket } from "../misc/socket";
-import { LocalStorageKey } from "../misc/ui-constants";
+import { BUZZER_COUNTDOWN_MS, LocalStorageKey } from "../misc/ui-constants";
 
 // the host's voice. only one line can be spoken at a time, so a new one always interrupts the last
 
@@ -139,7 +139,7 @@ async function playOpenAIVoice(voiceType: VoiceType, voiceLine: string, voiceSpe
             throw new Error(`there's no audio for this voice line (${response.status})`);
         }
 
-        playVoiceBlob(audioBlob, voiceLine, voiceSpeed, playFallbackVoice);
+        playVoiceAudio(getVoiceObjectURL(audioBlob), voiceLine, voiceSpeed, playFallbackVoice);
     } catch (e) {
         if (voiceToken === currentVoiceToken) {
             console.error(e);
@@ -150,13 +150,13 @@ async function playOpenAIVoice(voiceType: VoiceType, voiceLine: string, voiceSpe
 
 let voiceObjectURL: string | undefined;
 
-function playVoiceBlob(audioBlob: Blob, voiceLine: string, voiceSpeed: number, playFallbackVoice: () => void) {
+function getVoiceObjectURL(audioBlob: Blob) {
     if (voiceObjectURL) {
         URL.revokeObjectURL(voiceObjectURL);
     }
 
     voiceObjectURL = URL.createObjectURL(audioBlob);
-    playVoiceAudio(voiceObjectURL, voiceLine, voiceSpeed, playFallbackVoice);
+    return voiceObjectURL;
 }
 
 async function playLocalVoice(voiceLine: string, voiceSpeed: number) {
@@ -174,7 +174,8 @@ async function playLocalVoice(voiceLine: string, voiceSpeed: number) {
             return;
         }
 
-        playVoiceBlob(audioBlob, voiceLine, voiceSpeed, playFallbackVoice);
+        // we have the whole line with the silence trimmed off. leave just enough time for the lights
+        playVoiceAudio(getVoiceObjectURL(audioBlob), voiceLine, voiceSpeed, playFallbackVoice, BUZZER_COUNTDOWN_MS / 1000);
     } catch (e) {
         if (voiceToken === currentVoiceToken) {
             console.error(e);
@@ -183,7 +184,7 @@ async function playLocalVoice(voiceLine: string, voiceSpeed: number) {
     }
 }
 
-function playVoiceAudio(src: string, voiceLine: string, voiceSpeed: number, playFallbackVoice: () => void) {
+function playVoiceAudio(src: string, voiceLine: string, voiceSpeed: number, playFallbackVoice: () => void, endSlackSec = VOICE_END_SLACK_SEC) {
     const voiceToken = currentVoiceToken;
     const audio = modernVoiceAudio;
 
@@ -193,7 +194,7 @@ function playVoiceAudio(src: string, voiceLine: string, voiceSpeed: number, play
     const reportDuration = () => {
         if (isPlaying && Number.isFinite(audio.duration)) {
             const remainingSec = (audio.duration - audio.currentTime) / audio.playbackRate;
-            socket.emit(HostSocket.UpdateVoiceDuration, voiceLine, remainingSec + VOICE_END_SLACK_SEC);
+            socket.emit(HostSocket.UpdateVoiceDuration, voiceLine, remainingSec + endSlackSec);
         }
     };
 

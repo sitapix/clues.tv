@@ -33,6 +33,9 @@ export const SessionTimeoutType = {
 
 export type SessionTimeoutType = (typeof SessionTimeoutType)[keyof typeof SessionTimeoutType];
 
+// a busy phone can take a few frames to show red. this is part of the server's allowance for a late buzz
+export const BUZZ_TIMING_SLACK_MS = 100;
+
 export const SessionAnnouncement = {
     StartGame: 0,
     ClueBonusWager: 1,

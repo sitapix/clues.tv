@@ -1427,6 +1427,7 @@ describe("time", () => {
             mock.timers.tick(session.actionWindow.times.openTimeMs + 600 - Date.now());
 
             assert.equal(game.clue.buzz("ann", 580), true);
+            mock.timers.tick(100);
             assert.equal(game.clue.buzz("bob", 350), true);
             await skipUntil(() => session.state === SessionState.ClueResponse);
             assert.equal(session.spotlightResponderID, "bob");
