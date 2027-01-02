@@ -66,9 +66,10 @@
 - If you haven't drawn yours, it's the first letter of your name
 
 ### Buzzing in
-- There's a row of lights on your buzzer. They're dark while the host is reading, and then they come on from both sides. Your buzzer opens when the one in the middle does
+- There's a row of lights on your buzzer. They come on from both sides, and you can buzz when the middle one lights up. If you tap too soon, the lights stay dark until you can try again
 - Your buzzer gets a white outline and says “Get ready…” right before it opens
-- The buzzers open sooner after the host finishes reading a clue, especially with the built-in voice
+- With Heart, the lights come on faster and the buzzer turns red about a fifth of a second after the host finishes reading
+- If your phone takes a moment to show the red buzzer, up to a tenth of a second of that wait comes off your reaction time
 - On bad wifi, your buzzer opens on time a lot more often. Phones find out when it opens while the host is still finishing the clue, so a slow message doesn't make you late. The same goes for when they open again after someone misses it
 - With OpenAI's voices in Safari, the game doesn't wait around for several seconds after the host is done talking anymore
 - Someone's phone being asleep doesn't hold up everyone else's buzzer for five seconds anymore

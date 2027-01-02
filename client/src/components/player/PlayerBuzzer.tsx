@@ -1,6 +1,6 @@
 import { Box, Flex } from "@chakra-ui/react";
 import { PlayerSocket, SessionState, SessionTimeoutType, TriviaClueDecision } from "clues-shared";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 
 import BuzzerLights from "./BuzzerLights";
 import PlayerClue from "./PlayerClue";
@@ -9,7 +9,7 @@ import PlayerStatus, { type PlayerStatusInfo } from "./PlayerStatus";
 import { getAnsweringStatus, getJudgingStatus, getRuledStatus } from "./responder-status";
 import { formatPlayerName } from "../../misc/client-utils";
 import { socket } from "../../misc/socket";
-import { getActionWindowElapsedMs, isActionWindowOpen, useActionWindow, useIsActionWindowOpen } from "../../session/action-window";
+import { buzzTimer, isActionWindowOpen, useActionWindow, useIsActionWindowOpen } from "../../session/action-window";
 import { useClueView, useSession } from "../../session/session-context";
 
 import "../../style/components/PlayerBuzzer.css";
@@ -44,7 +44,9 @@ export default function PlayerBuzzer() {
     const isWindowOpen = useIsActionWindowOpen(SessionTimeoutType.BuzzWindow);
     const armed = isWindowOpen && !locked && !lockedOut;
 
-    const openTimeMs = !locked && actionWindow?.type === SessionTimeoutType.BuzzWindow && !actionWindow.isOnHold ? actionWindow.openTimeMs : undefined;
+    // the lights shouldn't invite another tap while this player still has to wait
+    const openTimeMs =
+        !locked && !lockedOut && actionWindow?.type === SessionTimeoutType.BuzzWindow && !actionWindow.isOnHold ? actionWindow.openTimeMs : undefined;
 
     const [buzzed, setBuzzed] = useState(false);
     const [failed, setFailed] = useState(false);
@@ -59,6 +61,16 @@ export default function PlayerBuzzer() {
     const buzzCountRef = useRef(0);
     const lockoutTimeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
     const tooSoonTimeoutRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+    // the browser can draw the red button on the first frame after it's in the page
+    useLayoutEffect(() => {
+        if (!armed || openTimeMs === undefined || document.hidden) {
+            return;
+        }
+
+        const frame = requestAnimationFrame(() => buzzTimer.recordFrame(openTimeMs, lockedOutUntilTimeMsRef.current));
+        return () => cancelAnimationFrame(frame);
+    }, [armed, openTimeMs]);
 
     const canBuzz = () => !lockedRef.current && isActionWindowOpen(SessionTimeoutType.BuzzWindow) && Date.now() >= lockedOutUntilTimeMsRef.current;
 
@@ -83,6 +95,7 @@ export default function PlayerBuzzer() {
     };
 
     const emitBuzz = () => {
+        const reactionTimeMs = buzzTimer.getReactionTimeMs();
         const buzzID = ++buzzCountRef.current;
 
         const handleResult = (wasReceived: boolean) => {
@@ -104,9 +117,6 @@ export default function PlayerBuzzer() {
             handleResult(false);
             return;
         }
-
-        // the fastest reaction wins, so how long it takes for this to reach the server doesn't make a difference
-        const reactionTimeMs = getActionWindowElapsedMs(SessionTimeoutType.BuzzWindow);
 
         socket
             .timeout(BUZZ_CONFIRMATION_TIMEOUT_MS)
@@ -225,7 +235,7 @@ export default function PlayerBuzzer() {
                         onClick={e => e.detail === 0 && attemptBuzz()}
                     >
                         {(!locked || context.sessionState === SessionState.ReadingClue) && (
-                            <BuzzerLights key={openTimeMs} openTimeMs={openTimeMs} isOpen={!locked && isWindowOpen} />
+                            <BuzzerLights key={openTimeMs} openTimeMs={openTimeMs} isOpen={armed} />
                         )}
                         <span role={"status"}>{getLabel()}</span>
                     </button>

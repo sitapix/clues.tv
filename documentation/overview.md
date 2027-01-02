@@ -72,9 +72,10 @@ Environment variables are set by a .env file at the roots of the server and clie
 
 ## _Scheduled Action Windows_
 - Time-sensitive player actions (buzzing, responding) are governed by "action windows" scheduled in real-world clock time, rather than timers that start whenever each client happens to hear about them
-- Clients estimate their clock offset from the server, and each window opens slightly in the future so every player's screen unlocks at the same real-world instant regardless of latency
-- Each window is provisionally scheduled at a worst-case open time. Every potential responder confirms receipt of the window schedule, and once all of them have, the server pulls the open time forward and re-broadcasts. This way even a badly desynced player gets their full window, but a frozen client can only delay everyone up to the cap
-- When the host's voice line has a known length, nobody has to confirm anything. The server moves on to the buzzers a little before the host is done, and tells everyone exactly when they open. A phone with bad wifi still hears about it in time, and there's no second message that could get there too late
+- Clients estimate their clock offset from the server so every phone can aim for the same opening time
+- If the opening time is unknown, the server schedules the latest time it's willing to wait. Every potential responder confirms receipt of the window schedule. Once everyone has confirmed, the server moves the opening time forward if it can
+- When the host knows the length of a clue, the server can send the opening time up to 1.2 seconds in advance. Phones still confirm receipt so the server can measure their connection, but the opening time is already set
+- Heart trims the silence at the end of each line. The host divides the remaining audio by the playback speed, then allows 200ms for the lights to come on. The lights finish when the buzzer opens
 - It isn't always known from the start. A streamed voice only has a length once all of it has arrived, and the browser's built-in voices never have one, so the TV estimates it from how fast they say each word (see [voice-progress.ts](../client/src/audio/voice-progress.ts)). Some of them, like Google's, don't tell us about words at all. Those still need confirmations
 - The same goes for a miss. Everyone hears when the buzzers open again while the decision is still on screen, and a phone opens its buzzer at that time even if it hasn't heard that the decision is over
 - The client timer UI stays hidden until the window's open instant, so the countdown appears simultaneously on every screen already showing the full duration
@@ -91,8 +92,8 @@ Environment variables are set by a .env file at the roots of the server and clie
 - [cloudflare.config.ts](../cloudflare.config.ts) describes the worker and everything that it needs from Cloudflare, and [wrangler.config.ts](../wrangler.config.ts) is only about how it gets built
 
 ## _Buzz Tossup_
-- The fastest reaction wins. A phone on a slow connection isn't at a disadvantage, because everyone's buzzers open at the same instant and each phone reports how long its player took to react
-- A reaction time comes from a player's device, so the server doesn't take its word for it. It's limited to what that player's measured connection speed can explain
+- Each phone times the tap from the scheduled opening. It allows up to 100ms for the browser to draw its first red frame. Waiting out an early buzz counts toward the reaction time, and a pause or reconnect doesn't restart the race
+- The server limits the total credit for drawing the button and sending the buzz to the time it took the phone to confirm the window plus 100ms, capped at 500ms
 - Once the first buzz arrives, the server waits 300ms for any faster ones that are still on their way
 - If the best reactions are within 40ms of each other, it's too close to call. That's a "buzz tossup", and it's settled by a weighted random selection between only those players
 - All players start with an equal weight of 1. Winning a buzz tossup halves a player's weight, while losing one doubles it. Thus everyone should win around the same number of buzz tossups

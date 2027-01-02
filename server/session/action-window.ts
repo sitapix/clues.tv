@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { SessionTimeoutType, SocketID } from "clues-shared";
+import { BUZZ_TIMING_SLACK_MS, type SessionTimeoutType, type SocketID } from "clues-shared";
 
 // a short period of time where players may buzz in or respond. it's scheduled a little ahead of time, so that it opens on every screen at once.
 // see "scheduled action windows" in documentation/overview.md
@@ -25,7 +25,6 @@ export class ActionWindow {
 
     // how much of a buzz's delay we're willing to blame on the connection instead of the player
     static MAX_LATENCY_CREDIT_MS = 500;
-    static LATENCY_CREDIT_SLACK_MS = 100;
 
     id = "";
     type: SessionTimeoutType | undefined;
@@ -104,8 +103,7 @@ export class ActionWindow {
         return true;
     }
 
-    // how long this player took to act once the window was open. phones know exactly when it happened, but we can't just take their word for it.
-    // their connection only explains so much of the delay
+    // phones measure their own reactions. only give them credit for a slow connection and a little time to draw the buzzer
     getReactionTimeMs(playerID: SocketID, claimedReactionTimeMs: unknown) {
         const latestReactionTimeMs = Math.max(Date.now() - this.openTimeMs, 0);
 
@@ -114,7 +112,7 @@ export class ActionWindow {
         }
 
         const confirmationTimeMs = this.confirmationTimesMs.get(playerID) ?? 0;
-        const latencyCreditMs = Math.min(confirmationTimeMs + ActionWindow.LATENCY_CREDIT_SLACK_MS, ActionWindow.MAX_LATENCY_CREDIT_MS);
+        const latencyCreditMs = Math.min(confirmationTimeMs + BUZZ_TIMING_SLACK_MS, ActionWindow.MAX_LATENCY_CREDIT_MS);
         const earliestReactionTimeMs = Math.max(latestReactionTimeMs - latencyCreditMs, 0);
 
         return Math.min(Math.max(claimedReactionTimeMs, earliestReactionTimeMs), latestReactionTimeMs);

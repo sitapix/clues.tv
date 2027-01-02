@@ -28,6 +28,7 @@ import {
 
 import { ClockSync } from "../client/src/misc/clock-sync";
 import { getCurrentHelpTopicID, getHelpSections, type HelpAudience, HelpTopicID } from "../client/src/misc/help-topics";
+import { BuzzTimer } from "../client/src/session/buzz-timer";
 import { getClueView } from "../client/src/session/clue-view";
 import { clearResponseDraft, getResponseDraft, ResponseSender } from "../client/src/session/response-draft";
 import { SessionSnapshotBuilder } from "../client/src/session/session-snapshot";
@@ -422,6 +423,54 @@ test("a browser that blocks storage gets a replacement that works the same way",
             original && Object.defineProperty(globalThis, name, original);
         });
     }
+});
+
+describe("timing a buzz", () => {
+    test("two phones can show red on different frames", t => {
+        t.mock.timers.enable({ apis: ["Date"], now: 1000 });
+        const ann = new BuzzTimer();
+        const bob = new BuzzTimer();
+        ann.schedule("first", 1000);
+        bob.schedule("first", 1000);
+        ann.recordFrame(1000, 0);
+        t.mock.timers.tick(90);
+        bob.recordFrame(1000, 0);
+
+        // ann tapped first, but bob was quicker once he saw red
+        t.mock.timers.tick(150);
+        assert.equal(ann.getReactionTimeMs(), 240);
+        t.mock.timers.tick(30);
+        assert.equal(bob.getReactionTimeMs(), 180);
+    });
+
+    test("a stalled screen only gets a tenth of a second, and an early buzz gets no credit", t => {
+        t.mock.timers.enable({ apis: ["Date"], now: 1150 });
+        const timer = new BuzzTimer();
+        timer.schedule("first", 1000);
+        timer.recordFrame(1000, 0);
+        assert.equal(timer.getReactionTimeMs(), 50);
+
+        timer.schedule("after a miss", 2000);
+        t.mock.timers.tick(1000);
+        timer.recordFrame(2000, 2150);
+        assert.equal(timer.getReactionTimeMs(), 150);
+    });
+
+    test("reconnecting and resuming keep the first frame, but a new window starts fresh", t => {
+        t.mock.timers.enable({ apis: ["Date"], now: 1020 });
+        const timer = new BuzzTimer();
+        assert.equal(timer.getReactionTimeMs(), undefined);
+        timer.schedule("first", 1000);
+        timer.recordFrame(1000, 0);
+        t.mock.timers.tick(1100);
+        timer.schedule("first", 2000);
+        timer.recordFrame(2000, 0);
+        assert.equal(timer.getReactionTimeMs(), 100);
+
+        timer.schedule("next", 2110);
+        timer.recordFrame(2000, 0);
+        assert.equal(timer.getReactionTimeMs(), 10, "a tap can beat the first frame");
+    });
 });
 
 describe("the server's clock", () => {
