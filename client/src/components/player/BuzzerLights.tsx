@@ -12,7 +12,7 @@ interface BuzzerLightsProps {
     isOpen: boolean;
 }
 
-// just like the ones around a real board, except that they're right where everyone's thumb is. nobody's looking at the TV when it's time to buzz.
+// just like the ones around a real board, except that they're in a notch on the buzzer, right where everyone's thumb is. nobody's looking at the TV when it's time to buzz.
 // they come on from both sides, and the last one is in the middle, right when the buzzer opens
 export default function BuzzerLights({ openTimeMs, isOpen }: BuzzerLightsProps) {
     // the browser gets the whole countdown ahead of time, so it's right on time even if this phone is busy with something else.
