@@ -150,7 +150,7 @@ export default function PlayerBuzzer() {
     const getWaitingLabel = () => {
         // these take turns on the button, so that there's nothing else to read but the clue
         if (context.sessionState === SessionState.ReadingClue) {
-            return "Wait…";
+            return "Get ready…";
         }
 
         if (!locked) {

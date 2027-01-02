@@ -159,7 +159,7 @@ keyboard opens, and nothing should move because of that */
     /* closer to what it's about than to whatever came before it */
     margin: var(--space-apart) 0 var(--space-together);
     color: var(--phone-muted);
-    font-size: var(--text-small);
+    font-size: 1em;
     font-weight: 700;
     text-align: start;
 }
@@ -390,6 +390,56 @@ those either */
     margin-block-start: var(--space-together);
 }
 
+#wager-range {
+    margin-block-end: var(--space-together);
+}
+
+.player-screen .response-options .chakra-button {
+    flex: 1;
+    flex-direction: column;
+    padding-inline: var(--space-inside);
+}
+
+.response-options .chakra-button span {
+    color: var(--clues-yellow);
+    font-size: var(--text-small);
+    font-variant-numeric: tabular-nums;
+}
+
+/* when the keyboard is up keep the wager limits, even if the buttons only have room for their names */
+.cramped .response-options .chakra-button span {
+    display: none;
+}
+
+/* when a keyboard opens, the visible part of the page can be much shorter than the viewport */
+.player-screen:has(#wager-range) {
+    container: wager / size;
+}
+
+@container wager (height < 16em) {
+    #player-score-tiles,
+    .player-clue-label {
+        display: none;
+    }
+
+    .response-screen .player-clue-space {
+        /* one-off: keep a line for the category and both rows of controls above the keyboard */
+        min-height: 1.5em;
+    }
+
+    .response-screen :is(.response-row, .response-options) :is(input, .chakra-button) {
+        /* one-off: leave at least three fifths for the category, limits and score preview */
+        height: clamp(44px, 20cqh, var(--control-height));
+    }
+}
+
+@container wager (height < 10em) {
+    .wager-outcome,
+    .response-options .chakra-button span {
+        display: none;
+    }
+}
+
 /* it's about the text box, so it starts where that does */
 .response-detail {
     margin-block-start: var(--space-together);
@@ -475,6 +525,8 @@ those either */
 .signature-space {
     display: flex;
     aspect-ratio: 3 / 2;
+    /* one-off: leave room for the drawing tools and save button on a wide screen */
+    max-height: 55dvh;
     justify-content: center;
     align-items: center;
     /* one-off: any smaller, and nobody could write their name in it */
@@ -753,6 +805,133 @@ those either */
 
 .player-sheet .setting {
     margin-block-end: var(--space-apart);
+}
+
+.player-settings {
+    display: grid;
+    gap: var(--space-edge);
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.player-sheet .settings-group {
+    min-width: 0;
+    padding: var(--space-edge);
+    background-color: var(--phone-surface);
+    border-radius: var(--radius);
+    text-align: start;
+}
+
+.player-sheet .settings-group .setting {
+    margin: 0;
+    --track-color: var(--phone-surface-bright);
+}
+
+.player-sheet .setting-name {
+    font-size: var(--text-action);
+}
+
+.player-sheet .settings-group .setting-value {
+    color: var(--clues-yellow);
+    font-size: var(--text-action);
+}
+
+.player-sheet .background-settings .setting-checkbox {
+    display: flex;
+    gap: var(--space-inside);
+    margin-block-end: calc(-1 * var(--space-together));
+}
+
+.player-sheet .setting-checkbox .chakra-checkbox__label {
+    font-size: 1em;
+}
+
+.player-sheet .setting-checkbox .chakra-checkbox__control {
+    width: var(--text-large);
+    height: var(--text-large);
+}
+
+.player-screen button.leave-game {
+    gap: var(--space-together);
+    color: var(--phone-incorrect);
+    border-color: currentColor;
+}
+
+.player-screen button.leave-game svg {
+    font-size: var(--text-large);
+}
+
+.size-step {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: var(--header-height);
+    height: var(--header-height);
+    border-radius: var(--radius);
+    background-color: var(--phone-surface-bright);
+    color: var(--panel-text);
+}
+
+.size-step svg {
+    font-size: var(--text-title);
+}
+
+.size-step:disabled {
+    opacity: 0.5;
+}
+
+.player-screen .player-settings .signature-button {
+    min-height: var(--home-control-height);
+}
+
+.player-sheet .player-sound {
+    display: grid;
+    gap: var(--space-between);
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.player-sound .setting {
+    margin: 0;
+    padding: var(--space-between) var(--space-edge);
+    background-color: var(--phone-surface);
+    border-radius: var(--radius);
+    --track-color: var(--phone-surface-bright);
+}
+
+.player-sound .setting-row {
+    margin-block-end: 0;
+}
+
+.player-sound .setting-row + * {
+    min-height: var(--control-height);
+}
+
+.player-sheet .player-sound .setting-value {
+    color: var(--clues-yellow);
+}
+
+.player-sound .mute-button {
+    display: grid;
+    place-items: center;
+    margin-inline-start: calc(-1 * var(--space-together));
+    border-radius: var(--radius);
+}
+
+/* in landscape there's room to keep sound and display controls in view above the return button */
+@media (min-width: 640px) and (orientation: landscape) {
+    .player-sheet .fit-screen:has(.player-settings, .player-sound) {
+        max-width: var(--wide-column-width);
+    }
+
+    .player-settings,
+    .player-sheet .player-sound {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: center;
+    }
+
+    .player-settings .background-settings {
+        grid-column: 2;
+        grid-row: 1 / span 2;
+    }
 }
 
 .player-screen .setting-value {
@@ -1140,15 +1319,9 @@ body:has(.player-sheet) main {
     max-width: var(--column-width);
     min-height: var(--header-height);
     margin-block-end: var(--space-apart);
-    /* one-off: stay clear of the close button, unless it's already far enough away (half of --column-width, and the button) */
-    padding-inline-end: clamp(0em, 17em - 50vw, var(--header-height) + var(--space-together));
-}
-
-/* this goes all the way across, so it never is (see --column-width) */
-@media (max-device-width: 500px) and (orientation: portrait) {
-    .player-sheet-header {
-        padding-inline-end: calc(var(--header-height) + var(--space-together));
-    }
+    /* the close button stays at the screen edge. only reserve the part that overlaps the centered column */
+    --close-space: calc(var(--header-height) + var(--space-together));
+    padding-inline-end: clamp(0px, var(--close-space) - (100% - var(--column-width)) / 2, var(--close-space));
 }
 
 /* exactly where the menu button was, so the same spot opens and closes it */
@@ -1178,16 +1351,49 @@ body:has(.player-sheet) main {
     width: 100%;
 }
 
-/* along the bottom, just like everything else there is to do */
-.player-sheet-turn {
+.player-menu-actions {
+    flex-direction: column;
     flex-shrink: 0;
+    gap: var(--space-together);
+    padding-block-start: var(--space-between);
     width: 100%;
     max-width: var(--column-width);
 }
 
-.player-sheet-turn > .chakra-button {
-    margin-block-start: var(--space-between);
+/* a phone on its side needs the space for the two buttons below the settings */
+@media (max-height: 500px) {
+    .player-sheet-header:has(.player-sheet-tabs) {
+        margin-block-end: var(--space-together);
+    }
+}
+
+.player-menu-actions [role="status"]:empty {
+    display: none;
+}
+
+.player-menu-actions .gold-text {
+    font-weight: bold;
     animation: fade-in var(--time-show) var(--ease-out);
+}
+
+.player-screen .player-menu-actions .primary-button {
+    min-height: var(--home-control-height);
+    font-size: var(--text-action);
+}
+
+.leave-confirmation {
+    display: grid;
+    gap: var(--space-between);
+    width: 100%;
+    max-width: var(--column-width);
+    padding: var(--space-apart) var(--space-edge);
+    background: var(--phone-surface);
+    border-radius: var(--radius-panel);
+}
+
+.player-screen .leave-confirmation .chakra-button {
+    padding-inline: var(--space-inside);
+    white-space: normal;
 }
 
 .player-sheet-body > .chakra-tabs__tab-panel:not([hidden]) {
@@ -1229,12 +1435,14 @@ little, so there's room for them on both sides */
     color: var(--phone-muted);
     /* one-off: always leaves enough room for the close button */
     font-size: min(1em, 4.2vw);
+    font-weight: bold;
+    border-radius: var(--radius) var(--radius) 0 0;
     border-block-end: var(--outline-picked) solid transparent;
 }
 
 .player-sheet-tabs button[aria-selected="true"] {
     color: white;
-    font-weight: bold;
+    background-color: var(--phone-surface);
     border-color: var(--clues-yellow);
 }
 
@@ -1254,16 +1462,33 @@ little, so there's room for them on both sides */
 }
 
 .theme-swatch {
+    min-width: min-content;
     flex: 1;
     font-size: var(--text-small);
+    text-align: center;
 }
 
 .theme-swatch-color {
-    display: block;
+    display: grid;
+    place-items: center;
     height: var(--control-height);
     margin-block-end: var(--space-inside);
-    border: var(--outline-tap) solid var(--phone-surface-bright);
+    border: var(--outline-tap) solid var(--phone-outline);
     border-radius: var(--radius);
+}
+
+.theme-swatch-color svg {
+    width: var(--text-title);
+    height: var(--text-title);
+    padding: var(--space-inside);
+    background-color: var(--clues-yellow);
+    color: var(--ink);
+    border-radius: 50%;
+}
+
+.host-panel .theme-swatch-color svg {
+    color: white;
+    background-color: var(--panel-accent);
 }
 
 .theme-swatch[aria-pressed="true"] {
@@ -1304,8 +1529,30 @@ goes on the right. older browsers keep everything in one column.
 while the keyboard is moving, an iphone sometimes says that it's held sideways when it isn't. the width is always right, and it's never this wide unless
 it really is */
 @supports selector(:has(a)) {
+    /* on a wide screen there's room to put who's playing next to the game settings */
+    @media (orientation: landscape) and (min-width: 480px) and (max-height: 500px), (orientation: landscape) and (min-width: 900px) {
+        .player-screen > .fit-screen:has(.phone-lobby, .solo-setup) {
+            max-width: var(--wide-column-width);
+        }
+
+        .player-screen :is(.solo-setup, .phone-lobby) {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            align-items: start;
+            column-gap: var(--space-apart);
+        }
+
+        .player-screen :is(.phone-lobby, .solo-setup) > :is(.phone-lobby-column, .solo-setup-column) {
+            display: flex;
+        }
+
+        .player-screen .solo-setup {
+            margin-block-start: var(--space-between);
+        }
+    }
+
     @media (orientation: landscape) and (min-width: 480px) and (max-height: 500px) {
-        .player-screen > .fit-screen:has(.buzzer-screen, .response-screen, .clue-selection, .phone-lobby) {
+        .player-screen > .fit-screen:has(.buzzer-screen, .response-screen, .clue-selection) {
             max-width: var(--wide-column-width);
         }
 
@@ -1361,13 +1608,6 @@ it really is */
             column-gap: var(--space-apart);
         }
 
-        .player-screen .phone-lobby {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            align-items: start;
-            column-gap: var(--space-apart);
-        }
-
         .buzzer-screen > .buzzer-space,
         .response-screen > form {
             grid-column: 2;
@@ -1393,23 +1633,6 @@ it really is */
         /* the other column is right next to it */
         .fit-screen[data-scrolls] .stays-on-screen::before {
             inset-inline-start: 0;
-        }
-
-        .player-screen :is(.phone-lobby, .solo-setup) > :is(.phone-lobby-column, .solo-setup-column) {
-            display: flex;
-        }
-
-        /* who's playing is on the left, and which game it is is on the right */
-        .player-screen > .fit-screen:has(.solo-setup) {
-            max-width: var(--wide-column-width);
-        }
-
-        .player-screen .solo-setup {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            align-items: start;
-            column-gap: var(--space-apart);
-            margin-block-start: var(--space-between);
         }
 
         .player-screen .buzzer-screen {

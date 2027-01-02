@@ -17,6 +17,11 @@
     z-index: var(--layer-cover);
 }
 
+#cover-screen .cover-logo {
+    display: grid;
+    place-items: center;
+}
+
 #cover-screen.screen .button-row {
     display: grid;
     grid-auto-columns: minmax(0, 1fr);
@@ -26,6 +31,9 @@
 }
 
 #cover-screen .cover-screen-button {
+    min-height: var(--control-height);
+    font-size: var(--text-large);
+    border-radius: var(--radius);
     background-color: var(--clues-yellow);
     color: var(--ink);
     text-shadow: none;

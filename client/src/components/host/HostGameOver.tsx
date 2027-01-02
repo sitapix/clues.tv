@@ -44,7 +44,7 @@ export default function HostGameOver() {
             <Flex id={"game-over-buttons"}>
                 {isConfirmingLeave ? (
                     <>
-                        <Text fontSize={"1.25em"}>Everyone will have to join again. Leave anyway?</Text>
+                        <Text fontSize={"var(--text-large)"}>Everyone will need to rejoin. Leave?</Text>
                         <Button onClick={() => setIsConfirmingLeave(false)} className={"play-again-button"} size={"lg"}>
                             Stay
                         </Button>

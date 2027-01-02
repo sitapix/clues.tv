@@ -55,16 +55,17 @@ export function updateUIScale(scale: number) {
     applyUIScale();
 }
 
-function tvHomeScale(scale: number) {
+// the TV home page has room for bigger controls, and a tall tablet has extra height for the board
+function expandedScale(scale: number) {
     // one-off: at 1080p, 32px instead of the board's 24px leaves 5% on either side of the two cards
-    const home = (DEFAULT_UI_SCALE * 4) / 3;
+    const expanded = (DEFAULT_UI_SCALE * 4) / 3;
     if (scale <= DEFAULT_UI_SCALE) {
-        return (scale / DEFAULT_UI_SCALE) * home;
+        return (scale / DEFAULT_UI_SCALE) * expanded;
     }
 
     // both cards just fit at 150%. spread the remaining room over every step up to it
     const progress = (scale - DEFAULT_UI_SCALE) / (MAX_UI_SCALE - DEFAULT_UI_SCALE);
-    return home + progress * (MAX_UI_SCALE - home);
+    return expanded + progress * (MAX_UI_SCALE - expanded);
 }
 
 export function applyUIScale() {
@@ -77,13 +78,20 @@ export function applyUIScale() {
     document.documentElement.classList.toggle("desktop-home", desktopHome);
     document.documentElement.classList.toggle("tv-home", tvHome);
 
+    if (!isBigScreen) {
+        // one-off: keep a phone at its usual size, but let a tablet or computer fill a column about 34 characters wide and 40 lines tall
+        document.documentElement.style.fontSize = `calc(max(100%, min(100vw / 34, 100vh / 40)) * ${scale / 100})`;
+        return;
+    }
+
     // nobody is close enough to a TV to notice that its text is too small until it's too late. so it grows along with the screen
-    if (isBigScreen && (hostView === "board" || !isCompact)) {
-        const fitted = `min(100vw / ${BIG_SCREEN_WIDTH_REM}, 100vh / ${BIG_SCREEN_HEIGHT_REM})`;
+    if (hostView === "board" || !isCompact) {
+        // on a tall screen, let the board grow until the height matters again. a widescreen board is already as tall as it can be
+        const heightScale = tvHome ? expandedScale(scale) : scale;
+        const widthScale = hostView === "board" && !isTV ? expandedScale(scale) : heightScale;
+        const fitted = `min(100vw / ${BIG_SCREEN_WIDTH_REM} * ${widthScale / 100}, 100vh / ${BIG_SCREEN_HEIGHT_REM} * ${heightScale / 100})`;
         // on a laptop the browser's bars can take a lot of height. keep the home page at least as large as the browser's text before applying their scale
-        const size = desktopHome ? `max(100%, ${fitted})` : fitted;
-        const fittedScale = tvHome ? tvHomeScale(scale) : scale;
-        document.documentElement.style.fontSize = `calc(${size} * ${fittedScale / 100})`;
+        document.documentElement.style.fontSize = desktopHome ? `max(${scale}%, ${fitted})` : fitted;
         return;
     }
 

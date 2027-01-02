@@ -52,7 +52,7 @@ export const TRIVIA_CLUE_BONUS_DESCRIPTIONS: Record<TriviaClueBonus, string> = {
 };
 
 export const SESSION_ANNOUNCEMENT_MESSAGES: Record<SessionAnnouncement, string> = {
-    [SessionAnnouncement.StartGame]: "",
+    [SessionAnnouncement.StartGame]: "Get ready!",
     [SessionAnnouncement.ClueBonusWager]: "Wild Wager!",
     [SessionAnnouncement.ClueBonusAllWager]: "Final Clue!",
     [SessionAnnouncement.ClueBonusAllPlay]: "All Play!",

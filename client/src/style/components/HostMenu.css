@@ -198,7 +198,8 @@
 /* settings */
 .setting-columns {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(17em, 1fr));
+    /* one-off: both ends of a slider and its label still fit side by side with the background at 150% */
+    grid-template-columns: repeat(auto-fit, minmax(min(15em, 100%), 1fr));
     align-items: start;
     /* twice as far apart as the settings in them */
     gap: calc(2 * var(--space-apart));
@@ -207,7 +208,7 @@
 .setting-group {
     display: flex;
     flex-direction: column;
-    gap: var(--space-apart);
+    gap: var(--space-edge);
     min-width: 0;
 }
 
@@ -374,7 +375,7 @@
 }
 
 #host-buttons:not(.in-lobby) button:not(:focus-visible) {
-    opacity: 0.65;
+    opacity: 0.85;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -436,8 +437,7 @@
     max-width: none;
     margin: 0;
     overflow: hidden;
-    /* one-off: this is the only thing that's read up close, on whatever the TV is plugged into */
-    font-size: 0.92em;
+    font-size: 1em;
     background-color: var(--phone-sheet);
     border-radius: var(--radius-panel);
     box-shadow: var(--shadow-panel);
@@ -453,6 +453,8 @@
 #host-menu-sidebar {
     flex-direction: column;
     flex-shrink: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
     /* one-off: the longest name in it */
     width: 13em;
     padding: var(--space-apart) var(--space-edge);
@@ -467,6 +469,7 @@
 
 #host-menu-sidebar [role="tab"] {
     justify-content: flex-start;
+    padding-block: var(--space-inside);
     border: none;
     border-radius: var(--radius);
 }
@@ -493,6 +496,7 @@
 .host-panel.host-menu > .chakra-tabs > .chakra-tabs__tab-panels > .chakra-tabs__tab-panel {
     height: 100%;
     padding: calc(2 * var(--space-edge));
+    padding-block-end: var(--space-edge);
     overflow-y: auto;
     overscroll-behavior: contain;
 }
@@ -506,33 +510,50 @@
     position: absolute;
     inset-block-start: var(--space-between);
     inset-inline-end: var(--space-between);
-    padding: var(--space-together);
     border-radius: var(--radius);
+    display: grid;
+    place-items: center;
+    padding: 0;
+    height: var(--header-height);
+    width: var(--header-height);
 }
 
-:where(.desktop-home) {
-    #host-buttons button,
-    #host-menu-sidebar [role="tab"],
-    .host-menu .secondary-button {
-        min-height: var(--header-height);
+#host-menu-close svg {
+    height: var(--text-message);
+    width: var(--text-message);
+}
+
+#host-buttons button,
+#lobby-leave > button,
+#host-menu-sidebar [role="tab"],
+#host-menu-leave button,
+.host-menu .secondary-button,
+.host-menu .stepper :is(input, button),
+.host-menu select,
+.host-menu .score-fixer input {
+    min-height: var(--header-height);
+}
+
+#host-buttons svg {
+    height: var(--home-icon-size);
+    width: var(--home-icon-size);
+}
+
+/* leave room below all six tabs for pause and leave, even at the largest text size */
+:where(:root:not(.compact-screen, .desktop-home, .tv-home)) #host-menu-sidebar {
+    padding-block: var(--space-together);
+
+    .chakra-tabs__tablist {
+        margin-block-start: var(--space-together);
     }
 
-    #host-buttons svg {
-        height: var(--home-icon-size);
-        width: var(--home-icon-size);
+    [role="tab"] {
+        /* one-off: at most half the window goes to the tabs */
+        min-height: min(var(--header-height), 7vh);
     }
 
-    #host-menu-close {
-        display: grid;
-        place-items: center;
-        padding: 0;
-        height: var(--header-height);
-        width: var(--header-height);
-    }
-
-    #host-menu-close svg {
-        height: var(--text-message);
-        width: var(--text-message);
+    #host-menu-leave {
+        padding-block-start: var(--space-together);
     }
 }
 
@@ -546,7 +567,6 @@
     }
 
     .host-panel.host-menu {
-        font-size: 1em;
         /* one-off: the three tabs and the two columns in display */
         width: min(94vw, 63em);
     }
@@ -615,7 +635,6 @@
         max-height: none;
         border-radius: 0;
         box-shadow: none;
-        font-size: 1em;
     }
 
     /* everything scrolls together, otherwise there'd be hardly any room left for the settings */
@@ -627,6 +646,7 @@
 
     #host-menu-sidebar {
         width: 100%;
+        overflow-y: visible;
         padding: var(--space-edge);
     }
 
@@ -643,10 +663,6 @@
         height: auto;
         padding: var(--space-apart) var(--space-edge);
         overflow-y: visible;
-    }
-
-    .setting-columns {
-        grid-template-columns: repeat(auto-fit, minmax(min(17em, 100%), 1fr));
     }
 
     /* the menu button was in the same place */

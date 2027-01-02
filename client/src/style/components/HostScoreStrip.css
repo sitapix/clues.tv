@@ -7,6 +7,7 @@
 }
 
 .host-score {
+    container-type: inline-size;
     position: absolute;
     inset-block-start: 0;
     display: flex;
@@ -28,8 +29,13 @@
 .host-score-name {
     overflow: hidden;
     font-size: 1.05em;
+    font-weight: bold;
     text-overflow: ellipsis;
     white-space: nowrap;
+}
+
+.host-score.spotlight .host-score-name {
+    color: var(--clues-yellow);
 }
 
 .host-score-value {
@@ -41,6 +47,16 @@
 
 .host-score-value.negative {
     color: var(--phone-incorrect);
+}
+
+/* a tablet in portrait or a long row of players leaves less space than a TV */
+@supports (container-type: inline-size) {
+    .host-score-value {
+        /* one-off: the widest digit takes up about three fifths of an em */
+        font-size: min(1.35em, 160cqi / var(--score-length));
+        /* one-off: keep the name above it in place as the amount changes */
+        line-height: 1.55rem;
+    }
 }
 
 .host-score-value.changed {

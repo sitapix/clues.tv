@@ -7,11 +7,18 @@
 - If your connection drops, it’s easier to get back to your turn, even if the TV and a player share a browser
 - If everyone steps away, the host stops calling on players after a turn around the room
 
+### Playing on different screens
+- The gold Back to game button closes the menu. Leave game asks you to confirm before you leave
+- You can tap + or − in Text and menus to change the size. A check mark shows which background you picked
+- The lobby keeps the game code together, and the board and buttons are easier to read when you play on a tablet or computer
+- Wager buttons show the exact amounts before you pick one
+- On a TV, the lobby and round announcements fit even with larger text
+
 ### Picking a game
 - On a TV the home page has bigger text and buttons so it’s easier to read from the couch
 - A bold “OR” separates the ways to play on phones and tablets
 - The home page has bigger buttons where there’s room, and the game code is easier to read. The menu takes up less space on a computer
-- If you use a keyboard with your phone or tablet, the arrow keys now change the text size when you adjust UI scale
+- If you use a keyboard with your phone or tablet, the arrow keys also work in Text and menus
 - New games start out as Party, which is shorter and easier. You can still switch to Normal, and playing again keeps whatever you picked
 
 ### Speed

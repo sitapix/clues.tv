@@ -14,7 +14,7 @@ const CLEAR_CHANGE_DELAY_MS = 2500;
 
 const MAX_CELL_WIDTH_EM = 14;
 
-// the strip is always about this wide, and each digit needs this much of it
+// older TVs can't measure the space left for a score. estimate it for a widescreen board
 const STRIP_WIDTH_EM = 66;
 const CELL_PADDING_EM = 0.8;
 const DIGIT_WIDTH_EM = 0.8;
@@ -72,8 +72,7 @@ export default function HostScoreStrip() {
     const cellWidth = `min(${100 / Math.max(players.length, 1)}%, ${MAX_CELL_WIDTH_EM}em)`;
 
     // a few huge scores in a large group would run into each other
-    const getScoreScale = (score: number) =>
-        Math.min(1, (STRIP_WIDTH_EM / Math.max(players.length, 1) - CELL_PADDING_EM) / (formatDollarValueString(score).length * DIGIT_WIDTH_EM));
+    const getScoreScale = (length: number) => Math.min(1, (STRIP_WIDTH_EM / Math.max(players.length, 1) - CELL_PADDING_EM) / (length * DIGIT_WIDTH_EM));
 
     // the elements themselves always stay in the same order, so that the browser can slide them around
     const stablePlayers = [...players].sort((a, b) => a.clientID.localeCompare(b.clientID));
@@ -83,6 +82,7 @@ export default function HostScoreStrip() {
             {stablePlayers.map(player => {
                 const index = visibleOrder.indexOf(player.clientID);
                 const score = scores[player.clientID] ?? player.score;
+                const scoreText = formatDollarValueString(score);
                 const change = changes[player.clientID];
                 // it waits for the money to land. otherwise the old score would also jump as soon as there's a ruling
                 const isLanding = !!change && score === player.score;
@@ -99,9 +99,9 @@ export default function HostScoreStrip() {
                         <span
                             key={score}
                             className={`host-score-value score-text ${score < 0 ? "negative" : ""} ${isLanding ? "changed" : ""}`}
-                            style={{ "--score-scale": getScoreScale(score) } as CSSProperties}
+                            style={{ "--score-scale": getScoreScale(scoreText.length), "--score-length": scoreText.length } as CSSProperties}
                         >
-                            {formatDollarValueString(score)}
+                            {scoreText}
                         </span>
 
                         {!!change && (

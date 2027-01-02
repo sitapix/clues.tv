@@ -32,7 +32,7 @@ export function PlayerNameLabel({ playerName }: { playerName: string }) {
         <Flex justifyContent={"space-between"}>
             <FormLabel>Your name</FormLabel>
             <Text className={"muted-text"} aria-hidden={true}>
-                {MAX_PLAYER_NAME_LENGTH - playerName.length}
+                {playerName.length} / {MAX_PLAYER_NAME_LENGTH}
             </Text>
         </Flex>
     );

@@ -1,5 +1,6 @@
 import { Checkbox, Flex } from "@chakra-ui/react";
 import { useState } from "react";
+import { PiCheckBold } from "react-icons/pi";
 
 import {
     BACKGROUND_THEME_DISPLAY_NAMES,
@@ -27,7 +28,7 @@ export default function BackgroundSettings() {
 
     return (
         <>
-            <Flex gap={"var(--space-together)"} marginTop={"var(--space-together)"}>
+            <Flex className={"theme-choices"} gap={"var(--space-together)"} marginTop={"var(--space-together)"} role={"group"} aria-label={"Background color"}>
                 {Object.values(BackgroundTheme).map(theme => (
                     <button
                         type={"button"}
@@ -36,7 +37,9 @@ export default function BackgroundSettings() {
                         aria-pressed={theme === backgroundTheme}
                         onClick={() => selectBackgroundTheme(theme)}
                     >
-                        <span className={"theme-swatch-color"} style={{ background: BACKGROUND_THEME_SWATCHES[theme] }} />
+                        <span className={"theme-swatch-color"} style={{ background: BACKGROUND_THEME_SWATCHES[theme] }}>
+                            {theme === backgroundTheme && <PiCheckBold aria-hidden />}
+                        </span>
                         {BACKGROUND_THEME_DISPLAY_NAMES[theme]}
                     </button>
                 ))}

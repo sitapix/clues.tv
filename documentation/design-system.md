@@ -61,7 +61,7 @@ The box at the bottom is the buzzer, or whatever there is to say instead. It's t
 - **There's only ever one button** besides skip, except for when the game is over. Then there's a way to play again and a way out, next to each other. Leaving is always last, just like on the TV, and it's only an outline, because there's nothing left to lose
 - **Two buttons in a row** in here have as much space between them as there is around them (`--space-corner`), so it's hard to hit the wrong one
 - **Nothing covers it.** A message that shows up by itself, like "You're the host now", goes at the top of the screen, because the box might be the buzzer
-- **Your turn follows you.** The menu covers the box, so when it's your turn there's a gold button at the bottom of the menu too, saying what the box would have. It takes you back to the game
+- **Your turn follows you.** The player menu always has a gold Back to game button during a game. When it's your turn, the prompt appears just above it. Settings also has a red outlined Leave game button that opens a separate confirmation
 - **Never a list.** Its size would depend on how many people are playing, and it would push the clue off the screen. Say how it went in a few words, like "7 of 12 got it", and put the rest behind the button
 
 ## Corners
@@ -179,6 +179,10 @@ Nobody should have to scroll in the middle of a game, so [FitScreen](../client/s
 3. Then it scrolls. Whatever there is to do next stays at the bottom of the screen (`.stays-on-screen`), and everything else fades out right before it gets there. Nothing should ever show up behind a round corner
 
 A phone that's held sideways has two columns instead of one that scrolls.
+
+On a tablet or computer, the player’s text grows with the space available. The clue can use a wider column. On wide screens, the lobby and solo setup put the players and game settings side by side.
+
+The size control has a button on either side of the slider. A tap changes the size by five percentage points. A drag only changes the layout when you let go.
 
 The top row is the only thing that doesn't grow with the rest of the text. It stops once it's as wide as the phone (`--text-top-row`), because everything in it has to fit next to each other.
 

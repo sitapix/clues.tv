@@ -154,7 +154,7 @@ function getProblems({ isPlayer, isJoined, isSolo, hasBigScreen, isInCharge }: H
                 id: HelpTopicID.Buzzer,
                 title: "My buzzer isn't doing anything",
                 details: [
-                    '"Wait…" means the host is still reading, or someone else is answering. "Too soon!" means you tapped before it was live.',
+                    'Wait for the button to say "Buzz". If you tap while it says "Get ready…" you’ll see "Too soon!" and have to wait a moment.',
                     "You only get one answer for each clue. There's no buzzer during Wild Wagers, All Plays and the Final Clue."
                 ]
             },
@@ -240,7 +240,7 @@ function getProblems({ isPlayer, isJoined, isSolo, hasBigScreen, isInCharge }: H
         {
             id: HelpTopicID.TextSize,
             title: "The text is too small",
-            details: [isPlayer ? 'Go to Settings in this menu and turn up "UI scale".' : 'Go to Display in this menu and turn up "Text and menus".']
+            details: [`Go to ${isPlayer ? "Settings" : "Display"} in this menu. Under "Text and menus", tap + or move the slider to the right.`]
         }
     ];
 
