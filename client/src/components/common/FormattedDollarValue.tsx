@@ -8,7 +8,7 @@ export default function FormattedDollarValue({ value }: FormattedDollarValueProp
         <span className={"dollar-value"}>
             {value < 0 && "-"}
             <span className={"dollar-sign"}>$</span>
-            {Math.abs(value)}
+            {Math.abs(value).toLocaleString("en-US")}
         </span>
     );
 }

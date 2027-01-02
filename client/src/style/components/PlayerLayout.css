@@ -251,13 +251,6 @@ those either */
     flex-direction: column;
 }
 
-/* the keyboard is open */
-@media (max-height: 450px) {
-    #player-score-tiles {
-        display: none;
-    }
-}
-
 /* everything already fits, but an iphone would still let a finger drag all of it out of sight while the keyboard is open (see still-page.ts too) */
 .player-screen > .fit-screen:not([data-scrolls]):has(.response-screen) {
     touch-action: pinch-zoom;
@@ -383,75 +376,11 @@ those either */
     padding-inline: var(--space-between);
 }
 
-.response-options {
-    justify-content: space-between;
-    align-items: center;
-    gap: var(--space-together);
-    margin-block-start: var(--space-together);
-}
-
-#wager-range {
-    margin-block-end: var(--space-together);
-}
-
-.player-screen .response-options .chakra-button {
-    flex: 1;
-    flex-direction: column;
-    padding-inline: var(--space-inside);
-}
-
-.response-options .chakra-button span {
-    color: var(--clues-yellow);
-    font-size: var(--text-small);
-    font-variant-numeric: tabular-nums;
-}
-
-/* when the keyboard is up keep the wager limits, even if the buttons only have room for their names */
-.cramped .response-options .chakra-button span {
-    display: none;
-}
-
-/* when a keyboard opens, the visible part of the page can be much shorter than the viewport */
-.player-screen:has(#wager-range) {
-    container: wager / size;
-}
-
-@container wager (height < 16em) {
-    #player-score-tiles,
-    .player-clue-label {
-        display: none;
-    }
-
-    .response-screen .player-clue-space {
-        /* one-off: keep a line for the category and both rows of controls above the keyboard */
-        min-height: 1.5em;
-    }
-
-    .response-screen :is(.response-row, .response-options) :is(input, .chakra-button) {
-        /* one-off: leave at least three fifths for the category, limits and score preview */
-        height: clamp(44px, 20cqh, var(--control-height));
-    }
-}
-
-@container wager (height < 10em) {
-    .wager-outcome,
-    .response-options .chakra-button span {
-        display: none;
-    }
-}
-
 /* it's about the text box, so it starts where that does */
 .response-detail {
     margin-block-start: var(--space-together);
     text-align: start;
     line-height: var(--line-tight);
-}
-
-/* always takes up space, so that nothing moves while they're typing */
-.wager-outcome {
-    /* one-off: a single line of text */
-    min-height: 1.5em;
-    margin-block-start: var(--space-together);
 }
 
 /* faded gold looks like mud, and anything filled in looks like another text box */
@@ -507,6 +436,7 @@ those either */
 .idle-screen,
 .buzzer-screen,
 .response-screen,
+.wager-screen,
 .clue-selection {
     flex: 1;
     flex-direction: column;
@@ -1552,7 +1482,7 @@ it really is */
     }
 
     @media (orientation: landscape) and (min-width: 480px) and (max-height: 500px) {
-        .player-screen > .fit-screen:has(.buzzer-screen, .response-screen, .clue-selection) {
+        .player-screen > .fit-screen:has(.buzzer-screen, .response-screen, .wager-screen, .clue-selection) {
             max-width: var(--wide-column-width);
         }
 
@@ -1650,23 +1580,13 @@ it really is */
             align-self: stretch;
         }
 
-        /* the keyboard leaves room for a couple of rows, and what they can wager is the most important part */
+        /* the keyboard only leaves room for a couple of rows */
         .cramped .player-clue-space {
             min-height: 0;
         }
 
-        .cramped .wager-outcome {
-            display: none;
-        }
-
         .player-screen.cramped .response-row :is(input, .chakra-button) {
             /* one-off: there's only about 150px above the keyboard, and all of it has to fit */
-            height: 2.25rem;
-            min-height: 0;
-        }
-
-        .player-screen.cramped .response-options .chakra-button {
-            /* one-off: the same height as the row above it */
             height: 2.25rem;
             min-height: 0;
         }

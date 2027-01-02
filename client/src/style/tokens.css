@@ -75,6 +75,9 @@ one dark surface, one accent color, and nothing that's only there for decoration
     --phone-muted: oklch(83.6% 0.06 282.9);
     --phone-correct: oklch(83.9% 0.155 153.5);
     --phone-incorrect: oklch(80.7% 0.11 19.7);
+    /* how much they'd have left if they're wrong. it hasn't happened yet, and it's never near the buzzer, so this one gets to be red. it's only as
+    bright as it has to be to stand out from --phone-surface, which depends on the background */
+    --phone-at-risk: oklch(68% 0.208 25);
     /* anything that can be tapped, but doesn't have to be */
     --phone-outline: oklch(68.4% 0.144 280.6);
     /* it can't look like it's live, no matter which theme they chose */
@@ -260,6 +263,7 @@ so a phone can always use all of its screen */
     --phone-surface: oklch(34.7% 0.121 18.4);
     --phone-surface-bright: oklch(44.5% 0.153 19.6);
     --phone-muted: oklch(87.9% 0.04 12.1);
+    --phone-at-risk: oklch(73% 0.166 25);
     --phone-outline: oklch(71.7% 0.097 11.6);
     --buzzer-waiting: oklch(27.8% 0.037 283.8);
 }
@@ -269,6 +273,7 @@ so a phone can always use all of its screen */
     --phone-surface: oklch(36.3% 0.076 153);
     --phone-surface-bright: oklch(48.5% 0.108 151.9);
     --phone-muted: oklch(89.7% 0.044 152.4);
+    --phone-at-risk: oklch(76% 0.142 25);
     --phone-outline: oklch(73.3% 0.079 156.2);
     --buzzer-waiting: oklch(27.8% 0.037 283.8);
 }
@@ -278,6 +283,7 @@ so a phone can always use all of its screen */
     --phone-surface: oklch(29.1% 0.04 283.7);
     --phone-surface-bright: oklch(41.1% 0.061 283.4);
     --phone-muted: oklch(91.6% 0.016 286.1);
+    --phone-at-risk: oklch(70% 0.19 25);
     --phone-outline: oklch(77.9% 0.04 285.4);
 }
 

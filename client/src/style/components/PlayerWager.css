@@ -1,0 +1,499 @@
+/* one box with everything there is to decide, and a number pad under it. it has to fit without any scrolling, and the category gets whatever is left */
+
+.wager-screen .player-clue.large {
+    justify-content: center;
+}
+
+/* there's nothing else that it could be. a screen reader still says so */
+.wager-screen .player-clue-label {
+    position: absolute;
+    height: 1px;
+    width: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.wager-screen .player-clue-space {
+    /* one-off: a long category gets two lines */
+    min-height: 3em;
+}
+
+/* the result takes the place of everything in here, and it's exactly the same size */
+.wager-controls {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    gap: var(--space-between);
+}
+
+.wager-controls.done > :is(.wager-box, .wager-pad) {
+    visibility: hidden;
+}
+
+.wager-box {
+    --button-inset: calc(var(--radius-box) - var(--control-height) / 2);
+    /* one-off: a narrow phone still needs room for the button */
+    --amount-size: min(var(--text-huge), 12.5vw);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    /* the middle of the money is as far down as the middle of the button */
+    padding: calc(var(--radius-box) - var(--amount-size) * var(--line-tight) / 2) var(--space-edge) var(--space-between);
+    background-color: var(--phone-surface);
+    border-radius: var(--radius-box);
+}
+
+/* the amount */
+
+.wager-amount {
+    position: relative;
+    /* the number stays in the middle, and it never gets behind the button */
+    margin-inline: calc(var(--control-height) + var(--space-inside));
+    color: white;
+    font-size: calc(var(--amount-size) * var(--amount-scale));
+    /* one-off: it's just as tall when the text is smaller, so that nothing moves */
+    line-height: calc(1em * var(--line-tight) / var(--amount-scale));
+    white-space: nowrap;
+    cursor: text;
+    touch-action: none;
+}
+
+/* a tap that's a little too high or too low still counts */
+.wager-amount::before {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * var(--space-together)) 0;
+}
+
+.wager-amount-text {
+    display: inline-block;
+}
+
+/* everything they have */
+.wager-amount-text.all-in {
+    color: var(--clues-yellow);
+    animation: wager-all-in var(--time-pop) var(--ease-out);
+}
+
+@keyframes wager-all-in {
+    0% {
+        transform: scale(1.15);
+    }
+
+    35% {
+        transform: translateX(-0.12em) rotate(-1.5deg);
+    }
+
+    65% {
+        transform: translateX(0.1em) rotate(1deg);
+    }
+
+    100% {
+        transform: none;
+    }
+}
+
+.wager-digits {
+    position: relative;
+    isolation: isolate;
+}
+
+/* behind the digits, so that it can't push them away from the dollar sign */
+.wager-digits.selected::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-color: var(--phone-outline);
+    border-radius: var(--radius-inside);
+    opacity: 0.5;
+}
+
+/* just like the real one on a phone: it's thin, it's right up against the number, and it fades instead of turning on and off. it doesn't take up any
+space, because then the number wouldn't be in the middle */
+.wager-caret {
+    display: inline-block;
+    /* one-off: it's a line, and not a space */
+    width: 2px;
+    /* one-off: as tall as the digits */
+    height: 1em;
+    /* one-off: see above. it's also a little closer to the digit that it's about */
+    margin-inline: 1px -3px;
+    /* one-off: half of how wide it is */
+    border-radius: 1px;
+    /* one-off: letters have more room above them than below */
+    vertical-align: -0.09em;
+    background-color: var(--clues-yellow);
+    /* one-off: as slow as the one on an iphone */
+    animation: wager-caret 1.1s linear infinite;
+}
+
+.wager-caret.between {
+    /* one-off: there's a digit on both sides of it */
+    margin-inline: -1px;
+}
+
+.sliding .wager-caret {
+    animation: none;
+}
+
+@keyframes wager-caret {
+    0%,
+    45% {
+        opacity: 1;
+    }
+
+    58%,
+    82% {
+        opacity: 0;
+    }
+
+    95%,
+    100% {
+        opacity: 1;
+    }
+}
+
+/* sending it. its corner follows the box's corner, and that's what decides how far in it is */
+
+.wager-button {
+    position: absolute;
+    inset-block-start: var(--button-inset);
+    inset-inline-end: var(--button-inset);
+    display: grid;
+    place-items: center;
+    height: var(--control-height);
+    width: var(--control-height);
+    background-color: var(--clues-yellow);
+    border-radius: 50%;
+    color: var(--ink);
+    font-size: var(--text-title);
+}
+
+/* faded gold looks like mud */
+.wager-button:disabled {
+    background-color: transparent;
+    box-shadow: inset 0 0 0 var(--outline-tap) var(--phone-surface-bright);
+    color: var(--phone-muted);
+}
+
+/* the switch is in front of it, so it doesn't find out by itself that it's being pressed */
+.wager-button:has(+ .wager-button-switch:active) {
+    transform: scale(0.88);
+}
+
+/* it can't be completely see-through, because then it isn't there at all */
+.player-screen .wager-button-switch {
+    position: absolute;
+    inset-block-start: calc(var(--button-inset) - var(--space-inside));
+    inset-inline-end: calc(var(--button-inset) - var(--space-inside));
+    z-index: 1;
+    height: calc(var(--control-height) + 2 * var(--space-inside));
+    width: calc(var(--control-height) + 2 * var(--space-inside));
+    margin: 0;
+    padding: 0;
+    cursor: pointer;
+    opacity: 0.011;
+    touch-action: manipulation;
+}
+
+.player-screen .wager-button-switch:disabled {
+    display: none;
+}
+
+/* what it could turn into */
+
+.wager-outcomes {
+    justify-content: space-evenly;
+    align-items: baseline;
+    /* always the same, so that nothing moves once there's something to say */
+    height: calc(var(--text-title) * var(--line-tight));
+    line-height: calc(var(--text-title) * var(--line-tight));
+    color: var(--phone-muted);
+    /* one-off: both of them always fit on one line */
+    font-size: min(1em, 4.2vw);
+    white-space: nowrap;
+}
+
+.wager-outcomes b {
+    font-size: calc(var(--text-title) * var(--amount-scale));
+}
+
+.wager-outcomes .correct {
+    color: var(--phone-correct);
+}
+
+.wager-outcomes .incorrect {
+    color: var(--phone-at-risk);
+}
+
+/* the slider */
+
+.wager-slider {
+    /* one-off: the handle is as large as the tip of a thumb, and it's what someone looks at while they're sliding */
+    --handle-size: 2.5rem;
+    /* one-off: the line that it's on */
+    --line-height: 0.75rem;
+    --handle-start: calc((100% - var(--handle-size)) * var(--wager-portion));
+    position: relative;
+    height: var(--control-height);
+    margin-block-start: var(--space-inside);
+    cursor: pointer;
+    touch-action: none;
+}
+
+.wager-slider:focus-visible {
+    border-radius: var(--radius);
+}
+
+.wager-slider::before {
+    content: "";
+    position: absolute;
+    inset: calc(50% - var(--line-height) / 2) 0;
+    background: linear-gradient(
+        to right,
+        var(--phone-outline) calc(var(--handle-start) + var(--handle-size) / 2),
+        var(--phone-sheet) calc(var(--handle-start) + var(--handle-size) / 2)
+    );
+    border-radius: calc(var(--line-height) / 2);
+}
+
+.wager-slider-handle {
+    position: absolute;
+    inset-block-start: calc(50% - var(--handle-size) / 2);
+    inset-inline-start: var(--handle-start);
+    height: var(--handle-size);
+    width: var(--handle-size);
+    background-color: white;
+    border-radius: 50%;
+    /* one-off: it's raised, like the edge of the buzzer */
+    box-shadow: 0 3px 0 var(--phone-sheet);
+}
+
+.wager-max {
+    align-self: end;
+    /* far enough away from the corner */
+    margin-inline-end: var(--space-between);
+    color: var(--phone-muted);
+    font-size: var(--text-small);
+    line-height: var(--line-tight);
+    transform-origin: right;
+    transition: color var(--time-show) var(--ease-out);
+}
+
+.wager-max.over {
+    color: white;
+    font-weight: 700;
+    transition: none;
+}
+
+/* the number pad */
+
+.wager-pad {
+    /* one-off: a thumb hits these one after another without looking, so they're a little taller than any other button. larger text doesn't make a
+    thumb any larger */
+    --key-height: clamp(44px, 3.25em, 52px);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: var(--key-height);
+    gap: var(--space-together);
+}
+
+.wager-key {
+    display: grid;
+    place-items: center;
+    background-color: var(--phone-surface);
+    border-radius: var(--radius);
+    color: white;
+    /* one-off: larger text stops before it's too tall for the key */
+    font-size: min(var(--text-message), 0.6 * var(--key-height));
+}
+
+/* there's nothing to the left of the 0 */
+.wager-key:nth-child(10) {
+    grid-column: 2;
+}
+
+.wager-key.erase {
+    background-color: transparent;
+}
+
+.wager-key:active:not(:disabled) {
+    background-color: var(--phone-outline);
+}
+
+/* how it went */
+
+.wager-result {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    background-color: var(--phone-surface);
+    border-radius: var(--radius-box);
+    color: white;
+}
+
+.wager-result-gold {
+    position: absolute;
+    /* it only matters while it's moving, and then it's as large as it has to be (see WagerResult) */
+    height: var(--control-height);
+    width: var(--control-height);
+    background-color: var(--clues-yellow);
+    border-radius: 50%;
+    opacity: 0;
+    translate: -50% -50%;
+}
+
+.wager-result-amount {
+    position: relative;
+    /* one-off: there's nothing else left to look at, so it's even larger than --text-huge */
+    font-size: calc(4.75em * var(--amount-scale));
+    line-height: var(--line-tight);
+}
+
+.wager-result-title {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--space-together);
+    font-size: var(--text-message);
+    font-weight: 700;
+    line-height: var(--line-tight);
+}
+
+.wager-result-check {
+    /* one-off: the same size as the text next to it */
+    height: 1em;
+    /* one-off: see above */
+    width: 1em;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 3.2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 1;
+}
+
+.wager-result-detail {
+    position: relative;
+    /* one-off: a single line of text */
+    min-height: calc(1em * var(--line-tight));
+    margin-block-start: var(--space-together);
+    color: var(--phone-muted);
+    font-size: var(--text-large);
+    line-height: var(--line-tight);
+}
+
+/* when it doesn't fit, whoever is the furthest away goes first. then it's everyone, and then the keys are only as tall as they have to be.
+all of this goes by what's left above the browser's own bar */
+@media (max-height: 699px), (min-width: 700px) and (max-height: 899px) {
+    .wager-screen .score-tile.far {
+        display: none;
+    }
+}
+
+@media (max-height: 639px) {
+    .wager-screen #player-score-tiles {
+        display: none;
+    }
+}
+
+@media (max-height: 599px) {
+    .wager-screen .player-clue-space {
+        /* one-off: two lines that are as small as they get */
+        min-height: 2.5em;
+    }
+
+    .wager-pad {
+        /* one-off: the least that a finger can hit without looking */
+        --key-height: 44px;
+    }
+}
+
+/* a tablet makes everything else larger, and its keys would look flat if they weren't. on its side, the category needs that space more */
+@media (min-width: 700px) and (min-height: 1000px) {
+    .wager-pad {
+        /* one-off: see above */
+        --key-height: 3.25em;
+    }
+}
+
+/* a laptop has real keys, and those always work. so there's room for everyone again */
+@media (hover: hover) and (pointer: fine) and (min-height: 501px) {
+    .wager-pad {
+        display: none;
+    }
+
+    .wager-screen #player-score-tiles {
+        display: grid;
+    }
+
+    .wager-screen .score-tile.far {
+        display: flex;
+    }
+}
+
+/* they've already seen the category by now, and there's no other way to fit all of the keys */
+@media (orientation: portrait) and (max-height: 479px) {
+    .wager-screen > .player-clue {
+        display: none;
+    }
+}
+
+/* a phone that's held sideways (see PlayerLayout.css). what they're deciding is on the left, and the number pad is on the right */
+@supports selector(:has(a)) {
+    @media (orientation: landscape) and (min-width: 480px) and (max-height: 500px) {
+        .player-screen .wager-screen {
+            position: relative;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            grid-template-rows: minmax(0, 1fr) auto;
+            column-gap: var(--space-apart);
+        }
+
+        .wager-screen .player-clue-space {
+            min-height: 0;
+        }
+
+        .wager-controls {
+            display: contents;
+        }
+
+        /* half of a small phone is narrower than any phone that's held upright */
+        @media (max-width: 660px) {
+            .wager-box {
+                /* one-off: see above */
+                --amount-size: 2em;
+            }
+
+            .wager-outcomes {
+                /* one-off: see above */
+                font-size: 0.75em;
+            }
+        }
+
+        .wager-box {
+            grid-area: 2 / 1;
+        }
+
+        .wager-pad {
+            grid-area: 1 / 2 / -1 / 3;
+            grid-auto-rows: minmax(0, 1fr);
+        }
+
+        .wager-result {
+            grid-area: 1 / 2 / -1 / 3;
+        }
+
+        /* the box is gone by then, so the clue gets its space */
+        .wager-screen:has(.wager-result) > .player-clue {
+            grid-area: 1 / 1 / -1 / 2;
+        }
+    }
+}
