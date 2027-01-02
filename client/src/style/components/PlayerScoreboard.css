@@ -9,6 +9,7 @@
 }
 
 .player-scoreboard {
+    container-type: inline-size;
     /* a signature, with the same space on every side of it */
     --row-height: calc(var(--signature-small) + 2 * var(--space-inside));
     gap: var(--space-together);
@@ -32,8 +33,36 @@
     background-color: var(--phone-surface-bright);
 }
 
+/* once the game stops, there's more room for names than there was under the clue */
+@media (min-height: 660px) {
+    .player-scoreboard:not(:has(> :nth-child(7))) {
+        --row-height: var(--control-height);
+    }
+}
+
 .player-scoreboard-box.active {
     box-shadow: inset 0 0 0 var(--outline-picked) var(--clues-yellow);
+}
+
+.player-scoreboard-player {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-together);
+}
+
+/* keep the name readable next to a long score at larger text sizes */
+@container (width < 21em) {
+    .player-scoreboard-player {
+        display: block;
+        text-align: start;
+        line-height: var(--line-tight);
+    }
+
+    .player-scoreboard-activity {
+        font-size: var(--text-small);
+    }
 }
 
 .player-scoreboard-activity {

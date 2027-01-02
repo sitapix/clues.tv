@@ -30,6 +30,7 @@ interface SettingSliderProps {
     onChangeEnd?: ((value: number) => void) | undefined;
     // sits right next to the slider
     button?: ReactNode;
+    endButton?: ReactNode;
 }
 
 export function SettingSlider({
@@ -42,7 +43,8 @@ export function SettingSlider({
     isDisabled = false,
     onChange,
     onChangeEnd,
-    button
+    button,
+    endButton
 }: SettingSliderProps) {
     return (
         <Box className={"setting"}>
@@ -51,7 +53,7 @@ export function SettingSlider({
                 <Text className={"setting-value"}>{displayValue}</Text>
             </Flex>
 
-            <Flex alignItems={"center"} gap={"0.5em"}>
+            <Flex alignItems={"center"} gap={"var(--space-together)"}>
                 {button}
                 <Slider
                     aria-label={label}
@@ -71,6 +73,7 @@ export function SettingSlider({
                     </SliderTrack>
                     <SliderThumb />
                 </Slider>
+                {endButton}
             </Flex>
         </Box>
     );

@@ -8,6 +8,11 @@
 }
 
 .announcement-text {
+    /* one-off: the longest announcement needs up to four lines, even on a TV with the largest text */
+    font-size: min(10em, 11vw, 19vh);
+    /* one-off: keep the words of a short announcement together */
+    max-width: 8em;
+    text-wrap: balance;
     color: var(--clues-gold);
     text-transform: uppercase;
     line-height: 1.1;
@@ -24,7 +29,8 @@
     max-width: 24em;
     margin-top: 0.75em;
     padding: 0 1em;
-    font-size: 2.5em;
+    /* one-off: leave space for the announcement above */
+    font-size: min(2.5em, 5vh);
     line-height: 1.25;
     text-align: center;
     text-wrap: balance;

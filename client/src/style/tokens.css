@@ -248,6 +248,13 @@ so a phone can always use all of its screen */
     }
 }
 
+@media (min-width: 700px) and (min-height: 540px) {
+    .phone-canvas {
+        /* a tablet or computer has room for a wider clue and larger targets */
+        --column-width: 32em;
+    }
+}
+
 :root[data-background-theme="red"] {
     --phone-sheet: oklch(23.6% 0.075 15.7);
     --phone-surface: oklch(34.7% 0.121 18.4);

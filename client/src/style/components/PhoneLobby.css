@@ -28,11 +28,32 @@ not only for its own half */
     margin-block-start: var(--space-apart);
 }
 
+/* the first option says "none" and the other five only need room for a digit */
+.bot-count.choices {
+    gap: var(--space-inside);
+}
+
+.bot-count.choices .choice-button:first-child {
+    min-width: max-content;
+}
+
+@media (min-width: 900px) and (orientation: landscape) {
+    .player-component:has(.solo-setup) {
+        justify-content: safe center;
+    }
+
+    .player-screen .phone-lobby {
+        align-content: safe center;
+    }
+}
+
 .phone-lobby-code {
     color: var(--clues-yellow);
     font-weight: 800;
     line-height: var(--line-tight);
     letter-spacing: 0.08em;
+    white-space: nowrap;
+    user-select: text;
 }
 
 .phone-lobby-heading {
@@ -42,7 +63,7 @@ not only for its own half */
 
 .phone-lobby-players {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(14em, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14em), 1fr));
     gap: var(--space-together);
     list-style: none;
 }
@@ -74,7 +95,15 @@ not only for its own half */
 
 .phone-lobby-actions {
     flex-shrink: 0;
+    container-type: inline-size;
     gap: var(--space-together);
+}
+
+/* keep the name of each action when there isn't room for the drawing and both labels */
+@container (width < 19em) {
+    .phone-lobby-actions .signature-button-tile {
+        display: none;
+    }
 }
 
 .phone-lobby-actions > .chakra-button {
@@ -101,4 +130,30 @@ not only for its own half */
     /* one-off: a square */
     width: 11em;
     border-radius: var(--radius);
+}
+
+/* the four letters always stay together, even when they're all W's */
+.phone-invite-row .phone-invite-code {
+    flex: 0 0 44%;
+}
+
+.phone-invite-row .phone-invite-code svg {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1;
+}
+
+.phone-invite-row .phone-lobby-code {
+    font-size: var(--text-title);
+}
+
+@supports (container-type: inline-size) {
+    .phone-invite-details {
+        container-type: inline-size;
+    }
+
+    .phone-invite-details .phone-lobby-code {
+        /* one-off: four wide letters, with a little space between them */
+        font-size: min(var(--text-huge), 22cqi);
+    }
 }

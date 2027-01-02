@@ -89,7 +89,7 @@ export default function PlayerClueSelection() {
         return { title: pickerName ? `${pickerName} picked` : "Get ready" };
     };
 
-    const getClueValue = (clue: TriviaClue, categoryIndex: number, clueIndex: number) => {
+    const getClueValue = (clue: TriviaClue, categoryName: string, categoryIndex: number, clueIndex: number) => {
         const isPicked = isShowingPick
             ? categoryIndex === pickedCategoryIndex && clueIndex === pickedClueIndex
             : tappedTile === getTileKey(categoryIndex, clueIndex);
@@ -118,7 +118,7 @@ export default function PlayerClueSelection() {
                     socket.emit(PlayerSocket.SelectClue, categoryIndex, clueIndex);
                 }}
                 {...getTileProps(categoryIndex, clueIndex)}
-                aria-label={clue.completed ? "Already played" : formatDollarValueString(clue.value)}
+                aria-label={clue.completed ? "Already played" : `${categoryName} for ${formatDollarValueString(clue.value)}`}
             >
                 {value}
             </button>
@@ -141,7 +141,7 @@ export default function PlayerClueSelection() {
                         >
                             <Text className={"clue-selection-category-name"}>{category.name}</Text>
                             <Flex className={"clue-selection-values"}>
-                                {category.clues.map((clue: TriviaClue, clueIndex: number) => getClueValue(clue, categoryIndex, clueIndex))}
+                                {category.clues.map((clue: TriviaClue, clueIndex: number) => getClueValue(clue, category.name, categoryIndex, clueIndex))}
                             </Flex>
                         </Box>
                     )

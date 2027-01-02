@@ -59,6 +59,18 @@
     font-size: var(--text-large);
 }
 
+/* keep the whole amount inside its button when the rest of the text grows */
+@supports (container-type: inline-size) {
+    .clue-value-button {
+        container-type: inline-size;
+    }
+
+    .clue-value-button > span:not(.visually-hidden) {
+        /* one-off: room for a dollar sign and four digits in the narrowest row */
+        font-size: min(1em, 32cqi);
+    }
+}
+
 button.clue-value-button:active:not(:disabled) {
     background-color: var(--clues-bright-blue);
 }

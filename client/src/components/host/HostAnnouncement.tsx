@@ -16,9 +16,7 @@ export default function HostAnnouncement({ announcement }: HostAnnouncementProps
 
     return (
         <Box className={"announcement monitor screen"}>
-            <Text className={`title-text show-text announcement-text${isWagerBonus ? " spin" : ""}`} fontSize={"10em"} maxWidth={"7em"}>
-                {message}
-            </Text>
+            <Text className={`title-text show-text announcement-text${isWagerBonus ? " spin" : ""}`}>{message}</Text>
             {detail && <Text className={"announcement-detail"}>{detail}</Text>}
         </Box>
     );

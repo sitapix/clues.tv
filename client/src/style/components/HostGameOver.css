@@ -21,7 +21,16 @@
 
 #game-over-buttons {
     align-items: center;
-    gap: 0.75em;
+    gap: var(--space-between);
+    /* one-off: leave space beside the confirmation for the menu in the corner */
+    max-width: 70vw;
+    text-wrap: balance;
+}
+
+#game-over-buttons button {
+    min-height: var(--control-height);
+    font-size: var(--text-large);
+    border-radius: var(--radius);
 }
 
 #game-over .play-again-button {

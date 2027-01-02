@@ -10,7 +10,8 @@
     padding: 1em 2em;
     overflow: auto;
     overscroll-behavior: none;
-    font-size: 0.85em;
+    /* one-off: both panels and the header have to fit even at the largest text size */
+    font-size: min(1em, 100vw / 84, 100vh / 47);
 }
 
 #lobby-header {
@@ -166,7 +167,7 @@
 
 #no-players {
     grid-column: 1 / -1;
-    height: 17em;
+    min-height: 0;
     border: 3px dashed var(--phone-surface-bright);
     border-radius: var(--radius);
     color: var(--phone-muted);
@@ -386,6 +387,7 @@
 /* see isCompactScreen. there's only room for one or two of these next to each other, so they're as tall as they need to be */
 :where(.compact-screen) {
     #host-lobby {
+        container-type: inline-size;
         height: 100dvh;
         padding: 4.5em 1em 1.5em;
         gap: 1.25em;
@@ -482,6 +484,51 @@
 
     #start-buttons .chakra-button {
         flex: 1 1 14em;
+    }
+
+    /* when the panels stack, put the code beside the qr instead of pushing the list of players off screen */
+    @container (28em <= width < 49.5em) {
+        #join-box {
+            display: grid;
+            grid-template-columns: 40% minmax(0, 1fr);
+            justify-items: center;
+            align-content: center;
+            column-gap: var(--space-edge);
+        }
+
+        #qr-code-box {
+            grid-column: 1;
+            grid-row: 1 / span 5;
+            width: min(100%, 11em);
+            margin: 0;
+        }
+    }
+
+    /* in a short window there's room for the logo between leave and the menu */
+    @media (max-height: 820px) {
+        @container (width >= 49.5em) {
+            #lobby-header {
+                margin-block-start: -3.5em;
+            }
+
+            #lobby-header p {
+                display: none;
+            }
+
+            #joined-players-list-box:not(.packed) {
+                grid-auto-rows: minmax(5.25em, auto);
+                gap: var(--space-together);
+                margin-block: var(--space-together);
+            }
+
+            .lobby-player-signature {
+                min-height: 2.25em;
+            }
+
+            .lobby-player-signature .empty-signature {
+                font-size: 2.25em;
+            }
+        }
     }
 }
 

@@ -1,4 +1,4 @@
-import { Box, Button, Flex, Text } from "@chakra-ui/react";
+import { Box, Button, Flex, Heading, Text } from "@chakra-ui/react";
 import type { ReactNode } from "react";
 
 import FitScreen from "./FitScreen";
@@ -48,7 +48,13 @@ export default function CoverScreen({ isPlayer, title, detail, actions = [], chi
             <Flex id={"cover-screen"} className={"player-screen"}>
                 <FitScreen>
                     <Flex className={"buzzer-screen"}>
-                        <Box className={"live-scoreboard"}>{children}</Box>
+                        {children ? (
+                            <Box className={"live-scoreboard"}>{children}</Box>
+                        ) : (
+                            <Heading className={"live-scoreboard cover-logo logo-text"} fontSize={"var(--text-huge)"}>
+                                Clues!
+                            </Heading>
+                        )}
 
                         <Box className={"buzzer-space message-space"}>
                             <PlayerStatus status={{ title, detail }} variant={"panel"}>

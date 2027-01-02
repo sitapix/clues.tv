@@ -175,7 +175,7 @@ export default function SoloSetup({ onEditSignature }: SoloSetupProps) {
                             <Text className={"setting-name"} marginBottom={"var(--space-together)"}>
                                 Bots to play against
                             </Text>
-                            <Flex className={"choices"}>
+                            <Flex className={"choices bot-count"}>
                                 {Array.from({ length: MAX_BOTS + 1 }, (_, numBots) => (
                                     <ChoiceButton
                                         // biome-ignore lint/suspicious/noArrayIndexKey: the index is the number of bots
@@ -190,9 +190,9 @@ export default function SoloSetup({ onEditSignature }: SoloSetupProps) {
                         </Box>
 
                         {setup.numBots > 0 && (
-                            <Box role={"group"} aria-label={"How good the bots are"}>
+                            <Box role={"group"} aria-label={"Bot difficulty"}>
                                 <Text className={"setting-name"} marginBottom={"var(--space-together)"}>
-                                    How good are they?
+                                    Bot difficulty
                                 </Text>
                                 <Flex className={"choices"}>
                                     {BOT_LEVELS.map(({ level, name, description }) => (

@@ -154,8 +154,8 @@ export default function HostLayout() {
         <Box overflow={"hidden"}>
             {isMuted && isSoundNeeded && (
                 <button type={"button"} id={"sound-prompt"} className={`${isLobby ? "in-lobby" : ""} ${context.isSpectator ? "watching" : ""}`}>
-                    <GoMute />
-                    <span>Click for sound</span>
+                    <GoMute aria-hidden />
+                    <span>Turn on sound</span>
                 </button>
             )}
 

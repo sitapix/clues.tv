@@ -1,6 +1,9 @@
 /* across from the menu button, where it can't cover up a category or the timer */
 #sound-prompt {
     position: fixed;
+    min-width: var(--header-height);
+    min-height: var(--header-height);
+    justify-content: center;
     inset-block-end: 0.7em;
     inset-inline-start: 1.1em;
     display: flex;

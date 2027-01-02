@@ -161,12 +161,18 @@ export default function PlayerResponse({ windowID, player, responseType }: Playe
             <PlayerClue isLarge />
 
             <form onSubmit={emitSubmitResponse}>
+                {isWager && (
+                    <Text id={"wager-range"} className={"setting-name"}>
+                        Wager {wagerRange}
+                    </Text>
+                )}
                 {/* they're next to each other, so that the keyboard can't cover up only one of them */}
                 <Flex className={"response-row"}>
                     <Input
                         ref={inputRef}
                         aria-label={isWager ? "Your wager" : "Your answer"}
-                        placeholder={isWager ? `Wager ${wagerRange}` : isKeyboardMissing ? "Tap here to type" : "Type your answer"}
+                        aria-describedby={isWager ? "wager-range" : undefined}
+                        placeholder={isWager ? "Amount" : isKeyboardMissing ? "Tap to type" : "Your answer"}
                         value={response}
                         onChange={e => emitUpdateResponse(e.target.value)}
                         isInvalid={isWagerInvalid}
@@ -215,14 +221,15 @@ export default function PlayerResponse({ windowID, player, responseType }: Playe
                         {wagerOptions.map(option => (
                             <Button
                                 key={option.label}
+                                aria-label={`${option.label} ${formatDollarValueString(option.value)}`}
                                 // this would put the keyboard away, and then "Lock it in" moves while they're reaching for it
                                 onMouseDown={e => e.preventDefault()}
                                 onClick={() => emitUpdateResponse(`${option.value}`)}
                                 isDisabled={!windowOpen || isSending}
                                 className={"secondary-button"}
-                                flexGrow={1}
                             >
                                 {option.label}
+                                <span>{formatDollarValueString(option.value)}</span>
                             </Button>
                         ))}
                     </Stack>

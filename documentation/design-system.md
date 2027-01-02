@@ -180,6 +180,10 @@ Nobody should have to scroll in the middle of a game, so [FitScreen](../client/s
 
 A phone that's held sideways has two columns instead of one that scrolls.
 
+On a tablet or computer, the player’s text grows with the space available. The clue can use a wider column. On wide screens, the lobby and solo setup put the players and game settings side by side.
+
+The size control has a button on either side of the slider. A tap changes the size by five percentage points. A drag only changes the layout when you let go.
+
 The top row is the only thing that doesn't grow with the rest of the text. It stops once it's as wide as the phone (`--text-top-row`), because everything in it has to fit next to each other.
 
 ## Scrolling

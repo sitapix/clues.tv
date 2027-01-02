@@ -58,12 +58,12 @@ export default function PhoneInvite({ isInLobby = false }: PhoneInviteProps) {
     return (
         <Box className={"phone-invite"}>
             {isInLobby ? (
-                <Flex alignItems={"center"} gap={"var(--space-edge)"} width={"100%"}>
+                <Flex className={"phone-invite-row"} alignItems={"center"} gap={"var(--space-edge)"} width={"100%"}>
                     {qrCode}
-                    <Box flex={1} minWidth={0}>
+                    <Box className={"phone-invite-details"} flex={1} minWidth={0}>
                         <PhoneGameCode />
                         <Text marginTop={"var(--space-together)"} overflowWrap={"anywhere"}>
-                            Scan this, or enter the code at {joinAddress}
+                            Scan to join or enter this code at {joinAddress}
                         </Text>
                     </Box>
                 </Flex>

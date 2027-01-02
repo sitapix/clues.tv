@@ -39,7 +39,7 @@ export default function PlayerScoreboard({ maxLivePlayers }: PlayerScoreboardPro
 
             <SimpleGrid className={"player-scoreboard"} columns={1}>
                 {shownPlayers.map(([playerID, player], index) => {
-                    const activity = isLive && getActivity(playerID);
+                    const activity = isLive && !context.pauseReason && getActivity(playerID);
                     const place = getPlace(player.score, scores);
 
                     // as the player scoreboard boxes animate, players with a higher score are rendered above those with a lower score
@@ -59,12 +59,13 @@ export default function PlayerScoreboard({ maxLivePlayers }: PlayerScoreboardPro
                                 <Signature player={player} />
                             </Box>
 
-                            <Text className={"player-scoreboard-name"}>
-                                {playerID === context.ownPlayerID ? `${formatPlayerName(player.name)} (you)` : formatPlayerName(player.name)}
-                                {!player.connected && (player.removed ? " (kicked)" : " (away)")}
-                            </Text>
-
-                            {activity && <span className={"player-scoreboard-activity"}>{activity}</span>}
+                            <Box className={"player-scoreboard-player"}>
+                                <Text className={"player-scoreboard-name"}>
+                                    {playerID === context.ownPlayerID ? `${formatPlayerName(player.name)} (you)` : formatPlayerName(player.name)}
+                                    {!player.connected && (player.removed ? " (kicked)" : " (away)")}
+                                </Text>
+                                {activity && <span className={"player-scoreboard-activity"}>{activity}</span>}
+                            </Box>
 
                             <Flex alignItems={"center"} gap={"var(--space-together)"} flexShrink={0} whiteSpace={"nowrap"}>
                                 {place === 1 && player.score > 0 && <PiCrownSimpleFill aria-label={"In the lead"} />}
