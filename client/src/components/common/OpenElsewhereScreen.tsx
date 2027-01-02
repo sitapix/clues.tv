@@ -22,7 +22,7 @@ export default function OpenElsewhereScreen() {
             isPlayer={isPlayer}
             title={"This game is open in another tab"}
             detail={"It only works in one of them at a time"}
-            action={{ label: "Use this one", onClick: resumeHere }}
+            actions={[{ label: "Use this one", onClick: resumeHere }]}
         />
     );
 }

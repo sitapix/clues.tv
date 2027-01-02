@@ -26,7 +26,7 @@ const MAX_CONNECTIONS = 100;
 const MAX_MESSAGE_LENGTH = 1000 * 1000;
 
 // just in case we never found out that everyone's gone
-const CHECK_ABANDONED_INTERVAL_MS = 6 * 60 * 60 * 1000;
+const CHECK_ABANDONED_INTERVAL_MS = 1 * 60 * 60 * 1000;
 
 // a game that's paused in the middle of a clue has to stay in memory. after this long, that clue starts over instead
 const MAX_PAUSED_CLUE_DURATION_MS = 10 * 60 * 1000;
@@ -44,7 +44,13 @@ const StorageKey = {
 } as const;
 
 const createEvents = new Set<string>([HostSocket.Connect, HostSocket.StartSolo, HostSocket.CreatePhoneGame]);
-const namedEvents = new Set<string>([PlayerSocket.Connect, ClientSocket.AttemptReconnect, HostSocket.AttemptSpectate, HostSocket.CheckSessionName]);
+const namedEvents = new Set<string>([
+    PlayerSocket.Connect,
+    ClientSocket.AttemptReconnect,
+    ClientSocket.AttemptReturn,
+    HostSocket.AttemptSpectate,
+    HostSocket.CheckSessionName
+]);
 
 // everything besides the game itself. this changes whenever someone shows up or leaves for good, no matter what's going on in the game
 function getRoster({ players, hostClientIDs, creatorClientID, removedClientIDs, voiceType, voiceSpeed, isPaused }: Checkpoint) {
@@ -212,7 +218,10 @@ export class Room extends DurableObject<Env> {
         }
 
         this.lastSilentCheckTimeMs = nowMs;
+        this.disconnectIfSilent(nowMs);
+    }
 
+    private disconnectIfSilent(nowMs = Date.now()) {
         for (const socket of [...this.sockets.values()]) {
             const lastPingTimeMs = this.ctx.getWebSocketAutoResponseTimestamp(socket.ws)?.getTime() ?? socket.attachment.connectTimeMs;
 
@@ -272,6 +281,15 @@ export class Room extends DurableObject<Env> {
     }
 
     override async alarm() {
+        // some of them could've been gone for hours, and a quiet room never gets to find out any other way
+        const wasEmpty = !this.sockets.size;
+        this.disconnectIfSilent();
+
+        // the last one of them only just left, as far as anyone knows. so this game gets as much time as any other (see disconnect)
+        if (!wasEmpty && !this.sockets.size) {
+            return;
+        }
+
         if (this.sockets.size) {
             await this.ctx.storage.setAlarm(Date.now() + CHECK_ABANDONED_INTERVAL_MS);
             return;

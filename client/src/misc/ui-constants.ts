@@ -4,6 +4,7 @@ export const LocalStorageKey = {
     ClientID: "clientID",
     IsPlayer: "isPlayer",
     SessionName: "sessionName",
+    LastPlayedTime: "lastPlayedTime",
     BackgroundTheme: "backgroundTheme",
     BackgroundParticles: "backgroundParticles",
     UIScale: "uiScale",

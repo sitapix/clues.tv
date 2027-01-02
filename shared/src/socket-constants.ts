@@ -41,6 +41,8 @@ export type ServerSocket = (typeof ServerSocket)[keyof typeof ServerSocket];
 
 export const ClientSocket = {
     AttemptReconnect: "client_attempt_reconnect",
+    // the same thing, but they just opened the site. they might not be here for that game at all
+    AttemptReturn: "client_attempt_return",
     SyncClock: "client_sync_clock"
 } as const;
 

@@ -44,6 +44,8 @@ interface Frame {
     k?: number;
 }
 
+const didReconnect = (result: unknown) => result !== AttemptReconnectResult.StaleSession && result !== AttemptReconnectResult.InvalidClientID;
+
 // these create a room, or go to one by name. all of them say whether that worked, except for the first one (it always does)
 const roomEvents: Record<string, { isNamed: boolean; didJoin?: (...results: unknown[]) => boolean }> = {
     [HostSocket.Connect]: { isNamed: false },
@@ -51,10 +53,8 @@ const roomEvents: Record<string, { isNamed: boolean; didJoin?: (...results: unkn
     [HostSocket.CreatePhoneGame]: { isNamed: false, didJoin: success => !!success },
     [HostSocket.AttemptSpectate]: { isNamed: true, didJoin: success => !!success },
     [PlayerSocket.Connect]: { isNamed: true, didJoin: (_sessionName, _playerName, errorMessage) => !errorMessage },
-    [ClientSocket.AttemptReconnect]: {
-        isNamed: true,
-        didJoin: result => result !== AttemptReconnectResult.StaleSession && result !== AttemptReconnectResult.InvalidClientID
-    }
+    [ClientSocket.AttemptReconnect]: { isNamed: true, didJoin: didReconnect },
+    [ClientSocket.AttemptReturn]: { isNamed: true, didJoin: didReconnect }
 };
 
 class Connection {

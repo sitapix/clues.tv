@@ -121,6 +121,21 @@ export function handleAttemptReconnect(socket: GameSocket, ...[sessionName, clie
     });
 }
 
+// nobody wants to go back to a game that ended a while ago, even if it's still up on someone's TV. they can always join it again with its code
+export function handleAttemptReturn(socket: GameSocket, ...[sessionName, clientID, callback]: UntrustedEventArgs<typeof ClientSocket.AttemptReturn>) {
+    const game = typeof sessionName === "string" ? getGame(sessionName) : undefined;
+
+    if (game?.session.isLongOver) {
+        if (typeof callback === "function") {
+            callback(AttemptReconnectResult.StaleSession);
+        }
+
+        return;
+    }
+
+    handleAttemptReconnect(socket, sessionName, clientID, callback);
+}
+
 // the newest connection always wins. the last one is usually dead already, but it could also be another tab, and nothing that happens there counts anymore
 export function takeOver<T>(socket: GameSocket, { session, broadcast }: GameFlow, clientID: string, callback: () => T) {
     const isConnected = (socketID: string) => !!(session.hosts[socketID]?.connected || session.players[socketID]?.connected);

@@ -68,6 +68,7 @@ export interface ServerToClientEvents {
 
 export interface ClientToServerEvents extends Record<CheatSocket, () => void> {
     [ClientSocket.AttemptReconnect]: (sessionName: string, clientID: string, callback: (result: AttemptReconnectResult) => void) => void;
+    [ClientSocket.AttemptReturn]: (sessionName: string, clientID: string, callback: (result: AttemptReconnectResult) => void) => void;
     [ClientSocket.SyncClock]: (callback: (serverTimeMs: number) => void) => void;
 
     [HostSocket.Connect]: (clientID: string) => void;

@@ -2,6 +2,7 @@ import { HostSocket, PauseReason, SessionState } from "clues-shared";
 import { useEffect, useState } from "react";
 
 import CoverScreen from "./CoverScreen";
+import { emitLeaveSession } from "../../misc/leave-session";
 import { socket } from "../../misc/socket";
 import { useSession } from "../../session/session-context";
 import PlayerScoreboard, { MAX_LIVE_SCOREBOARD_PLAYERS } from "../player/PlayerScoreboard";
@@ -12,6 +13,7 @@ const SHOW_DISCONNECTED_DELAY_MS = 1000;
 export default function PauseScreen() {
     const context = useSession();
     const [isVisible, setIsVisible] = useState(false);
+    const [isConfirmingLeave, setIsConfirmingLeave] = useState(false);
 
     const { pauseReason, isPlayer, isSpectator, isSolo, isPhoneHost, hasBigScreen, sessionPlayers } = context;
     const canResume = isPhoneHost || (!isPlayer && !isSpectator);
@@ -20,6 +22,7 @@ export default function PauseScreen() {
     useEffect(() => {
         if (!pauseReason) {
             setIsVisible(false);
+            setIsConfirmingLeave(false);
             return;
         }
 
@@ -70,14 +73,30 @@ export default function PauseScreen() {
         return isSolo ? "Reconnecting. Hang tight" : `${hasBigScreen ? "TV" : "The host"} disconnected. Hang tight`;
     };
 
+    const getActions = () => {
+        if (pauseReason === PauseReason.Manual && canResume) {
+            return [{ label: "Resume", onClick: () => socket.emit(HostSocket.UpdatePaused, false) }];
+        }
+
+        // the TV might never come back. nobody should have to find the menu to get out of here
+        if (isHostDisconnected && isPlayer && !isSolo) {
+            return isConfirmingLeave
+                ? [
+                      { label: "Leave", onClick: () => emitLeaveSession(true), isSecondary: true },
+                      { label: "Stay", onClick: () => setIsConfirmingLeave(false) }
+                  ]
+                : [{ label: "Leave game", onClick: () => setIsConfirmingLeave(true), isSecondary: true }];
+        }
+
+        return [];
+    };
+
     return (
         <CoverScreen
             isPlayer={isPlayer}
-            title={getTitle()}
-            detail={getDetail()}
-            action={
-                pauseReason === PauseReason.Manual && canResume ? { label: "Resume", onClick: () => socket.emit(HostSocket.UpdatePaused, false) } : undefined
-            }
+            title={isConfirmingLeave ? "Leave this game?" : getTitle()}
+            detail={isConfirmingLeave ? "You can join again with its code" : getDetail()}
+            actions={getActions()}
         >
             {/* the clue isn't here, because pausing would be an easy way to get more time to think about it */}
             {Object.keys(sessionPlayers).length > 1 && <PlayerScoreboard maxLivePlayers={MAX_LIVE_SCOREBOARD_PLAYERS} />}

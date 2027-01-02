@@ -17,9 +17,21 @@
     z-index: var(--layer-cover);
 }
 
-#cover-screen .cover-screen-button {
+#cover-screen.screen .button-row {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: var(--space-together);
     margin-block-start: var(--space-between);
+}
+
+#cover-screen .cover-screen-button {
     background-color: var(--clues-yellow);
     color: var(--ink);
     text-shadow: none;
+}
+
+#cover-screen .cover-screen-button.secondary-button {
+    background-color: var(--phone-sheet);
+    color: white;
 }
