@@ -2,6 +2,15 @@ html {
     background-color: var(--page-background);
     /* tapping twice in a row is part of the game, and it shouldn't zoom in. pinching still does */
     touch-action: manipulation;
+    /* pulling down would reload the page in the middle of a clue, even on a screen that has nothing to scroll */
+    overscroll-behavior: none;
+    /* everything that can be tapped shows it in its own way, so the browser's gray flash would only be in front of that */
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* holding down a signature or a button shouldn't offer to save it as a picture */
+:is(button, img) {
+    -webkit-touch-callout: none;
 }
 
 body {
@@ -113,7 +122,6 @@ img {
 /* everything that can be pressed gives way a little, no matter which screen it's on. the buzzer has a style of its own */
 button:not(.buzzer, [role="tab"]) {
     touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
     transition:
         transform var(--time-press) var(--ease-out),
         opacity var(--time-press) var(--ease-out),
@@ -124,7 +132,7 @@ button:not(.buzzer, [role="tab"]):active:not(:disabled) {
     transform: scale(0.97);
 }
 
-[role="tab"]:active {
+:is([role="tab"], a, summary, .chakra-checkbox):active {
     opacity: 0.7;
 }
 

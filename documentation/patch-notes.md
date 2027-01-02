@@ -30,6 +30,10 @@
 - If it's been more than 30 minutes since you played and nobody finished that game, it asks if you want to go back to it. After 4 hours, it doesn't ask and goes right to the home page
 - When the TV disconnects, there's a button to leave the game on your phone, so you don't have to look for it in the menu
 
+### While it's loading
+- The page starts out with the real logo, and the lights from the buzzer show that it's still loading. Getting back into a game looks the same
+- The words on the first screen don't change shape right after they show up anymore
+
 ### Overturning a ruling
 - In an All Play, everyone who gave the same answer shares one vote. If three people said “Sylvia Plath”, you only have to vote once, and all three get their money
 - Picking the next clue doesn't cut off a vote anymore. The game waits up to 10 seconds for everyone to vote, and moves on sooner if it's overturned. If someone starts a vote and nobody else agrees, the game won't wait for just them again
@@ -61,6 +65,11 @@
 - You can also tap the box to get the keyboard back after locking your phone, using another app or zooming in
 - There's only one button next to the answer box now. It says “I don't know” until you've typed something, and then it's “Lock it in”. They used to be right on top of each other, so a finger that slipped could give up instead of answering
 - Clues! opens faster the first time, because there's less to download
+- Pulling down on the screen doesn't reload the page in the middle of a game anymore
+- If you add Clues! to your home screen from a link to someone's game, it opens the first page instead of that same old game
+- The icon on your home screen fits its shape on Android, and the app opens in the same dark blue as the game
+- Help topics, links and checkboxes don't flash gray when you tap them. They fade a little instead, like everything else
+- Holding down a signature doesn't offer to save it as a picture
 
 ### On a TV
 - Nothing moves or flickers anymore when the correct answer shows up. The answer and the ruling are there right away, instead of fading in

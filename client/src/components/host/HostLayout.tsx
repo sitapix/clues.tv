@@ -1,4 +1,4 @@
-import { Box, Center, Flex, Spinner } from "@chakra-ui/react";
+import { Box, Center, Flex } from "@chakra-ui/react";
 import { getEnumName, SessionAnnouncement, SessionState, SessionTimeoutType, TriviaClueBonus } from "clues-shared";
 import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { GoMute } from "react-icons/go";
@@ -13,6 +13,7 @@ import HostMenu, { HostMenuSection } from "./HostMenu";
 import HostRound from "./HostRound";
 import HostWager from "./HostWager";
 import Announcement from "./HostAnnouncement";
+import LoadingLights from "../common/LoadingLights";
 import ServerMessageAlert from "../common/ServerMessage";
 import Timer from "../common/Timer";
 import { useHostAudio } from "../../audio/host-audio";
@@ -83,7 +84,7 @@ export default function HostLayout() {
 
         if (!context.triviaRound) {
             // it's on its way
-            return { component: <Spinner size={"xl"} color={"white"} />, state: HostComponentState.None };
+            return { component: <LoadingLights label={"Loading…"} />, state: HostComponentState.None };
         }
 
         if (context.sessionState === SessionState.GameOver) {

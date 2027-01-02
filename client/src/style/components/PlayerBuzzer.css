@@ -41,7 +41,6 @@ the size doesn't depend on the font size, so that the buzzer doesn't move when i
     padding: 0 var(--space-edge);
     overflow-wrap: anywhere;
     touch-action: manipulation;
-    -webkit-tap-highlight-color: transparent;
     transition:
         transform var(--time-press) var(--ease-out),
         box-shadow var(--time-press) var(--ease-out);

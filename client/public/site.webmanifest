@@ -1,11 +1,15 @@
 {
+    "id": "/",
     "name": "Clues!",
     "short_name": "Clues!",
+    "start_url": "/",
+    "scope": "/",
     "icons": [
         { "src": "/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png" },
-        { "src": "/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png" }
+        { "src": "/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png" },
+        { "src": "/maskable-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
     ],
-    "theme_color": "#0b0b9a",
-    "background_color": "#0b0b9a",
+    "theme_color": "#04044d",
+    "background_color": "#04044d",
     "display": "standalone"
 }

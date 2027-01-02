@@ -1,4 +1,4 @@
-import { Box, Button, Flex, Spinner } from "@chakra-ui/react";
+import { Box, Button, Flex } from "@chakra-ui/react";
 import { HostSocket, type Player, PlayerState, ServerSocket, SessionState } from "clues-shared";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PiPauseFill } from "react-icons/pi";
@@ -19,6 +19,7 @@ import PlayerWager from "./PlayerWager";
 import SoloAudio from "./SoloAudio";
 import SoloSetup from "./SoloSetup";
 import FitScreen from "../common/FitScreen";
+import LoadingLights from "../common/LoadingLights";
 import ServerMessageAlert from "../common/ServerMessage";
 import Timer from "../common/Timer";
 import { useConnectionLost } from "../../misc/connection-lost";
@@ -136,11 +137,7 @@ export default function PlayerLayout() {
                 return { component: <PlayerLobby />, state: PlayerComponentState.Lobby };
             } else {
                 return {
-                    component: (
-                        <Box>
-                            <Spinner size={"sm"} /> Getting you back in the game...
-                        </Box>
-                    ),
+                    component: <LoadingLights label={"Getting you back in the game…"} showLabel />,
                     state: PlayerComponentState.None
                 };
             }

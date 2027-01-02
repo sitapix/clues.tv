@@ -61,6 +61,9 @@
     <meta name="theme-color" content="#04044d">
     <!-- until there's any css, browsers use this to decide whether the page is black or white -->
     <meta name="color-scheme" content="dark">
+    <!-- otherwise, the first screen shows up in some other font, and then all of its words change shape -->
+    <link rel="preload" href="/node_modules/@fontsource/caprasimo/files/caprasimo-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/node_modules/@fontsource-variable/archivo/files/archivo-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
     <!-- safari's bars keep the first color that they see, and nobody wants the page to flash. so this has to know which background they picked before
     anything else is here. it's the same colors as in background-theme.ts, and it has to work in browsers that can't run that -->
     <script>
@@ -92,13 +95,142 @@
         #loading {
             display: grid;
             place-content: center;
-            gap: 8px;
+            justify-items: center;
+            gap: 1.5em;
             box-sizing: border-box;
             height: 100vh;
+            /* biome-ignore lint/suspicious/noDuplicateProperties: older phones don't know this one. it leaves room for the browser's own bars */
+            height: 100dvh;
             padding: 16px;
             color: white;
-            font-family: Arial, sans-serif;
+            font-family: system-ui, sans-serif;
+            /* a TV is a lot farther away, so everything grows along with it */
+            font-size: 16px;
+            font-size: clamp(16px, 1.25vw, 50px);
             text-align: center;
+        }
+
+        /* about as large as it is on the first screen, on a phone and on a TV */
+        #loading svg {
+            width: 200px;
+            /* biome-ignore lint/suspicious/noDuplicateProperties: older browsers don't know clamp */
+            width: clamp(200px, 30vw, 1200px);
+            height: auto;
+            fill: #ffcc00;
+            overflow: visible;
+        }
+
+        /* the logo on a TV is a brighter gold, and it has a hard shadow. a phone is as plain as possible */
+        @media (min-width: 1101px) {
+            #loading svg {
+                fill: #ffd900;
+                filter: drop-shadow(0.16vw 0.16vw 0 black);
+            }
+        }
+
+        /* the lights and the words take turns in the same spot, so the logo doesn't move if something goes wrong */
+        #loading-status {
+            display: grid;
+            place-items: center;
+            min-height: 3em;
+        }
+
+        #loading-status > * {
+            grid-area: 1 / 1;
+        }
+
+        /* the same lights as on the buzzer. most of the time it's done before anyone would see them, so they wait a moment */
+        #loading-lights {
+            display: flex;
+            gap: 0.75em;
+            animation: loading-show 200ms 500ms both;
+        }
+
+        #loading-lights span {
+            width: 0.75em;
+            height: 0.75em;
+            border-radius: 50%;
+            background-color: rgba(0, 0, 0, 0.4);
+        }
+
+        /* only what's see-through changes, because that keeps going while the browser is busy with the code */
+        #loading-lights span::after {
+            content: "";
+            display: block;
+            height: 100%;
+            border-radius: inherit;
+            background-color: white;
+            box-shadow: 0 0 0.6em 0.06em white;
+            opacity: 0;
+            animation: loading-light 1600ms 700ms infinite;
+        }
+
+        /* from both sides to the middle */
+        #loading-lights span:nth-child(2)::after,
+        #loading-lights span:nth-child(6)::after {
+            animation-delay: 850ms;
+        }
+
+        #loading-lights span:nth-child(3)::after,
+        #loading-lights span:nth-child(5)::after {
+            animation-delay: 1000ms;
+        }
+
+        #loading-lights span:nth-child(4)::after {
+            animation-delay: 1150ms;
+        }
+
+        /* a screen reader still says it */
+        #loading:not(.failed) [role="status"] {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            overflow: hidden;
+            clip-path: inset(50%);
+        }
+
+        #loading.failed #loading-lights {
+            display: none;
+        }
+
+        @keyframes loading-show {
+            from {
+                opacity: 0;
+            }
+        }
+
+        @keyframes loading-light {
+            0%,
+            70%,
+            100% {
+                opacity: 0;
+            }
+
+            10%,
+            50% {
+                opacity: 1;
+            }
+        }
+
+        /* lights that don't move, or that are all the same color, don't say anything. so this does */
+        @media (prefers-reduced-motion: reduce), (forced-colors: active) {
+            #loading-lights {
+                display: none;
+            }
+
+            #loading:not(.failed) [role="status"] {
+                position: static;
+                width: auto;
+                height: auto;
+                clip-path: none;
+            }
+        }
+
+        @media (forced-colors: active) {
+            #loading svg {
+                fill: CanvasText;
+                filter: none;
+            }
         }
     </style>
 </head>
@@ -108,8 +240,14 @@
     <!-- react replaces this as soon as it's here. on a slow connection, that could take a while -->
     <div id="root">
         <div id="loading">
-            <div style="color: #ffcc00; font-size: 48px; font-weight: 800;">Clues!</div>
-            <div role="status">Loading...</div>
+            <!-- the same letters as .logo-text, as a picture. the font itself takes too long to get here -->
+            <svg viewBox="0 0 400 75" role="img" aria-label="Clues!">
+                <path d="M65.2 54.4Q65.2 56.5 64.5 58.5Q63.7 60.5 62.5 62.3Q59.7 66.7 55.2 69.5Q50.8 72.3 45.7 73.6Q40.6 74.9 35.5 74.9Q24.8 74.9 16.8 70.4Q8.8 65.9 4.4 57.8Q0 49.7 0 39Q0 31.8 2.5 25.4Q5.1 19 9.7 14Q14.3 9 20.5 6.2Q26.7 3.4 34.1 3.4Q36.4 3.4 38.7 3.6Q41 3.9 43.2 4.6Q44.5 5 45.9 5.6Q47.3 6.1 48.7 6.1Q50 6.1 51.1 5.4Q52.1 4.8 53.2 4.2Q54.2 3.5 55.4 3.5Q57.9 3.5 58.6 5.1Q59.4 6.6 60 8.6L64.4 23.8Q64.6 24.5 64.6 25.2Q64.6 27.5 62.7 28.7Q60.8 29.8 58.8 29.8Q56.4 29.8 54.9 28.2Q53.4 26.5 52.1 24Q50.9 21.6 49.2 19.1Q47.5 16.7 44.8 15Q42.1 13.4 37.6 13.4Q33.3 13.4 30.6 15.6Q27.9 17.9 26.5 21.5Q25.1 25 24.6 29Q24.1 32.9 24.1 36.2Q24.1 42.2 25.8 47.7Q27.6 53.1 31.6 56.6Q35.7 60.1 42.6 60.1Q46.2 60.1 49.2 58.6Q52.2 57.1 54.6 55.2Q57 53.2 58.8 51.7Q60.5 50.2 61.8 50.2Q63.6 50.2 64.4 51.5Q65.2 52.8 65.2 54.4ZM114.2 10.7Q114.2 13.2 113.2 14.4Q112.2 15.6 110.9 16.4Q109.5 17.2 108.5 18.2Q107.5 19.2 107.5 21.3V57.6Q107.5 59.6 108.3 60.8Q109.2 62.1 111.3 62.1H113.8Q117.5 62.1 119.6 60.6Q121.6 59.1 122.7 56.9Q123.9 54.7 124.8 52.6Q125.7 50.4 126.9 48.9Q128.2 47.4 130.6 47.4Q133 47.4 134.7 48.8Q136.3 50.2 136.3 52.7Q136.3 53.8 136.1 54.8L132.7 66.9Q131.8 70.2 130.3 72.4Q128.8 74.7 124.9 74.7Q123.4 74.7 121.9 74.3Q120.4 73.9 119 73.5Q117.6 73.2 116.3 73.1Q115 72.9 113.6 72.9H82.7Q80 72.9 78.4 71.7Q76.8 70.4 76.8 67.6Q76.8 65.1 77.9 63.9Q78.9 62.6 80.2 61.9Q81.5 61.1 82.5 60.1Q83.6 59.1 83.6 57V21.3Q83.6 19.2 82.5 18.2Q81.5 17.2 80.2 16.4Q78.9 15.7 77.9 14.5Q76.8 13.2 76.8 10.7Q76.8 7.9 78.4 6.6Q80 5.4 82.7 5.4H108.4Q111 5.4 112.6 6.6Q114.2 7.9 114.2 10.7ZM202.2 52Q202.2 49.7 202.1 47.4Q201.9 45.1 201.7 42.8L200.2 21.4Q200 18.8 199.1 18.1Q198.2 17.4 195.9 16.6Q193.5 15.7 192.3 14.7Q191 13.7 191 10.8Q191 8.2 192.5 6.8Q194 5.4 196.6 5.4H215.3Q217.9 5.4 219.4 6.8Q220.9 8.2 220.9 10.8Q220.9 13.1 219.9 14.3Q218.9 15.4 217.4 16.1Q216 16.7 214.5 17.2Q213.1 17.8 212.1 18.8Q211.1 19.8 211.1 21.7V22L213.2 42.7Q213.5 45.2 213.6 47.7Q213.7 50.2 213.7 52.7Q213.7 59.5 210.5 63.8Q207.3 68.1 202.1 70.6Q197 73 191.1 74Q185.1 74.9 179.8 74.9Q174.2 74.9 168.8 73.8Q163.5 72.7 159.2 70.1Q154.9 67.5 152.4 63.1Q149.8 58.7 149.8 52.2Q149.8 49.6 150.1 46.9Q150.4 44.3 150.6 41.7L152 20.8V20.5Q152 18.9 151 18.2Q150 17.5 148.6 17.1Q147.1 16.7 145.6 16.1Q144.2 15.6 143.2 14.4Q142.2 13.1 142.2 10.8Q142.2 8.2 143.7 6.8Q145.3 5.4 147.8 5.4H179.6Q182.2 5.4 183.7 6.8Q185.2 8.2 185.2 10.8Q185.2 13.2 184.3 14.3Q183.4 15.3 181.9 15.8Q180.4 16.4 178.7 17.2Q177 18 176.6 18.8Q176.1 19.6 176 21.3L174.9 36.9Q174.7 40.2 174.5 43.4Q174.3 46.7 174.3 50Q174.3 56.7 177.9 59.7Q181.6 62.7 188.1 62.7Q191.6 62.7 194.8 61.7Q198 60.7 200.1 58.4Q202.2 56 202.2 52ZM231.7 10.7Q231.7 7.9 233.4 6.6Q235.1 5.4 237.7 5.4H270.3Q271.5 5.4 273.9 5.1Q276.2 4.9 277.3 4.4Q278.4 4.4 279.5 4.1Q280.5 3.8 281.6 3.8Q285 3.8 286.6 5.6Q288.2 7.4 289 10Q289.8 12.6 290.5 15.1Q291.1 16.9 291.8 19Q292.5 21 292.5 23Q292.5 25.3 290.6 26.5Q288.7 27.6 286.7 27.6Q284.6 27.6 283.5 26.6Q282.4 25.6 281.4 23.9Q279.8 20.9 278.6 19.3Q277.4 17.6 275.6 16.9Q273.7 16.3 270.1 16.3H262.7V34.2H266.6Q268.9 34.2 269.8 33Q270.8 31.8 271.2 30.3Q271.7 28.7 272.6 27.5Q273.6 26.4 276 26.4Q278 26.4 279.2 27.5Q280.4 28.6 280.8 30.5L283.8 42.9Q283.9 43.4 284 43.9Q284.1 44.5 284.1 45Q284.1 47.2 282.6 48.5Q281.2 49.8 279.1 49.8Q277.6 49.8 276.6 49Q275.6 48.3 274.7 47.3Q273.3 45.7 272.4 45Q271.5 44.3 270.5 44.1Q269.4 44 267.3 44H262.7V53.9Q262.7 57.7 264.8 59.9Q266.9 62.1 270.7 62.1Q274.6 62.1 276.7 61.4Q278.9 60.7 280.3 58.9Q281.7 57.1 283.4 53.8Q284.3 52.1 285.4 51Q286.5 50 288.6 50Q290.9 50 292.6 51.3Q294.3 52.7 294.3 55.2Q294.3 56.1 294 57.3L291.3 66.9Q290.3 70.2 288.8 72.4Q287.3 74.7 283.5 74.7Q281.9 74.7 280.5 74.3Q279 73.9 277.6 73.6Q275 72.9 272.1 72.9H237.7Q235.1 72.9 233.4 71.7Q231.7 70.4 231.7 67.6Q231.7 65.1 232.8 63.9Q233.8 62.6 235.2 61.9Q236.6 61.1 237.6 60.1Q238.7 59.1 238.7 57V21.3Q238.7 19.2 237.6 18.2Q236.6 17.2 235.2 16.4Q233.8 15.7 232.8 14.5Q231.7 13.2 231.7 10.7ZM334.6 74.4Q332.5 74.4 330.4 74.2Q328.4 74 326.4 73.6Q325.5 73.5 324.6 73.4Q323.8 73.2 322.8 73.2Q320.8 73.2 318.8 74Q316.9 74.7 314.8 74.7Q312 74.7 310.9 73.1Q309.8 71.6 309.3 69.1Q308.6 66.1 308.1 63Q307.5 59.9 306.9 56.9Q306.8 56.3 306.8 55.7Q306.8 53.4 308.5 52.1Q310.1 50.8 312.2 50.8Q314.1 50.8 315.5 52.1Q316.9 53.4 318.3 55.3Q319.7 57.2 321.4 59.1Q323.2 60.9 325.9 62.2Q328.6 63.5 332.7 63.5Q335.2 63.5 337.7 62.4Q340.2 61.3 340.2 58.3Q340.2 56.2 339 55.1Q337.8 54 336.1 53.3Q334.4 52.6 332.8 52.2Q327.7 50.7 322.9 48.8Q318 46.8 314.2 43.9Q310.3 41.1 308 36.8Q305.7 32.5 305.7 26.2Q305.7 19 309.1 14.1Q312.5 9.2 318.1 6.7Q323.8 4.2 330.5 4.2Q332.5 4.2 334.5 4.3Q336.5 4.5 338.5 5Q340.1 5.4 341.7 5.9Q343.3 6.3 345 6.3Q346.9 6.3 348.3 5.1Q349.8 3.8 351.8 3.8Q353.8 3.8 355.1 5Q356.3 6.2 357.1 7.9Q357.8 9.7 358.3 11.3L362.2 23.7Q362.6 24.9 362.6 25.9Q362.6 28.3 360.9 29.7Q359.2 31.1 356.9 31.1Q354.8 31.1 353.7 30Q352.7 28.9 351.7 27.3Q348.4 22.2 344.4 18.7Q340.3 15.2 333.8 15.2Q331.4 15.2 329.4 16.4Q327.4 17.6 327.4 20.3Q327.4 22.7 328.9 24Q330.4 25.4 332.5 26.2Q334.6 27.1 336.4 27.6Q341.1 29.2 345.5 31.1Q349.9 33 353.4 35.7Q356.9 38.5 358.9 42.6Q361 46.6 361 52.3Q361 57.9 358.7 62Q356.5 66.2 352.8 68.9Q349 71.6 344.3 73Q339.5 74.4 334.6 74.4ZM386.3 0Q391.9 0 395.6 2.6Q399.2 5.3 399.2 11.4Q399.2 13.1 399 14.8Q398.7 16.5 398.2 18.2L392.1 41.9Q391.6 44.2 390.3 45.9Q389 47.5 386.3 47.5Q383.6 47.5 382.3 45.8Q381 44.2 380.4 41.9L374.3 18.2Q373.8 16.5 373.6 14.8Q373.3 13.1 373.3 11.4Q373.3 5.2 377 2.6Q380.6 0 386.3 0ZM385.9 74.5Q382.6 74.5 380 72.7Q377.5 70.8 376 68Q374.6 65.1 374.6 61.9Q374.6 58.7 376 55.8Q377.5 53 380 51.2Q382.6 49.4 385.9 49.4Q389.4 49.4 391.9 51.2Q394.5 53 395.9 55.8Q397.4 58.6 397.4 61.9Q397.4 65.1 395.9 68Q394.5 70.8 391.9 72.7Q389.3 74.5 385.9 74.5Z" />
+            </svg>
+            <div id="loading-status">
+                <div id="loading-lights" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                <div role="status">Loading…</div>
+            </div>
         </div>
     </div>
     <!-- these have to work in browsers that can't run anything else, so there's nothing modern in here. once the game is on screen, they don't do anything -->
@@ -122,6 +260,7 @@
 
             if (status) {
                 status.textContent = message;
+                document.getElementById("loading").className = "failed";
             }
         }
 
