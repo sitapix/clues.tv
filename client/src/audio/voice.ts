@@ -5,7 +5,7 @@ import { getSpeechSynthesisVoice } from "./classic-voices";
 import { estimateRemainingVoiceMs, type SpokenWord } from "./voice-progress";
 import { getEffectiveVolume, onVolumeChange } from "./volume";
 import { socket } from "../misc/socket";
-import { BUZZER_COUNTDOWN_MS, LocalStorageKey } from "../misc/ui-constants";
+import { BUZZER_OPEN_DELAY_MS, LocalStorageKey } from "../misc/ui-constants";
 
 // the host's voice. only one line can be spoken at a time, so a new one always interrupts the last
 
@@ -174,8 +174,8 @@ async function playLocalVoice(voiceLine: string, voiceSpeed: number) {
             return;
         }
 
-        // we have the whole line with the silence trimmed off. leave just enough time for the lights
-        playVoiceAudio(getVoiceObjectURL(audioBlob), voiceLine, voiceSpeed, playFallbackVoice, BUZZER_COUNTDOWN_MS / 1000);
+        // we have the whole line with the silence trimmed off. nobody should have to wait much longer than that
+        playVoiceAudio(getVoiceObjectURL(audioBlob), voiceLine, voiceSpeed, playFallbackVoice, BUZZER_OPEN_DELAY_MS / 1000);
     } catch (e) {
         if (voiceToken === currentVoiceToken) {
             console.error(e);

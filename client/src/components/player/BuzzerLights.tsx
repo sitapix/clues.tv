@@ -16,7 +16,7 @@ interface BuzzerLightsProps {
 // they come on from both sides, and the last one is in the middle, right when the buzzer opens
 export default function BuzzerLights({ openTimeMs, isOpen }: BuzzerLightsProps) {
     // the browser gets the whole countdown ahead of time, so it's right on time even if this phone is busy with something else.
-    // there's a new one of these for each open time
+    // there's a new one of these for each open time. if we heard about it late, the first few are already on. that way the rest always have the same rhythm
     const [opensInMs] = useState(() => openTimeMs !== undefined && openTimeMs - Date.now());
 
     return (

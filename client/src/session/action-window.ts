@@ -5,6 +5,7 @@ import { BuzzTimer } from "./buzz-timer";
 import { onServerEvents } from "./server-events";
 import { isOffline } from "../misc/env";
 import { estimateClientTimeMs, socket } from "../misc/socket";
+import { BUZZER_COUNTDOWN_MS } from "../misc/ui-constants";
 
 // the server schedules every window (buzzing in, responding) for a specific time on the clock, so that it opens on every screen at once.
 // this is where we find out about them. all of these times are on this client's clock
@@ -13,12 +14,16 @@ export interface ActionWindow {
     openTimeMs: number;
     closeTimeMs: number;
     isOpen: boolean;
+    // is it time for the lights on the buzzer?
+    isOpeningSoon: boolean;
     // the clock is stopped, but this window isn't over. we'll hear about it again once the game continues
     isOnHold: boolean;
 }
 
 let currentWindow: ActionWindow | undefined;
 let openTimeout: ReturnType<typeof setTimeout> | undefined;
+let openingSoonTimeout: ReturnType<typeof setTimeout> | undefined;
+
 const listeners = new Set<() => void>();
 
 let isPaused = false;
@@ -43,10 +48,15 @@ function handleStart(type: SessionTimeoutType, openServerTimeMs: number, closeSe
     }
 
     clearTimeout(openTimeout);
+    clearTimeout(openingSoonTimeout);
     if (type === SessionTimeoutType.BuzzWindow) {
         buzzTimer.schedule(windowID, openTimeMs);
     }
-    setCurrentWindow({ type, openTimeMs, closeTimeMs, isOpen: remainingMs <= 0, isOnHold: false });
+    setCurrentWindow({ type, openTimeMs, closeTimeMs, isOpen: remainingMs <= 0, isOpeningSoon: remainingMs <= BUZZER_COUNTDOWN_MS, isOnHold: false });
+
+    if (remainingMs > BUZZER_COUNTDOWN_MS) {
+        openingSoonTimeout = setTimeout(() => currentWindow && setCurrentWindow({ ...currentWindow, isOpeningSoon: true }), remainingMs - BUZZER_COUNTDOWN_MS);
+    }
 
     if (remainingMs > 0) {
         openTimeout = setTimeout(() => currentWindow && setCurrentWindow({ ...currentWindow, isOpen: true }), remainingMs);
@@ -55,6 +65,7 @@ function handleStart(type: SessionTimeoutType, openServerTimeMs: number, closeSe
 
 function handleStop() {
     clearTimeout(openTimeout);
+    clearTimeout(openingSoonTimeout);
     setCurrentWindow(isPaused && currentWindow ? { ...currentWindow, isOnHold: true } : undefined);
 }
 
