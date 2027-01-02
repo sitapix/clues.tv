@@ -2,9 +2,8 @@ import { useState } from "react";
 import { PiMinusBold, PiPlusBold } from "react-icons/pi";
 
 import { SettingSlider } from "../host/HostControls";
-import { getUIScale, MAX_UI_SCALE, MIN_UI_SCALE, updateUIScale } from "../../misc/ui-scale";
-
-const STEP = 5;
+import { MAX_UI_SCALE, MIN_UI_SCALE, UI_SCALE_STEP } from "../../misc/saved-ui-scale";
+import { getUIScale, updateUIScale } from "../../misc/ui-scale";
 
 export default function DisplaySize() {
     const [scale, setScale] = useState(getUIScale);
@@ -22,7 +21,7 @@ export default function DisplaySize() {
             displayValue={`${scale}%`}
             min={MIN_UI_SCALE}
             max={MAX_UI_SCALE}
-            step={STEP}
+            step={UI_SCALE_STEP}
             onChange={setScale}
             onChangeEnd={apply}
             button={
@@ -31,7 +30,7 @@ export default function DisplaySize() {
                     className={"size-step"}
                     aria-label={"Smaller text"}
                     disabled={scale <= MIN_UI_SCALE}
-                    onClick={() => apply(Math.max(MIN_UI_SCALE, scale - STEP))}
+                    onClick={() => apply(Math.max(MIN_UI_SCALE, scale - UI_SCALE_STEP))}
                 >
                     <PiMinusBold aria-hidden />
                 </button>
@@ -42,7 +41,7 @@ export default function DisplaySize() {
                     className={"size-step"}
                     aria-label={"Larger text"}
                     disabled={scale >= MAX_UI_SCALE}
-                    onClick={() => apply(Math.min(MAX_UI_SCALE, scale + STEP))}
+                    onClick={() => apply(Math.min(MAX_UI_SCALE, scale + UI_SCALE_STEP))}
                 >
                     <PiPlusBold aria-hidden />
                 </button>

@@ -23,6 +23,7 @@ import {
 import "./no-services";
 import { estimateRemainingVoiceMs } from "../client/src/audio/voice-progress";
 import { formatLocalVoiceText } from "../client/src/misc/local-voice-text";
+import { getSavedUIScale, MAX_UI_SCALE, MIN_UI_SCALE } from "../client/src/misc/saved-ui-scale";
 import { generateTriviaGame, getNormalizedAnswer } from "../server/api-requests/generate-trivia-game";
 import { checkAnswer, getKnownAnswerKeys, isObviouslyCorrect } from "../server/misc/answer-checker";
 import { chooseFreshVoiceLine } from "../server/misc/fresh-voice-lines";
@@ -1313,4 +1314,21 @@ test("how long a built-in voice still needs comes from how fast it says each wor
         ),
         undefined
     );
+});
+
+test("a text size from before 100% was larger still looks the same", () => {
+    assert.equal(getSavedUIScale({}, false), 100);
+    assert.equal(getSavedUIScale({ uiScale: "115" }, false), 100);
+    assert.equal(getSavedUIScale({ uiScale: "130" }, false), 115);
+    assert.equal(getSavedUIScale({ uiScale: "150" }, false), MAX_UI_SCALE);
+    assert.equal(getSavedUIScale({ uiScale: "50" }, false), MIN_UI_SCALE);
+
+    // that's what it said before they ever touched it
+    assert.equal(getSavedUIScale({ uiScale: "100" }, false), 100);
+
+    // the big screen has its own, and whatever they picked last wins
+    assert.equal(getSavedUIScale({ uiScale: "130" }, true), 100);
+    assert.equal(getSavedUIScale({ bigScreenUIScale: "130" }, true), 115);
+    assert.equal(getSavedUIScale({ uiScale: "130", textSize: "90" }, false), 90);
+    assert.equal(getSavedUIScale({ textSize: "nonsense" }, false), 100);
 });

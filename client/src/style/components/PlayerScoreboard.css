@@ -57,7 +57,8 @@
     .player-scoreboard-player {
         display: block;
         text-align: start;
-        line-height: var(--line-tight);
+        /* one-off: on a short phone, both lines have to fit in a row that's only as tall as a signature */
+        line-height: 1.05;
     }
 
     .player-scoreboard-activity {
