@@ -23,7 +23,6 @@
     color: var(--clues-gold);
     /* one-off: the logo takes up at most six of the big screen's 45 lines */
     font-size: min(6em, 100vh * 6 / 45);
-    text-shadow: 3px 3px black;
 }
 
 #home-choices {

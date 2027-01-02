@@ -31,6 +31,7 @@
 - When the TV disconnects, there's a button to leave the game on your phone, so you don't have to look for it in the menu
 
 ### While it's loading
+- There's a new logo, and a new icon to match
 - The page starts out with the real logo, and the lights from the buzzer show that it's still loading. Getting back into a game looks the same
 - The words on the first screen don't change shape right after they show up anymore
 

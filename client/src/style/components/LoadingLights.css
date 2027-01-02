@@ -2,7 +2,7 @@
 .loading-lights {
     /* exactly where the loading page has them: half of its logo, and the space under that, below the middle of the screen */
     /* one-off: the same size as in index.html */
-    --loading-logo-height: calc(clamp(200px, 30vw, 1200px) * 0.1875);
+    --loading-logo-height: calc(clamp(156px, 28vw, 1120px) * 0.2825);
     --screen-middle: 50vh;
     position: fixed;
     /* one-off: see above. half of a light is above that line */
