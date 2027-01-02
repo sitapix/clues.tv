@@ -7,16 +7,6 @@
     height: var(--box-height);
 }
 
-/* the scores are already close enough to it */
-.buzzer-screen > #player-score-tiles {
-    margin-block-start: 0;
-}
-
-/* the buzzer is still here for a moment after the next screen has asked for its own scores. there's only room for one of them */
-.fit-screen:has(.buzzer-screen) ~ #player-score-tiles {
-    display: none;
-}
-
 /* the gap below it is room for its bottom edge. it can't affect how much space there is, because that's what decides how tall it is */
 .buzzer-space .buzzer {
     position: absolute;

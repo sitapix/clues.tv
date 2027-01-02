@@ -11,7 +11,6 @@
 - The gold Back to game button closes the menu. Leave game asks you to confirm before you leave
 - You can tap + or − in Text and menus to change the size. A check mark shows which background you picked
 - The lobby keeps the game code together, and the board and buttons are easier to read when you play on a tablet or computer
-- Wager buttons show the exact amounts before you pick one
 - On a TV, the lobby and round announcements fit even with larger text
 
 ### Picking a game
@@ -42,6 +41,18 @@
 - If more than one answer was ruled wrong, each one gets its own 10 seconds
 - While there's a vote going on, the button on your phone says so, like “Overturn it? 2 of 5 votes”. It used to only be on the TV
 
+### Wagering
+- There's a new screen for it. Slide to pick an amount or type one on the number pad, and you'll always see how much you'd have if you're right and if you're wrong
+- If your screen has room, everyone's scores stay there while you decide, from first to last, and you're one of them
+- Tap between two digits to change only that part of your wager, or tap twice to start over
+- If you can't wager that much, it shakes its head and shows you the max
+- Tap the gold arrow to lock it in. Most phones tap you back
+- If time's about to run out, it says that your wager counts anyway
+- On a laptop, you can just start typing. Enter locks it in
+
+### Money
+- Large amounts have commas now, on the TV and on your phone
+
 ### On your phone
 - When you tap “Play solo”, your saved signature stays next to your name without squeezing the name box or going off the screen
 - Opening Clues! again is faster, because your phone keeps everything that hasn't changed since last time
@@ -54,7 +65,6 @@
 - You can also tap the box to get the keyboard back after locking your phone, using another app or zooming in
 - There's only one button next to the answer box now. It says “I don't know” until you've typed something, and then it's “Lock it in”. They used to be right on top of each other, so a finger that slipped could give up instead of answering
 - Clues! opens faster the first time, because there's less to download
-- Picking “Min”, “Half” or “All in!” doesn't close the keyboard anymore, so “Lock it in” stays where it is
 - Pulling down on the screen doesn't reload the page in the middle of a game anymore
 - If you add Clues! to your home screen from a link to someone's game, it opens the first page instead of that same old game
 - The icon on your home screen fits its shape on Android, and the app opens in the same dark blue as the game

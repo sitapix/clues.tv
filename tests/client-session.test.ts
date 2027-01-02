@@ -29,6 +29,18 @@ import {
 import { ClockSync } from "../client/src/misc/clock-sync";
 import { getCurrentHelpTopicID, getHelpSections, type HelpAudience, HelpTopicID } from "../client/src/misc/help-topics";
 import { BuzzTimer } from "../client/src/session/buzz-timer";
+import {
+    createWagerInput,
+    eraseDigit,
+    getSliderStep,
+    getWagerAmount,
+    moveCursor,
+    selectWager,
+    snapToSlider,
+    stepSlider,
+    typeDigit,
+    type WagerInput
+} from "../client/src/misc/wager-input";
 import { getClueView } from "../client/src/session/clue-view";
 import { clearResponseDraft, getResponseDraft, ResponseSender } from "../client/src/session/response-draft";
 import { SessionSnapshotBuilder } from "../client/src/session/session-snapshot";
@@ -386,6 +398,75 @@ test("a locked draft survives a reconnect but not another prompt on the same clu
 
     clearResponseDraft();
     assert.equal(getResponseDraft("first"), undefined);
+});
+
+describe("typing a wager", () => {
+    const MAX_WAGER = 11237;
+
+    // "<" is the delete key. anything that's more than they have is ignored
+    const press = (input: WagerInput, keys: string) =>
+        [...keys].reduce((current, key) => (key === "<" ? eraseDigit(current) : (typeDigit(current, key, MAX_WAGER) ?? current)), input);
+
+    test("nothing isn't the same as $0", () => {
+        assert.equal(getWagerAmount(createWagerInput()), undefined);
+        assert.equal(getWagerAmount(press(createWagerInput(), "0")), 0);
+        assert.equal(getWagerAmount(press(createWagerInput(), "5<")), undefined);
+        assert.equal(getWagerAmount(press(createWagerInput(), "<")), undefined);
+    });
+
+    test("it never goes over the max", () => {
+        assert.equal(typeDigit(press(createWagerInput(), "4000"), "0", MAX_WAGER), undefined);
+        assert.equal(getWagerAmount(press(createWagerInput(), "11237")), MAX_WAGER);
+        assert.equal(getWagerAmount(press(createWagerInput(), "11238")), 1123);
+        assert.equal(getWagerAmount(press(createWagerInput(), "007")), 7);
+    });
+
+    test("one digit can be replaced without typing the rest again", () => {
+        const erased = press(moveCursor(press(createWagerInput(), "4000"), 1), "<");
+        assert.equal(erased.digits, "000");
+        assert.deepEqual(press(erased, "5"), { digits: "5000", cursor: 1, isReplacing: false, isSelected: false });
+    });
+
+    test("the cursor stays next to the same digit when a zero in front of it goes away", () => {
+        const input = press(moveCursor(press(createWagerInput(), "4000"), 1), "<");
+        assert.deepEqual(press(moveCursor(input, 3), "2"), { digits: "2", cursor: 1, isReplacing: false, isSelected: false });
+        assert.equal(moveCursor(input, 99).cursor, 3);
+        assert.equal(moveCursor(input, -1).cursor, 0);
+    });
+
+    test("the next digit starts over after sliding, but deleting only takes one away", () => {
+        const slid = createWagerInput("5500");
+        assert.equal(getWagerAmount(press(slid, "3")), 3);
+        assert.equal(getWagerAmount(press(slid, "<")), 550);
+    });
+
+    test("selecting all of it replaces or deletes all of it", () => {
+        const selected = selectWager(press(createWagerInput(), "4000"));
+        assert.equal(getWagerAmount(press(selected, "7")), 7);
+        assert.equal(getWagerAmount(press(selected, "<")), undefined);
+        assert.equal(selectWager(createWagerInput()).isSelected, false);
+    });
+});
+
+test("a wager slider has round amounts, and it always gets to all of it", () => {
+    assert.equal(snapToSlider(5230, 11237), 5000);
+    assert.equal(snapToSlider(11000, 11237), 11000);
+    assert.equal(snapToSlider(11100, 11237), 11237);
+    assert.equal(snapToSlider(-50, 11237), 0);
+    assert.equal(snapToSlider(99999, 11237), 11237);
+
+    // from an odd amount, it's the next one that's round
+    assert.equal(stepSlider(4210, 1, 11237), 4500);
+    assert.equal(stepSlider(4210, -1, 11237), 4000);
+    assert.equal(stepSlider(11000, 1, 11237), 11237);
+    assert.equal(stepSlider(11237, -1, 11237), 11000);
+    assert.equal(stepSlider(0, -1, 11237), 0);
+
+    for (const maxWager of [0, 1, 7, 200, 1000, 2000, 23600, 150000, 987654]) {
+        const step = getSliderStep(maxWager);
+        assert.ok(step >= 1 && maxWager / step <= 30, `${maxWager}: ${step}`);
+        assert.equal(snapToSlider(maxWager, maxWager), maxWager);
+    }
 });
 
 test("a browser that blocks storage gets a replacement that works the same way", async () => {

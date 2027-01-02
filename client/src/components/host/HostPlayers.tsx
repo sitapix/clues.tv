@@ -74,7 +74,7 @@ function ScoreFixer({ playerID, player }: { playerID: SocketID; player: Player }
                     isDisabled={isAmountInvalid}
                     className={"secondary-button"}
                     size={"sm"}
-                    aria-label={`Take $${amountText} away from ${name}`}
+                    aria-label={`Take ${formatDollarValueString(amount || 0)} away from ${name}`}
                 >
                     Take away
                 </Button>
@@ -94,7 +94,7 @@ function ScoreFixer({ playerID, player }: { playerID: SocketID; player: Player }
                     isDisabled={isAmountInvalid}
                     className={"secondary-button"}
                     size={"sm"}
-                    aria-label={`Give $${amountText} to ${name}`}
+                    aria-label={`Give ${formatDollarValueString(amount || 0)} to ${name}`}
                 >
                     Give
                 </Button>

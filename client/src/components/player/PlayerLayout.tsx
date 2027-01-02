@@ -1,5 +1,5 @@
 import { Box, Button, Flex } from "@chakra-ui/react";
-import { HostSocket, type Player, PlayerResponseType, PlayerState, ServerSocket, SessionState } from "clues-shared";
+import { HostSocket, type Player, PlayerState, ServerSocket, SessionState } from "clues-shared";
 import { type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { PiPauseFill } from "react-icons/pi";
 import { CSSTransition, SwitchTransition } from "react-transition-group";
@@ -14,8 +14,8 @@ import PlayerIdle from "./PlayerIdle";
 import PlayerLobby from "./PlayerLobby";
 import PlayerMenu from "./PlayerMenu";
 import PlayerResponse from "./PlayerResponse";
-import PlayerScoreTiles from "./PlayerScoreTiles";
 import PlayerSignature from "./PlayerSignature";
+import PlayerWager from "./PlayerWager";
 import SoloAudio from "./SoloAudio";
 import SoloSetup from "./SoloSetup";
 import FitScreen from "../common/FitScreen";
@@ -44,7 +44,8 @@ const PlayerComponentState = {
     Buzzer: 4,
     Response: 5,
     SoloSetup: 6,
-    PhoneLobby: 7
+    PhoneLobby: 7,
+    Wager: 8
 } as const;
 
 type PlayerComponentState = (typeof PlayerComponentState)[keyof typeof PlayerComponentState];
@@ -58,9 +59,6 @@ const TURN_LABELS: { [state in PlayerState]?: string } = {
 
 // the answer screen isn't one of these. it has to fit above the keyboard
 const FORM_STATES: PlayerComponentState[] = [PlayerComponentState.Lobby, PlayerComponentState.SoloSetup];
-
-// even the largest phones don't have this much room above the keyboard
-const MIN_SCORE_TILES_HEIGHT_PX = 450;
 
 // a small phone with its keyboard open
 const CRAMPED_HEIGHT_PX = 340;
@@ -109,6 +107,19 @@ export default function PlayerLayout() {
     // the big screen already said something, but they might not be in the same room as it
     useEffect(() => onServerEvent(ServerSocket.NudgeClueSelector, () => navigator.vibrate?.([200, 100, 200])), []);
 
+    // the same screen is there before and after they've locked in their wager. if they were the last one, then the game moves on right away, so this
+    // stays until they've seen that it worked. it never gets in the way of anything else that they have to do
+    const isWagering = context.sessionState === SessionState.WagerResponse && !!player && (player.state === PlayerState.PromptWager || player.submitted);
+    const [lastWagerWindowID, setLastWagerWindowID] = useState("");
+    const canWagerStay = !!player && activePrompt === undefined && context.sessionState === SessionState.ReadingClue;
+    const wagerWindowID = isWagering ? responseWindowID : canWagerStay ? lastWagerWindowID : "";
+
+    if (wagerWindowID !== lastWagerWindowID) {
+        setLastWagerWindowID(wagerWindowID);
+    }
+
+    const [timerNote, setTimerNote] = useState("");
+
     const clueView = useClueView();
     const canStillBuzz = clueView.canStillBuzz(context.ownPlayerID);
 
@@ -130,6 +141,21 @@ export default function PlayerLayout() {
                     state: PlayerComponentState.None
                 };
             }
+        }
+
+        if (wagerWindowID) {
+            return {
+                component: (
+                    <PlayerWager
+                        key={wagerWindowID}
+                        windowID={wagerWindowID}
+                        player={player}
+                        onDone={() => setLastWagerWindowID("")}
+                        onTimerNote={setTimerNote}
+                    />
+                ),
+                state: PlayerComponentState.Wager
+            };
         }
 
         if (canStillBuzz) {
@@ -160,21 +186,7 @@ export default function PlayerLayout() {
                 {
                     if (player.state === PlayerState.PromptClueResponse) {
                         return {
-                            component: (
-                                <PlayerResponse key={responseWindowID} windowID={responseWindowID} player={player} responseType={PlayerResponseType.Clue} />
-                            ),
-                            state: PlayerComponentState.Response
-                        };
-                    }
-                }
-                break;
-            case SessionState.WagerResponse:
-                {
-                    if (player.state === PlayerState.PromptWager) {
-                        return {
-                            component: (
-                                <PlayerResponse key={responseWindowID} windowID={responseWindowID} player={player} responseType={PlayerResponseType.Wager} />
-                            ),
+                            component: <PlayerResponse key={responseWindowID} windowID={responseWindowID} player={player} />,
                             state: PlayerComponentState.Response
                         };
                     }
@@ -205,11 +217,7 @@ export default function PlayerLayout() {
     // the last screen stays for a moment after there's a new one, and it shouldn't have to fit above a keyboard that isn't for it
     const [shownState, setShownState] = useState<PlayerComponentState | undefined>(undefined);
     const visibleHeight = useVisibleHeight(shownState === PlayerComponentState.Response);
-    const isKeyboardOpen = !!visibleHeight && visibleHeight < MIN_SCORE_TILES_HEIGHT_PX;
     const isCramped = !!visibleHeight && visibleHeight < CRAMPED_HEIGHT_PX;
-
-    // a wager depends on everyone's scores, but there's only room for them without a keyboard. every other screen brings its own
-    const showScoreTiles = context.sessionState === SessionState.WagerResponse && componentState === PlayerComponentState.Response && !isKeyboardOpen;
 
     return (
         <>
@@ -235,7 +243,7 @@ export default function PlayerLayout() {
             </Flex>
 
             {isInGame && player ? (
-                <PlayerHeader player={player} isConnectionLost={isConnectionLost} />
+                <PlayerHeader player={player} isConnectionLost={isConnectionLost} timerNote={timerNote} />
             ) : (
                 // until they pick something, it doesn't matter whether we're connected
                 isConnectionLost &&
@@ -270,9 +278,6 @@ export default function PlayerLayout() {
                         </CSSTransition>
                     </SwitchTransition>
                 </FitScreen>
-
-                {/* right above where the keyboard would be */}
-                {showScoreTiles && <PlayerScoreTiles />}
             </Flex>
         </>
     );

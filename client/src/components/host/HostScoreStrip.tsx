@@ -2,7 +2,7 @@ import { Box } from "@chakra-ui/react";
 import { getSortedSessionPlayers, SessionState } from "clues-shared";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 
-import { formatDollarValueString, formatPlayerName } from "../../misc/client-utils";
+import { formatDollarValueString, formatPlayerName, getDollarValueWidth } from "../../misc/client-utils";
 import { useSession } from "../../session/session-context";
 
 import "../../style/components/HostScoreStrip.css";
@@ -72,7 +72,7 @@ export default function HostScoreStrip() {
     const cellWidth = `min(${100 / Math.max(players.length, 1)}%, ${MAX_CELL_WIDTH_EM}em)`;
 
     // a few huge scores in a large group would run into each other
-    const getScoreScale = (length: number) => Math.min(1, (STRIP_WIDTH_EM / Math.max(players.length, 1) - CELL_PADDING_EM) / (length * DIGIT_WIDTH_EM));
+    const getScoreScale = (width: number) => Math.min(1, (STRIP_WIDTH_EM / Math.max(players.length, 1) - CELL_PADDING_EM) / (width * DIGIT_WIDTH_EM));
 
     // the elements themselves always stay in the same order, so that the browser can slide them around
     const stablePlayers = [...players].sort((a, b) => a.clientID.localeCompare(b.clientID));
@@ -82,7 +82,7 @@ export default function HostScoreStrip() {
             {stablePlayers.map(player => {
                 const index = visibleOrder.indexOf(player.clientID);
                 const score = scores[player.clientID] ?? player.score;
-                const scoreText = formatDollarValueString(score);
+                const scoreWidth = getDollarValueWidth(score);
                 const change = changes[player.clientID];
                 // it waits for the money to land. otherwise the old score would also jump as soon as there's a ruling
                 const isLanding = !!change && score === player.score;
@@ -99,9 +99,9 @@ export default function HostScoreStrip() {
                         <span
                             key={score}
                             className={`host-score-value score-text ${score < 0 ? "negative" : ""} ${isLanding ? "changed" : ""}`}
-                            style={{ "--score-scale": getScoreScale(scoreText.length), "--score-length": scoreText.length } as CSSProperties}
+                            style={{ "--score-scale": getScoreScale(scoreWidth), "--score-length": scoreWidth } as CSSProperties}
                         >
-                            {scoreText}
+                            {formatDollarValueString(score)}
                         </span>
 
                         {!!change && (

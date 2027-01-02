@@ -13,7 +13,8 @@ const STYLE_SHEETS = [
     "PlayerClueSelection",
     "PlayerLayout",
     "PlayerScoreboard",
-    "PlayerScoreTiles"
+    "PlayerScoreTiles",
+    "PlayerWager"
 ];
 // corners, shadows and speeds are the same everywhere, even on the TV
 const ALL_STYLE_SHEETS = [

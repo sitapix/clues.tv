@@ -4,7 +4,17 @@ import { LocalStorageKey } from "./ui-constants";
 
 export function formatDollarValueString(value: number) {
     const sign = value < 0 ? "-" : "";
-    return `${sign}$${Math.abs(value)}`;
+    return `${sign}$${Math.abs(value).toLocaleString("en-US")}`;
+}
+
+// a comma is a lot narrower than a digit
+const COMMA_WIDTH = 0.45;
+
+// about how many digits wide it is, for anything that has to fit
+export function getDollarValueWidth(value: number) {
+    const text = formatDollarValueString(value);
+    const numCommas = text.split(",").length - 1;
+    return text.length - numCommas * (1 - COMMA_WIDTH);
 }
 
 // anyone in a hurry might not have capitalized their own name. anything else about it is up to them, i.e. "DJ McDonald"
@@ -27,11 +37,10 @@ export function getPlace(score: number, allScores: number[]) {
     return allScores.filter(otherScore => otherScore > score).length + 1;
 }
 
-const MAX_FULL_SIZE_SCORE_LENGTH = 7;
+const MAX_FULL_SIZE_SCORE_WIDTH = 7;
 
 export function getScoreFontSize(score: number, baseFontSizeEm: number) {
-    const scoreLength = formatDollarValueString(score).length;
-    return `${baseFontSizeEm * Math.min(1, MAX_FULL_SIZE_SCORE_LENGTH / scoreLength)}em`;
+    return `${baseFontSizeEm * Math.min(1, MAX_FULL_SIZE_SCORE_WIDTH / getDollarValueWidth(score))}em`;
 }
 
 export function getClientID(): string {
