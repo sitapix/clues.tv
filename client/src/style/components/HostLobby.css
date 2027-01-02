@@ -16,15 +16,11 @@
 
 #lobby-header {
     color: white;
-    text-shadow: 3px 3px black;
+    text-shadow: 1px 1px black;
 }
 
 #lobby-header .logo-text {
     color: var(--clues-gold);
-}
-
-#lobby-header p {
-    text-shadow: 1px 1px black;
 }
 
 /* the button itself looks like the ones on the other side (see HostMenu.css) */

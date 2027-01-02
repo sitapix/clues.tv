@@ -15,7 +15,7 @@ const CREDITS: Credit[] = [
     {
         label: "Fonts",
         names: [
-            "Caprasimo (The DocRepair Project, Phaedra Charles, Flavia Zimbardi)",
+            "Protest Strike (Octavio Pardo)",
             "Merriweather (Sorkin Type)",
             "Archivo (Omnibus-Type)",
             "Anton (Vernon Adams)",
