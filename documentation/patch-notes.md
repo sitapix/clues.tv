@@ -28,6 +28,7 @@
 - While there's a vote going on, the button on your phone says so, like “Overturn it? 2 of 5 votes”. It used to only be on the TV
 
 ### On your phone
+- When you tap “Play solo”, your saved signature stays next to your name without squeezing the name box or going off the screen
 - Opening Clues! again is faster, because your phone keeps everything that hasn't changed since last time
 - After your wifi drops, your phone gets back into the game a lot sooner
 - If your phone had a slow connection while it was joining, everything could open a few seconds late on it for the whole game, including the buzzer and the answer box. Now it catches up right away
